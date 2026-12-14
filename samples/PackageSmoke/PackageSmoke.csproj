@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
-    <SqlCorePackageVersion Condition="'$(SqlCorePackageVersion)' == ''">0.1.0-alpha.1</SqlCorePackageVersion>
+    <SqlCorePackageVersion Condition="'$(SqlCorePackageVersion)' == ''">$(VersionPrefix)</SqlCorePackageVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="HsSqlCore.Compiler" Version="$(SqlCorePackageVersion)" />

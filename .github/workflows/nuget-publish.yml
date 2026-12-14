@@ -50,4 +50,4 @@ jobs:
       - name: Publish package and symbols
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push "nupkg/HsSqlCore.Compiler.*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+        run: dotnet nuget push nupkg/HsSqlCore.Compiler.*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json

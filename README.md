@@ -1,49 +1,68 @@
 # HS SQL Core
 
-HS SQL Core is a driver-free SQL compiler and static analysis library for .NET.
-The compiler supports bounded, provider-specific SQL capabilities across PostgreSQL,
-MySQL, SQL Server, SQLite, Oracle and Firebird. It does not execute SQL.
+Compile SQL into parameterized commands or analyze a script without connecting to a database.
+HS SQL Core is an F# library for .NET 8 and .NET 10 with a C# API.
 
-The project and package ID are `HsSqlCore.Compiler`. The existing assembly and
-namespaces remain `HsSqlAgent.SqlCore` to preserve compatibility. See the
-[compiler documentation](src/HsSqlCore.Compiler/README.md).
-The assembly version is held at the source baseline's `3.2.0.0` independently
-of the new package version. Consumers must replace the old package reference;
-the old and new packages contain the same assembly identity and should not be
-referenced together.
+It supports PostgreSQL, MySQL, SQL Server, Oracle, SQLite and Firebird.
+You can use the same dialect for input and output, or choose another target
+when the compiler can preserve the meaning of the statement.
 
-## Test coverage
+## Install
 
-HS SQL Core was extracted from `hs-sql-agent` at commit
-`fd4255ee0c20751c21b6ec332c62c3e88d800d19`. The repository preserves the
-source Git history, including the earlier Agent project history.
-The old `SqlAgent.Test` files under `tests/_migration` and mixed-purpose governance
-files are migration inputs, not a standalone complete test suite. The
-[test migration map](tests/TEST-MIGRATION-MAP.csv) records each source file's
-current location and identifies the cases that still require Agent integration.
-
-- `tests/SqlCore.Test` runs the migrated offline compiler contracts and grammar matrices.
-- `tests/SqlCore.Integration.Test` runs independent in-memory SQLite parity cases.
-- `tests/SqlCore.Live.Test` contains physical database parity cases; its CI jobs
-  require PostgreSQL, MySQL, SQL Server, Firebird or Oracle services, and enforce
-  exact execution counts and zero skips.
-- The extraction parity workflow checks inherited syntax floors, negative diagnostics,
-  and CLR signatures against the original source commit; pull requests are also
-  checked against their base when it has the standalone layout.
-
-## Publishing
-
-After CI passes and the change lands on `main`, publish a stable GitHub Release
-tagged `v<VersionPrefix>` using the version in `Directory.Build.props`.
-For a preview, run Publish NuGet manually from `main` with a suffix such as
-`alpha.1`. Both paths use NuGet trusted publishing with the `NUGET_USER`
-repository secret and a policy for `nuget-publish.yml`.
-
-## Local build
-
-```sh
-dotnet build hs-sql-core.slnx
-dotnet test --project tests/SqlCore.Test/SqlCore.Test.csproj
-dotnet test --project tests/SqlCore.Integration.Test/SqlCore.Integration.Test.csproj
-dotnet pack src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --version-suffix alpha.1
+```shell
+dotnet add package HsSqlCore.Compiler --version 0.1.0
 ```
+
+## Compile a query
+
+This example allows access to the `users` table and compiles a PostgreSQL query.
+The result keeps the value `1` in the parameter collection, separate from the SQL text.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using HsSqlAgent.SqlCore;
+using HsSqlAgent.SqlCore.Core.Compilation;
+using HsSqlAgent.SqlCore.Core.Pipeline;
+using HsSqlAgent.SqlCore.Enums;
+
+var validation = new SqlPlanValidationContext(
+    "user-lookup",
+    new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "users" });
+
+var command = SqlCoreFacade.CompileQuery(
+    "SELECT id FROM users WHERE id = 1",
+    SqlAgentToolType.Postgres,
+    SqlAgentToolType.Postgres,
+    validation,
+    new SqlExecutionPlanPolicy(20));
+
+Console.WriteLine(command.Sql);
+foreach (var parameter in command.Parameters)
+    Console.WriteLine(parameter.Value);
+```
+
+Your application supplies the database driver, checks permissions and executes
+the command. You can also inspect the compiled result without executing it.
+
+## What can I do with the compiler?
+
+| Task | API |
+| --- | --- |
+| Validate a query and bind literal values | `CompileQuery` |
+| Compile supported inserts, updates and deletes | `CompileDml` |
+| Inspect the expected effect of a schema change | `CompileDdl`, `PreviewDdl` |
+| Trace dependencies and schema changes across a script | `ParseScript`, `AnalyzeScript` |
+
+A statement can parse successfully and still fail compilation. Support depends
+on the source and target dialects, database versions and available schema information.
+When the compiler cannot verify a transformation, it rejects the statement.
+
+[Dialect and API reference](https://github.com/tse-wei-chen/hs-sql-core/blob/main/src/HsSqlCore.Compiler/README.md) · [Runnable C# example](https://github.com/tse-wei-chen/hs-sql-core/tree/main/samples/PackageSmoke) · [Build and test](https://github.com/tse-wei-chen/hs-sql-core/blob/main/CONTRIBUTING.md)
+
+## Upgrading from HsSqlAgent.SqlCore
+
+Replace the old package reference with `HsSqlCore.Compiler`. Keep your existing
+`HsSqlAgent.SqlCore` imports. Both packages provide the same assembly, so reference only one.
+
+Licensed under [Apache 2.0](https://github.com/tse-wei-chen/hs-sql-core/blob/main/LICENSE).
