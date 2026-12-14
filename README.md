@@ -4,8 +4,9 @@ HS SQL Core is a driver-free SQL compiler and static analysis library for .NET.
 The compiler supports bounded, provider-specific SQL capabilities across PostgreSQL,
 MySQL, SQL Server, SQLite, Oracle and Firebird. It does not execute SQL.
 
-The new package ID is `HsSqlCore.Compiler`. The existing assembly and namespaces
-remain `HsSqlAgent.SqlCore` to preserve compatibility. See the [compiler documentation](src/HsSqlAgent.SqlCore/README.md).
+The project and package ID are `HsSqlCore.Compiler`. The existing assembly and
+namespaces remain `HsSqlAgent.SqlCore` to preserve compatibility. See the
+[compiler documentation](src/HsSqlAgent.SqlCore/README.md).
 The assembly version is held at the source baseline's `3.2.0.0` independently
 of the new package version. Consumers must replace the old package reference;
 the old and new packages contain the same assembly identity and should not be
@@ -37,5 +38,5 @@ The new package has not been published.
 dotnet build hs-sql-core.slnx
 dotnet test --project tests/SqlCore.Test/SqlCore.Test.csproj
 dotnet test --project tests/SqlCore.Integration.Test/SqlCore.Integration.Test.csproj
-dotnet pack src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj -c Release --version-suffix alpha.1
+dotnet pack src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj -c Release --version-suffix alpha.1
 ```
