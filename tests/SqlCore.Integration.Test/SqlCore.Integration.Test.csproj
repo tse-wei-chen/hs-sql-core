@@ -10,7 +10,7 @@
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
-    <ProjectReference Include="../../src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj" />
+    <ProjectReference Include="../../src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj" />
     <Compile Include="../SqlCore.Test/GlobalUsings.*.cs" Link="GlobalUsings/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

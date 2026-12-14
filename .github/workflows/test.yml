@@ -43,7 +43,7 @@ jobs:
             artifacts/sqlcore-capability-stack-*.json
           if-no-files-found: error
       - name: Pack development package
-        run: dotnet pack src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj -c Release --version-suffix alpha.1 --output artifacts/packages
+        run: dotnet pack src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --version-suffix alpha.1 --output artifacts/packages
       - name: Restore the package consumer
         run: dotnet restore samples/PackageSmoke/PackageSmoke.csproj --source artifacts/packages --source https://api.nuget.org/v3/index.json
       - name: Run the package consumer on both frameworks

@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj" />
+    <Project Path="src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SqlCore.Integration.Test/SqlCore.Integration.Test.csproj" />

@@ -29,7 +29,7 @@ jobs:
         run: |
           dotnet build tools/HsSqlAgent.TestGovernance -c Release
           dotnet build original-agent/backend/src/Modules/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/parity/original"
-          dotnet build src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/parity/candidate"
+          dotnet build src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/parity/candidate"
       - name: Compare all inherited syntax floors and negative diagnostics
         shell: pwsh
         run: ./tools/compare-syntax.ps1 -BaselineAssembly artifacts/parity/original/HsSqlAgent.SqlCore.dll -CandidateAssembly artifacts/parity/candidate/HsSqlAgent.SqlCore.dll
@@ -71,15 +71,16 @@ jobs:
       # The first extraction PR may target the original Agent tree. Its source
       # baseline is checked in the independent source-baseline job above.
       - name: Build PR base and candidate
-        if: hashFiles('base-core/src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj', 'base-core/src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj') != ''
+        if: hashFiles('base-core/src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj', 'base-core/src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj', 'base-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj') != ''
         run: |
           set -euo pipefail
           dotnet build tools/HsSqlAgent.TestGovernance -c Release
-          base_project=base-core/src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj
+          base_project=base-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj
+          if [ ! -f "$base_project" ]; then base_project=base-core/src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj; fi
           if [ ! -f "$base_project" ]; then base_project=base-core/src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj; fi
           dotnet build "$base_project" -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/pr-parity/base"
-          dotnet build src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/pr-parity/candidate"
+          dotnet build src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/pr-parity/candidate"
       - name: Compare PR base and candidate syntax
-        if: hashFiles('base-core/src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj', 'base-core/src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj') != ''
+        if: hashFiles('base-core/src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj', 'base-core/src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj', 'base-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj') != ''
         shell: pwsh
         run: ./tools/compare-syntax.ps1 -BaselineAssembly artifacts/pr-parity/base/HsSqlAgent.SqlCore.dll -CandidateAssembly artifacts/pr-parity/candidate/HsSqlAgent.SqlCore.dll -OutputDirectory artifacts/pr-syntax-parity
