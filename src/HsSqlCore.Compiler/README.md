@@ -1,10 +1,4 @@
-# HsSqlCore.Compiler
-
-**Driver-free SQL parsing, static analysis, and fail-closed compilation for .NET.**
-
-`HsSqlCore.Compiler` is a standalone SQL compiler library for .NET, also used by [hs-sql-agent](https://github.com/tse-wei-chen/hs-sql-agent). Its existing assembly and namespaces remain `HsSqlAgent.SqlCore` for compatibility. It supports six SQL dialects: **PostgreSQL, MySQL, SQL Server, Oracle, SQLite, and Firebird**. Syntax and capabilities are deliberately provider- and version-specific; support for a dialect does **not** mean every statement is executable.
-
-The compiler uses a closed F# AST, typed validation and capability checks, and provider-native rendering behind a CLR-friendly C# facade. **It does not connect to a database or execute SQL.**
+# SQL dialects and compiler APIs
 
 ## Capabilities
 
@@ -111,31 +105,6 @@ do not wrap it in caller `BEGIN`/`COMMIT`. See the
 [U6 Script Execution decision record](U6-script-execution-decision.md) for
 the proof-gap matrix and exact reopening criteria.
 
-## Install
-
-```bash
-dotnet add package HsSqlCore.Compiler
-```
-
-## Compile a query
-
-```csharp
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-
-var command = SqlCoreFacade.CompileQuery(
-    "SELECT 1",
-    SqlAgentToolType.Postgres,
-    SqlAgentToolType.Postgres,
-    new SqlPlanValidationContext("my-query-policy"),
-    new SqlExecutionPlanPolicy(100));
-
-Console.WriteLine(command.Sql);
-```
-
-`CompiledSqlCommand` contains native SQL, bound parameters, and compiler evidence. The caller remains responsible for database access, connection identity, permissions, and runtime limits.
-
 ## Other compiler APIs
 
 | API | Purpose |
@@ -197,19 +166,3 @@ Database drivers, connections, transactions and execution belong to the consumer
 
 Unsupported syntax, ambiguous identities and unproven transformations are rejected.
 The package does not claim complete SQL grammar or cross-dialect equivalence.
-
-## Release compatibility
-
-The [published v3.1.0 → develop migration and ABI evidence guide](RELEASE-COMPATIBILITY.md)
-covers the four capability boundaries (Parse/Analyze/Compile/Host Execute),
-the existing ASP.NET Core Hosting sample and required approval configuration,
-the actual released NuGet API comparison for net8.0/net10.0, and same-runner
-p50/p95/allocated-byte observations. The newer typed Script analysis and
-Query source-consistency additions are **develop-only until released**.
-
-## Documentation
-
-- [SQL syntax and capability reference](https://sql-agent.net/en/docs/sql-compiler/sql-support)
-- [Architecture and contribution guide](https://sql-agent.net/en/docs/development/architecture)
-- [Full documentation](https://sql-agent.net/en/docs/)
-- [Release history and feature discussions](https://github.com/tse-wei-chen/hs-sql-agent/pulls?q=is%3Apr+is%3Amerged)

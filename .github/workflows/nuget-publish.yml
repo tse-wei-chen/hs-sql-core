@@ -1,0 +1,53 @@
+name: Publish NuGet
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version_suffix:
+        description: Prerelease suffix (e.g. alpha.1 or rc.1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    if: >-
+      (github.event_name == 'release' && !github.event.release.prerelease) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Pack stable release
+        if: github.event_name == 'release'
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(dotnet msbuild "$PROJECT" -getProperty:VersionPrefix -nologo)"
+          dotnet pack "$PROJECT" -c Release -o nupkg
+
+      - name: Pack prerelease
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          SUFFIX: ${{ inputs.version_suffix }}
+        run: |
+          [[ "$SUFFIX" =~ ^[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*$ ]]
+          dotnet pack "$PROJECT" -c Release --version-suffix "$SUFFIX" -o nupkg
+
+      - uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Publish package and symbols
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push nupkg/HsSqlCore.Compiler.*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json

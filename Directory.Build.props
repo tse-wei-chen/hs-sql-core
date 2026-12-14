@@ -1,6 +1,5 @@
 <Project>
   <PropertyGroup>
-    <!-- Initial development version for the new package ID, not yet published. -->
     <VersionPrefix Condition="'$(VersionPrefix)' == ''">0.1.0</VersionPrefix>
     <Exclude>[*]*.Models.*</Exclude>
   </PropertyGroup>

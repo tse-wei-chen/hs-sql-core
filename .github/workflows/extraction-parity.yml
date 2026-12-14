@@ -31,8 +31,7 @@ jobs:
           dotnet build original-agent/backend/src/Modules/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/parity/original"
           dotnet build src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/parity/candidate"
       - name: Compare all inherited syntax floors and negative diagnostics
-        shell: pwsh
-        run: ./tools/compare-syntax.ps1 -BaselineAssembly artifacts/parity/original/HsSqlAgent.SqlCore.dll -CandidateAssembly artifacts/parity/candidate/HsSqlAgent.SqlCore.dll
+        run: dotnet run -c Release -f net10.0 --no-build --project tools/HsSqlAgent.TestGovernance -- syntax-parity suite artifacts/parity/original/HsSqlAgent.SqlCore.dll artifacts/parity/candidate/HsSqlAgent.SqlCore.dll artifacts/syntax-parity
       - name: Compare exported CLR signatures against the extraction source
         run: |
           set -euo pipefail
@@ -82,5 +81,4 @@ jobs:
           dotnet build src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/pr-parity/candidate"
       - name: Compare PR base and candidate syntax
         if: hashFiles('base-core/src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj', 'base-core/src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj', 'base-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj') != ''
-        shell: pwsh
-        run: ./tools/compare-syntax.ps1 -BaselineAssembly artifacts/pr-parity/base/HsSqlAgent.SqlCore.dll -CandidateAssembly artifacts/pr-parity/candidate/HsSqlAgent.SqlCore.dll -OutputDirectory artifacts/pr-syntax-parity
+        run: dotnet run -c Release -f net10.0 --no-build --project tools/HsSqlAgent.TestGovernance -- syntax-parity suite artifacts/pr-parity/base/HsSqlAgent.SqlCore.dll artifacts/pr-parity/candidate/HsSqlAgent.SqlCore.dll artifacts/pr-syntax-parity
