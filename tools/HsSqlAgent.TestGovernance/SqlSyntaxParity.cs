@@ -13,12 +13,45 @@ public static class SqlSyntaxParity
 
         return args[0] switch
         {
+            "suite" when args.Length == 4 => RunSuite(args[1], args[2], args[3]),
             "run" when args.Length == 4 => RunAssembly(args[1], args[2], args[3]),
             "compare" when args.Length == 4 => Compare(args[1], args[2], args[3]),
             "verify-negative" when args.Length == 3 => VerifyNegative(args[1], args[2]),
             _ => Usage()
         };
 
+    }
+
+    static int RunSuite(string baseline, string candidate, string output)
+    {
+        const string corpus = "tests/SqlCore.Test/SyntaxCorpus";
+        Directory.CreateDirectory(output);
+        (string Name, string Allowlist)[] cases =
+        [
+            ("main", ""),
+            ("generated", "generated-"),
+            ("generated-recursive", "generated-recursive-"),
+            ("generated-postgres-native", "generated-postgres-native-"),
+            ("generated-postgres-quoted-function", "generated-"),
+            ("generated-postgres-distinct-from", "generated-"),
+            ("generated-cast-type", "generated-"),
+            ("generated-oracle-native", "generated-"),
+            ("generated-profile-sensitive", "generated-profile-sensitive-"),
+            ("generated-dml", "generated-dml-"),
+            ("generated-dml-predicate", "generated-dml-predicate-")
+        ];
+        foreach (var (name, allowlist) in cases)
+        {
+            var stem = $"sql-{name}-compatibility-floor";
+            var source = Path.Combine(corpus, stem + ".json");
+            var left = Path.Combine(output, stem + "-baseline.json");
+            var right = Path.Combine(output, stem + "-candidate.json");
+            if (RunAssembly(baseline, source, left) != 0 ||
+                RunAssembly(candidate, source, right) != 0 ||
+                Compare(left, right, Path.Combine(corpus, $"sql-{allowlist}intentional-breaking-allowlist.json")) != 0)
+                return 1;
+        }
+        return VerifyNegative(candidate, Path.Combine(corpus, "sql-negative-syntax-contract.json"));
     }
 
     static int RunAssembly(string assemblyPath, string corpusPath, string outputPath)
@@ -989,6 +1022,7 @@ public static class SqlSyntaxParity
     {
         Console.Error.WriteLine(
             "Usage:\n" +
+            "  syntax-parity suite <baseline.dll> <candidate.dll> <output-directory>\n" +
             "  syntax-parity run <HsSqlAgent.SqlCore.dll> <corpus.json> <output.json>\n" +
             "  syntax-parity compare <main.json> <head.json> <allowlist.json>\n" +
             "  syntax-parity verify-negative <HsSqlAgent.SqlCore.dll> <corpus.json>");
