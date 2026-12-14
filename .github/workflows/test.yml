@@ -1,116 +1,52 @@
-name: Tests
+name: Core extraction checks
 
-# Native skip is deliberately restricted to a small exact-path allowlist.
-# All other changes still use the uncapped exact Git diff router below.
-# Do not configure ci-gate as a required check on path-filtered events.
 on:
-  push:
-    branches: [main, develop]
-    paths-ignore:
-      - 'README.md'
-      - 'CONTRIBUTING.md'
-      - 'CHANGELOG.md'
-      - 'frontend/README.md'
   pull_request:
-    paths-ignore:
-      - 'README.md'
-      - 'CONTRIBUTING.md'
-      - 'CHANGELOG.md'
-      - 'frontend/README.md'
+  push:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  changes:
+  core:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      docs_only: ${{ steps.paths.outputs.docs_only }}
-      backend: ${{ steps.paths.outputs.backend }}
-      sqlcore: ${{ steps.paths.outputs.sqlcore }}
-      integration: ${{ steps.paths.outputs.integration }}
-      frontend: ${{ steps.paths.outputs.frontend }}
-      package: ${{ steps.paths.outputs.package }}
-      deployment: ${{ steps.paths.outputs.deployment }}
-      security: ${{ steps.paths.outputs.security }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          fetch-depth: 1
-      - id: paths
-        name: Route changed paths (fail open to full testing)
-        shell: bash
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
-        run: bash scripts/ci-paths.sh "$GITHUB_EVENT_NAME" "$BASE_SHA" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-
-  backend:
-    name: backend
-    needs: changes
-    if: needs.changes.outputs.backend == 'true'
-    uses: ./.github/workflows/ci-backend.yml
-
-  sqlcore:
-    name: sqlcore
-    needs: changes
-    if: needs.changes.outputs.sqlcore == 'true'
-    uses: ./.github/workflows/ci-sqlcore.yml
-
-  integration:
-    name: integration
-    needs: changes
-    if: needs.changes.outputs.integration == 'true'
-    uses: ./.github/workflows/ci-integration.yml
-
-  frontend:
-    name: frontend
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
-    uses: ./.github/workflows/ci-frontend.yml
-
-  package:
-    name: package
-    needs: changes
-    if: needs.changes.outputs.package == 'true'
-    uses: ./.github/workflows/ci-package.yml
-
-  deployment:
-    name: deployment
-    needs: changes
-    if: needs.changes.outputs.deployment == 'true'
-    uses: ./.github/workflows/ci-deployment.yml
-
-  security:
-    name: security
-    needs: changes
-    if: needs.changes.outputs.security == 'true'
-    uses: ./.github/workflows/ci-security.yml
-
-  ci-gate:
-    name: ci-gate
-    if: always()
-    needs: [changes, backend, sqlcore, integration, frontend, package, deployment, security]
-    runs-on: ubuntu-latest
-    env:
-      RESULTS: ${{ toJSON(needs) }}
-    steps:
-      - name: Require every selected workflow to succeed
-        shell: bash
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Run migrated core contracts
+        run: dotnet test --project tests/SqlCore.Test/SqlCore.Test.csproj --minimum-expected-tests 27256 -- --fail-skips on
+      - name: Verify six-provider corpus inventory
+        run: dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance -- sql-corpus --manifest tests/SqlCore.Test/SyntaxCorpus/sqlcore-coverage-manifest.json --output artifacts/sqlcore-coverage-ledger.json
+      - name: Run SQLite semantic parity contracts
+        run: dotnet test --project tests/SqlCore.Integration.Test/SqlCore.Integration.Test.csproj --minimum-expected-tests 240 -- --fail-skips on
+      - name: Record ABI and behavior inventory
         run: |
-          set -euo pipefail
-          jq -e '.changes.result == "success"' <<< "$RESULTS"
-          for group in backend sqlcore integration frontend package deployment security; do
-            jq -e --arg group "$group" '
-              .changes.outputs[$group] as $selected |
-              .[$group].result as $result |
-              ($selected == "true" and $result == "success") or
-              ($selected == "false" and $result == "skipped")
-            ' <<< "$RESULTS" || { echo "::error::Unexpected CI result for $group"; exit 1; }
-          done
+          dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks -- --v3-abi --output artifacts/v3-public-abi.json
+          dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks --no-build -- --v3-inventory --output artifacts/v3-inventory.json
+      - name: Gate constrained-stack capability cases
+        run: |
+          dotnet run -c Debug --project tools/HsSqlAgent.SqlCore.Benchmarks -- --capability-stack-probe --output artifacts/sqlcore-capability-stack-debug.json
+          dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks --no-build -- --capability-stack-probe --output artifacts/sqlcore-capability-stack-release.json
+      - name: Upload proof reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-extraction-evidence
+          path: |
+            artifacts/v3-public-abi.json
+            artifacts/v3-inventory.json
+            artifacts/sqlcore-coverage-ledger.json
+            artifacts/sqlcore-capability-stack-*.json
+          if-no-files-found: error
+      - name: Pack development package
+        run: dotnet pack src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj -c Release --version-suffix alpha.1 --output artifacts/packages
+      - name: Restore the package consumer
+        run: dotnet restore samples/PackageSmoke/PackageSmoke.csproj --source artifacts/packages --source https://api.nuget.org/v3/index.json
+      - name: Run the package consumer on both frameworks
+        run: |
+          dotnet run --project samples/PackageSmoke/PackageSmoke.csproj --framework net8.0 --no-restore
+          dotnet run --project samples/PackageSmoke/PackageSmoke.csproj --framework net10.0 --no-restore

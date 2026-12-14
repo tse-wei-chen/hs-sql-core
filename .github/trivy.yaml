@@ -1,4 +1,0 @@
-# Use the scanner's supported data mechanism; do not suppress KSV-0125.
-rego:
-  data:
-    - .github/trivy-data

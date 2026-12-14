@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0;net8.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <SqlCorePackageVersion Condition="'$(SqlCorePackageVersion)' == ''">0.1.0-alpha.1</SqlCorePackageVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="HsSqlCore.Compiler" Version="$(SqlCorePackageVersion)" />
+  </ItemGroup>
+</Project>

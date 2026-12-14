@@ -1,0 +1,184 @@
+name: SQL database parity
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_UI_LANGUAGE: en
+
+jobs:
+  postgres-mysql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U test -d test"
+          --health-interval 10s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest"
+          --health-interval 10s --health-timeout 5s --health-retries 30
+    env:
+      TEST_POSTGRES_CONNECTION: 'Host=localhost;Port=5432;Database=test;Username=test;Password=test;Pooling=false'
+      TEST_MYSQL_CONNECTION: 'Server=localhost;Port=3306;Database=test;User=root;Password=test;Pooling=false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: dotnet build tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+      - name: Require 769 PostgreSQL, MySQL and cross-provider cases per framework
+        run: >-
+          dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
+          physical-tests 769 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          'FullyQualifiedName~SqlCorePostgres|FullyQualifiedName~SqlCoreMySql|FullyQualifiedName~SqlCoreThreeProviderExecutionParityTests|FullyQualifiedName~SqlCoreThreeProviderDmlExecutionParityTests|FullyQualifiedName~SqlCoreIsoWeekLiveTests|FullyQualifiedName~SqlCoreIsoYearLiveTests|FullyQualifiedName~SqlCorePortableDayOfYearLiveTests|FullyQualifiedName~SqlCorePortableIsoWeekdayLiveTests|FullyQualifiedName~SqlCoreSundayZeroWeekdayLiveTests|FullyQualifiedName~SqlCoreFilteredCountLoweringTests|FullyQualifiedName~SqlCoreFilteredDistinctCountTests|FullyQualifiedName~SqlCoreWindowExcludeFrameTests|FullyQualifiedName~SqlCoreWindowGroupsFrameTests|FullyQualifiedName~SqlCoreWindowNullTreatmentTests|FullyQualifiedName~SqlCoreWindowRangeOffsetSourceProofTests|FullyQualifiedName~CoreCorrelatedCteSetTailNativeTests|FullyQualifiedName~CoreNullOrderingNativeTests' --no-build
+      - name: Require the isolated MySQL function security contract
+        run: >-
+          dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
+          physical-tests 1 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          'FullyQualifiedName~MySqlRestrictedNativeFunctionLiveTests' --no-build
+
+  exact-numeric:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest"
+          --health-interval 10s --health-timeout 5s --health-retries 30
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: 'Strong_Password_123!'
+          MSSQL_PID: Developer
+        ports: ['1433:1433']
+    env:
+      TEST_MYSQL_CONNECTION: 'Server=localhost;Port=3306;Database=test;User=root;Password=test;Pooling=false'
+      TEST_SQLSERVER_CONNECTION: 'Server=localhost,1433;Database=master;User Id=sa;Password=Strong_Password_123!;TrustServerCertificate=True;Encrypt=False;Pooling=False;Connect Timeout=5'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: dotnet build tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+      - name: Wait for SQL Server through its DDL contract
+        run: dotnet test --project tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj --no-build --framework net10.0 --filter 'FullyQualifiedName~SqlCoreSqlServerLiveDdlParityTests'
+      - name: Require all seven exact numeric cases per framework
+        run: >-
+          dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
+          physical-tests 7 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          'FullyQualifiedName~SqlCoreBoundedExactNumericLiveParityTests' --no-build
+
+  sqlserver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: 'Strong_Password_123!'
+          MSSQL_PID: Developer
+        ports: ['1433:1433']
+    env:
+      TEST_SQLSERVER_CONNECTION: 'Server=localhost,1433;Database=master;User Id=sa;Password=Strong_Password_123!;TrustServerCertificate=True;Encrypt=False;Pooling=False;Connect Timeout=5'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: dotnet build tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+      - name: Run SQL Server readiness and DDL parity
+        run: dotnet test --project tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj --no-build --framework net10.0 --filter 'FullyQualifiedName~SqlCoreSqlServerLiveDdlParityTests'
+      - name: Require 36 SQL Server parity cases per framework
+        run: >-
+          dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
+          physical-tests 36 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          'FullyQualifiedName~SqlCoreSqlServer|FullyQualifiedName~SqlCoreFilteredCountSqlServerLiveTests|FullyQualifiedName~SqlCoreFilteredDistinctCountSqlServerLiveTests' --no-build
+
+  firebird:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      firebird:
+        image: firebirdsql/firebird:5.0.4-bookworm
+        env:
+          FIREBIRD_ROOT_PASSWORD: 'Strong_Password_123!'
+          FIREBIRD_DATABASE: sqlcore_p6.fdb
+          FIREBIRD_DATABASE_DEFAULT_CHARSET: UTF8
+        ports: ['3050:3050']
+    env:
+      TEST_FIREBIRD_CONNECTION: 'DataSource=localhost;Port=3050;Database=/var/lib/firebird/data/sqlcore_p6.fdb;User=SYSDBA;Password=Strong_Password_123!;Charset=UTF8;Dialect=3;Pooling=false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: dotnet build tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+      - name: Require 32 Firebird parity cases per framework
+        run: >-
+          dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
+          physical-tests 32 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          'FullyQualifiedName~SqlCoreFirebird' --no-build
+
+  oracle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      oracle:
+        image: gvenzl/oracle-free:23.26.3-slim-faststart
+        env:
+          ORACLE_PASSWORD: 'Strong_Password_123!'
+          APP_USER: sqlcore
+          APP_USER_PASSWORD: 'Strong_Password_123!'
+        ports: ['1521:1521']
+        options: >-
+          --health-cmd "healthcheck.sh"
+          --health-interval 10s --health-timeout 5s --health-retries 60
+    env:
+      TEST_ORACLE_CONNECTION: 'User Id=sqlcore;Password=Strong_Password_123!;Data Source=localhost:1521/FREEPDB1;Pooling=false;Connection Timeout=5'
+      SQLCORE_ORACLE_EXACT_NUMERIC_LIVE: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: dotnet build tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+      - name: Require 64 Oracle parity cases per framework
+        run: >-
+          dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
+          physical-tests 64 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          'FullyQualifiedName~SqlCoreOracle' --no-build
