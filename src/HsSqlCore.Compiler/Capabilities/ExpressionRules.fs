@@ -1,0 +1,429 @@
+namespace HsSqlAgent.SqlCore.Models
+
+open System
+open System.Collections.Generic
+open System.Collections.Immutable
+open System.Globalization
+open HsSqlAgent.SqlCore.Enums
+open HsSqlAgent.SqlCore.Core.Compilation
+
+module internal SqlWindowNullTreatmentCapabilityRules =
+    let ValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null, side: string) : string | null =
+        let minimum =
+            match provider with
+            | SqlAgentToolType.MsSqlServer -> Some(Version(16, 0))
+            | SqlAgentToolType.Oracle -> Some(Version(12, 1))
+            | _ -> None
+        match minimum, profile with
+        | None, _ ->
+            "SQL capability 'window.null_treatment' is not proven for " + side
+            + " provider " + string provider + "."
+        | Some min, null ->
+            "SQL capability 'window.null_treatment' requires an explicit " + side
+            + " profile for " + string provider + " ServerVersion " + string min + "+."
+        | Some min, value when (nonNull value).Provider <> provider ->
+            "SQL capability 'window.null_treatment' requires a matching " + side
+            + " profile for " + string provider + "."
+        | Some min, value ->
+            match (nonNull value).ServerVersion with
+            | null ->
+                "SQL capability 'window.null_treatment' requires an explicit " + side
+                + " ServerVersion " + string min + "+."
+            | declared when declared.CompareTo(min) < 0 ->
+                "SQL capability 'window.null_treatment' requires " + side
+                + " ServerVersion " + string min + "+; declared " + string declared + "."
+            | _ -> null
+
+    // SQL Server 2022 LAG/LEAD IGNORE NULLS was corrected in CU4.
+    // Explicit RESPECT NULLS still needs only the original 16.0 syntax gate.
+    let IgnoreNullsValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null, side: string) : string | null =
+        let error = ValidationError(provider, profile, side)
+        if not (isNull error) || provider <> SqlAgentToolType.MsSqlServer then error
+        else
+            let fixedBuild = Version(16, 0, 4035, 4)
+            let declared = nonNull (nonNull profile).ServerVersion
+            if declared.Major = 16 && declared.CompareTo(fixedBuild) < 0 then
+                "SQL capability 'window.null_treatment' IGNORE NULLS requires " + side
+                + " SQL Server 2022 CU4 (16.0.4035.4)+; declared " + string declared + "."
+            else null
+
+module internal SqlAggregateFilterCapabilityRules =
+    let private pg = Version(9,4)
+    let private sqlite = Version(3,30)
+    let private firebird = Version(4,0)
+    let private oracle = Version(26,0)
+
+    let private minimum provider =
+        match provider with
+        | SqlAgentToolType.Postgres -> Some pg
+        | SqlAgentToolType.Sqlite -> Some sqlite
+        | SqlAgentToolType.Firebird -> Some firebird
+        | SqlAgentToolType.Oracle -> Some oracle
+        | _ -> None
+
+    let RawSourceSyntaxError(sourceDialect: SqlAgentToolType) : string | null =
+        match minimum sourceDialect with
+        | Some _ -> null
+        | None -> "Aggregate FILTER (WHERE ...) is not valid for declared source dialect " + string sourceDialect + " in the Core source capability profile."
+
+    let ValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null, side: string) : string | null =
+        match minimum provider with
+        | None -> "SQL capability 'expression.filter' is not supported by provider " + string provider + " for " + side + " SQL."
+        | Some min when provider = SqlAgentToolType.Postgres ->
+            match profile with
+            | null -> null
+            | value ->
+                match value.ServerVersion with
+                | null -> null
+                | version when version.CompareTo(min) < 0 ->
+                    "SQL capability 'expression.filter' requires Postgres " + side + " ServerVersion 9.4+; declared version is " + version.ToString() + "."
+                | _ -> null
+        | Some min ->
+            match profile with
+            | null ->
+                "SQL capability 'expression.filter' requires a declared " + string provider + " " + side + " capability profile with ServerVersion " + min.ToString() + "+."
+            | value ->
+                match value.ServerVersion with
+                | null ->
+                    "SQL capability 'expression.filter' requires a declared " + string provider + " " + side + " capability profile with ServerVersion " + min.ToString() + "+."
+                | version when version.CompareTo(min) < 0 ->
+                    "SQL capability 'expression.filter' requires " + string provider + " " + side + " ServerVersion " + min.ToString() + "+; declared version is " + version.ToString() + "."
+                | _ -> null
+
+    let PredicateValidationError(provider: SqlAgentToolType, side: string, feature: SqlAggregateFilterPredicateFeature) : string | null =
+        if provider <> SqlAgentToolType.Oracle then null
+        else
+            let restriction =
+                match feature with
+                | SqlAggregateFilterPredicateFeature.OuterReference -> "outer references"
+                | SqlAggregateFilterPredicateFeature.Subquery -> "subqueries"
+                | SqlAggregateFilterPredicateFeature.WindowFunction -> "window functions"
+                | _ -> "unsupported predicate features"
+            "SQL capability 'expression.filter' requires an Oracle 26ai " + side + " FILTER condition without " + restriction + "."
+
+module internal SqlFirebirdTimeZoneTypeCapabilityRules =
+    let MinimumVersion = Version(4,0)
+    let SupportsTargetProfile(targetProfile: SqlProviderCapabilityProfile | null) =
+        CapabilityProfile.profileAtLeast SqlAgentToolType.Firebird targetProfile MinimumVersion
+
+    let CastSourceValidationError(provider: SqlAgentToolType, sourceProfile: SqlProviderCapabilityProfile | null) : string | null =
+        if provider <> SqlAgentToolType.Firebird || SupportsTargetProfile(sourceProfile) then null
+        else
+            "SQL capability 'temporal.firebird_time_zone_type' requires an explicit Firebird source capability profile with ServerVersion 4.0 or newer for TIME/TIMESTAMP WITH TIME ZONE CAST source syntax."
+
+    let CastTargetValidationError(provider: SqlAgentToolType, targetProfile: SqlProviderCapabilityProfile | null) : string | null =
+        if provider <> SqlAgentToolType.Firebird || SupportsTargetProfile(targetProfile) then null
+        else
+            "SQL capability 'temporal.firebird_time_zone_type' requires an explicit Firebird target capability profile with ServerVersion 4.0 or newer because TIME WITH TIME ZONE and TIMESTAMP WITH TIME ZONE were introduced in Firebird 4.0."
+
+module internal SqlOffsetTimestampCapabilityRules =
+    let TargetValidationError(provider: SqlAgentToolType, targetProfile: SqlProviderCapabilityProfile | null) : string | null =
+        let supported =
+            match provider with
+            | SqlAgentToolType.MySQL -> false
+            | SqlAgentToolType.Firebird -> SqlFirebirdTimeZoneTypeCapabilityRules.SupportsTargetProfile(targetProfile)
+            | _ -> true
+        if supported then null
+        elif provider = SqlAgentToolType.MySQL then
+            "SQL capability 'temporal.offset_timestamp' is not supported by MySQL because it has no native timestamp type that preserves an input UTC offset."
+        elif provider = SqlAgentToolType.Firebird then
+            "SQL capability 'temporal.offset_timestamp' requires an explicit Firebird target capability profile with ServerVersion 4.0 or newer because TIMESTAMP WITH TIME ZONE was introduced in Firebird 4.0."
+        else "SQL capability 'temporal.offset_timestamp' is not supported by the declared target profile."
+
+module internal SqlRegexCapabilityRules =
+    let private minVersion = Version(17,0)
+    let SupportsTarget(provider: SqlAgentToolType, targetProfile: SqlProviderCapabilityProfile | null) =
+        match provider with
+        | SqlAgentToolType.Postgres | SqlAgentToolType.MySQL | SqlAgentToolType.Oracle -> true
+        | SqlAgentToolType.MsSqlServer ->
+            match targetProfile with
+            | null -> false
+            | profile when profile.Provider <> SqlAgentToolType.MsSqlServer -> false
+            | profile ->
+                CapabilityProfile.versionAtLeast profile.ServerVersion minVersion
+                && profile.CompatibilityLevel.HasValue
+                && profile.CompatibilityLevel.Value >= 170
+        | _ -> false
+
+    let ProviderValidationError(provider: SqlAgentToolType) : string | null =
+        if provider = SqlAgentToolType.Sqlite || provider = SqlAgentToolType.Firebird then
+            "SQL capability 'function.regex_match' is not supported by provider " + string provider + " for this Core plan."
+        else null
+
+    let TargetValidationError(provider: SqlAgentToolType, targetProfile: SqlProviderCapabilityProfile | null) : string | null =
+        if SupportsTarget(provider, targetProfile) then null
+        elif provider = SqlAgentToolType.MsSqlServer then
+            "SQL capability 'function.regex_match' requires a declared SQL Server target capability profile with ServerVersion 17.0 or newer and compatibility level 170 or above."
+        else "SQL capability 'function.regex_match' is not supported by provider " + string provider + " for this Core plan."
+
+module internal SqlScalarBooleanCapabilityRules =
+    let TargetValidationError(provider: SqlAgentToolType, capability: string) : string | null =
+        if provider <> SqlAgentToolType.Oracle && provider <> SqlAgentToolType.MsSqlServer then null
+        else "SQL capability '" + capability + "' is not supported by provider " + string provider + " for this Core plan."
+
+module internal SqlNestedCteCapabilityRules =
+    let SupportsTarget(provider: SqlAgentToolType) =
+        provider = SqlAgentToolType.Postgres || provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.Sqlite
+
+module internal SqlTemporalFormatCapabilityRules =
+    let TargetValidationError(canonicalFunctionName: string, provider: SqlAgentToolType) : string | null =
+        match canonicalFunctionName with
+        | "CORE_DATE_FORMAT" when provider <> SqlAgentToolType.Firebird -> null
+        | "CORE_DATE_FORMAT" ->
+            "portable date formatting is not supported by Firebird. SQL capability 'function.date_format' is not supported by provider "
+            + string provider + " for this Core plan."
+        | "CORE_DATE_PARSE" when provider = SqlAgentToolType.Postgres || provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.Oracle -> null
+        | "CORE_DATE_PARSE" ->
+            "formatted date parsing is not supported by this provider. SQL capability 'function.date_parse' is not supported by provider "
+            + string provider + " for this Core plan."
+        | value -> raise (ArgumentOutOfRangeException("canonicalFunctionName", value, "Unsupported canonical temporal format function."))
+
+module internal SqlDateOnlyCapabilityRules =
+    let IsMySqlSourceFunction(sourceDialect: SqlAgentToolType, functionName: string) =
+        sourceDialect = SqlAgentToolType.MySQL
+        && String.Equals(functionName.Trim(), "DATE", StringComparison.OrdinalIgnoreCase)
+
+    let SourceValidationError(sourceDialect: SqlAgentToolType, functionName: string, argumentCount: int) : string | null =
+        if not (IsMySqlSourceFunction(sourceDialect, functionName)) then null
+        elif argumentCount = 1 then null
+        else "MySQL DATE(expr) requires exactly 1 argument in the Core source capability profile."
+
+    let TargetValidationError(provider: SqlAgentToolType) : string | null =
+        if provider = SqlAgentToolType.MySQL then null
+        else
+            "SQL capability 'temporal.date_only' currently preserves MySQL DATE(expr) semantics only for MySQL targets. Cross-dialect lowering remains fail-closed until Core can prove the operand is a temporal value rather than a provider-specific string coercion."
+
+module internal SqlJsonCapabilityRules =
+    let MySqlArrowMinimumVersion = Version(5,7,9)
+    let PostgresArrowMinimumVersion = Version(9,3)
+
+    let private postgresArrowValidationError(
+        provider: SqlAgentToolType,
+        profile: SqlProviderCapabilityProfile | null,
+        side: string) : string | null =
+        if provider <> SqlAgentToolType.Postgres then
+            "SQL capability 'json.operator.postgres_arrow' is PostgreSQL-native and is not supported by "
+            + side + " provider " + string provider + "."
+        else
+            match profile with
+            | null -> null
+            | value ->
+                match value.ServerVersion with
+                | null -> null
+                | version when version.CompareTo(PostgresArrowMinimumVersion) < 0 ->
+                    "SQL capability 'json.operator.postgres_arrow' requires PostgreSQL "
+                    + side + " ServerVersion 9.3+; declared version is "
+                    + version.ToString() + "."
+                | _ -> null
+
+    let PostgresArrowSourceValidationError(
+        provider: SqlAgentToolType,
+        sourceProfile: SqlProviderCapabilityProfile | null) =
+        postgresArrowValidationError(provider, sourceProfile, "source")
+
+    let PostgresArrowTargetValidationError(
+        provider: SqlAgentToolType,
+        targetProfile: SqlProviderCapabilityProfile | null) =
+        postgresArrowValidationError(provider, targetProfile, "target")
+
+    let MySqlArrowSourceValidationError(
+        sourceDialect: SqlAgentToolType,
+        sourceProfile: SqlProviderCapabilityProfile | null) : string | null =
+        let proven =
+            sourceDialect = SqlAgentToolType.MySQL
+            && CapabilityProfile.profileAtLeast SqlAgentToolType.MySQL sourceProfile MySqlArrowMinimumVersion
+        if proven then null
+        elif sourceDialect = SqlAgentToolType.MySQL then
+            "SQL capability 'json.operator.mysql_arrow' requires an explicit MySQL source capability profile with ServerVersion 5.7.9 or newer."
+        else
+            "MySQL JSON -> source syntax is not valid for declared source dialect " + string sourceDialect + "."
+
+    let TargetValidationError(canonicalFunctionName: string, provider: SqlAgentToolType) : string | null =
+        match canonicalFunctionName with
+        | "CORE_JSON_EXTRACT" when provider = SqlAgentToolType.Postgres || provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.Sqlite -> null
+        | "CORE_JSON_EXTRACT" -> "SQL capability 'function.json_extract' is not supported by provider " + string provider + " for this Core plan."
+        | "CORE_JSON_SET" when provider <> SqlAgentToolType.Oracle && provider <> SqlAgentToolType.Firebird -> null
+        | "CORE_JSON_SET" -> "SQL capability 'function.json_set' is not supported by provider " + string provider + " for this Core plan."
+        | value -> raise (ArgumentOutOfRangeException("canonicalFunctionName", value, "Unsupported canonical JSON function."))
+
+module internal SqlWindowCapabilityRules =
+    let SupportsAggregateInWindowSpecification(provider: SqlAgentToolType) = provider = SqlAgentToolType.Postgres
+    let FunctionValidationError(functionName: string, provider: SqlAgentToolType) : string | null =
+        if provider = SqlAgentToolType.MsSqlServer then
+            "SQL capability 'function." + functionName.Trim().ToLowerInvariant() + "' is not supported by provider MsSqlServer for this Core plan."
+        else null
+    let LiteralOffsetValidationError(functionName: string, offset: int64, provider: SqlAgentToolType) : string | null =
+        if offset < 0L && (provider = SqlAgentToolType.MsSqlServer || provider = SqlAgentToolType.MySQL) then
+            "SQL capability 'function." + functionName.Trim().ToLowerInvariant() + ".negative_offset' is not supported by provider "
+            + string provider + " for this Core plan."
+        else null
+
+module internal SqlCurrentTemporalCapabilityRules =
+    let SourceValidationError(kind: SqlCurrentTemporalKind, sourceDialect: SqlAgentToolType) : string | null =
+        let supported =
+            match kind with
+            | SqlCurrentTemporalKind.Date -> sourceDialect <> SqlAgentToolType.MsSqlServer
+            | SqlCurrentTemporalKind.Time -> sourceDialect <> SqlAgentToolType.MsSqlServer && sourceDialect <> SqlAgentToolType.Oracle
+            | SqlCurrentTemporalKind.Timestamp -> true
+            | _ -> false
+        if supported then null
+        else
+            let fn = match kind with SqlCurrentTemporalKind.Date -> "CURRENT_DATE" | SqlCurrentTemporalKind.Time -> "CURRENT_TIME" | _ -> "CURRENT_TIMESTAMP"
+            let dialect =
+                if sourceDialect = SqlAgentToolType.MsSqlServer then "MsSqlServer (Transact-SQL / T-SQL)"
+                else string sourceDialect
+            "Function '" + fn + "' is not valid for declared source dialect " + dialect + " in the Core source capability profile."
+
+    let TargetValidationError(kind: SqlCurrentTemporalKind, provider: SqlAgentToolType) : string | null =
+        if kind <> SqlCurrentTemporalKind.Time || provider <> SqlAgentToolType.Oracle then null
+        else "SQL capability 'function.current_time' is not supported by provider Oracle for this Core plan."
+
+module internal SqlDatePartCapabilityRules =
+    let private normalize (rawPart: string) = rawPart.Trim().ToUpperInvariant()
+
+    let private portableParts =
+        set [ "YEAR"; "MONTH"; "DAY" ]
+
+    let private quarterTargets =
+        set [
+            SqlAgentToolType.Postgres
+            SqlAgentToolType.MySQL
+            SqlAgentToolType.MsSqlServer
+            SqlAgentToolType.Sqlite
+            // Lower via EXTRACT(MONTH) and integer arithmetic, not FB5-only QUARTER.
+            SqlAgentToolType.Firebird
+        ]
+
+    let private clockPartTargets =
+        set [
+            SqlAgentToolType.Postgres
+            SqlAgentToolType.MySQL
+            SqlAgentToolType.MsSqlServer
+            SqlAgentToolType.Sqlite
+            SqlAgentToolType.Firebird
+        ]
+
+    let private postgresNativeParts =
+        set [
+            "QUARTER"
+            "HOUR"; "MINUTE"; "SECOND"
+            "DOW"; "DOY"; "ISODOW"; "ISOYEAR"; "WEEK"
+            "EPOCH"; "CENTURY"; "DECADE"; "MILLENNIUM"; "JULIAN"
+            "MILLISECONDS"; "MICROSECONDS"
+            "TIMEZONE"; "TIMEZONE_HOUR"; "TIMEZONE_MINUTE"
+        ]
+
+    let IsRepresentedPart(rawPart: string) =
+        let part = normalize rawPart
+        Set.contains part portableParts || Set.contains part postgresNativeParts || part = "YEARDAY"
+
+    let TargetValidationError(rawPart: string, provider: SqlAgentToolType) : string | null =
+        let part = normalize rawPart
+        let supported =
+            Set.contains part portableParts
+            || (part = "QUARTER" && Set.contains provider quarterTargets)
+            || (Set.contains part (set [ "HOUR"; "MINUTE"; "SECOND" ])
+                && Set.contains provider clockPartTargets)
+            // Both source date-part meanings can be expressed through native
+            // one-based day-of-year functions. YEARDAY subtracts exactly one.
+            || (Set.contains part (set [ "DOY"; "YEARDAY" ])
+                && (provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.Sqlite))
+            || (provider = SqlAgentToolType.Postgres
+                && (Set.contains part postgresNativeParts || part = "YEARDAY"))
+            // PostgreSQL and Firebird WEEK are ISO Monday-first week 1..53.
+            // Other sources have different or unsupported WEEK grammar.
+            || (part = "WEEK"
+                && (provider = SqlAgentToolType.MySQL
+                    || provider = SqlAgentToolType.Sqlite))
+            // WEEK/DOW share Sunday-zero numbering; ISODOW is Monday-one,
+            // so Firebird needs a bounded modular conversion. DOY is
+            // one-based in PostgreSQL, unlike native Firebird YEARDAY.
+            || (provider = SqlAgentToolType.Firebird
+                && Set.contains part (set [ "WEEK"; "DOW"; "ISODOW"; "DOY"; "YEARDAY" ]))
+            // The ISO week-year belongs to the week's Thursday, not
+            // necessarily the Gregorian year of the supplied date.
+            || (part = "ISOYEAR"
+                && (provider = SqlAgentToolType.MySQL
+                    || provider = SqlAgentToolType.Sqlite))
+            // PostgreSQL DOW and Firebird WEEKDAY share Sunday-zero.
+            // MySQL DAYOFWEEK is Sunday-one; SQLite '%w' yields text.
+            || (part = "DOW"
+                && (provider = SqlAgentToolType.MySQL
+                    || provider = SqlAgentToolType.Sqlite))
+            // MySQL WEEKDAY is Monday=0; SQLite STRFTIME('%w') is Sunday=0.
+            // Both need a defined integer conversion to ISO Monday=1..Sunday=7.
+            || (part = "ISODOW"
+                && (provider = SqlAgentToolType.MySQL
+                    || provider = SqlAgentToolType.Sqlite))
+        if supported then null
+        elif not (IsRepresentedPart part) then
+            "Date part " + part + " is outside the declared Core date-part family. SQL capability 'temporal.date_part."
+            + part.ToLowerInvariant() + "' is not supported by provider " + string provider + " for this Core plan."
+        else
+            "SQL capability 'temporal.date_part." + part.ToLowerInvariant()
+            + "' is represented by Core but does not yet have a declared lossless lowering for provider "
+            + string provider + "."
+
+module internal SqlDateMathCapabilityRules =
+    let TargetValidationError(unit: SqlDateMathUnit, provider: SqlAgentToolType, functionName: string) : string | null =
+        let surface =
+            if functionName = "CORE_DATE_ADD" then "DATEADD"
+            elif functionName = "CORE_DATE_DIFF" then "DATEDIFF"
+            else functionName
+        let supported =
+            match functionName, provider, unit with
+            | "CORE_DATE_ADD", (SqlAgentToolType.Postgres
+                              | SqlAgentToolType.MySQL
+                              | SqlAgentToolType.MsSqlServer
+                              | SqlAgentToolType.Firebird), _ -> true
+            | "CORE_DATE_ADD", (SqlAgentToolType.Oracle | SqlAgentToolType.Sqlite),
+                (SqlDateMathUnit.Day
+                | SqlDateMathUnit.Week
+                | SqlDateMathUnit.Hour
+                | SqlDateMathUnit.Minute
+                | SqlDateMathUnit.Second) -> true
+            | "CORE_DATE_DIFF", (SqlAgentToolType.MySQL | SqlAgentToolType.MsSqlServer), _ -> true
+            | "CORE_DATE_DIFF", SqlAgentToolType.Firebird, SqlDateMathUnit.Quarter -> false
+            | "CORE_DATE_DIFF", SqlAgentToolType.Firebird, _ -> true
+            | "CORE_DATE_DIFF", (SqlAgentToolType.Postgres | SqlAgentToolType.Oracle | SqlAgentToolType.Sqlite), SqlDateMathUnit.Day -> true
+            | _ -> false
+        if supported then null
+        else
+            let keyword = SqlDateMathUnit.Keyword unit
+            surface + " unit " + keyword + " is not supported by " + string provider + ". SQL capability '"
+            + functionName.ToLowerInvariant() + ".unit." + keyword.ToLowerInvariant() + "' is not supported by provider "
+            + string provider + " for this Core plan."
+
+module internal SqlExtractSourceCapabilityRules =
+    let SourceValidationError(sourceDialect: SqlAgentToolType) : string | null =
+        match sourceDialect with
+        | SqlAgentToolType.Postgres
+        | SqlAgentToolType.MySQL
+        | SqlAgentToolType.Oracle
+        | SqlAgentToolType.Firebird -> null
+        | SqlAgentToolType.MsSqlServer
+        | SqlAgentToolType.Sqlite ->
+            "EXTRACT(... FROM ...) is not valid for declared source dialect "
+            + string sourceDialect
+            + " in the Core source capability profile; use the provider-native date-part surface."
+        | value ->
+            "EXTRACT source grammar is not modeled for " + string value + "."
+
+[<Struct>]
+type internal SqlDecimalShape =
+    { Precision: int
+      Scale: int }
+
+module internal SqlFirebirdDecimalCapabilityRules =
+    let LegacyMaximumPrecision = 18
+    let Shape(value: decimal) =
+        let text = Math.Abs(value).ToString("0.############################", CultureInfo.InvariantCulture)
+        let separator = text.IndexOf('.')
+        let integerPart = if separator < 0 then text else text.Substring(0, separator)
+        let fractionalPart = if separator < 0 then String.Empty else text.Substring(separator + 1)
+        let integerDigits = integerPart.TrimStart('0').Length
+        let scale = fractionalPart.Length
+        { Precision = max 1 (integerDigits + scale); Scale = scale }
+    let FirebirdCastType(value: decimal) =
+        let shape = Shape(value)
+        "DECIMAL(" + string shape.Precision + "," + string shape.Scale + ")"

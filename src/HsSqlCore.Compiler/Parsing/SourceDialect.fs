@@ -1,0 +1,146 @@
+namespace HsSqlAgent.SqlCore.Rewrite
+
+open System
+open System.Globalization
+open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlAgent.SqlCore.Enums
+open HsSqlAgent.SqlCore.Models
+open HsSqlAgent.SqlCore.SqlParsing
+open HsSqlAgent.SqlCore.Rewrite.CoreModel
+open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
+open HsSqlAgent.SqlCore.Rewrite.Typestate
+
+module internal SourceDialectConfig =
+
+    type SourceDialect = PostgreSql | MySql | SqlServer | SQLite | Oracle | Firebird
+
+    type MySqlPipesSemantics =
+        | RejectAmbiguousPipes
+        | PipesAsConcat
+
+    type SourceSemantics =
+        { EnforceDialectSyntax: bool
+          MySqlPipes: MySqlPipesSemantics
+          MySqlNoBackslashEscapes: bool
+          MySqlNullSafeEqualitySyntax: CapabilityProof
+          MySqlJsonArrowSyntax: CapabilityProof
+          PostgresJsonArrowSyntax: CapabilityProof
+          DistinctFromSyntax: CapabilityProof
+          Joins: JoinProofs
+          Expressions: ExpressionProofs
+          Dml: DmlProofs
+          SqlServerWithMutationCte: CapabilityProof
+          MySqlOrdinaryCte: CapabilityProof
+          MySqlWithUpdateCte: CapabilityProof
+          SqliteWithUpdateCte: CapabilityProof
+          MySqlWithDeleteCte: CapabilityProof
+          SqliteWithDeleteCte: CapabilityProof
+          OnConflict: CapabilityProof
+          Ordering: SourceOrderingProofs
+          FetchPercent: CapabilityProof
+          FetchWithTies: CapabilityProof
+          ApplyJoin: CapabilityProof
+          LateralDerivedTable: CapabilityProof
+          RecursiveCte: CapabilityProof
+          SetAll: CapabilityProof
+          OracleExceptSyntax: CapabilityProof
+          Lexical: RewriteLexer.LexicalSemantics }
+
+    module SourceSemantics =
+        let private permissiveJoins =
+            { RightJoin = ProvenCapability
+              FullJoin = ProvenCapability }
+
+        let private permissiveFilterPredicate =
+            { OuterReference = ProvenCapability
+              Subquery = ProvenCapability
+              WindowFunction = ProvenCapability }
+
+        let private permissiveExpressions =
+            { ILike = ProvenCapability
+              DistinctFrom = ProvenCapability
+              IntervalLiteral = ProvenCapability
+              RegexMatch = ProvenCapability
+              AggregateFilter = ProvenCapability
+              QuotedFunction = ProvenCapability
+              QualifiedFunction = ProvenCapability
+              OffsetTimestamp = ProvenCapability
+              FirebirdTimeZoneType = ProvenCapability
+              FirebirdExtendedDecimal = ProvenCapability
+              StandaloneTime = ProvenCapability
+              FilterPredicate = permissiveFilterPredicate }
+
+        let private permissiveDml =
+            { Returning = ProvenCapability
+              ReturningExpression = ProvenCapability
+              TargetAlias = ProvenCapability
+              UpdateFrom = ProvenCapability
+              DeleteUsing = ProvenCapability
+              Merge = ProvenCapability
+              SqlServerOutput = OutputAssuranceNotRequired }
+
+        let private permissiveOrdering =
+            { NullsFirst = ProvenCapability
+              NullsLast = ProvenCapability }
+
+        let defaultValue =
+            { EnforceDialectSyntax = false
+              MySqlPipes = RejectAmbiguousPipes
+              MySqlNoBackslashEscapes = false
+              MySqlNullSafeEqualitySyntax = ProvenCapability
+              MySqlJsonArrowSyntax = ProvenCapability
+              PostgresJsonArrowSyntax = ProvenCapability
+              DistinctFromSyntax = ProvenCapability
+              Joins = permissiveJoins
+              Expressions = permissiveExpressions
+              Dml = permissiveDml
+              SqlServerWithMutationCte = ProvenCapability
+              MySqlOrdinaryCte = ProvenCapability
+              MySqlWithUpdateCte = ProvenCapability
+              SqliteWithUpdateCte = ProvenCapability
+              MySqlWithDeleteCte = ProvenCapability
+              SqliteWithDeleteCte = ProvenCapability
+              OnConflict = ProvenCapability
+              Ordering = permissiveOrdering
+              FetchPercent = ProvenCapability
+              FetchWithTies = ProvenCapability
+              ApplyJoin = ProvenCapability
+              LateralDerivedTable = ProvenCapability
+              RecursiveCte = ProvenCapability
+              SetAll =
+                RejectedCapability(CapabilityRejection.create
+                    CapabilitySide.SourceCapability
+                    "Duplicate-preserving set syntax requires explicit source capability proof")
+              OracleExceptSyntax = ProvenCapability
+              Lexical = RewriteLexer.LexicalSemantics.standard }
+
+        let mysqlPipesAsConcat =
+            { EnforceDialectSyntax = true
+              MySqlPipes = PipesAsConcat
+              MySqlNoBackslashEscapes = false
+              MySqlNullSafeEqualitySyntax = ProvenCapability
+              MySqlJsonArrowSyntax = ProvenCapability
+              PostgresJsonArrowSyntax = ProvenCapability
+              DistinctFromSyntax = ProvenCapability
+              Joins = permissiveJoins
+              Expressions = permissiveExpressions
+              Dml = permissiveDml
+              SqlServerWithMutationCte = ProvenCapability
+              MySqlOrdinaryCte = ProvenCapability
+              MySqlWithUpdateCte = ProvenCapability
+              SqliteWithUpdateCte = ProvenCapability
+              MySqlWithDeleteCte = ProvenCapability
+              SqliteWithDeleteCte = ProvenCapability
+              OnConflict = ProvenCapability
+              Ordering = permissiveOrdering
+              FetchPercent = ProvenCapability
+              FetchWithTies = ProvenCapability
+              ApplyJoin = ProvenCapability
+              LateralDerivedTable = ProvenCapability
+              RecursiveCte = ProvenCapability
+              SetAll =
+                RejectedCapability(CapabilityRejection.create
+                    CapabilitySide.SourceCapability
+                    "Duplicate-preserving set syntax requires explicit source capability proof")
+              OracleExceptSyntax = ProvenCapability
+              Lexical = RewriteLexer.LexicalSemantics.mysql false false }

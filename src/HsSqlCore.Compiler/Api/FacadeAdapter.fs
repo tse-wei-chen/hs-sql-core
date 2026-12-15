@@ -21,12 +21,12 @@ open HsSqlAgent.SqlCore.Rewrite.Typestate
 module internal RewriteFacadeAdapter =
 
     let private sourceDialect = function
-        | SqlAgentToolType.Postgres -> RewriteParser.SourceDialect.PostgreSql
-        | SqlAgentToolType.MySQL -> RewriteParser.SourceDialect.MySql
-        | SqlAgentToolType.MsSqlServer -> RewriteParser.SourceDialect.SqlServer
-        | SqlAgentToolType.Sqlite -> RewriteParser.SourceDialect.SQLite
-        | SqlAgentToolType.Oracle -> RewriteParser.SourceDialect.Oracle
-        | SqlAgentToolType.Firebird -> RewriteParser.SourceDialect.Firebird
+        | SqlAgentToolType.Postgres -> SourceDialectConfig.SourceDialect.PostgreSql
+        | SqlAgentToolType.MySQL -> SourceDialectConfig.SourceDialect.MySql
+        | SqlAgentToolType.MsSqlServer -> SourceDialectConfig.SourceDialect.SqlServer
+        | SqlAgentToolType.Sqlite -> SourceDialectConfig.SourceDialect.SQLite
+        | SqlAgentToolType.Oracle -> SourceDialectConfig.SourceDialect.Oracle
+        | SqlAgentToolType.Firebird -> SourceDialectConfig.SourceDialect.Firebird
         | value -> invalidArg "sourceDialect" ("Unsupported source dialect '" + string value + "'.")
 
     let private capabilityProof side (message: string | null) =
@@ -325,13 +325,13 @@ module internal RewriteFacadeAdapter =
           ScriptDeferUnclosedGrouping = false
           PostgresExactNumeric = source = SqlAgentToolType.Postgres }
 
-    let private sourceSemantics source (sourceProfile: SqlProviderCapabilityProfile | null) : RewriteParser.SourceSemantics =
+    let private sourceSemantics source (sourceProfile: SqlProviderCapabilityProfile | null) : SourceDialectConfig.SourceSemantics =
         { EnforceDialectSyntax = true
           MySqlPipes =
             if SqlConcatCapabilityRules.SupportsMySqlPipesAsConcat(source, sourceProfile) then
-                RewriteParser.MySqlPipesSemantics.PipesAsConcat
+                SourceDialectConfig.MySqlPipesSemantics.PipesAsConcat
             else
-                RewriteParser.MySqlPipesSemantics.RejectAmbiguousPipes
+                SourceDialectConfig.MySqlPipesSemantics.RejectAmbiguousPipes
           MySqlNoBackslashEscapes =
             SqlSourceDialectGrammarRules.UsesMySqlNoBackslashEscapes(source, sourceProfile)
           MySqlNullSafeEqualitySyntax =
@@ -952,7 +952,7 @@ module internal RewriteFacadeAdapter =
         if parsed.EnforceSourceDialectSyntax then
             sourceSemantics parsed.SourceDialect parsed.SourceProfile
         else
-            RewriteParser.SourceSemantics.defaultValue
+            SourceDialectConfig.SourceSemantics.defaultValue
 
     let private runParsed intent options parsed =
         try RewritePipeline.compileParsedFor intent options parsed
