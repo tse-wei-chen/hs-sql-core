@@ -36,7 +36,7 @@ type CoreDmlBatchTextParser private () =
 
         CoreSqlTextParser.ValidateSourceProfile(sourceDialect, sourceProfile)
         RewriteResourceBudget.withCompilation (fun () ->
-            let lexical = RewriteFacadeAdapter.sourceLexicalSemantics sourceDialect sourceProfile
+            let lexical = RewriteCompilerDialect.sourceLexicalSemantics sourceDialect sourceProfile
             let tokens =
                 RewriteResourceBudget.withStage "Parsing" SqlDiagnosticStage.Parse (fun () ->
                     RewriteLexer.tokenizeWith lexical sql)
