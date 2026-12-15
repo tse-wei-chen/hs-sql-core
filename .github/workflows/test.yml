@@ -50,3 +50,45 @@ jobs:
         run: |
           dotnet run --project samples/PackageSmoke/PackageSmoke.csproj --framework net8.0 --no-restore
           dotnet run --project samples/PackageSmoke/PackageSmoke.csproj --framework net10.0 --no-restore
+
+  public-api-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      # The initial independent NuGet project is the immutable 0.1.0 contract.
+      # Never reset the baseline to the PR base: that would permit cumulative
+      # breaking changes to slip through successive pull requests.
+      - name: Checkout immutable 0.1.0 API baseline
+        uses: actions/checkout@v4
+        with:
+          ref: 0d8084c364a7b3f33ea2e88f18cefd847506c801
+          path: baseline-core
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Check shipped package ABI and public parameter names
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C baseline-core rev-parse HEAD)" = "0d8084c364a7b3f33ea2e88f18cefd847506c801"
+          mkdir -p "$RUNNER_TEMP/sqlcore-api-baseline" "$RUNNER_TEMP/sqlcore-api-candidate"
+          dotnet pack baseline-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release -o "$RUNNER_TEMP/sqlcore-api-baseline"
+          dotnet pack src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release -o "$RUNNER_TEMP/sqlcore-api-candidate"
+
+          baseline_packages=("$RUNNER_TEMP"/sqlcore-api-baseline/*.nupkg)
+          candidate_packages=("$RUNNER_TEMP"/sqlcore-api-candidate/*.nupkg)
+          test "${#baseline_packages[@]}" -eq 1
+          test "${#candidate_packages[@]}" -eq 1
+          for package in "${baseline_packages[0]}" "${candidate_packages[0]}"; do
+            for framework in net8.0 net10.0; do
+              unzip -Z1 "$package" | grep -Fx "lib/$framework/HsSqlAgent.SqlCore.dll"
+            done
+          done
+
+          dotnet tool install Microsoft.DotNet.ApiCompat.Tool --version 10.0.100 --tool-path "$RUNNER_TEMP/sqlcore-api-tools"
+          "$RUNNER_TEMP/sqlcore-api-tools/apicompat" package "${candidate_packages[0]}" \
+            --baseline-package "${baseline_packages[0]}" \
+            --enable-rule-cannot-change-parameter-name
