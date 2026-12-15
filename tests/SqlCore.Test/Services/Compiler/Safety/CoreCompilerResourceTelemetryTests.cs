@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using HsSqlAgent.SqlCore;
+using HsSqlAgent.SqlCore.Core.Compilation;
+using HsSqlAgent.SqlCore.Core.Execution;
 using HsSqlAgent.SqlCore.Core.Pipeline;
 using HsSqlAgent.SqlCore.Enums;
 using HsSqlAgent.SqlCore.SqlParsing;
@@ -148,6 +150,73 @@ public sealed class CoreCompilerResourceTelemetryTests
         finally
         {
             foreach (var subscription in subscriptions) subscription.Dispose();
+        }
+    }
+
+    [Theory]
+    [InlineData("query")]
+    [InlineData("facts")]
+    [InlineData("dml")]
+    [InlineData("parsed")]
+    [InlineData("invalid")]
+    public void PublicCompilation_FinalizationIsMeteredOnlyAfterRendering(string route)
+    {
+        var ownerThread = Environment.CurrentManagedThreadId;
+        var stages = new List<(string Name, long Work, bool Success)>();
+        var subscriptions = new List<IDisposable>();
+        var provider = SqlAgentToolType.Postgres;
+        var context = new SqlPlanValidationContext("finalization-budget-v1");
+        var policy = new SqlExecutionPlanPolicy();
+        const string sql = "SELECT id FROM users WHERE id = 7";
+        var parsed = route == "parsed" ? CoreSqlTextParser.ParseQuery(sql, provider) : null;
+        using var listener = DiagnosticListener.AllListeners.Subscribe(
+            new Observer<DiagnosticListener>(source =>
+            {
+                if (source.Name != "HsSqlAgent.SqlCore.Compiler") return;
+                lock (subscriptions) subscriptions.Add(source.Subscribe(
+                    new Observer<KeyValuePair<string, object?>>(measurement =>
+                    {
+                        if (Environment.CurrentManagedThreadId != ownerThread
+                            || measurement.Key != "StageCompleted" || measurement.Value is null) return;
+                        var data = measurement.Value;
+                        stages.Add(((string)Get(data, "Stage")!, Convert.ToInt64(Get(data, "WorkUnits")),
+                            Equals(Get(data, "Success"), true)));
+                    })));
+            }));
+        try
+        {
+            if (route == "invalid")
+            {
+                Assert.Throws<SqlParseException>(() =>
+                    SqlCoreFacade.CompileQuery("SELECT FROM", provider, provider, context, policy));
+                Assert.DoesNotContain(stages, stage => stage.Name is "Materialization" or "Fingerprint");
+                return;
+            }
+
+            var command = route switch
+            {
+                "query" => SqlCoreFacade.CompileQuery(sql, provider, provider, context, policy),
+                "facts" => SqlCoreFacade.CompileQueryWithFacts(sql, provider, provider, context, policy).Command,
+                "dml" => SqlCoreFacade.CompileDml("DELETE FROM users WHERE id = 7", provider, provider, context),
+                "parsed" => CoreSqlCompiler.CreateDefault().Compile(parsed!, provider, context, policy),
+                _ => throw new ArgumentOutOfRangeException(nameof(route))
+            };
+            Assert.NotEmpty(command.Sql);
+            Assert.NotEmpty(command.Parameters);
+            Assert.Equal(new[] { "Rendering", "Materialization", "Fingerprint" },
+                stages.Where(stage => stage.Name is "Rendering" or "Materialization" or "Fingerprint")
+                    .Select(stage => stage.Name).ToArray());
+            foreach (var stage in stages.Where(stage => stage.Name is "Materialization" or "Fingerprint"))
+            {
+                Assert.True(stage.Success);
+                Assert.True(stage.Work >= command.Parameters.Length + 1L);
+            }
+            Assert.Equal(DmlFingerprintService.ComputePlanFingerprint(command, context.PolicyVersion),
+                command.PlanFingerprint);
+        }
+        finally
+        {
+            lock (subscriptions) foreach (var subscription in subscriptions) subscription.Dispose();
         }
     }
 

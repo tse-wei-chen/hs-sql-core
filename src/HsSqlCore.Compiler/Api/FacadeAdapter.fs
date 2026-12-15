@@ -578,7 +578,9 @@ module internal RewriteFacadeAdapter =
     let private parameters targetProvider (values: (obj | null) list) =
         let prefix = if targetProvider = SqlAgentToolType.Oracle then ":p" else "@p"
         values
-        |> List.mapi (fun index value -> SqlParameterValue(prefix + string index, value))
+        |> List.mapi (fun index value ->
+            RewriteResourceBudget.checkpoint ()
+            SqlParameterValue(prefix + string index, value))
         |> ImmutableArray.CreateRange
 
     let private allowedTables (tables: IReadOnlySet<string> | null) =
@@ -813,20 +815,25 @@ module internal RewriteFacadeAdapter =
         | :? InvalidOperationException as ex when compilationErrorMessage ex.Message ->
             raise (compilationExceptionFrom ex)
 
-    let private buildTranslatedCommand evidenceContext target policyVersion schemaSnapshot (parsed: ParsedSql) (rendered: RenderedCommand) =
-        let parameterValues = parameters target rendered.Parameters
-        let kind = RewriteCompatibilityAstAdapter.kind parsed
+    let private buildTranslatedCommand evidenceContext target policyVersion schemaSnapshot kind (rendered: RenderedCommand) =
         let command =
-            CompiledSqlCommand.Create(rendered.Sql, parameterValues, kind, String.Empty, target, rendered.ReturnsRows)
-        let fingerprint = DmlFingerprintService.ComputePlanFingerprint(command, fingerprintPolicyVersion policyVersion schemaSnapshot)
-        let evidence =
-            CompileEvidenceBuilder.build
-                evidenceContext
-                SqlCompileVerdict.Translated
-                SqlCompileDecisionBoundary.Completed
-                "SQL_COMPILE_TRANSLATED"
-                fingerprint
-        CompiledSqlCommand.Create(rendered.Sql, parameterValues, kind, fingerprint, target, rendered.ReturnsRows, evidence)
+            RewriteResourceBudget.withStage "Materialization" SqlDiagnosticStage.RenderingInvariant (fun () ->
+                RewriteResourceBudget.checkpoint ()
+                let parameterValues = parameters target rendered.Parameters
+                CompiledSqlCommand.Create(rendered.Sql, parameterValues, kind, String.Empty, target, rendered.ReturnsRows))
+        RewriteResourceBudget.withStage "Fingerprint" SqlDiagnosticStage.Policy (fun () ->
+            // Account for each parameter before hashing; the rendered SQL itself
+            // is already bounded by the renderer's separate text-size contract.
+            RewriteResourceBudget.charge (1L + int64 command.Parameters.Length)
+            let fingerprint = DmlFingerprintService.ComputePlanFingerprint(command, fingerprintPolicyVersion policyVersion schemaSnapshot)
+            let evidence =
+                CompileEvidenceBuilder.build
+                    evidenceContext
+                    SqlCompileVerdict.Translated
+                    SqlCompileDecisionBoundary.Completed
+                    "SQL_COMPILE_TRANSLATED"
+                    fingerprint
+            CompiledSqlCommand.Create(rendered.Sql, command.Parameters, kind, fingerprint, target, rendered.ReturnsRows, evidence))
 
     let private compile intent source target (sourceProfile: SqlProviderCapabilityProfile | null) (targetProfile: SqlProviderCapabilityProfile | null) (conflictTargetAssurance: DmlConflictTargetAssurance | null) (resultRowAssurance: DmlResultRowAssurance | null) policyVersion policy allowed schemaSnapshot liveKeyAssurance sqlServerLiveProof sql =
         if String.IsNullOrWhiteSpace(sql) then invalidArg "sql" "SQL text cannot be empty."
@@ -843,23 +850,24 @@ module internal RewriteFacadeAdapter =
                 allowed
                 schemaSnapshot
         try
-            let parsed, rendered =
-                run intent
-                    (compileOptions
-                        source
-                        (sourceSemantics source sourceProfile)
-                        target
-                        sourceProfile
-                        targetProfile
-                        conflictTargetAssurance
-                        resultRowAssurance
-                        policy
-                        allowed
-                        schemaSnapshot
-                        liveKeyAssurance
-                        sqlServerLiveProof)
-                    sql
-            buildTranslatedCommand evidenceContext target policyVersion schemaSnapshot parsed rendered
+            RewriteResourceBudget.withCompilation (fun () ->
+                let parsed, rendered =
+                    run intent
+                        (compileOptions
+                            source
+                            (sourceSemantics source sourceProfile)
+                            target
+                            sourceProfile
+                            targetProfile
+                            conflictTargetAssurance
+                            resultRowAssurance
+                            policy
+                            allowed
+                            schemaSnapshot
+                            liveKeyAssurance
+                            sqlServerLiveProof)
+                        sql
+                buildTranslatedCommand evidenceContext target policyVersion schemaSnapshot (RewriteCompatibilityAstAdapter.kind parsed) rendered)
         with ex ->
             attachRejectedEvidence evidenceContext ex
             reraise()
@@ -889,17 +897,18 @@ module internal RewriteFacadeAdapter =
         let evidenceContext =
             compileEvidenceContext source target sourceProfile targetProfile null null validationContext.PolicyVersion queryExecutionPolicy allowed validationContext.SchemaSnapshot
         try
-            let parsed, facts, rendered =
-                runWithQueryFacts
-                    (compileOptions source (sourceSemantics source sourceProfile) target sourceProfile targetProfile null null queryExecutionPolicy allowed validationContext.SchemaSnapshot null null)
-                    sql
-            let command =
-                buildTranslatedCommand evidenceContext target validationContext.PolicyVersion validationContext.SchemaSnapshot parsed rendered
-            if command.Kind <> SqlStatementKind.Query then
-                let error = ArgumentException("CompileQuery requires a SELECT statement.", "sql")
-                attachReclassifiedEvidence command SqlCompileDecisionBoundary.InputValidation "SQL_API_STATEMENT_KIND_MISMATCH" error
-                raise error
-            CompiledQueryWithFacts(command, facts)
+            RewriteResourceBudget.withCompilation (fun () ->
+                let parsed, facts, rendered =
+                    runWithQueryFacts
+                        (compileOptions source (sourceSemantics source sourceProfile) target sourceProfile targetProfile null null queryExecutionPolicy allowed validationContext.SchemaSnapshot null null)
+                        sql
+                let command =
+                    buildTranslatedCommand evidenceContext target validationContext.PolicyVersion validationContext.SchemaSnapshot (RewriteCompatibilityAstAdapter.kind parsed) rendered
+                if command.Kind <> SqlStatementKind.Query then
+                    let error = ArgumentException("CompileQuery requires a SELECT statement.", "sql")
+                    attachReclassifiedEvidence command SqlCompileDecisionBoundary.InputValidation "SQL_API_STATEMENT_KIND_MISMATCH" error
+                    raise error
+                CompiledQueryWithFacts(command, facts))
         with ex ->
             match SqlCompileEvidence.TryGetFromException(ex) with
             | null -> attachRejectedEvidence evidenceContext ex
@@ -1007,32 +1016,7 @@ module internal RewriteFacadeAdapter =
                             liveKeyAssurance
                             sqlServerLiveProof)
                         rewritten
-                let kind = legacyKind parsed.Statement
-                let parameterValues =
-                    RewriteResourceBudget.withStage "Materialization" SqlDiagnosticStage.RenderingInvariant (fun () ->
-                        parameters target rendered.Parameters)
-                let command =
-                    CompiledSqlCommand.Create(
-                        rendered.Sql, parameterValues, kind, String.Empty, target, rendered.ReturnsRows)
-                let fingerprint =
-                    RewriteResourceBudget.withStage "Fingerprint" SqlDiagnosticStage.Policy (fun () ->
-                        DmlFingerprintService.ComputePlanFingerprint(
-                            command, fingerprintPolicyVersion policyVersion schemaSnapshot))
-                let evidence =
-                    CompileEvidenceBuilder.build
-                        evidenceContext
-                        SqlCompileVerdict.Translated
-                        SqlCompileDecisionBoundary.Completed
-                        "SQL_COMPILE_TRANSLATED"
-                        fingerprint
-                CompiledSqlCommand.Create(
-                    rendered.Sql,
-                    parameterValues,
-                    kind,
-                    fingerprint,
-                    target,
-                    rendered.ReturnsRows,
-                    evidence))
+                buildTranslatedCommand evidenceContext target policyVersion schemaSnapshot (legacyKind parsed.Statement) rendered)
         with ex ->
             attachRejectedEvidence evidenceContext ex
             reraise()
