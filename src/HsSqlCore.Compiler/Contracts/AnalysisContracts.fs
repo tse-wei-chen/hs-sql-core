@@ -897,9 +897,10 @@ type SqlScriptAnalysisResult internal (
                         // identity. Never infer it from ObjectName.
                         if statement.Kind = SqlScriptStatementKind.Schema then
                             for item in statement.DetailedEffects do
-                                if item.Certainty = SqlCatalogKnowledge.Known
-                                   && not (isNull item.ObjectIdentity) then
-                                    yield nonNull item.ObjectIdentity, item.Operation, item.Kind
+                                if item.Certainty = SqlCatalogKnowledge.Known then
+                                    match item.ObjectIdentity with
+                                    | null -> ()
+                                    | identity -> yield identity, item.Operation, item.Kind
                     }
                     |> Seq.groupBy (fun (identity, _, _) -> identity.Key)
                     |> Seq.map (fun (_, group) ->

@@ -112,7 +112,8 @@ module internal RewriteTransactionAnalyzer =
         | Release _ -> SqlTransactionControlOperation.ReleaseSavepoint
         | Unsupported -> SqlTransactionControlOperation.Unknown
 
-    let private savepointName = function
+    let private savepointName (operation: Command) : string | null =
+        match operation with
         | Savepoint name | RollbackTo name | Release name -> name
         | _ -> null
 
