@@ -98,6 +98,7 @@
     <Compile Include="Pipeline/QueryPipeline.fs" />
     <Compile Include="Pipeline/MutationPipeline.fs" />
     <Compile Include="Rendering/RenderContext.fs" />
+    <Compile Include="Rendering/RenderLeaves.fs" />
     <Compile Include="Rendering/Renderer.fs" />
     <Compile Include="Pipeline/Pipeline.fs" />
     <Compile Include="Pipeline/CompilerDialect.fs" />
