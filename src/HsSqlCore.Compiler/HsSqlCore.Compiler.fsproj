@@ -120,6 +120,9 @@
     <Compile Include="Analysis/ProceduralBodyAnalyzer.fs" />
     <Compile Include="Analysis/ProceduralAnalyzer.fs" />
     <Compile Include="Analysis/ViewJoinProof.fs" />
+    <Compile Include="Analysis/DdlAnalysisOutcomes.fs" />
+    <Compile Include="Analysis/DdlNameResolution.fs" />
+    <Compile Include="Analysis/DdlViewAnalysis.fs" />
     <Compile Include="Analysis/DdlAnalysis.fs" />
     <Compile Include="Analysis/ScriptAnalyzer.fs" />
     <Compile Include="Api/InspectionFacade.fs" />
