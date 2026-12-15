@@ -1,5 +1,30 @@
 # SqlCore compiler microbenchmark
 
+## BenchmarkDotNet baseline (P1)
+
+The independent `tools/HsSqlCore.BenchmarkDotNet` project uses pinned
+BenchmarkDotNet 0.15.8 and the same eight SQL workloads as this harness
+(`BenchmarkCorpus.cs`), covering all six providers (48 cases).
+It measures compilation only, not database execution. Global setup/cleanup
+verify deterministic SQL, parameter values and plan fingerprints outside the
+timed region. MemoryDiagnoser records allocated bytes and GC collections.
+
+```bash
+dotnet run -c Release --project tools/HsSqlCore.BenchmarkDotNet -- --smoke artifacts/benchmarkdotnet
+dotnet run -c Release --project tools/HsSqlCore.BenchmarkDotNet -- --baseline artifacts/benchmarkdotnet
+```
+
+`--smoke` uses the Dry job and is a harness/compilation gate, never a usable
+performance comparison. `--baseline` uses ShortRun (warmup and measured
+iterations); manual workflow runs and pushes to develop collect that baseline.
+Both reject incomplete or unsuccessful reports. CI stores full JSON, logs,
+exact revision, mode and SDK info as the compiler-benchmarkdotnet artifact.
+Use the same machine, SDK, runtime and workload for comparisons. Hosted-runner
+noise and ShortRun variance preclude an automatic timing threshold at this stage.
+No BenchmarkDotNet dependency enters the compiler package or the existing
+depth/ABI tooling. .NET 10 is the initial measurement target, not a .NET 8
+performance claim.
+
 ## Independent repository stack-safety CI
 
 The extraction restores the original query-depth contracts in

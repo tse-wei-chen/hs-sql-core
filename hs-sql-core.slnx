@@ -9,6 +9,7 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/HsSqlAgent.SqlCore.Benchmarks/HsSqlAgent.SqlCore.Benchmarks.csproj" />
+    <Project Path="tools/HsSqlCore.BenchmarkDotNet/HsSqlCore.BenchmarkDotNet.csproj" />
     <Project Path="tools/HsSqlAgent.TestGovernance/HsSqlAgent.TestGovernance.csproj" />
   </Folder>
 </Solution>
