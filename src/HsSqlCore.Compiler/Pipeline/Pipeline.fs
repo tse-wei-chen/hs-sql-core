@@ -7,7 +7,7 @@ open HsSqlAgent.SqlCore.Core.Pipeline
 open HsSqlAgent.SqlCore.Enums
 open HsSqlAgent.SqlCore.Models
 open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.RewriteParser
+open HsSqlAgent.SqlCore.Rewrite.SourceDialectConfig
 open HsSqlAgent.SqlCore.Rewrite.RewritePolicy
 open HsSqlAgent.SqlCore.Rewrite.RewriteRenderer
 open HsSqlAgent.SqlCore.Rewrite.Typestate

@@ -247,7 +247,7 @@ module internal RewriteSourceValidation =
 
     let private validateRawConcat source mySqlPipes =
         if source = SqlAgentToolType.MySQL
-           && mySqlPipes <> RewriteParser.MySqlPipesSemantics.PipesAsConcat then
+           && mySqlPipes <> SourceDialectConfig.MySqlPipesSemantics.PipesAsConcat then
             match SqlConcatCapabilityRules.SourceSemanticValidationError(source) with
             | null -> ()
             | message -> compilationError message
