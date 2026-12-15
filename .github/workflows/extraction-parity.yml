@@ -1,0 +1,84 @@
+name: Extraction syntax compatibility
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout immutable extraction source
+        uses: actions/checkout@v4
+        with:
+          repository: tse-wei-chen/hs-sql-agent
+          ref: fd4255ee0c20751c21b6ec332c62c3e88d800d19
+          path: original-agent
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Build the same runner and both compiler assemblies
+        run: |
+          dotnet build tools/HsSqlAgent.TestGovernance -c Release
+          dotnet build original-agent/backend/src/Modules/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/parity/original"
+          dotnet build src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/parity/candidate"
+      - name: Compare all inherited syntax floors and negative diagnostics
+        run: dotnet run -c Release -f net10.0 --no-build --project tools/HsSqlAgent.TestGovernance -- syntax-parity suite artifacts/parity/original/HsSqlAgent.SqlCore.dll artifacts/parity/candidate/HsSqlAgent.SqlCore.dll artifacts/syntax-parity
+      - name: Compare exported CLR signatures against the extraction source
+        run: |
+          set -euo pipefail
+          dotnet run -c Release --project original-agent/backend/tools/HsSqlAgent.SqlCore.Benchmarks -- --v3-abi --output "$GITHUB_WORKSPACE/artifacts/parity/original-abi.json"
+          dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks -- --v3-abi --output "$GITHUB_WORKSPACE/artifacts/parity/candidate-abi.json"
+          jq -r '.signatures[]' artifacts/parity/original-abi.json | LC_ALL=C sort -u > artifacts/parity/original-signatures.txt
+          jq -r '.signatures[]' artifacts/parity/candidate-abi.json | LC_ALL=C sort -u > artifacts/parity/candidate-signatures.txt
+          comm -23 artifacts/parity/original-signatures.txt artifacts/parity/candidate-signatures.txt | tee artifacts/parity/missing-signatures.txt
+          test ! -s artifacts/parity/missing-signatures.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: extraction-syntax-parity
+          path: |
+            artifacts/syntax-parity/
+            artifacts/parity/*-abi.json
+            artifacts/parity/*-signatures.txt
+          if-no-files-found: error
+
+  pull-request-base:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout the exact pull request base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base-core
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      # The first extraction PR may target the original Agent tree. Its source
+      # baseline is checked in the independent source-baseline job above.
+      - name: Build PR base and candidate
+        if: hashFiles('base-core/src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj', 'base-core/src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj', 'base-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj') != ''
+        run: |
+          set -euo pipefail
+          dotnet build tools/HsSqlAgent.TestGovernance -c Release
+          base_project=base-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj
+          if [ ! -f "$base_project" ]; then base_project=base-core/src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj; fi
+          if [ ! -f "$base_project" ]; then base_project=base-core/src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj; fi
+          dotnet build "$base_project" -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/pr-parity/base"
+          dotnet build src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/pr-parity/candidate"
+      - name: Compare PR base and candidate syntax
+        if: hashFiles('base-core/src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj', 'base-core/src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj', 'base-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj') != ''
+        run: dotnet run -c Release -f net10.0 --no-build --project tools/HsSqlAgent.TestGovernance -- syntax-parity suite artifacts/pr-parity/base/HsSqlAgent.SqlCore.dll artifacts/pr-parity/candidate/HsSqlAgent.SqlCore.dll artifacts/pr-syntax-parity

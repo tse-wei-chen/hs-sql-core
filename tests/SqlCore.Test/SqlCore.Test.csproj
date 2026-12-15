@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net8.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj" />
+    <None Update="SyntaxCorpus/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="ScriptCorpus/p6-real-world-script-acceptance.json" LogicalName="SqlAgent.Test.ScriptCorpus.p6-real-world-script-acceptance.json" />
+  </ItemGroup>
+</Project>

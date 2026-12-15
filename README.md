@@ -1,0 +1,68 @@
+# HS SQL Core
+
+Compile SQL into parameterized commands or analyze a script without connecting to a database.
+HS SQL Core is an F# library for .NET 8 and .NET 10 with a C# API.
+
+It supports PostgreSQL, MySQL, SQL Server, Oracle, SQLite and Firebird.
+You can use the same dialect for input and output, or choose another target
+when the compiler can preserve the meaning of the statement.
+
+## Install
+
+```shell
+dotnet add package HsSqlCore.Compiler --version 0.1.0
+```
+
+## Compile a query
+
+This example allows access to the `users` table and compiles a PostgreSQL query.
+The result keeps the value `1` in the parameter collection, separate from the SQL text.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using HsSqlAgent.SqlCore;
+using HsSqlAgent.SqlCore.Core.Compilation;
+using HsSqlAgent.SqlCore.Core.Pipeline;
+using HsSqlAgent.SqlCore.Enums;
+
+var validation = new SqlPlanValidationContext(
+    "user-lookup",
+    new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "users" });
+
+var command = SqlCoreFacade.CompileQuery(
+    "SELECT id FROM users WHERE id = 1",
+    SqlAgentToolType.Postgres,
+    SqlAgentToolType.Postgres,
+    validation,
+    new SqlExecutionPlanPolicy(20));
+
+Console.WriteLine(command.Sql);
+foreach (var parameter in command.Parameters)
+    Console.WriteLine(parameter.Value);
+```
+
+Your application supplies the database driver, checks permissions and executes
+the command. You can also inspect the compiled result without executing it.
+
+## What can I do with the compiler?
+
+| Task | API |
+| --- | --- |
+| Validate a query and bind literal values | `CompileQuery` |
+| Compile supported inserts, updates and deletes | `CompileDml` |
+| Inspect the expected effect of a schema change | `CompileDdl`, `PreviewDdl` |
+| Trace dependencies and schema changes across a script | `ParseScript`, `AnalyzeScript` |
+
+A statement can parse successfully and still fail compilation. Support depends
+on the source and target dialects, database versions and available schema information.
+When the compiler cannot verify a transformation, it rejects the statement.
+
+[Dialect and API reference](https://github.com/tse-wei-chen/hs-sql-core/blob/main/src/HsSqlCore.Compiler/README.md) · [Runnable C# example](https://github.com/tse-wei-chen/hs-sql-core/tree/main/samples/PackageSmoke) · [Build and test](https://github.com/tse-wei-chen/hs-sql-core/blob/main/CONTRIBUTING.md)
+
+## Upgrading from HsSqlAgent.SqlCore
+
+Replace the old package reference with `HsSqlCore.Compiler`. Keep your existing
+`HsSqlAgent.SqlCore` imports. Both packages provide the same assembly, so reference only one.
+
+Licensed under [Apache 2.0](https://github.com/tse-wei-chen/hs-sql-core/blob/main/LICENSE).

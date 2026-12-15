@@ -1,0 +1,52 @@
+name: Core extraction checks
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Run migrated core contracts
+        run: dotnet test --project tests/SqlCore.Test/SqlCore.Test.csproj --minimum-expected-tests 27256 -- --fail-skips on
+      - name: Verify six-provider corpus inventory
+        run: dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance -- sql-corpus --manifest tests/SqlCore.Test/SyntaxCorpus/sqlcore-coverage-manifest.json --output artifacts/sqlcore-coverage-ledger.json
+      - name: Run SQLite semantic parity contracts
+        run: dotnet test --project tests/SqlCore.Integration.Test/SqlCore.Integration.Test.csproj --minimum-expected-tests 240 -- --fail-skips on
+      - name: Record ABI and behavior inventory
+        run: |
+          dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks -- --v3-abi --output artifacts/v3-public-abi.json
+          dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks --no-build -- --v3-inventory --output artifacts/v3-inventory.json
+      - name: Gate constrained-stack capability cases
+        run: |
+          dotnet run -c Debug --project tools/HsSqlAgent.SqlCore.Benchmarks -- --capability-stack-probe --output artifacts/sqlcore-capability-stack-debug.json
+          dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks --no-build -- --capability-stack-probe --output artifacts/sqlcore-capability-stack-release.json
+      - name: Upload proof reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-extraction-evidence
+          path: |
+            artifacts/v3-public-abi.json
+            artifacts/v3-inventory.json
+            artifacts/sqlcore-coverage-ledger.json
+            artifacts/sqlcore-capability-stack-*.json
+          if-no-files-found: error
+      - name: Pack compiler package
+        run: dotnet pack src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --output artifacts/packages
+      - name: Restore the package consumer
+        run: dotnet restore samples/PackageSmoke/PackageSmoke.csproj --source artifacts/packages --source https://api.nuget.org/v3/index.json
+      - name: Run the package consumer on both frameworks
+        run: |
+          dotnet run --project samples/PackageSmoke/PackageSmoke.csproj --framework net8.0 --no-restore
+          dotnet run --project samples/PackageSmoke/PackageSmoke.csproj --framework net10.0 --no-restore
