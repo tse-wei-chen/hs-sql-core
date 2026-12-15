@@ -1,0 +1,85 @@
+name: SQL compiler stack safety
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  query-depth:
+    name: Query depth (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: general
+            cases: |
+              depth|Postgres,MySQL,Sqlite,MsSqlServer,Oracle,Firebird|default|128,512,2048|default
+              small-stack|Postgres,MsSqlServer,Oracle,Firebird|nested-scalar-subquery,left-deep-and|512,2048|262144
+          - shard: query-structure
+            cases: |
+              mixed-depth|Postgres,Oracle|mixed-query-graph|128,512,2048|default
+              query-phases|Postgres|nested-derived-source,nested-cte,nested-cte-typed-schema|128,512,2048|default
+              mixed-cte-derived|Postgres|mixed-cte-derived,mixed-cte-derived-typed-schema|128,512,2048|default
+              nested-set|Postgres|nested-set,nested-set-typed-schema|128,512,2048|default
+              set-small|Postgres|nested-set,nested-set-typed-schema|512,2048|262144
+              cte-small|Postgres|nested-cte,nested-cte-typed-schema|512,2048|262144
+              mixed-small|Postgres|mixed-cte-derived,mixed-cte-derived-typed-schema|512,2048|262144
+          - shard: correlation
+            cases: |
+              lateral|Postgres|nested-lateral-derived,nested-lateral-derived-typed-schema|512,2048|262144
+              correlated|Postgres|nested-joined-lateral,nested-joined-lateral-typed-schema,nested-correlated-exists,nested-correlated-exists-typed-schema|128,512,2048|262144
+              prefixed|Postgres|nested-prefixed-joined-lateral,nested-prefixed-joined-lateral-typed-schema|128,512,2048|262144
+              double|Postgres|nested-double-joined-lateral,nested-double-joined-lateral-typed-schema|128,512,2048|262144
+              triple|Postgres|nested-triple-joined-lateral,nested-triple-joined-lateral-typed-schema|128,512,2048|262144
+          - shard: query-graphs
+            cases: |
+              siblings|Postgres|two-deep-sibling-lateral,two-deep-sibling-lateral-typed-schema|128,512,2048|262144
+              comb|Postgres|lateral-exists-comb-siblings,lateral-exists-comb-siblings-typed-schema|128,512,2048|262144
+              facts|Postgres|facts-joined-lateral,facts-joined-lateral-typed-schema|128,512,2048|262144
+              correlated-in|Postgres|nested-correlated-in,nested-correlated-in-typed-schema|128,512,2048|262144
+              projection|Postgres|nested-scalar-subquery,nested-scalar-subquery-typed-schema,nested-case-scalar,nested-case-scalar-typed-schema|128,512,2048|262144
+          - shard: paging
+            cases: |
+              paging|Postgres,MySQL,Sqlite,MsSqlServer,Oracle,Firebird|nested-paging-typed-schema,invalid-nested-paging|128,512,2048|262144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Build the existing probe and governance tools
+        run: |
+          dotnet build -c Release tools/HsSqlAgent.SqlCore.Benchmarks
+          dotnet build -c Release -f net10.0 tools/HsSqlAgent.TestGovernance
+      - name: Gate the original PostgreSQL depth smoke cases
+        if: matrix.shard == 'general'
+        run: dotnet run -c Release --no-build --project tools/HsSqlAgent.SqlCore.Benchmarks -- --depth-probe --smoke --output artifacts/depth-smoke.json
+      - name: Run isolated SQL depth probes and enforce inherited contracts
+        shell: bash
+        env:
+          PROBE_CASES: ${{ matrix.cases }}
+        run: |
+          set -euo pipefail
+          while IFS='|' read -r profile dialects shapes depths stack; do
+            [[ -n "$profile" ]] || continue
+            args=(--depth-probe --dialects "$dialects" --depths "$depths")
+            if [[ "$shapes" != default ]]; then args+=(--shapes "$shapes"); fi
+            if [[ "$stack" != default ]]; then args+=(--stack-bytes "$stack"); fi
+            report="artifacts/depth-$profile.json"
+            dotnet run -c Release --no-build --project tools/HsSqlAgent.SqlCore.Benchmarks -- "${args[@]}" --output "$report"
+            dotnet run -c Release -f net10.0 --no-build --project tools/HsSqlAgent.TestGovernance -- depth-probe --profile "$profile" --file "$report"
+          done <<< "$PROBE_CASES"
+      - name: Upload isolated SQL nesting evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sqlcore-depth-${{ matrix.shard }}
+          path: artifacts/depth-*.json
+          if-no-files-found: error
