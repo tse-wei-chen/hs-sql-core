@@ -73,6 +73,8 @@
     <Compile Include="Parsing/CastTypes.fs" />
     <Compile Include="Parsing/SourceDialect.fs" />
     <Compile Include="Parsing/ParserState.fs" />
+    <Compile Include="Parsing/ParserPrimitives.fs" />
+    <Compile Include="Parsing/ParserTypedLiterals.fs" />
     <Compile Include="Parsing/Parser.fs" />
     <Compile Include="Analysis/SchemaAnalyzer.fs" />
     <Compile Include="Parsing/StatementDispatch.fs" />
