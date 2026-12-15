@@ -4,6 +4,8 @@
     <TargetFrameworks Condition="'$(LibraryFrameworks)'==''">net10.0;net8.0;</TargetFrameworks>
     <TargetFrameworks Condition="'$(LibraryFrameworks)'!=''">$(LibraryFrameworks)</TargetFrameworks>
     <Nullable>enable</Nullable>
+    <!-- Enforce F# nullness without promoting unrelated SDK/package warnings. -->
+    <WarningsAsErrors>$(WarningsAsErrors);3261</WarningsAsErrors>
     <AssemblyName>HsSqlAgent.SqlCore</AssemblyName>
     <!-- Keep the source baseline's assembly identity when changing package ID/version. -->
     <AssemblyVersion>3.2.0.0</AssemblyVersion>
