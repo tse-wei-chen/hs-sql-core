@@ -1,5 +1,23 @@
 # SqlCore compiler microbenchmark
 
+## Independent repository stack-safety CI
+
+The extraction restores the original query-depth contracts in
+`.github/workflows/stack-safety.yml`. Five parallel Release/.NET 10 shards
+reuse the existing isolated workers and TestGovernance profiles. They retain
+the original PostgreSQL smoke, six-dialect depth observations, constrained-stack
+observations, and strict deep compilation/typed-stage/allocation contracts for
+SET, CTE, LATERAL, correlated expressions, Query Facts, projection and paging.
+The existing Debug/Release capability and DML stack probe stays in `test.yml`.
+
+Every strict profile requires actual successful compilation (except the exact
+negative paging grammar contract). A stack-reserve refusal is not successful
+compilation. The `depth` and `small-stack` reports remain observational;
+the constrained-stack runner itself rejects crashes, timeouts and unexpected
+failures. Each worker runs in a separate process. JSON evidence is uploaded
+per shard even on failure. This is not proof of arbitrary-depth compilation
+or equivalent coverage on .NET 8.
+
 The renderer now composes bounded SQL documents, including nested SELECT, CTE,
 derived/LATERAL, SET, paging and DML output. Child queries retain document
 references rather than copying complete SQL strings into every parent. An
