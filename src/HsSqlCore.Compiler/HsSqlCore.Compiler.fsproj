@@ -100,6 +100,7 @@
     <Compile Include="Rendering/RenderContext.fs" />
     <Compile Include="Rendering/Renderer.fs" />
     <Compile Include="Pipeline/Pipeline.fs" />
+    <Compile Include="Pipeline/CompilerDialect.fs" />
     <Compile Include="Api/FacadeAdapter.fs" />
     <Compile Include="Parsing/ScriptParser.fs" />
     <Compile Include="Ddl/DdlCompiler.fs" />
