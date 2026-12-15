@@ -60,6 +60,22 @@ When the compiler cannot verify a transformation, it rejects the statement.
 
 [Dialect and API reference](https://github.com/tse-wei-chen/hs-sql-core/blob/main/src/HsSqlCore.Compiler/README.md) · [Runnable C# example](https://github.com/tse-wei-chen/hs-sql-core/tree/main/samples/PackageSmoke) · [Build and test](https://github.com/tse-wei-chen/hs-sql-core/blob/main/CONTRIBUTING.md)
 
+## Public API compatibility
+
+Every pull request runs a NuGet-to-NuGet API compatibility check against the
+immutable initial **0.1.0** project commit
+[`0d8084c364a7`](https://github.com/tse-wei-chen/hs-sql-core/commit/0d8084c364a7b3f33ea2e88f18cefd847506c801).
+The CI packs both revisions for `net8.0` and `net10.0`, verifies both
+assemblies are present, and uses Microsoft's pinned **ApiCompat** tool to
+reject removed or incompatible CLR APIs, including changed public parameter
+names. Additive APIs are allowed; changing the baseline requires a deliberate
+compatibility/versioning decision, not simply updating a snapshot.
+
+This gate protects published .NET consumer contracts. SQL semantic parity,
+diagnostics, execution policy and runtime behavior remain covered by separate
+test and database-parity checks; passing API compatibility does not establish
+behavioral equivalence. The check does not publish a package.
+
 ## Upgrading from HsSqlAgent.SqlCore
 
 Replace the old package reference with `HsSqlCore.Compiler`. Keep your existing
