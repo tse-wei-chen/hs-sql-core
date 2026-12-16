@@ -346,7 +346,8 @@ module internal SqlDatePartCapabilityRules =
             // necessarily the Gregorian year of the supplied date.
             || (part = "ISOYEAR"
                 && (provider = SqlAgentToolType.MySQL
-                    || provider = SqlAgentToolType.Sqlite))
+                    || provider = SqlAgentToolType.Sqlite
+                    || provider = SqlAgentToolType.MsSqlServer))
             // PostgreSQL DOW and Firebird WEEKDAY share Sunday-zero.
             // MySQL DAYOFWEEK is Sunday-one; SQLite '%w' yields text.
             || (part = "DOW"
@@ -367,6 +368,15 @@ module internal SqlDatePartCapabilityRules =
             "SQL capability 'temporal.date_part." + part.ToLowerInvariant()
             + "' is represented by Core but does not yet have a declared lossless lowering for provider "
             + string provider + "."
+
+    // The renderer is reached only after target capability validation.
+    // DATETRUNC is a SQL Server 2022+ feature, not a baseline datepart.
+    let IsoYearTargetValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null) : string | null =
+        if provider = SqlAgentToolType.MsSqlServer
+           && not (CapabilityProfile.profileAtLeast provider profile (Version(16,0))) then
+            "SQL capability 'temporal.date_part.isoyear' requires an explicit SQL Server target capability profile with ServerVersion 16.0 or newer."
+        else
+            TargetValidationError("ISOYEAR", provider)
 
 module internal SqlDateMathCapabilityRules =
     let TargetValidationError(unit: SqlDateMathUnit, provider: SqlAgentToolType, functionName: string) : string | null =

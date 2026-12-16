@@ -714,6 +714,10 @@ module internal RewriteRenderer =
                     | SqlServer when part = "YEARDAY" ->
                         // Firebird YEARDAY is zero-based, unlike SQL Server DAYOFYEAR.
                         wrap "(DATEPART(DAYOFYEAR, CAST(" " AS DATE)) - 1)" value
+                    | SqlServer when part = "ISOYEAR" ->
+                        // The ISO week-year is the year of its Thursday; the target proof
+                        // requires SQL Server 16.0+. Render the operand only once.
+                        wrap "YEAR(DATEADD(day, 3, DATETRUNC(ISO_WEEK, CAST(" " AS DATE))))" value
                     | SqlServer when part = "WEEK" ->
                         wrap "DATEPART(ISO_WEEK, CAST(" " AS DATE))" value
                     | SqlServer ->

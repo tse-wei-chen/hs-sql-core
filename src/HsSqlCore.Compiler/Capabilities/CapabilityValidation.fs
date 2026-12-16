@@ -424,7 +424,7 @@ module internal RewriteCapabilityValidation =
             | _ -> repeatable <- false
         repeatable
 
-    let private proveTargetNode targetRuntime (expressionProofs: ExpressionProofs) node =
+    let private proveTargetNode targetRuntime targetProfile (expressionProofs: ExpressionProofs) node =
         match node with
         | Literal value -> proveTargetLiteral targetRuntime expressionProofs value
         | Interval _ -> requireExpressionCapability expressionProofs.IntervalLiteral
@@ -436,6 +436,11 @@ module internal RewriteCapabilityValidation =
         | DateDiff(unit, _, _) ->
             match SqlDateMathCapabilityRules.TargetValidationError(
                       unit, TargetRuntime.provider targetRuntime, "CORE_DATE_DIFF") with
+            | null -> ()
+            | message -> raise (SqlCompilationException(message))
+        | Extract(field, _) when TargetRuntime.provider targetRuntime = SqlAgentToolType.MsSqlServer
+                                 && String.Equals((ExtractField.value field).Trim(), "ISOYEAR", StringComparison.OrdinalIgnoreCase) ->
+            match SqlDatePartCapabilityRules.IsoYearTargetValidationError(SqlAgentToolType.MsSqlServer, targetProfile) with
             | null -> ()
             | message -> raise (SqlCompilationException(message))
         | Binary(BinaryOperator.Concat, _, _) -> proveSqlServerConcat targetRuntime
@@ -539,7 +544,7 @@ module internal RewriteCapabilityValidation =
             | SetOperator.Union | SetOperator.UnionAll
             | SetOperator.Intersect | SetOperator.Except -> ()
         walkCapabilityGraph
-            (proveTargetNode targetRuntime expressionProofs)
+            (proveTargetNode targetRuntime targetProfile expressionProofs)
             onQuery onSelect onDistinct onSource onJoin onSet root
 
     let private proveTargetExpr targetRuntime targetProfile expressionProofs expression =
