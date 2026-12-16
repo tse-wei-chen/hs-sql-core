@@ -18,7 +18,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-16.1"
+    static member Version = "2026-12-16.2"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -623,9 +623,9 @@ type SqlCapabilityMatrix private () =
                 yield cap("temporal.date_part.clock","temporal",sharedClockDateParts,
                     "HOUR, MINUTE, and SECOND are represented canonically. PostgreSQL, MySQL, SQL Server, SQLite, and Firebird have declared target lowering; Firebird uses native EXTRACT with a TIME cast to preserve clock values up to native fractional-second precision. Oracle remains target-gated until operand temporal-type semantics are proven.")
                 yield cap("temporal.date_part.iso_weekday","temporal",sharedIsoWeekdayDatePart,
-                    "PostgreSQL ISODOW counts Monday=1 through Sunday=7. MySQL WEEKDAY is Monday=0 and lowers with +1; SQLite STRFTIME('%w') is Sunday=0 and lowers with integer modulo +1; Firebird WEEKDAY is Sunday=0 and lowers with MOD(WEEKDAY+6,7)+1 as SMALLINT. Non-PostgreSQL ISODOW source syntax is rejected; SQL Server/Oracle targets remain rejected.")
+                    "PostgreSQL ISODOW counts Monday=1 through Sunday=7. MySQL WEEKDAY is Monday=0 and lowers with +1; SQLite STRFTIME('%w') is Sunday=0 and lowers with integer modulo +1; Firebird WEEKDAY is Sunday=0 and lowers with MOD(WEEKDAY+6,7)+1 as SMALLINT. SQL Server derives Monday-one numbering from DATEDIFF against 1900-01-01 using normalized modulo, independent of DATEFIRST. Non-PostgreSQL ISODOW source syntax and Oracle targets remain rejected.")
                 yield cap("temporal.date_part.sunday_zero_weekday","temporal",sharedSundayZeroWeekday,
-                    "PostgreSQL DOW and Firebird native WEEKDAY number Sunday=0 through Saturday=6. MySQL DAYOFWEEK is Sunday=1 and lowers with -1; SQLite STRFTIME('%w') is Sunday=0 but needs an INTEGER cast. MySQL/Oracle source EXTRACT(DOW ...) is invalid; unproven target providers remain rejected.")
+                    "PostgreSQL DOW and Firebird native WEEKDAY number Sunday=0 through Saturday=6. MySQL DAYOFWEEK is Sunday=1 and lowers with -1; SQLite STRFTIME('%w') is Sunday=0 but needs an INTEGER cast. SQL Server derives Sunday-zero numbering from DATEDIFF against 1900-01-07 using normalized modulo. MySQL/Oracle source EXTRACT(DOW ...) is invalid; unproven target providers remain rejected.")
                 yield cap("temporal.date_part.iso_week","temporal",sharedIsoWeekDatePart,
                     "PostgreSQL and Firebird EXTRACT(WEEK), PostgreSQL DATE_PART('week', value), and SQL Server DATEPART(ISO_WEEK/ISOWK/ISOWW, value) use ISO-8601 Monday-first weeks 1..53. MySQL target emits WEEK(date,3), never session-default WEEK; SQLite derives the ordinal week number from the ISO week's Thursday via integer CAST and division, without SQLite 3.46+ %V. SQL Server target uses DATEPART(ISO_WEEK, CAST(value AS DATE)), independent of DATEFIRST for date-valued operands. Session-dependent SQL Server DATEPART(WEEK/WK/WW), unproven WEEK source functions, other source EXTRACT(WEEK) spellings, and Oracle targets remain rejected.")
                 yield cap("temporal.date_part.iso_year","temporal",sharedIsoYearDatePart,
