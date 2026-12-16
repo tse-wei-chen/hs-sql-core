@@ -42,6 +42,9 @@ jobs:
           [[ "$SUFFIX" =~ ^[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*$ ]]
           dotnet pack "$PROJECT" -c Release --version-suffix "$SUFFIX" -o nupkg
 
+      - name: Validate exact release package and symbols
+        run: python3 tools/verify-compiler-package.py nupkg
+
       - uses: NuGet/login@v1
         id: login
         with:
