@@ -122,7 +122,7 @@ jobs:
       - name: Require 36 SQL Server parity cases per framework
         run: >-
           dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
-          physical-tests 36 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          physical-tests 37 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
           'FullyQualifiedName~SqlCoreSqlServer|FullyQualifiedName~SqlCoreFilteredCountSqlServerLiveTests|FullyQualifiedName~SqlCoreFilteredDistinctCountSqlServerLiveTests' --no-build
 
   firebird:
