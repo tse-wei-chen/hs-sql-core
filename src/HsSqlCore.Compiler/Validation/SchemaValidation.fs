@@ -242,21 +242,24 @@ module internal RewriteSchemaValidation =
         else None
 
 
-    // A projection consisting solely of a scalar Query can be resumed
-    // after its inner Query proof. No row source or other expression is
-    // skipped; other projection shapes retain the full proof traversal.
+    // A single scalar projection with an optional inert row source can be
+    // resumed after its inner Query proof. Resolve that source in the
+    // original parent scope before descending; retain its projection name.
     let private tryLinearScalarProjection (query: Query) =
         let head = query.Head
         if head.Ctes.IsEmpty && query.SetOperations.IsEmpty &&
            head.DistinctMode = SelectDistinct.AllRows &&
-           head.From.IsNone && head.Joins.IsEmpty &&
+           head.Joins.IsEmpty &&
            head.Where.IsNone && head.GroupBy.IsEmpty && head.Having.IsNone &&
            query.OrderBy.IsEmpty && query.Limit.IsNone && query.Offset.IsNone &&
-           query.FetchPercent.IsNone && not query.FetchWithTies then
+           query.FetchPercent.IsNone && not query.FetchWithTies &&
+           (match head.From with
+            | None | Some (NamedTable _ | CteTable _) -> true
+            | _ -> false) then
             match head.Projection with
-            | [ { Alias = None; Expression = projection } ] ->
-                match Expr.unspan projection with
-                | ScalarSubquery child -> Some child
+            | [ item ] ->
+                match Expr.unspan item.Expression with
+                | ScalarSubquery child -> Some(item.Alias, child)
                 | _ -> None
             | _ -> None
         else None
@@ -299,7 +302,7 @@ module internal RewriteSchemaValidation =
         | ResumeSchemaJoinedLateral of Map<string, string list> * Scope option * Query * Span * IdentifierPart * int
         | ResumeSchemaExists of string list
         | ResumeSchemaIn of string list
-        | ResumeSchemaScalarProjection
+        | ResumeSchemaScalarProjection of IdentifierPart option
         | ResumeSchemaCaseProjection
 
     let private createValidation () =
@@ -528,9 +531,17 @@ module internal RewriteSchemaValidation =
                     pending.Add(ResumeSchemaIn columns)
                     currentParent <- Some scope
                     current <- inner
-                | [], [], _, _, Some inner, _ ->
-                    pending.Add ResumeSchemaScalarProjection
-                    currentParent <- Some(makeScope currentParent [])
+                | [], [], _, _, Some(alias, inner), _ ->
+                    // The ordinary select proof resolves FROM before
+                    // inspecting the projection. Do not skip missing
+                    // tables/CTEs or collapse the correlation parent.
+                    let sources =
+                        match current.Head.From with
+                        | Some table -> [ source catalog ctes currentParent table ]
+                        | None -> []
+                    let scope = makeScope currentParent sources
+                    pending.Add(ResumeSchemaScalarProjection alias)
+                    currentParent <- Some scope
                     current <- inner
                 | [], [], _, _, _, Some(condition, fallback, inner) ->
                     let scope = makeScope currentParent []
@@ -638,7 +649,8 @@ module internal RewriteSchemaValidation =
                 | ResumeSchemaExists columns
                 | ResumeSchemaIn columns ->
                     projected <- columns
-                | ResumeSchemaScalarProjection
+                | ResumeSchemaScalarProjection alias ->
+                    projected <- [ alias |> Option.map (keyPart catalog.Dialect) |> Option.defaultValue String.Empty ]
                 | ResumeSchemaCaseProjection ->
                     projected <- [ String.Empty ]
             projected

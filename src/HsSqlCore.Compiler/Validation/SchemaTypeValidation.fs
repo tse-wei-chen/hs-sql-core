@@ -390,14 +390,17 @@ module internal RewriteSchemaTypeValidation =
         let head = query.Head
         if head.Ctes.IsEmpty && query.SetOperations.IsEmpty &&
            head.DistinctMode = SelectDistinct.AllRows &&
-           head.From.IsNone && head.Joins.IsEmpty &&
+           head.Joins.IsEmpty &&
            head.Where.IsNone && head.GroupBy.IsEmpty && head.Having.IsNone &&
            query.OrderBy.IsEmpty && query.Limit.IsNone && query.Offset.IsNone &&
-           query.FetchPercent.IsNone && not query.FetchWithTies then
+           query.FetchPercent.IsNone && not query.FetchWithTies &&
+           (match head.From with
+            | None | Some (NamedTable _ | CteTable _) -> true
+            | _ -> false) then
             match head.Projection with
-            | [ { Alias = None; Expression = projection } ] ->
-                match Expr.unspan projection with
-                | ScalarSubquery child -> Some child
+            | [ item ] ->
+                match Expr.unspan item.Expression with
+                | ScalarSubquery child -> Some(item.Alias, child)
                 | _ -> None
             | _ -> None
         else None
@@ -442,7 +445,7 @@ module internal RewriteSchemaTypeValidation =
         | ResumeTypedJoinedLateral of Map<string, (string * SqlSchemaValueKind option) list> * Scope option * Query * IdentifierPart * int
         | ResumeTypedExists of Map<string, (string * SqlSchemaValueKind option) list> * Scope option * Query
         | ResumeTypedIn of Map<string, (string * SqlSchemaValueKind option) list> * Scope option * Query * SqlSchemaValueKind option * Span
-        | ResumeTypedScalarProjection
+        | ResumeTypedScalarProjection of string option
         | ResumeTypedCaseProjection of Map<string, (string * SqlSchemaValueKind option) list> * Scope option * Expr
 
     type private ProofResult =
@@ -680,9 +683,17 @@ module internal RewriteSchemaTypeValidation =
                     pending.Add(ResumeTypedIn(inheritedCtes, currentParent, current, leftKind, whereSpan))
                     currentParent <- Some scope
                     current <- inner
-                | [], [], _, _, Some inner, _ ->
-                    pending.Add ResumeTypedScalarProjection
-                    currentParent <- Some(makeScope currentParent [])
+                | [], [], _, _, Some(alias, inner), _ ->
+                    let sources =
+                        match current.Head.From with
+                        | Some table -> [ tableSource catalog inheritedCtes currentParent table ]
+                        | None -> []
+                    let scope = makeScope currentParent sources
+                    // Match ordinary typed projection ordering: derive
+                    // the output name, then prove the scalar child.
+                    let outputName = alias |> Option.map (keyPart catalog.Dialect)
+                    pending.Add(ResumeTypedScalarProjection outputName)
+                    currentParent <- Some scope
                     current <- inner
                 | [], [], _, _, _, Some(condition, fallback, inner) ->
                     let scope = makeScope currentParent []
@@ -785,11 +796,11 @@ module internal RewriteSchemaTypeValidation =
                     let withoutWhere =
                         { outer with Head = { outer.Head with Where = None } }
                     projected <- queryTypesOne catalog inherited originalParent withoutWhere
-                | ResumeTypedScalarProjection ->
+                | ResumeTypedScalarProjection name ->
                     projected <-
                         match projected with
-                        | [ (_, kind) ] -> [ None, kind ]
-                        | _ -> [ None, None ]
+                        | [ (_, kind) ] -> [ name, kind ]
+                        | _ -> [ name, None ]
                 | ResumeTypedCaseProjection(inherited, originalParent, fallback) ->
                     expression catalog inherited (makeScope originalParent []) Span.unknown fallback |> ignore
                     projected <- [ None, None ]
