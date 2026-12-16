@@ -42,7 +42,7 @@ public sealed class SqlCoreMySqlSetAllLiveParityTests
             {
                 var parsed = CoreSqlTextParser.ParseQuery(sql, source,
                     source == SqlAgentToolType.MySQL ? profile : null);
-                var compiled = SqlCoreCompiler.CreateDefault().Compile(parsed, SqlAgentToolType.MySQL,
+                var compiled = CoreSqlCompiler.CreateDefault().Compile(parsed, SqlAgentToolType.MySQL,
                     new SqlPlanValidationContext("mysql-set-all-live"), new SqlExecutionPlanPolicy(0), profile);
                 Assert.Equal(expected, await Snapshot(db, compiled.Sql, compiled.Parameters, token));
             }
