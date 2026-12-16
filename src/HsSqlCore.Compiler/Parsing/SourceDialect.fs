@@ -74,6 +74,7 @@ module internal SourceDialectConfig =
             { Returning = ProvenCapability
               ReturningExpression = ProvenCapability
               TargetAlias = ProvenCapability
+              TargetAliasComposition = ProvenCapability
               UpdateFrom = ProvenCapability
               DeleteUsing = ProvenCapability
               Merge = ProvenCapability

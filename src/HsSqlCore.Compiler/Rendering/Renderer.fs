@@ -2439,7 +2439,7 @@ module internal RewriteRenderer =
         let targetAlias =
             match update.TargetAlias with
             | None -> doc ctx ""
-            | Some alias when ctx.Provider = PostgreSql || ctx.Provider = Firebird ->
+            | Some alias when ctx.Provider = PostgreSql || ctx.Provider = Firebird || ctx.Provider = SQLite ->
                 " AS " + renderAlias ctx alias
             | Some _ -> invalidOp "DML target aliases are not supported by the target provider."
 
@@ -2480,7 +2480,7 @@ module internal RewriteRenderer =
         let targetAlias =
             match delete.TargetAlias with
             | None -> doc ctx ""
-            | Some alias when ctx.Provider = PostgreSql || ctx.Provider = Firebird ->
+            | Some alias when ctx.Provider = PostgreSql || ctx.Provider = Firebird || ctx.Provider = SQLite ->
                 " AS " + renderAlias ctx alias
             | Some _ -> invalidOp "DML target aliases are not supported by the target provider."
         let renderedTarget = renderIdentifier ctx delete.Target

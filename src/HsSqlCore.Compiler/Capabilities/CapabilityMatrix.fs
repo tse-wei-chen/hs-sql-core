@@ -18,7 +18,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-16.4"
+    static member Version = "2026-12-16.5"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -705,8 +705,10 @@ type SqlCapabilityMatrix private () =
                     "INSERT INTO table VALUES (...) and INSERT INTO table SELECT ... without an explicit target-column list are preserved only for same-provider native compilation. Core validates uniform implicit VALUES row width but does not guess target-table column order or source/target width for implicit INSERT ... SELECT, leaving the native provider to validate its own schema contract. Cross-provider translation and conflict handling without explicit target columns remain fail-closed.")
                 yield cap("dml.update_expression","dml",translated,"UPDATE SET accepts structured scalar expressions.")
                 yield cap("dml.target_alias","dml",
-                    (if provider=SqlAgentToolType.Postgres || provider=SqlAgentToolType.Firebird then supported else rejected),
+                    (if isNull (SqlDmlTargetAliasCapabilityRules.TargetValidationError(provider, profile)) then supported else rejected),
                     match provider with
+                    | SqlAgentToolType.Sqlite ->
+                        "SQLite UPDATE/DELETE target aliases use explicit AS and require a proven 3.35+ profile. Single-table mutation alias scope is preserved; Statement CTE, RETURNING and joined mutation combinations remain gated separately."
                     | SqlAgentToolType.Postgres ->
                         "PostgreSQL UPDATE/DELETE target aliases are represented structurally, preserved across the CLR compatibility AST, participate in binder qualifier resolution, hide the original target name, and render natively. The proven alias-hides-target contract can cross-lower with Firebird."
                     | SqlAgentToolType.Firebird ->
