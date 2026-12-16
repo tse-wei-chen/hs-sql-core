@@ -332,34 +332,38 @@ module internal RewriteRenderer =
         | Expr.Between _ | Expr.IsNull _ ->
             renderScalarGraph ctx expression
         | Expr.ScalarSubquery query ->
-            // Materializing the entire inner SELECT at every level was O(n^2)
-            // in SQL-string allocations for a pure nested scalar SELECT chain.
-            // Preserve provider-specific dummy FROM and bind the innermost
-            // literal exactly once, without changing any expression order.
+            // Stream a linear scalar SELECT chain, including aliases and
+            // non-recursive named/CTE sources. Projection emission precedes
+            // the source and alias suffix as in renderSelectBody.
+            // Rich query shapes still use the full occurrence driver.
             let mutable current = query
-            let mutable wrappers = 0
+            let mutable wrappers = []
             let mutable scanning = true
             while scanning do
+                RewriteResourceBudget.checkpoint ()
                 let head = current.Head
                 let simple =
                     head.Ctes.IsEmpty
                     && head.DistinctMode = SelectDistinct.AllRows
-                    && head.From.IsNone && head.Joins.IsEmpty
+                    && head.Joins.IsEmpty
                     && head.Where.IsNone && head.GroupBy.IsEmpty
                     && head.Having.IsNone
                     && current.SetOperations.IsEmpty && not (hasTail current)
+                    && (match head.From with
+                        | None | Some (TableSource.NamedTable _ | TableSource.CteTable _) -> true
+                        | _ -> false)
                 if not simple then scanning <- false
                 else
                     match head.Projection with
-                    | [ { Alias = None; Expression = value } ] ->
-                        match Expr.unspan value with
+                    | [ item ] ->
+                        match Expr.unspan item.Expression with
                         | Expr.ScalarSubquery child ->
-                            wrappers <- Operators.(+) wrappers 1
+                            wrappers <- struct (item.Alias, head.From) :: wrappers
                             current <- child
                         | _ -> scanning <- false
                     | _ -> scanning <- false
 
-            if wrappers = 0 then "(" + renderSubquery ctx query + ")"
+            if wrappers.IsEmpty then "(" + renderSubquery ctx query + ")"
             else
                 let dummySource =
                     match ctx.Provider with
@@ -368,10 +372,20 @@ module internal RewriteRenderer =
                     | _ -> ""
                 let builder = RenderBuffer(ctx, "")
                 builder.Append('(') |> ignore
-                for _ in 1 .. wrappers do builder.Append("SELECT (") |> ignore
+                for _ in wrappers do
+                    RewriteResourceBudget.checkpoint ()
+                    builder.Append("SELECT (") |> ignore
                 builder.Append(renderSubquery ctx current) |> ignore
-                for _ in 1 .. wrappers do
-                    builder.Append(')').Append(dummySource) |> ignore
+                // The list is already in inner-to-outer order. Named/CTE
+                // source rendering cannot introduce additional Query edges.
+                for struct (alias, source) in wrappers do
+                    RewriteResourceBudget.checkpoint ()
+                    builder.Append(')') |> ignore
+                    alias |> Option.iter (fun name ->
+                        builder.Append(" AS ").Append(renderAlias ctx name) |> ignore)
+                    match source with
+                    | Some table -> builder.Append(" FROM ").Append(renderSource ctx table) |> ignore
+                    | None -> builder.Append(dummySource) |> ignore
                 builder.Append(')') |> ignore
                 builder.ToDocument()
         | Expr.Exists(query, negated) ->
