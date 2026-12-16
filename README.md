@@ -64,13 +64,14 @@ When the compiler cannot verify a transformation, it rejects the statement.
 
 ## Public API compatibility
 
-Every pull request runs a NuGet-to-NuGet API compatibility check against the
-immutable initial **0.1.0** project commit
-[`0d8084c364a7`](https://github.com/tse-wei-chen/hs-sql-core/commit/0d8084c364a7b3f33ea2e88f18cefd847506c801).
-The CI packs both revisions for `net8.0` and `net10.0`, verifies both
+Every pull request runs NuGet-to-NuGet API compatibility checks against the
+immutable published **0.1.0** and **0.2.0** commits
+([`0d8084c364a7`](https://github.com/tse-wei-chen/hs-sql-core/commit/0d8084c364a7b3f33ea2e88f18cefd847506c801),
+[`3e117af4e9ab`](https://github.com/tse-wei-chen/hs-sql-core/commit/3e117af4e9ababc02a10f3883175182ec7be2c71)).
+The CI packs each baseline and candidate for `net8.0` and `net10.0`, verifies both
 assemblies are present, and uses Microsoft's pinned **ApiCompat** tool to
 reject removed or incompatible CLR APIs, including changed public parameter
-names. Additive APIs are allowed; changing the baseline requires a deliberate
+names. Additive APIs are allowed; changing a baseline requires a deliberate
 compatibility/versioning decision, not simply updating a snapshot.
 
 This gate protects published .NET consumer contracts. SQL semantic parity,

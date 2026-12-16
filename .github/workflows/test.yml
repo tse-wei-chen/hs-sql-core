@@ -46,15 +46,21 @@ jobs:
   public-api-compatibility:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        baseline:
+          - { version: '0.1.0', commit: '0d8084c364a7b3f33ea2e88f18cefd847506c801' }
+          - { version: '0.2.0', commit: '3e117af4e9ababc02a10f3883175182ec7be2c71' }
     steps:
       - uses: actions/checkout@v4
-      # The initial independent NuGet project is the immutable 0.1.0 contract.
+      # Each shipped package defines an immutable public API contract.
       # Never reset the baseline to the PR base: that would permit cumulative
       # breaking changes to slip through successive pull requests.
-      - name: Checkout immutable 0.1.0 API baseline
+      - name: Checkout immutable ${{ matrix.baseline.version }} API baseline
         uses: actions/checkout@v4
         with:
-          ref: 0d8084c364a7b3f33ea2e88f18cefd847506c801
+          ref: ${{ matrix.baseline.commit }}
           path: baseline-core
       - uses: actions/setup-dotnet@v4
         with:
@@ -65,7 +71,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C baseline-core rev-parse HEAD)" = "0d8084c364a7b3f33ea2e88f18cefd847506c801"
+          test "$(git -C baseline-core rev-parse HEAD)" = "${{ matrix.baseline.commit }}"
           mkdir -p "$RUNNER_TEMP/sqlcore-api-baseline" "$RUNNER_TEMP/sqlcore-api-candidate"
           dotnet pack baseline-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release -o "$RUNNER_TEMP/sqlcore-api-baseline"
           dotnet pack src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release -o "$RUNNER_TEMP/sqlcore-api-candidate"
