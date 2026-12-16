@@ -4,6 +4,7 @@ open System
 open System.Buffers.Binary
 open System.Collections.Generic
 open System.Globalization
+open System.Runtime.InteropServices
 open System.Security.Cryptography
 open System.Text
 open System.Text.Json
@@ -13,9 +14,13 @@ open HsSqlAgent.SqlCore.Core.Compilation
 type DmlFingerprintService private () =
     static member private Append(hash: IncrementalHash, value: string) =
         let bytes = Encoding.UTF8.GetBytes(value)
-        let length = Array.zeroCreate<byte> 4
-        BinaryPrimitives.WriteInt32BigEndian(length.AsSpan(), bytes.Length)
-        hash.AppendData(length)
+        // A fixed four-byte framing prefix does not need a heap array.
+        // The native representation is explicitly converted to big endian.
+        let mutable length =
+            if BitConverter.IsLittleEndian then BinaryPrimitives.ReverseEndianness(bytes.Length)
+            else bytes.Length
+        let prefix = MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(&length, 1))
+        hash.AppendData(prefix)
         hash.AppendData(bytes)
 
     static member private CanonicalValue(value: obj | null) =
