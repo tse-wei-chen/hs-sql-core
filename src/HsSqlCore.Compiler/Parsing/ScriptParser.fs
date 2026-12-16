@@ -22,21 +22,36 @@ module internal RewriteScriptParser =
         match RewriteStatementDispatch.candidate tokens start dialect with
         | RewriteStatementDispatch.Recognized RewriteStatementDispatch.Procedural ->
             let first = RewriteStatementDispatch.word tokens start
-            // PostgreSQL's SQL-language string/dollar-quoted definitions
-            // have their internal semicolons in a single lexical literal.
-            // A normal terminating semicolon can therefore safely split
-            // them from following statements. Bare BEGIN ATOMIC and other
-            // unquoted procedural bodies stay opaque.
+            // A parameter default or routine SET option may contain a
+            // string without quoting the body. Only a top-level AS literal
+            // establishes a quoted body; BEGIN ATOMIC stays opaque.
             let quotedDefinition =
-                dialect = SqlAgentToolType.Postgres && first = "CREATE"
-                && (tokens
-                    |> Seq.skip start
-                    |> Seq.takeWhile (fun token ->
-                        token.Kind <> Symbol ';' && token.Kind <> End)
-                    |> Seq.exists (fun token ->
-                        match token.Kind with
-                        | StringLiteral _ -> true
-                        | _ -> false))
+                if dialect <> SqlAgentToolType.Postgres || first <> "CREATE" then false
+                else
+                    let mutable index = start
+                    let mutable depth = 0
+                    let mutable quoted = false
+                    let mutable scanning = true
+                    while scanning && index < tokens.Length do
+                        RewriteResourceBudget.checkpoint ()
+                        RewriteResourceBudget.charge 1L
+                        match tokens.[index].Kind with
+                        | End | Symbol ';' -> scanning <- false
+                        | Symbol '(' -> depth <- depth + 1
+                        | Symbol ')' -> depth <- max 0 (depth - 1)
+                        | _ when depth = 0 ->
+                            match RewriteStatementDispatch.word tokens index with
+                            | "BEGIN" ->
+                                quoted <- false
+                                scanning <- false
+                            | "AS" when index + 1 < tokens.Length ->
+                                match tokens.[index + 1].Kind with
+                                | StringLiteral _ -> quoted <- true
+                                | _ -> ()
+                            | _ -> ()
+                        | _ -> ()
+                        index <- index + 1
+                    quoted
             (((first = "CREATE" || first = "RECREATE") && not quotedDefinition)
              || first = "ALTER"
              || first = "DO" || first = "DECLARE" || first = "BEGIN"
