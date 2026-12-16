@@ -709,6 +709,11 @@ module internal RewriteRenderer =
                     | SqlServer when part = "DOW" ->
                         // Sunday anchor: independent of DATEFIRST and session language.
                         wrap "(((DATEDIFF(day, CONVERT(date, '19000107', 112), CAST(" " AS DATE)) % 7) + 7) % 7)" value
+                    | SqlServer when part = "DOY" ->
+                        wrap "DATEPART(DAYOFYEAR, CAST(" " AS DATE))" value
+                    | SqlServer when part = "YEARDAY" ->
+                        // Firebird YEARDAY is zero-based, unlike SQL Server DAYOFYEAR.
+                        wrap "(DATEPART(DAYOFYEAR, CAST(" " AS DATE)) - 1)" value
                     | SqlServer when part = "WEEK" ->
                         wrap "DATEPART(ISO_WEEK, CAST(" " AS DATE))" value
                     | SqlServer ->

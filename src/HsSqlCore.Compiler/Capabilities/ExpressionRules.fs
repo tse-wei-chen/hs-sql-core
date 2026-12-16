@@ -327,7 +327,8 @@ module internal SqlDatePartCapabilityRules =
             // Both source date-part meanings can be expressed through native
             // one-based day-of-year functions. YEARDAY subtracts exactly one.
             || (Set.contains part (set [ "DOY"; "YEARDAY" ])
-                && (provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.Sqlite))
+                && (provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.Sqlite
+                    || provider = SqlAgentToolType.MsSqlServer))
             || (provider = SqlAgentToolType.Postgres
                 && (Set.contains part postgresNativeParts || part = "YEARDAY"))
             // Canonical WEEK is ISO Monday-first week 1..53; SQL Server

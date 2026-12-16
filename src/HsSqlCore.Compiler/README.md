@@ -68,7 +68,8 @@ The compiler lowers PostgreSQL DOY to Firebird `YEARDAY + 1`
 and Firebird YEARDAY to PostgreSQL `DOY - 1` with a SMALLINT
 result; wrong dialect source spellings fail during parsing.
 MySQL target now uses native `DAYOFYEAR(CAST(value AS DATE))`;
-SQLite uses `CAST(STRFTIME('%j', value) AS INTEGER)`.
+SQLite uses `CAST(STRFTIME('%j', value) AS INTEGER)`; SQL Server uses
+`DATEPART(DAYOFYEAR, CAST(value AS DATE))` for date-valued operands.
 For Firebird-source YEARDAY, each target subtracts 1 to retain 0..365.
 PostgreSQL-only `DOY` source spelling is rejected for other dialects.
 Leap-year boundaries are verified against Firebird 5, MySQL 8.4 and
