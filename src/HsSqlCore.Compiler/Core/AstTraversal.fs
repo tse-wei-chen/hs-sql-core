@@ -88,7 +88,7 @@ module internal RewriteAstTraversal =
             // the previous recursive walk's source order and first-error behavior.
             let pushReverse (items: Expr list) = iterReverseChildren (fun item -> push item) items
             let pushOrders (items: OrderBy list) =
-                iterReverseChildren (fun item -> push item.Expression) items
+                iterReverseChildren (fun (item: OrderBy) -> push item.Expression) items
 
             let mutable found = false
             while pending.Count > 0 && not found do
@@ -227,7 +227,7 @@ module internal RewriteAstTraversal =
         let pushExprs (expressions: Expr list) =
             iterReverseChildren (fun expression -> push (ExprNode expression)) expressions
         let pushOrderBy (items: OrderBy list) =
-            iterReverseChildren (fun item -> push (ExprNode item.Expression)) items
+            iterReverseChildren (fun (item: OrderBy) -> push (ExprNode item.Expression)) items
 
         push root
         while pending.Count > 0 do
@@ -380,7 +380,7 @@ module internal RewriteAstTraversal =
             let enterReverse (values: Expr list) =
                 iterReverseChildren (fun item -> enter item) values
             let enterOrders (values: OrderBy list) =
-                iterReverseChildren (fun item -> enter item.Expression) values
+                iterReverseChildren (fun (item: OrderBy) -> enter item.Expression) values
             let rebuildOrders (values: OrderBy list) : OrderBy list =
                 let mapped = popList (List.length values)
                 List.map2 (fun (order: OrderBy) (expr: Expr) ->
