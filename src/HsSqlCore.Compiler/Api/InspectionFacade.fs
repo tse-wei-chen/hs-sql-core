@@ -9,6 +9,9 @@ open HsSqlAgent.SqlCore.Rewrite
 
 [<AbstractClass; Sealed>]
 type SqlCoreInspection private () =
+    /// <summary>Find query inspection facts attached to an exception or its inner exception chain.</summary>
+    /// <param name="error">The exception whose chain is inspected.</param>
+    /// <returns>The attached query facts, or null if no facts are present.</returns>
     static member TryGetQueryFactsFromException(error: Exception) =
         ArgumentNullException.ThrowIfNull(error)
 
@@ -22,6 +25,11 @@ type SqlCoreInspection private () =
 
         find error
 
+    /// <summary>Inspect parsed and canonical AST fingerprints and normalization idempotence.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <returns>The structural fingerprints and normalization determinism facts.</returns>
     static member GetDeterminismFacts(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -34,6 +42,13 @@ type SqlCoreInspection private () =
             null
             null
 
+    /// <summary>Inspect parsed and canonical AST fingerprints and normalization idempotence.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="sourceProfile">The caller-supplied source capability profile, matching the source dialect.</param>
+    /// <param name="targetProfile">The caller-supplied target capability profile, matching the target provider.</param>
+    /// <returns>The structural fingerprints and normalization determinism facts.</returns>
     static member GetDeterminismFacts(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -48,6 +63,10 @@ type SqlCoreInspection private () =
             sourceProfile
             targetProfile
 
+    /// <summary>Inspect bound query shape and referenced sources without authorizing or rendering SQL.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <returns>The bound query inspection facts.</returns>
     static member GetQueryFacts(sql: string, sourceDialect: SqlAgentToolType) =
         ArgumentNullException.ThrowIfNull(sql)
 
@@ -61,6 +80,9 @@ type SqlCoreInspection private () =
             RewriteResourceBudget.withStage "Inspection" SqlDiagnosticStage.Binding (fun () ->
                 RewriteInspection.inspectBound bound))
 
+    /// <summary>Inspect bound query shape and referenced sources without authorizing or rendering SQL.</summary>
+    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <returns>The bound query inspection facts.</returns>
     static member GetQueryFacts(parsed: ParsedStatement) =
         ArgumentNullException.ThrowIfNull(parsed)
 

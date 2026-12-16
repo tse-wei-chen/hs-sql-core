@@ -290,8 +290,11 @@ module private FacadeCompile =
 [<AbstractClass; Sealed>]
 type SqlCoreFacade private () =
 
-    /// Immutable CLR options use the same source validation, Catalog and cancellation
-    /// path as the historical overloads; they do not carry compiler authorization.
+    /// <summary>Analyze source SQL and static catalog effects without producing an executable command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="options">The options for this operation, including dialect, applicable policy or catalog, and cancellation.</param>
+    /// <returns>The statement classifications, diagnostics and virtual catalog effects.</returns>
+    /// <remarks>Immutable CLR options use the same source validation, Catalog and cancellation path as the historical overloads; they do not carry compiler authorization.</remarks>
     static member AnalyzeScript(
         sql: string,
         options: SqlScriptAnalysisOptions) : SqlScriptAnalysisResult =
@@ -300,6 +303,10 @@ type SqlCoreFacade private () =
             sql, options.SourceDialect, options.InitialCatalog,
             options.SourceProfile, options.CancellationToken)
 
+    /// <summary>Segment and classify source SQL using the selected dialect without authorizing or executing it.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="options">The options for this operation, including dialect, applicable policy or catalog, and cancellation.</param>
+    /// <returns>The source statement classifications, spans and parse diagnostics.</returns>
     static member ParseScript(
         sql: string,
         options: SqlScriptParseOptions) : SqlScriptParseResult =
@@ -308,17 +315,22 @@ type SqlCoreFacade private () =
             sql, options.SourceDialect, options.SourceProfile,
             options.CancellationToken)
 
-    /// Static source classification only. This never binds, authorizes, renders, or executes SQL.
-    /// Static Script analysis. Never opens a connection or produces a CompiledSqlCommand.
-    /// Without an initial Catalog, the world is open and all unmentioned objects
-    /// have UNKNOWN existence; callers must explicitly supply KnownEmpty() to
-    /// assert that an empty catalog is a proven starting point.
+    /// <summary>Analyze source SQL and static catalog effects without producing an executable command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <returns>The statement classifications, diagnostics and virtual catalog effects.</returns>
+    /// <remarks>Static source classification only. This never binds, authorizes, renders, or executes SQL. Static Script analysis. Never opens a connection or produces a CompiledSqlCommand. Without an initial Catalog, the world is open and all unmentioned objects have UNKNOWN existence; callers must explicitly supply KnownEmpty() to assert that an empty catalog is a proven starting point. The initial catalog is open-world unless supplied explicitly by a caller.</remarks>
     static member AnalyzeScript(
         sql: string,
         sourceDialect: SqlAgentToolType) : SqlScriptAnalysisResult =
         SqlCoreFacade.AnalyzeScript(sql, sourceDialect, SqlCatalogState.Unknown(), null)
 
-    /// Cancel static analysis cooperatively without affecting the existing no-token API.
+    /// <summary>Analyze source SQL and static catalog effects without producing an executable command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
+    /// <returns>The statement classifications, diagnostics and virtual catalog effects.</returns>
+    /// <remarks>Cancel static analysis cooperatively without affecting the existing no-token API. The initial catalog is open-world unless supplied explicitly by a caller.</remarks>
     static member AnalyzeScript(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -326,12 +338,23 @@ type SqlCoreFacade private () =
         SqlCoreFacade.AnalyzeScript(
             sql, sourceDialect, SqlCatalogState.Unknown(), null, cancellationToken)
 
+    /// <summary>Analyze source SQL and static catalog effects without producing an executable command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="initialCatalog">The caller-supplied starting virtual catalog; it is not a live database attestation.</param>
+    /// <returns>The statement classifications, diagnostics and virtual catalog effects.</returns>
     static member AnalyzeScript(
         sql: string,
         sourceDialect: SqlAgentToolType,
         initialCatalog: SqlCatalogState) : SqlScriptAnalysisResult =
         SqlCoreFacade.AnalyzeScript(sql, sourceDialect, initialCatalog, null)
 
+    /// <summary>Analyze source SQL and static catalog effects without producing an executable command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="initialCatalog">The caller-supplied starting virtual catalog; it is not a live database attestation.</param>
+    /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
+    /// <returns>The statement classifications, diagnostics and virtual catalog effects.</returns>
     static member AnalyzeScript(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -340,6 +363,12 @@ type SqlCoreFacade private () =
         SqlCoreFacade.AnalyzeScript(
             sql, sourceDialect, initialCatalog, null, cancellationToken)
 
+    /// <summary>Analyze source SQL and static catalog effects without producing an executable command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="initialCatalog">The caller-supplied starting virtual catalog; it is not a live database attestation.</param>
+    /// <param name="sourceProfile">The caller-supplied source capability profile, matching the source dialect. Null uses the applicable default or absence of evidence.</param>
+    /// <returns>The statement classifications, diagnostics and virtual catalog effects.</returns>
     static member AnalyzeScript(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -348,6 +377,13 @@ type SqlCoreFacade private () =
         SqlCoreFacade.AnalyzeScript(
             sql, sourceDialect, initialCatalog, sourceProfile, CancellationToken.None)
 
+    /// <summary>Analyze source SQL and static catalog effects without producing an executable command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="initialCatalog">The caller-supplied starting virtual catalog; it is not a live database attestation.</param>
+    /// <param name="sourceProfile">The caller-supplied source capability profile, matching the source dialect. Null uses the applicable default or absence of evidence.</param>
+    /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
+    /// <returns>The statement classifications, diagnostics and virtual catalog effects.</returns>
     static member AnalyzeScript(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -362,23 +398,43 @@ type SqlCoreFacade private () =
         RewriteResourceBudget.withCancellation cancellationToken (fun () ->
             RewriteScriptAnalyzer.analyze sql sourceDialect sourceProfile initialCatalog)
 
+    /// <summary>Segment and classify source SQL using the selected dialect without authorizing or executing it.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <returns>The source statement classifications, spans and parse diagnostics.</returns>
     static member ParseScript(
         sql: string,
         sourceDialect: SqlAgentToolType) : SqlScriptParseResult =
         SqlCoreFacade.ParseScript(sql, sourceDialect, null)
 
+    /// <summary>Segment and classify source SQL using the selected dialect without authorizing or executing it.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
+    /// <returns>The source statement classifications, spans and parse diagnostics.</returns>
     static member ParseScript(
         sql: string,
         sourceDialect: SqlAgentToolType,
         cancellationToken: CancellationToken) : SqlScriptParseResult =
         SqlCoreFacade.ParseScript(sql, sourceDialect, null, cancellationToken)
 
+    /// <summary>Segment and classify source SQL using the selected dialect without authorizing or executing it.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="sourceProfile">The caller-supplied source capability profile, matching the source dialect. Null uses the applicable default or absence of evidence.</param>
+    /// <returns>The source statement classifications, spans and parse diagnostics.</returns>
     static member ParseScript(
         sql: string,
         sourceDialect: SqlAgentToolType,
         sourceProfile: SqlProviderCapabilityProfile | null) : SqlScriptParseResult =
         SqlCoreFacade.ParseScript(sql, sourceDialect, sourceProfile, CancellationToken.None)
 
+    /// <summary>Segment and classify source SQL using the selected dialect without authorizing or executing it.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="sourceProfile">The caller-supplied source capability profile, matching the source dialect. Null uses the applicable default or absence of evidence.</param>
+    /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
+    /// <returns>The source statement classifications, spans and parse diagnostics.</returns>
     static member ParseScript(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -391,8 +447,11 @@ type SqlCoreFacade private () =
         RewriteResourceBudget.withCancellation cancellationToken (fun () ->
             RewriteScriptParser.parse sql sourceDialect sourceProfile)
 
-    /// Strictly additive, single-statement native DDL compilation ONLY.
-    /// This is not physical schema validation, Host permission or approval.
+    /// <summary>Compile a supported additive native DDL statement under the supplied compiler policy.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="options">The options for this operation, including dialect, applicable policy or catalog, and cancellation.</param>
+    /// <returns>The compiled DDL plan; not a live database or execution authorization.</returns>
+    /// <remarks>Strictly additive, single-statement native DDL compilation ONLY. This is not physical schema validation, Host permission or approval.</remarks>
     static member CompileDdl(
         sql: string,
         options: DdlCompilationOptions) : CompiledDdlPlan =
@@ -405,14 +464,21 @@ type SqlCoreFacade private () =
         RewriteResourceBudget.withCancellation options.CancellationToken (fun () ->
             RewriteDdlCompiler.compile options sql)
 
-    /// Cancellation propagates; grammar, validation and policy denials return diagnostics.
+    /// <summary>Attempt additive native DDL compilation, returning supported failure diagnostics.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="options">The options for this operation, including dialect, applicable policy or catalog, and cancellation.</param>
+    /// <returns>A typed result containing the compiled plan or failure diagnostics.</returns>
+    /// <remarks>Cancellation propagates; grammar, validation and policy denials return diagnostics. Cancellation is propagated rather than represented as an ordinary SQL failure.</remarks>
     static member TryCompileDdl(
         sql: string,
         options: DdlCompilationOptions) : SqlCoreTryResult<CompiledDdlPlan> =
         FacadeResult.capture (fun () -> SqlCoreFacade.CompileDdl(sql, options))
 
-    /// Closed PostgreSQL multi-DDL compilation, never an atomic execution
-    /// claim or permission. The shared Script lexer owns statement splitting.
+    /// <summary>Compile a supported closed PostgreSQL multi-statement DDL batch.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="options">The options for this operation, including dialect, applicable policy or catalog, and cancellation.</param>
+    /// <returns>The compiled batch plan; not a guarantee of atomic execution.</returns>
+    /// <remarks>Closed PostgreSQL multi-DDL compilation, never an atomic execution claim or permission. The shared Script lexer owns statement splitting.</remarks>
     static member CompileDdlBatch(
         sql: string,
         options: DdlCompilationOptions) : CompiledDdlBatchPlan =
@@ -425,18 +491,31 @@ type SqlCoreFacade private () =
         RewriteResourceBudget.withCancellation options.CancellationToken (fun () ->
             RewriteDdlCompiler.compileBatch options sql)
 
+    /// <summary>Attempt supported DDL batch compilation.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="options">The options for this operation, including dialect, applicable policy or catalog, and cancellation.</param>
+    /// <returns>A typed result containing the compiled batch plan or failure diagnostics.</returns>
+    /// <remarks>Cancellation is propagated rather than represented as an ordinary SQL failure.</remarks>
     static member TryCompileDdlBatch(
         sql: string,
         options: DdlCompilationOptions) : SqlCoreTryResult<CompiledDdlBatchPlan> =
         FacadeResult.capture (fun () -> SqlCoreFacade.CompileDdlBatch(sql, options))
 
-    /// Read-only virtual-Catalog schema diff. A Known Catalog supplied by the
-    /// caller is NEVER a live database proof and can never authorize DDL.
+    /// <summary>Project the effects of compiled DDL onto a static virtual catalog without accessing a database.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="options">The options for this operation, including dialect, applicable policy or catalog, and cancellation.</param>
+    /// <returns>The projected schema effects and diagnostics, not live schema attestation.</returns>
+    /// <remarks>Read-only virtual-Catalog schema diff. A Known Catalog supplied by the caller is NEVER a live database proof and can never authorize DDL.</remarks>
     static member PreviewDdl(
         sql: string,
         options: DdlCompilationOptions) : DdlSchemaPreview =
         SqlCoreFacade.PreviewDdl(sql, options, SqlCatalogState.Unknown())
 
+    /// <summary>Project the effects of compiled DDL onto a static virtual catalog without accessing a database.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="options">The options for this operation, including dialect, applicable policy or catalog, and cancellation.</param>
+    /// <param name="initialCatalog">The caller-supplied starting virtual catalog; it is not a live database attestation.</param>
+    /// <returns>The projected schema effects and diagnostics, not live schema attestation.</returns>
     static member PreviewDdl(
         sql: string,
         options: DdlCompilationOptions,
@@ -450,17 +529,35 @@ type SqlCoreFacade private () =
                 RewriteResourceBudget.withStage "DdlPreview" SqlDiagnosticStage.SemanticValidation
                     (fun () -> RewriteDdlPreview.project plan initialCatalog)))
 
+    /// <summary>Attempt a static preview of compiled DDL.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="options">The options for this operation, including dialect, applicable policy or catalog, and cancellation.</param>
+    /// <returns>A typed result containing the preview or failure diagnostics.</returns>
+    /// <remarks>Cancellation is propagated rather than represented as an ordinary SQL failure.</remarks>
     static member TryPreviewDdl(
         sql: string,
         options: DdlCompilationOptions) : SqlCoreTryResult<DdlSchemaPreview> =
         FacadeResult.capture (fun () -> SqlCoreFacade.PreviewDdl(sql, options))
 
+    /// <summary>Attempt a static preview of compiled DDL.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="options">The options for this operation, including dialect, applicable policy or catalog, and cancellation.</param>
+    /// <param name="initialCatalog">The caller-supplied starting virtual catalog; it is not a live database attestation.</param>
+    /// <returns>A typed result containing the preview or failure diagnostics.</returns>
+    /// <remarks>Cancellation is propagated rather than represented as an ordinary SQL failure.</remarks>
     static member TryPreviewDdl(
         sql: string,
         options: DdlCompilationOptions,
         initialCatalog: SqlCatalogState) : SqlCoreTryResult<DdlSchemaPreview> =
         FacadeResult.capture (fun () -> SqlCoreFacade.PreviewDdl(sql, options, initialCatalog))
 
+    /// <summary>Compile a compatibility parsed query to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
+    /// <returns>The compiled query with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQuery(
         parsed: ParsedStatement,
         targetProvider: SqlAgentToolType,
@@ -468,6 +565,14 @@ type SqlCoreFacade private () =
         executionPolicy: SqlExecutionPlanPolicy) : CompiledSqlCommand =
         SqlCoreFacade.CompileQuery(parsed, targetProvider, validationContext, executionPolicy, null)
 
+    /// <summary>Compile a compatibility parsed query to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
+    /// <param name="targetProfile">The caller-supplied target capability profile, matching the target provider. Null uses the applicable default or absence of evidence.</param>
+    /// <returns>The compiled query with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQuery(
         parsed: ParsedStatement,
         targetProvider: SqlAgentToolType,
@@ -485,12 +590,27 @@ type SqlCoreFacade private () =
         | profile -> FacadeCompile.validateProfile targetProvider "targetProfile" profile
         FacadeCompile.queryParsed parsed targetProvider targetProfile validationContext executionPolicy
 
+    /// <summary>Compile a compatibility parsed mutation to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <returns>The compiled mutation with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileDml(
         parsed: ParsedStatement,
         targetProvider: SqlAgentToolType,
         validationContext: SqlPlanValidationContext) : CompiledSqlCommand =
         SqlCoreFacade.CompileDml(parsed, targetProvider, validationContext, null, null, null)
 
+    /// <summary>Compile a compatibility parsed mutation to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="policy">The DML compiler policy controlling mutation safety. Null uses the applicable default or absence of evidence.</param>
+    /// <param name="targetProfile">The caller-supplied target capability profile, matching the target provider. Null uses the applicable default or absence of evidence.</param>
+    /// <param name="conflictTargetAssurance">Caller-supplied conflict-target evidence for supported cross-dialect mutation lowering. Null uses the applicable default or absence of evidence.</param>
+    /// <returns>The compiled mutation with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileDml(
         parsed: ParsedStatement,
         targetProvider: SqlAgentToolType,
@@ -514,6 +634,14 @@ type SqlCoreFacade private () =
             policy
             conflictTargetAssurance
 
+    /// <summary>Compile a query to a validated, parameterized target-dialect command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
+    /// <returns>The compiled query with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQuery(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -531,6 +659,15 @@ type SqlCoreFacade private () =
             validationContext
             executionPolicy
 
+    /// <summary>Compile a query to a validated, parameterized target-dialect command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
+    /// <param name="targetProfile">The caller-supplied target capability profile, matching the target provider. Null uses the applicable default or absence of evidence.</param>
+    /// <returns>The compiled query with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQuery(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -552,6 +689,16 @@ type SqlCoreFacade private () =
             validationContext
             executionPolicy
 
+    /// <summary>Compile a query to a validated, parameterized target-dialect command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
+    /// <param name="sourceProfile">The caller-supplied source capability profile, matching the source dialect.</param>
+    /// <param name="targetProfile">The caller-supplied target capability profile, matching the target provider.</param>
+    /// <returns>The compiled query with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQuery(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -573,6 +720,14 @@ type SqlCoreFacade private () =
             validationContext
             executionPolicy
 
+    /// <summary>Compile a query and collect inspection facts from its bound source representation.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
+    /// <returns>The compiled query and its inspection facts.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQueryWithFacts(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -583,6 +738,16 @@ type SqlCoreFacade private () =
         ArgumentNullException.ThrowIfNull(executionPolicy)
         FacadeCompile.queryTextWithFacts sql sourceDialect targetProvider null null validationContext executionPolicy
 
+    /// <summary>Compile a query and collect inspection facts from its bound source representation.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
+    /// <param name="sourceProfile">The caller-supplied source capability profile, matching the source dialect. Null uses the applicable default or absence of evidence.</param>
+    /// <param name="targetProfile">The caller-supplied target capability profile, matching the target provider. Null uses the applicable default or absence of evidence.</param>
+    /// <returns>The compiled query and its inspection facts.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQueryWithFacts(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -601,6 +766,13 @@ type SqlCoreFacade private () =
         | profile -> FacadeCompile.validateProfile targetProvider "targetProfile" profile
         FacadeCompile.queryTextWithFacts sql sourceDialect targetProvider sourceProfile targetProfile validationContext executionPolicy
 
+    /// <summary>Compile a mutation to a validated, parameterized target-dialect command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <returns>The compiled mutation with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileDml(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -617,6 +789,17 @@ type SqlCoreFacade private () =
             null
             null
 
+    /// <summary>Compile a mutation to a validated, parameterized target-dialect command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="policy">The DML compiler policy controlling mutation safety.</param>
+    /// <param name="sourceProfile">The caller-supplied source capability profile, matching the source dialect.</param>
+    /// <param name="targetProfile">The caller-supplied target capability profile, matching the target provider.</param>
+    /// <param name="conflictTargetAssurance">Caller-supplied conflict-target evidence for supported cross-dialect mutation lowering.</param>
+    /// <returns>The compiled mutation with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileDml(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -641,6 +824,14 @@ type SqlCoreFacade private () =
             policy
             conflictTargetAssurance
 
+    /// <summary>Attempt query compilation and return supported failure diagnostics.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
+    /// <returns>A typed result containing the compiled query or failure diagnostics.</returns>
+    /// <remarks>Cancellation is propagated rather than represented as an ordinary SQL failure.</remarks>
     static member TryCompileQuery(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -655,6 +846,13 @@ type SqlCoreFacade private () =
                 validationContext,
                 executionPolicy))
 
+    /// <summary>Attempt mutation compilation and return supported failure diagnostics.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <returns>A typed result containing the compiled mutation or failure diagnostics.</returns>
+    /// <remarks>Cancellation is propagated rather than represented as an ordinary SQL failure.</remarks>
     static member TryCompileDml(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -667,8 +865,15 @@ type SqlCoreFacade private () =
                 targetProvider,
                 validationContext))
 
-    /// Opt-in cancellation is scoped to this synchronous compiler attempt.
-    /// The same validated F# pipeline remains the only producer of commands.
+    /// <summary>Compile a query to a validated, parameterized target-dialect command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
+    /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
+    /// <returns>The compiled query with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Opt-in cancellation is scoped to this synchronous compiler attempt. The same validated F# pipeline remains the only producer of commands. Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQuery(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -680,6 +885,14 @@ type SqlCoreFacade private () =
             SqlCoreFacade.CompileQuery(
                 sql, sourceDialect, targetProvider, validationContext, executionPolicy))
 
+    /// <summary>Compile a mutation to a validated, parameterized target-dialect command.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
+    /// <returns>The compiled mutation with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileDml(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -690,6 +903,14 @@ type SqlCoreFacade private () =
             SqlCoreFacade.CompileDml(
                 sql, sourceDialect, targetProvider, validationContext))
 
+    /// <summary>Compile a compatibility parsed query to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
+    /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
+    /// <returns>The compiled query with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQuery(
         parsed: ParsedStatement,
         targetProvider: SqlAgentToolType,
@@ -700,6 +921,13 @@ type SqlCoreFacade private () =
             SqlCoreFacade.CompileQuery(
                 parsed, targetProvider, validationContext, executionPolicy))
 
+    /// <summary>Compile a compatibility parsed mutation to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
+    /// <returns>The compiled mutation with parameters, fingerprint and compile evidence.</returns>
+    /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileDml(
         parsed: ParsedStatement,
         targetProvider: SqlAgentToolType,
@@ -709,8 +937,15 @@ type SqlCoreFacade private () =
             SqlCoreFacade.CompileDml(
                 parsed, targetProvider, validationContext))
 
-    /// Cancellation propagates as OperationCanceledException and is never
-    /// represented as a failed SQL validation or ordinary Try result.
+    /// <summary>Attempt query compilation and return supported failure diagnostics.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
+    /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
+    /// <returns>A typed result containing the compiled query or failure diagnostics.</returns>
+    /// <remarks>Cancellation propagates as OperationCanceledException and is never represented as a failed SQL validation or ordinary Try result. Cancellation is propagated rather than represented as an ordinary SQL failure.</remarks>
     static member TryCompileQuery(
         sql: string,
         sourceDialect: SqlAgentToolType,
@@ -722,6 +957,14 @@ type SqlCoreFacade private () =
             SqlCoreFacade.TryCompileQuery(
                 sql, sourceDialect, targetProvider, validationContext, executionPolicy))
 
+    /// <summary>Attempt mutation compilation and return supported failure diagnostics.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
+    /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
+    /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
+    /// <returns>A typed result containing the compiled mutation or failure diagnostics.</returns>
+    /// <remarks>Cancellation is propagated rather than represented as an ordinary SQL failure.</remarks>
     static member TryCompileDml(
         sql: string,
         sourceDialect: SqlAgentToolType,
