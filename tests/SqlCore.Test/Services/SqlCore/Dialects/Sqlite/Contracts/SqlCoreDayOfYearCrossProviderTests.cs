@@ -23,7 +23,7 @@ public sealed class SqlCoreDayOfYearCrossProviderTests
         string part, SqlAgentToolType source, SqlAgentToolType target, string native)
     {
         var sql = "SELECT EXTRACT(" + part + " FROM DATE '2024-02-29') " +
-                  "AS day_no FROM RDB$DATABASE";
+                  "AS day_no FROM calendar_dates";
         var command = SqlCoreFacade.CompileQuery(sql, source, target,
             new SqlPlanValidationContext("portable-day-of-year-contract"),
             new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
