@@ -148,6 +148,24 @@ public class CoreScalarSubqueryCteCompatibilityTests
         Assert.Contains("output ordinal", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void Compile_LinearScalarProjection_PreservesSourcesAliasesAndParameterOrder()
+    {
+        var command = HsSqlAgent.SqlCore.SqlCoreFacade.CompileQuery(
+            "SELECT (SELECT (SELECT id FROM users WHERE id = 7) AS inner_value " +
+            "FROM users AS middle_source) AS outer_value FROM users WHERE id = 9",
+            SqlAgentToolType.Postgres, SqlAgentToolType.Postgres,
+            new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(0));
+
+        Assert.Equal(2, command.Parameters.Length);
+        Assert.Equal(7, Convert.ToInt32(command.Parameters[0].Value));
+        Assert.Equal(9, Convert.ToInt32(command.Parameters[1].Value));
+        Assert.Equal(3, command.Sql.Split(" FROM ", StringSplitOptions.None).Length - 1);
+        Assert.Contains("inner_value", command.Sql, StringComparison.Ordinal);
+        Assert.Contains("middle_source", command.Sql, StringComparison.Ordinal);
+        Assert.Contains("outer_value", command.Sql, StringComparison.Ordinal);
+    }
+
     private static CompiledSqlCommand Compile(
         string sql,
         SqlAgentToolType targetProvider) =>
