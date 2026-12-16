@@ -703,6 +703,12 @@ module internal RewriteRenderer =
                     | null -> ()
                     | message -> raise (SqlCompilationException(message))
                     match ctx.Provider with
+                    | SqlServer when part = "ISODOW" ->
+                        // Monday anchor and normalized remainder also cover dates before 1900.
+                        wrap "((((DATEDIFF(day, CONVERT(date, '19000101', 112), CAST(" " AS DATE)) % 7) + 7) % 7) + 1)" value
+                    | SqlServer when part = "DOW" ->
+                        // Sunday anchor: independent of DATEFIRST and session language.
+                        wrap "(((DATEDIFF(day, CONVERT(date, '19000107', 112), CAST(" " AS DATE)) % 7) + 7) % 7)" value
                     | SqlServer when part = "WEEK" ->
                         wrap "DATEPART(ISO_WEEK, CAST(" " AS DATE))" value
                     | SqlServer ->

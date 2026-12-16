@@ -43,7 +43,7 @@ result. Source Firebird `ISODOW` is still invalid, and Firebird native
 `WEEKDAY` remains Sunday-zero. One Firebird 5 physical readback covers
 Sunday/Monday/Saturday values and the native return type.
 PostgreSQL `ISODOW` also targets MySQL (`WEEKDAY(date) + 1`)
-and SQLite (`STRFTIME('%w', date)` converted through integer modulo).
+and SQLite (`STRFTIME('%w', date)` converted through integer modulo). SQL Server targets use normalized `DATEDIFF(day, anchor, CAST(value AS DATE))` modulo 7, anchored to Monday 1900-01-01 for ISODOW and Sunday 1900-01-07 for DOW; the result is independent of DATEFIRST for date-valued operands.
 PostgreSQL Sunday-zero `DOW` and native Firebird `WEEKDAY` also target
 MySQL using `DAYOFWEEK(CAST(date AS DATE)) - 1`, and SQLite using
 `CAST(STRFTIME('%w', date) AS INTEGER)`; `EXTRACT(DOW ...)` remains
@@ -52,8 +52,7 @@ not a guarantee of timezone-aware timestamp coercion parity.
 Their native numbering is not ISO and the compiler retains the
 source meaning; non-PostgreSQL `ISODOW` source spelling is rejected.
 The MySQL 8.4 and in-memory SQLite physical differential paths
-verify Sunday=7, Monday=1, Saturday=6. SQL Server and Oracle
-remain target-gated for ISO weekday.
+verify Sunday=7, Monday=1, Saturday=6. Oracle remains target-gated for ISO weekday.
 Firebird target also supports native `HOUR`, `MINUTE`, and `SECOND` using
 a `TIME` cast, without truncating clock values to `DATE`. Fractional seconds
 follow Firebird's native `TIME` precision (up to four decimal places);

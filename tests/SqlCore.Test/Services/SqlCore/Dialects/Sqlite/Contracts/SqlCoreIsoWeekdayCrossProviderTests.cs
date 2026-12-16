@@ -27,6 +27,30 @@ public sealed class SqlCoreIsoWeekdayCrossProviderTests
     }
 
     [Theory]
+    [InlineData(SqlAgentToolType.Postgres, "ISODOW", "19000101")]
+    [InlineData(SqlAgentToolType.Postgres, "DOW", "19000107")]
+    [InlineData(SqlAgentToolType.Firebird, "WEEKDAY", "19000107")]
+    public void SqlServerWeekdayTarget_UsesDateFirstIndependentArithmetic(
+        SqlAgentToolType source, string part, string anchor)
+    {
+        var compiled = Compile("EXTRACT(" + part + " FROM DATE '1899-12-31')", source,
+            SqlAgentToolType.MsSqlServer);
+        Assert.Contains("DATEDIFF(day", compiled.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(anchor, compiled.Sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("DATEPART(WEEKDAY", compiled.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("temporal.date_part.iso_weekday")]
+    [InlineData("temporal.date_part.sunday_zero_weekday")]
+    public void SqlServerWeekdayMatrix_MatchesTargetSupport(string capability)
+    {
+        var entry = Assert.Single(SqlCapabilityMatrix.ForProvider(SqlAgentToolType.MsSqlServer).Capabilities,
+            c => c.Id == capability);
+        Assert.Equal(SqlCapabilityStatus.Supported, entry.Status);
+    }
+
+    [Theory]
     [InlineData(SqlAgentToolType.MySQL)]
     [InlineData(SqlAgentToolType.Sqlite)]
     [InlineData(SqlAgentToolType.MsSqlServer)]
