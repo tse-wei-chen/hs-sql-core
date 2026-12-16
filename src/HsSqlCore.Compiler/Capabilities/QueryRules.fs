@@ -250,7 +250,7 @@ module internal SqlSetAllCapabilityRules =
            || (provider = SqlAgentToolType.MySQL && mysqlProven profile) then null
         elif provider = SqlAgentToolType.MySQL then
             "SQL capability '" + capabilityId operatorName
-            + "' requires an explicit MySQL " + side
+            + "' for " + side + " provider MySQL requires an explicit"
             + " capability profile with ServerVersion 8.0.31+; duplicate-preserving set operators are native from this version."
         elif provider = SqlAgentToolType.Oracle then
             "SQL capability '" + capabilityId operatorName

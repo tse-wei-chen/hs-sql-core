@@ -49,6 +49,7 @@ public sealed class CoreDatePartCapabilityContractTests
     [InlineData(SqlAgentToolType.MySQL, SqlCapabilityStatus.Supported)]
     [InlineData(SqlAgentToolType.Sqlite, SqlCapabilityStatus.Supported)]
     [InlineData(SqlAgentToolType.Oracle, SqlCapabilityStatus.Rejected)]
+    [InlineData(SqlAgentToolType.MsSqlServer, SqlCapabilityStatus.Supported)]
     public void DayOfYearFacade_ReportsProvenProviderCapability(
         SqlAgentToolType provider,
         SqlCapabilityStatus expected)
