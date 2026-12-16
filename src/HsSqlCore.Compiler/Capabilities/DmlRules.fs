@@ -12,7 +12,10 @@ module internal SqlDmlTargetAliasCapabilityRules =
         provider = SqlAgentToolType.Postgres
         || provider = SqlAgentToolType.Firebird
 
-    let private validationError provider profile side : string | null =
+    let private validationError
+        (provider: SqlAgentToolType)
+        (profile: SqlProviderCapabilityProfile | null)
+        (side: string) : string | null =
         if supported provider then null
         elif provider = SqlAgentToolType.Sqlite then
             if CapabilityProfile.profileAtLeast provider profile (Version(3,35)) then null
@@ -23,10 +26,10 @@ module internal SqlDmlTargetAliasCapabilityRules =
             "SQL capability 'dml.target_alias' is not supported for " + side + " provider "
             + string provider + "; target aliases remain fail-closed."
 
-    let SourceValidationError(sourceDialect: SqlAgentToolType, sourceProfile: SqlProviderCapabilityProfile | null) =
+    let SourceValidationError(sourceDialect: SqlAgentToolType, sourceProfile: SqlProviderCapabilityProfile | null) : string | null =
         validationError sourceDialect sourceProfile "source"
 
-    let TargetValidationError(provider: SqlAgentToolType, targetProfile: SqlProviderCapabilityProfile | null) =
+    let TargetValidationError(provider: SqlAgentToolType, targetProfile: SqlProviderCapabilityProfile | null) : string | null =
         validationError provider targetProfile "target"
 
     // SQLite's RETURNING clause cannot resolve target aliases in the same
