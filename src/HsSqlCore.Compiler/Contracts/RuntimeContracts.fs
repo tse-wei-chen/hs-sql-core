@@ -1,6 +1,7 @@
 namespace HsSqlAgent.SqlCore.Core.Execution
 
 open System
+open System.Buffers
 open System.Buffers.Binary
 open System.Collections.Generic
 open System.Globalization
@@ -12,16 +13,32 @@ open HsSqlAgent.SqlCore.Core.Compilation
 
 [<AbstractClass; Sealed>]
 type DmlFingerprintService private () =
-    static member private Append(hash: IncrementalHash, value: string) =
-        let bytes = Encoding.UTF8.GetBytes(value)
-        // A fixed four-byte framing prefix does not need a heap array.
-        // The native representation is explicitly converted to big endian.
+    static member private AppendLength(hash: IncrementalHash, byteCount: int) =
         let mutable length =
-            if BitConverter.IsLittleEndian then BinaryPrimitives.ReverseEndianness(bytes.Length)
-            else bytes.Length
+            if BitConverter.IsLittleEndian then BinaryPrimitives.ReverseEndianness(byteCount)
+            else byteCount
         let prefix = MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(&length, 1))
         hash.AppendData(prefix)
-        hash.AppendData(bytes)
+
+    static member private Append(hash: IncrementalHash, value: string) =
+        // Bound pooled requests, avoid renting for short values, and avoid
+        // retaining large buffers in the shared pool for exceptional inputs.
+        if value.Length >= 4096 && value.Length <= 65536 then
+            let byteCount = Encoding.UTF8.GetByteCount(value)
+            let buffer = ArrayPool<byte>.Shared.Rent(byteCount)
+            try
+                let written = Encoding.UTF8.GetBytes(value.AsSpan(), buffer.AsSpan(0, byteCount))
+                DmlFingerprintService.AppendLength(hash, written)
+                hash.AppendData(ReadOnlySpan<byte>(buffer, 0, written))
+            finally
+                // Parameter strings can contain sensitive data. Erase the
+                // entire rental even if the pool chooses not to keep it.
+                CryptographicOperations.ZeroMemory(buffer.AsSpan())
+                ArrayPool<byte>.Shared.Return(buffer)
+        else
+            let bytes = Encoding.UTF8.GetBytes(value)
+            DmlFingerprintService.AppendLength(hash, bytes.Length)
+            hash.AppendData(bytes)
 
     static member private CanonicalValue(value: obj | null) =
         match value with

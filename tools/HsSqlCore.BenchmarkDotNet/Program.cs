@@ -7,6 +7,12 @@ using HsSqlAgent.SqlCore.Core.Compilation;
 using HsSqlAgent.SqlCore.Core.Pipeline;
 using HsSqlAgent.SqlCore.Enums;
 
+if (args.Length == 2 && args[0] == "--pool-production-probe")
+{
+    FingerprintProductionProbe.Run(args[1]);
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--pool-evidence")
 {
     var poolConfig = ManualConfig.Create(DefaultConfig.Instance)
