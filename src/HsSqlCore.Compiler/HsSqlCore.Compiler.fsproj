@@ -77,6 +77,7 @@
     <Compile Include="Parsing/ParserTypedLiterals.fs" />
     <Compile Include="Parsing/Parser.fs" />
     <Compile Include="Capabilities/CompilerDialect.fs" />
+    <Compile Include="Parsing/SourceFrontend.fsi" />
     <Compile Include="Parsing/SourceFrontend.fs" />
     <Compile Include="Analysis/SchemaAnalyzer.fs" />
     <Compile Include="Parsing/StatementDispatch.fs" />
@@ -102,6 +103,7 @@
     <Compile Include="Pipeline/QueryPipeline.fs" />
     <Compile Include="Pipeline/MutationPipeline.fs" />
     <Compile Include="Rendering/RenderContext.fs" />
+    <Compile Include="Rendering/RenderLeaves.fsi" />
     <Compile Include="Rendering/RenderLeaves.fs" />
     <Compile Include="Rendering/Renderer.fs" />
     <Compile Include="Pipeline/Pipeline.fs" />
