@@ -49,7 +49,7 @@ jobs:
       - name: Require 769 PostgreSQL, MySQL and cross-provider cases per framework
         run: >-
           dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
-          physical-tests 769 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          physical-tests 770 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
           'FullyQualifiedName~SqlCorePostgres|FullyQualifiedName~SqlCoreMySql|FullyQualifiedName~SqlCoreThreeProviderExecutionParityTests|FullyQualifiedName~SqlCoreThreeProviderDmlExecutionParityTests|FullyQualifiedName~SqlCoreIsoWeekLiveTests|FullyQualifiedName~SqlCoreIsoYearLiveTests|FullyQualifiedName~SqlCorePortableDayOfYearLiveTests|FullyQualifiedName~SqlCorePortableIsoWeekdayLiveTests|FullyQualifiedName~SqlCoreSundayZeroWeekdayLiveTests|FullyQualifiedName~SqlCoreFilteredCountLoweringTests|FullyQualifiedName~SqlCoreFilteredDistinctCountTests|FullyQualifiedName~SqlCoreWindowExcludeFrameTests|FullyQualifiedName~SqlCoreWindowGroupsFrameTests|FullyQualifiedName~SqlCoreWindowNullTreatmentTests|FullyQualifiedName~SqlCoreWindowRangeOffsetSourceProofTests|FullyQualifiedName~CoreCorrelatedCteSetTailNativeTests|FullyQualifiedName~CoreNullOrderingNativeTests' --no-build
       - name: Require the isolated MySQL function security contract
         run: >-
