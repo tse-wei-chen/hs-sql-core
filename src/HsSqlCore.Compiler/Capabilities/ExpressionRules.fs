@@ -347,7 +347,8 @@ module internal SqlDatePartCapabilityRules =
             || (part = "ISOYEAR"
                 && (provider = SqlAgentToolType.MySQL
                     || provider = SqlAgentToolType.Sqlite
-                    || provider = SqlAgentToolType.MsSqlServer))
+                    || provider = SqlAgentToolType.MsSqlServer
+                    || provider = SqlAgentToolType.Firebird))
             // PostgreSQL DOW and Firebird WEEKDAY share Sunday-zero.
             // MySQL DAYOFWEEK is Sunday-one; SQLite '%w' yields text.
             || (part = "DOW"
@@ -375,6 +376,9 @@ module internal SqlDatePartCapabilityRules =
         if provider = SqlAgentToolType.MsSqlServer
            && not (CapabilityProfile.profileAtLeast provider profile (Version(16,0))) then
             "SQL capability 'temporal.date_part.isoyear' requires an explicit SQL Server target capability profile with ServerVersion 16.0 or newer."
+        elif provider = SqlAgentToolType.Firebird
+             && not (CapabilityProfile.profileAtLeast provider profile (Version(5,0))) then
+            "SQL capability 'temporal.date_part.isoyear' requires an explicit Firebird target capability profile with ServerVersion 5.0 or newer."
         else
             TargetValidationError("ISOYEAR", provider)
 

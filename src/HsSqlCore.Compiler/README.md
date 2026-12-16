@@ -93,8 +93,12 @@ capability profile and compute the Thursday with
 `YEAR(DATEADD(day, 3, DATETRUNC(iso_week, CAST(value AS DATE))))`.
 The operand is emitted once and date-valued results are independent of
 DATEFIRST. No cross-provider timezone coercion equivalence is claimed.
+Firebird 5.0+ also requires an explicit target profile. It derives the
+ISO week's Thursday from the nonnegative day offset relative to Monday
+0001-01-01 using integer division by seven and DATEADD. The date operand
+is emitted once, and the bounded Thursday stays within the DATE range.
 Only PostgreSQL `ISOYEAR` source syntax is admitted; missing/older SQL Server
-profiles and Firebird and Oracle ISOYEAR targets remain fail-closed.
+and Firebird profiles and Oracle ISOYEAR targets remain fail-closed.
 Other unproven date-part mappings remain provider-specific and fail-closed.
 
 Query compilation also checks that normalization/validation has not introduced

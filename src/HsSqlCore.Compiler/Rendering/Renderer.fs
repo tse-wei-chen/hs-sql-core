@@ -750,6 +750,11 @@ module internal RewriteRenderer =
                         wrap "CAST((EXTRACT(DOY FROM " ") - 1) AS SMALLINT)" value
                     | PostgreSql | Oracle ->
                         wrap ("EXTRACT(" + part + " FROM ") ")" value
+                    | Firebird when part = "ISOYEAR" ->
+                        // 0001-01-01 is Monday. Nonnegative integer division locates
+                        // the week's Monday; +3 reaches Thursday within the DATE range.
+                        // Render the date operand once and bound DATEADD's integer offset.
+                        wrap "EXTRACT(YEAR FROM DATEADD(CAST((DATEDIFF(DAY FROM DATE '0001-01-01' TO CAST(" " AS DATE)) / 7) * 7 + 3 AS INTEGER) DAY TO DATE '0001-01-01'))" value
                     | Firebird when part = "ISODOW" ->
                         // Firebird WEEKDAY is Sunday=0..Saturday=6, while
                         // PostgreSQL ISODOW is Monday=1..Sunday=7. Both the
