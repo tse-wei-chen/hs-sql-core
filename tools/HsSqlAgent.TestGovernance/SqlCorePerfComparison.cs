@@ -35,7 +35,7 @@ public static class SqlCorePerfComparison
             }
             foreach (var (metric, factor, slack) in new[]
             {
-                ("MeanAllocatedBytes", 2.0, 4096.0),
+                ("MeanAllocatedBytes", 1.05, 1024.0),
                 ("MeanMicroseconds", 3.0, 50.0),
                 ("P95Microseconds", 3.0, 100.0),
             })
@@ -73,9 +73,11 @@ public static class SqlCorePerfComparison
             using var document = JsonDocument.Parse(File.ReadAllText(file));
             var root = document.RootElement;
             var iterations = Int(root, "iterations");
-            Require(Int(root, "schemaVersion") == 2 || false, $"Non-comparable benchmark settings: {file}");
+            Require(Int(root, "schemaVersion") == 2, $"Non-comparable benchmark settings: {file}");
             Require(iterations >= 100 && Int(root, "warmup") >= 20,
                 $"Non-comparable benchmark settings: {file}");
+            foreach (var setting in new[] { "framework", "os", "processArchitecture" })
+                Require(!string.IsNullOrWhiteSpace(Text(root, setting)), $"Missing runtime setting {setting}: {file}");
             var settings = Settings.ToDictionary(s => s, s =>
                 root.TryGetProperty(s, out var value) ? value.GetRawText() : string.Empty);
             Require(root.TryGetProperty("results", out var results) && results.ValueKind == JsonValueKind.Array,
@@ -100,7 +102,10 @@ public static class SqlCorePerfComparison
                         $"Invalid {metric}: {file}");
                     metrics[metric] = number.GetDouble();
                 }
-                rows.Add(typedKey, new PerfRow(Text(item, "OutputDigest") ?? "", metrics));
+                var digest = Text(item, "OutputDigest");
+                Require(digest is { Length: 64 } && digest.All(Uri.IsHexDigit),
+                    $"Missing or invalid typed output digest: {file}");
+                rows.Add(typedKey, new PerfRow(digest!, metrics));
             }
             Require(rows.Count == expected.Count, $"Expected all 6 providers x 8 workloads: {file}");
             runs.Add(new Run(settings, rows));

@@ -3,9 +3,12 @@ name: Paired compiler performance evidence
 on:
   pull_request:
     paths:
-      - 'src/HsSqlCore.Compiler/Rendering/RenderContext.fs'
-      - 'src/HsSqlCore.Compiler/Core/AstTraversal.fs'
-      - 'src/HsSqlCore.Compiler/Parsing/Lexer.fs'
+      - 'src/HsSqlCore.Compiler/**'
+      - 'tools/HsSqlAgent.SqlCore.Benchmarks/**'
+      - 'tools/HsSqlAgent.TestGovernance/SqlCorePerfComparison.cs'
+      - 'tools/test-compiler-perf-gate.py'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
       - '.github/workflows/paired-compiler-performance.yml'
 
 permissions:
@@ -56,6 +59,8 @@ jobs:
             fi
           done
           dotnet run -c Release -f net10.0 --project tools/HsSqlAgent.TestGovernance -- perf-compare --directory "$folder"
+      - name: Verify performance gate rejects malformed and regressed evidence
+        run: python3 tools/test-compiler-perf-gate.py
       - name: Report measured allocation change
         shell: bash
         run: |
