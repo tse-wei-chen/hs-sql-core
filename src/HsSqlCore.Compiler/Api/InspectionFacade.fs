@@ -27,7 +27,7 @@ type SqlCoreInspection private () =
         sourceDialect: SqlAgentToolType,
         targetProvider: SqlAgentToolType) =
 
-        RewriteFacadeAdapter.determinismFacts
+        CompilerFacadeAdapter.determinismFacts
             sql
             sourceDialect
             targetProvider
@@ -41,7 +41,7 @@ type SqlCoreInspection private () =
         sourceProfile: SqlProviderCapabilityProfile,
         targetProfile: SqlProviderCapabilityProfile) =
 
-        RewriteFacadeAdapter.determinismFacts
+        CompilerFacadeAdapter.determinismFacts
             sql
             sourceDialect
             targetProvider
@@ -77,7 +77,7 @@ type SqlCoreInspection private () =
 
             let bound =
                 RewriteResourceBudget.withStage "Binding" SqlDiagnosticStage.Binding (fun () ->
-                    RewriteLegacyAstAdapter.toParsed parsed.Statement
+                    ClrAstImport.toParsed parsed.Statement
                     |> RewriteBinder.bind parsed.SourceDialect)
             RewriteResourceBudget.withStage "Inspection" SqlDiagnosticStage.Binding (fun () ->
                 RewriteInspection.inspectBound bound))

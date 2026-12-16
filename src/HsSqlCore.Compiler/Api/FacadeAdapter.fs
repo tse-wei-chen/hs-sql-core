@@ -18,7 +18,7 @@ open HsSqlAgent.SqlCore.Rewrite.RewriteRenderer
 open HsSqlAgent.SqlCore.Rewrite.Typestate
 
 /// CLR boundary adapter. SQL text crosses into the closed F# DU exactly once here.
-module internal RewriteFacadeAdapter =
+module internal CompilerFacadeAdapter =
 
     let private structuralFingerprint (document: Document) =
         document
@@ -351,7 +351,7 @@ module internal RewriteFacadeAdapter =
                             liveKeyAssurance
                             sqlServerLiveProof)
                         sql
-                buildTranslatedCommand evidenceContext target policyVersion schemaSnapshot (RewriteCompatibilityAstAdapter.kind parsed) rendered)
+                buildTranslatedCommand evidenceContext target policyVersion schemaSnapshot (ClrAstProjection.kind parsed) rendered)
         with ex ->
             attachRejectedEvidence evidenceContext ex
             reraise()
@@ -387,7 +387,7 @@ module internal RewriteFacadeAdapter =
                         (CompilerOptions.compileOptions source (RewriteCompilerDialect.sourceSemantics source sourceProfile) target sourceProfile targetProfile null null queryExecutionPolicy allowed validationContext.SchemaSnapshot null null)
                         sql
                 let command =
-                    buildTranslatedCommand evidenceContext target validationContext.PolicyVersion validationContext.SchemaSnapshot (RewriteCompatibilityAstAdapter.kind parsed) rendered
+                    buildTranslatedCommand evidenceContext target validationContext.PolicyVersion validationContext.SchemaSnapshot (ClrAstProjection.kind parsed) rendered
                 if command.Kind <> SqlStatementKind.Query then
                     let error = ArgumentException("CompileQuery requires a SELECT statement.", "sql")
                     attachReclassifiedEvidence command SqlCompileDecisionBoundary.InputValidation "SQL_API_STATEMENT_KIND_MISMATCH" error
@@ -483,7 +483,7 @@ module internal RewriteFacadeAdapter =
                         |> ignore
                 let rewritten =
                     RewriteResourceBudget.withStage "LegacyConversion" SqlDiagnosticStage.Binding (fun () ->
-                        RewriteLegacyAstAdapter.toParsed parsed.Statement)
+                        ClrAstImport.toParsed parsed.Statement)
                 let rendered =
                     runParsed intent
                         (CompilerOptions.compileOptions

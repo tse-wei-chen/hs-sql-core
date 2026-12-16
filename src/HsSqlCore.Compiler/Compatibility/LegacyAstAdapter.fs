@@ -11,7 +11,7 @@ open HsSqlAgent.SqlCore.Rewrite.Typestate
 
 /// One-way compatibility seam from the historical public CLR AST into the closed rewrite DU.
 /// No compiler stage is implemented here: after conversion every path uses the same typestate pipeline.
-module internal RewriteLegacyAstAdapter =
+module internal ClrAstImport =
 
     let private failClosed context (node: obj | null) =
         let nodeName =

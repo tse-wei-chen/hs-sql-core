@@ -13,7 +13,7 @@ open HsSqlAgent.SqlCore.Rewrite.Typestate
 /// Projection from the closed F# parser DU to the temporary CLR compatibility AST.
 /// Compiler stages never consume this projection for parser-native SQL; it exists only for
 /// approval/audit callers that still inspect statement shape.
-module internal RewriteCompatibilityAstAdapter =
+module internal ClrAstProjection =
 
     let private unknown = HsSqlAgent.SqlCore.Core.Ast.SourceSpan.Unknown
 
