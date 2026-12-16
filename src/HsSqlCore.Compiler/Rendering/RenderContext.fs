@@ -27,8 +27,17 @@ module internal RenderSupport =
 
     // Immutable collection references and scope/ordinal travel by value.
     // Do not allocate a reference tuple at every continuation snapshot.
+    [<Struct>]
     type private BindingState =
-        struct (ImmutableList<obj | null> * ImmutableDictionary<string, string * (obj | null)> * string option * int)
+        { Parameters: ImmutableList<obj | null>
+          SharedParameters: ImmutableDictionary<string, string * (obj | null)>
+          SharedScope: string option
+          SharedOrdinal: int }
+
+    [<Struct>]
+    type private CompletedFrame =
+        { Value: obj | null
+          Finish: BindingState }
 
     type private RenderFrame(action: unit -> obj | null, start: BindingState) =
         let children = ResizeArray<RenderFrame>()
@@ -36,7 +45,7 @@ module internal RenderSupport =
         member _.Start = start
         member _.Children = children
         member val NextChild = 0 with get, set
-        member val Result: struct ((obj | null) * BindingState) voption = ValueNone with get, set
+        member val Result: CompletedFrame voption = ValueNone with get, set
 
     type private RenderSuspension(owner: obj, frame: RenderFrame) =
         inherit Exception()
@@ -57,12 +66,16 @@ module internal RenderSupport =
         // Structural eligibility only: no SQL, scopes or bindings are cached
         // by Query identity. Emission results remain occurrence-specific.
         let localQueryProofs = Dictionary<Query, bool>(HashIdentity.Reference)
-        let capture () : BindingState = struct (parameters, sharedParameters, sharedScope, sharedOrdinal)
-        let restore (struct (values, shared, scope, ordinal)) =
-            parameters <- values
-            sharedParameters <- shared
-            sharedScope <- scope
-            sharedOrdinal <- ordinal
+        let capture () : BindingState =
+            { Parameters = parameters
+              SharedParameters = sharedParameters
+              SharedScope = sharedScope
+              SharedOrdinal = sharedOrdinal }
+        let restore (snapshot: BindingState) =
+            parameters <- snapshot.Parameters
+            sharedParameters <- snapshot.SharedParameters
+            sharedScope <- snapshot.SharedScope
+            sharedOrdinal <- snapshot.SharedOrdinal
 
         let failBudget code detail : 'T =
             let location =
@@ -177,7 +190,7 @@ module internal RenderSupport =
                         parent.Children.Add frame
                         frame
                 match child.Result with
-                | ValueSome(struct (value, finish)) -> restore finish; unbox<'T> value
+                | ValueSome result -> restore result.Finish; unbox<'T> result.Value
                 | ValueNone -> raise (RenderSuspension(owner, child))
             else
                 let root = RenderFrame((fun () -> box (action ())), capture ())
@@ -195,13 +208,13 @@ module internal RenderSupport =
                         restore frame.Start
                         try
                             let value = frame.Run()
-                            frame.Result <- ValueSome(struct (value, capture ()))
+                            frame.Result <- ValueSome { Value = value; Finish = capture () }
                             pending.RemoveAt last
                         with :? RenderSuspension as suspension
                             when Object.ReferenceEquals(owner, suspension.Owner) ->
                             pending.Add suspension.Frame
                     match root.Result with
-                    | ValueSome(struct (value, finish)) -> restore finish; unbox<'T> value
+                    | ValueSome result -> restore result.Finish; unbox<'T> result.Value
                     | ValueNone -> invalidOp "Renderer continuation did not produce a document."
                 finally
                     current <- None
