@@ -305,7 +305,7 @@ module internal RewriteSecurityAnalyzer =
                 (syntax: SqlScriptStatementSyntax) =
         let tokens =
             RewriteResourceBudget.withStage "SecurityLexical" SqlDiagnosticStage.Lexical (fun () ->
-                RewriteFacadeAdapter.tokenizeScriptValidated syntax.Text sourceDialect sourceProfile)
+                SourceFrontend.tokenizeScriptValidated syntax.Text sourceDialect sourceProfile)
         let action = function
             | Grant -> SqlSecurityAction.Grant
             | Revoke -> SqlSecurityAction.Revoke

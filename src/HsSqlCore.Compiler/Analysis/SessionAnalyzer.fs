@@ -90,7 +90,7 @@ module internal RewriteSessionAnalyzer =
                 (syntax: SqlScriptStatementSyntax) =
         let tokens =
             RewriteResourceBudget.withStage "SessionLexical" SqlDiagnosticStage.Lexical (fun () ->
-                RewriteFacadeAdapter.tokenizeSourceValidated syntax.Text sourceDialect sourceProfile)
+                SourceFrontend.tokenizeSourceValidated syntax.Text sourceDialect sourceProfile)
             |> List.filter (fun t -> t.Kind <> End)
 
         let success status certainty newContext next operation =

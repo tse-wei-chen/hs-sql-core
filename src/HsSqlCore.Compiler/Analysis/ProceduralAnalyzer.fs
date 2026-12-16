@@ -97,7 +97,7 @@ module internal RewriteProceduralAnalyzer =
                 (catalog: SqlCatalogState) (syntax: SqlScriptStatementSyntax) =
         let tokens =
             RewriteResourceBudget.withStage "ProceduralLexical" SqlDiagnosticStage.Lexical (fun () ->
-                RewriteFacadeAdapter.tokenizeScriptValidated syntax.Text sourceDialect sourceProfile)
+                SourceFrontend.tokenizeScriptValidated syntax.Text sourceDialect sourceProfile)
             |> List.filter (fun token -> token.Kind <> End)
             |> List.toArray
         let next = RewriteCatalogModel.taintAll catalog

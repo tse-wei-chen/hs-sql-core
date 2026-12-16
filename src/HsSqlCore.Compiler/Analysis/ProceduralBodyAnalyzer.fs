@@ -294,7 +294,7 @@ module internal RewriteProceduralBodyAnalyzer =
                     for item in parsed.Statements do
                         RewriteResourceBudget.checkpoint ()
                         let ast =
-                            RewriteFacadeAdapter.parseSourceValidated
+                            SourceFrontend.parseSourceValidated
                                 item.Text SqlAgentToolType.Postgres profile
                             |> Typestate.Parsed.value
                         let statementKind =

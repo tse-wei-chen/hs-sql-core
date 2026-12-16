@@ -51,7 +51,7 @@ type CoreSqlTextParser private () =
             RewriteResourceBudget.withCompilation (fun () ->
                 let parsed =
                     RewriteResourceBudget.withStage "Parsing" SqlDiagnosticStage.Parse (fun () ->
-                        RewriteFacadeAdapter.parseSourceValidated
+                        SourceFrontend.parseSourceValidated
                             sql sourceDialect sourceProfile)
                 let kind = RewriteCompatibilityAstAdapter.kind parsed
                 if expectQuery && kind <> SqlStatementKind.Query then

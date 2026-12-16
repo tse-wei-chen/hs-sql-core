@@ -171,7 +171,7 @@ module internal RewriteTransactionAnalyzer =
                 (context: TransactionContext) (syntax: SqlScriptStatementSyntax) =
         let parsed =
             RewriteResourceBudget.withStage "TransactionLexical" SqlDiagnosticStage.Lexical (fun () ->
-                RewriteFacadeAdapter.tokenizeSourceValidated syntax.Text sourceDialect sourceProfile)
+                SourceFrontend.tokenizeSourceValidated syntax.Text sourceDialect sourceProfile)
         let operation = command sourceDialect parsed
         let uncertain code message =
             let state = RewriteCatalogModel.taintAll current

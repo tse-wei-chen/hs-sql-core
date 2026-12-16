@@ -54,7 +54,7 @@ type SqlCoreInspection private () =
         RewriteResourceBudget.withCompilation (fun () ->
             let parsed =
                 RewriteResourceBudget.withStage "Parsing" SqlDiagnosticStage.Parse (fun () ->
-                    RewriteFacadeAdapter.parseSourceValidated sql sourceDialect null)
+                    SourceFrontend.parseSourceValidated sql sourceDialect null)
             let bound =
                 RewriteResourceBudget.withStage "Binding" SqlDiagnosticStage.Binding (fun () ->
                     RewriteBinder.bind sourceDialect parsed)
@@ -71,7 +71,7 @@ type SqlCoreInspection private () =
                 | rawSql when String.IsNullOrWhiteSpace(rawSql) -> ()
                 | rawSql ->
                     RewriteResourceBudget.withStage "Parsing" SqlDiagnosticStage.Parse (fun () ->
-                        RewriteFacadeAdapter.parseSourceValidated
+                        SourceFrontend.parseSourceValidated
                             rawSql parsed.SourceDialect parsed.SourceProfile)
                     |> ignore
 
