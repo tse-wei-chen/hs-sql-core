@@ -51,7 +51,7 @@ type CoreSqlCompiler private () =
         ArgumentNullException.ThrowIfNull(parsed)
         LegacyCompilerProfile.validateSource parsed
         LegacyCompilerProfile.validateTarget targetProvider targetProfile
-        RewriteFacadeAdapter.compileQueryParsedValidated
+        CompilerFacadeAdapter.compileQueryParsedValidated
             parsed
             targetProvider
             targetProfile
@@ -73,7 +73,7 @@ type CoreDmlCompiler private () =
         ArgumentNullException.ThrowIfNull(parsed)
         LegacyCompilerProfile.validateSource parsed
         LegacyCompilerProfile.validateTarget targetProvider targetProfile
-        RewriteFacadeAdapter.compileDmlParsedValidated
+        CompilerFacadeAdapter.compileDmlParsedValidated
             parsed
             targetProvider
             targetProfile

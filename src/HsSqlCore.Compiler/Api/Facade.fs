@@ -243,7 +243,7 @@ module private FacadeCompile =
         | value -> invalidOp ("Unsupported capability profile validation issue '" + string value + "'.")
 
     let queryText sql sourceDialect targetProvider (sourceProfile: SqlProviderCapabilityProfile | null) (targetProfile: SqlProviderCapabilityProfile | null) validationContext executionPolicy =
-        RewriteFacadeAdapter.compileQueryValidated
+        CompilerFacadeAdapter.compileQueryValidated
             sql
             sourceDialect
             targetProvider
@@ -253,11 +253,11 @@ module private FacadeCompile =
             executionPolicy
 
     let queryTextWithFacts sql sourceDialect targetProvider (sourceProfile: SqlProviderCapabilityProfile | null) (targetProfile: SqlProviderCapabilityProfile | null) validationContext executionPolicy =
-        RewriteFacadeAdapter.compileQueryWithFactsValidated
+        CompilerFacadeAdapter.compileQueryWithFactsValidated
             sql sourceDialect targetProvider sourceProfile targetProfile validationContext executionPolicy
 
     let dmlText sql sourceDialect targetProvider (sourceProfile: SqlProviderCapabilityProfile | null) (targetProfile: SqlProviderCapabilityProfile | null) validationContext policy conflictTargetAssurance =
-        RewriteFacadeAdapter.compileDmlValidated
+        CompilerFacadeAdapter.compileDmlValidated
             sql
             sourceDialect
             targetProvider
@@ -268,7 +268,7 @@ module private FacadeCompile =
             conflictTargetAssurance
 
     let queryParsed parsed targetProvider (targetProfile: SqlProviderCapabilityProfile | null) validationContext executionPolicy =
-        RewriteFacadeAdapter.compileQueryParsedValidated
+        CompilerFacadeAdapter.compileQueryParsedValidated
             parsed
             targetProvider
             targetProfile
@@ -276,7 +276,7 @@ module private FacadeCompile =
             executionPolicy
 
     let dmlParsed parsed targetProvider (targetProfile: SqlProviderCapabilityProfile | null) validationContext policy conflictTargetAssurance =
-        RewriteFacadeAdapter.compileDmlParsedValidated
+        CompilerFacadeAdapter.compileDmlParsedValidated
             parsed
             targetProvider
             targetProfile

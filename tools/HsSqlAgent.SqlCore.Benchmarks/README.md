@@ -285,7 +285,7 @@ The existing `SqlCore baseline comparison` now runs an independent
 × 8-workload corpus and the same benchmark executable. It does not create
 another SQL grammar or special-case SQL compiler. The profile attaches to the
 *existing* `HsSqlAgent.SqlCore.Compiler` `StageCompleted` DiagnosticListener
-inside `RewriteResourceBudget.fs`, collecting per-stage elapsed microseconds,
+inside `Core/ResourceBudget.fs`, collecting per-stage elapsed microseconds,
 allocated bytes and metered work units. It verifies 48 workload/provider
 combinations, their deterministic output digests, successful stage completion,
 and complete per-iteration coverage of Parsing, Binding, Normalization,
@@ -312,12 +312,12 @@ an absent stage as proof the semantic responsibility is dead.
 
 | Concern | Existing authoritative code | Why not deduplicated blindly |
 | --- | --- | --- |
-| Source SQL lexing and grammar | `RewriteLexer.fs`, `RewriteParser.fs`, `RewriteSchemaAnalyzer.fs` for dialect-aware DDL | DDL syntax classification is not executable authorization |
-| Shared parsed/bound/normalized document | `RewritePipeline.fs`, `RewriteStages.fs`, `RewriteTypestate.fs` | Required provenance and stage order are distinct from Host execution |
-| Query policy and mutation policy | `RewriteQueryPolicy.fs`, `RewriteMutationPolicy.fs`, `RewritePolicy.fs` | Row-cap and mutation all-rows policy are *different* security contracts |
-| Source/target capability and rendering | `RewriteCapabilityValidation.fs`, `RewriteFacadeAdapter.fs`, `RewriteRenderer.fs` | Provider native proofs cannot be replaced by a generic SQL string switch |
-| DDL static effects | `RewriteSchemaAnalyzer.fs`, `RewriteScriptAnalyzer.fs`, `RewriteSchemaDependencies.fs` | Virtual Catalog / AnalyzeScript facts are not a live schema snapshot |
-| Synchronous resource budget and diagnostics | `RewriteResourceBudget.fs` | Existing single DiagnosticListener is reused, not duplicated |
+| Source SQL lexing and grammar | `Parsing/Lexer.fs`, `Parsing/Parser.fs`, `Analysis/SchemaAnalyzer.fs` for dialect-aware DDL | DDL syntax classification is not executable authorization |
+| Shared parsed/bound/normalized document | `Pipeline/Pipeline.fs`, `Pipeline/Stages.fs`, `Core/Typestate.fs` | Required provenance and stage order are distinct from Host execution |
+| Query policy and mutation policy | `Policy/QueryPolicy.fs`, `Policy/MutationPolicy.fs`, `Policy/Policy.fs` | Row-cap and mutation all-rows policy are *different* security contracts |
+| Source/target capability and rendering | `Capabilities/CapabilityValidation.fs`, `Api/FacadeAdapter.fs`, `Rendering/Renderer.fs` | Provider native proofs cannot be replaced by a generic SQL string switch |
+| DDL static effects | `Analysis/SchemaAnalyzer.fs`, `Analysis/ScriptAnalyzer.fs`, `Ddl/SchemaDependencies.fs` | Virtual Catalog / AnalyzeScript facts are not a live schema snapshot |
+| Synchronous resource budget and diagnostics | `Core/ResourceBudget.fs` | Existing single DiagnosticListener is reused, not duplicated |
 | Host security, approval and actual transactions | Host-side DML planning/approval/transaction code | SqlCore must not acquire DB/IO or mint an execution approval |
 
 This review identified **no independently verified unused production semantic

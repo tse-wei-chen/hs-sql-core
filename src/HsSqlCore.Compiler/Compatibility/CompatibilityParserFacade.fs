@@ -53,7 +53,7 @@ type CoreSqlTextParser private () =
                     RewriteResourceBudget.withStage "Parsing" SqlDiagnosticStage.Parse (fun () ->
                         SourceFrontend.parseSourceValidated
                             sql sourceDialect sourceProfile)
-                let kind = RewriteCompatibilityAstAdapter.kind parsed
+                let kind = ClrAstProjection.kind parsed
                 if expectQuery && kind <> SqlStatementKind.Query then
                     raise (SqlParseException("ParseQuery requires a SELECT statement."))
                 if not expectQuery && kind = SqlStatementKind.Query then
@@ -61,7 +61,7 @@ type CoreSqlTextParser private () =
                 let result =
                     RewriteResourceBudget.withStage "CompatibilityProjection" SqlDiagnosticStage.Binding (fun () ->
                         ParsedStatement(
-                            RewriteCompatibilityAstAdapter.toStatement parsed,
+                            ClrAstProjection.toStatement parsed,
                             sourceDialect, true, sourceProfile))
                 result.RawSql <- sql
                 result)
