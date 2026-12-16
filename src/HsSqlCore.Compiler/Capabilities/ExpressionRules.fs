@@ -330,11 +330,12 @@ module internal SqlDatePartCapabilityRules =
                 && (provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.Sqlite))
             || (provider = SqlAgentToolType.Postgres
                 && (Set.contains part postgresNativeParts || part = "YEARDAY"))
-            // PostgreSQL and Firebird WEEK are ISO Monday-first week 1..53.
-            // Other sources have different or unsupported WEEK grammar.
+            // Canonical WEEK is ISO Monday-first week 1..53; SQL Server
+            // must use ISO_WEEK, not the session-dependent WEEK datepart.
             || (part = "WEEK"
                 && (provider = SqlAgentToolType.MySQL
-                    || provider = SqlAgentToolType.Sqlite))
+                    || provider = SqlAgentToolType.Sqlite
+                    || provider = SqlAgentToolType.MsSqlServer))
             // WEEK/DOW share Sunday-zero numbering; ISODOW is Monday-one,
             // so Firebird needs a bounded modular conversion. DOY is
             // one-based in PostgreSQL, unlike native Firebird YEARDAY.

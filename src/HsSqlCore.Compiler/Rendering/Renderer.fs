@@ -703,6 +703,8 @@ module internal RewriteRenderer =
                     | null -> ()
                     | message -> raise (SqlCompilationException(message))
                     match ctx.Provider with
+                    | SqlServer when part = "WEEK" ->
+                        wrap "DATEPART(ISO_WEEK, CAST(" " AS DATE))" value
                     | SqlServer ->
                         wrap ("DATEPART(" + part + ", ") ")" value
                     | MySql when part = "ISODOW" ->

@@ -112,6 +112,18 @@ public sealed class SqlCoreIsoWeekCrossProviderTests
     }
 
     [Fact]
+    public void SqlServerNativeIsoWeek_RetainsIsoDatepartOnSameProvider()
+    {
+        var command = SqlCoreFacade.CompileQuery(
+            "SELECT DATEPART(ISO_WEEK, order_date) FROM orders",
+            SqlAgentToolType.MsSqlServer, SqlAgentToolType.MsSqlServer,
+            new SqlPlanValidationContext("iso-week-native-roundtrip"),
+            new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
+        Assert.Contains("DATEPART(ISO_WEEK,", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("DATEPART(WEEK,", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void PostgresNativeDatePartWeek_RemainsIso()
     {
         var command = SqlCoreFacade.CompileQuery(

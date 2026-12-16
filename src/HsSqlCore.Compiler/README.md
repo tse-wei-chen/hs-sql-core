@@ -27,13 +27,16 @@ targets: MySQL uses explicit `WEEK(date, 3)`, not the session-default week
 mode; SQLite derives integer ISO week 1–53 from the ordinal day of the week's
 Thursday, without requiring SQLite 3.46 `%V` support. Existing #670
 source-grammar fences ensure only PostgreSQL/Firebird `EXTRACT(WEEK ...)`
-are admitted; SQL Server/Oracle targets remain denied. Real MySQL 8.4
-and in-memory SQLite tests compare cross-year week 1/53 and NULL.
+are admitted; Oracle targets remain denied. SQL Server targets use
+`DATEPART(ISO_WEEK, CAST(value AS DATE))` for date-valued operands.
+The native ISO datepart is independent of `DATEFIRST`; SQL Server live
+coverage checks cross-year weeks 1/53 and NULL under settings 1 and 7.
+Real MySQL 8.4 and in-memory SQLite tests also compare these boundaries.
 SQL Server source DATEPART(ISO_WEEK/ISOWK/ISOWW, value) and PostgreSQL
 DATE_PART('week', value) normalize to the same ISO semantic field. SQL Server
 DATEPART(WEEK/WK/WW, value) depends on DATEFIRST; unproven WEEK(...) source
 functions (including MySQL's session-default WEEK) fail closed instead of
-silently becoming ISO weeks. SQL Server target support is still separate.
+silently becoming ISO weeks. Target support does not relax these source fences.
 PostgreSQL `ISODOW` numbers Monday=1 through Sunday=7; the Firebird
 translation applies `MOD(WEEKDAY + 6, 7) + 1` with an explicit `SMALLINT`
 result. Source Firebird `ISODOW` is still invalid, and Firebird native
