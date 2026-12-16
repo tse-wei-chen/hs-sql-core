@@ -33,12 +33,29 @@ jobs:
           git rev-parse HEAD > artifacts/fingerprint-production/head-revision.txt
           git -C pool-base rev-parse HEAD > artifacts/fingerprint-production/base-revision.txt
           dotnet --info > artifacts/fingerprint-production/dotnet-info.txt
-          project=tools/HsSqlCore.BenchmarkDotNet
-          # Only the probe harness is shared. Compiler sources stay at the
-          # exact two revisions recorded above.
-          cp "$project/Program.cs" "$project/FingerprintProductionProbe.cs" "pool-base/$project/"
-          dotnet build -c Release "$project"
-          dotnet build -c Release "pool-base/$project"
+          # Use the same standalone public-API probe on both revisions.
+          # Older release baselines predate the BenchmarkDotNet project.
+          project=tools/.fingerprint-production-probe
+          mkdir -p "$project" "pool-base/$project"
+          cp tools/HsSqlCore.BenchmarkDotNet/FingerprintProductionProbe.cs "$project/"
+          cat > "$project/Probe.csproj" <<'XML'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net10.0</TargetFramework>
+              <ImplicitUsings>enable</ImplicitUsings>
+              <Nullable>enable</Nullable>
+              <IsPackable>false</IsPackable>
+            </PropertyGroup>
+            <ItemGroup>
+              <ProjectReference Include="../../src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj" />
+            </ItemGroup>
+          </Project>
+          XML
+          printf '%s\n' 'FingerprintProductionProbe.Run(args[0]);' > "$project/Program.cs"
+          cp "$project/"* "pool-base/$project/"
+          dotnet build -c Release "$project/Probe.csproj"
+          dotnet build -c Release "pool-base/$project/Probe.csproj"
       - name: Measure three alternating pairs
         shell: bash
         run: |
@@ -46,7 +63,7 @@ jobs:
           measure() {
             local side="$1" round="$2" prefix=""
             if [[ "$side" == base ]]; then prefix="pool-base/"; fi
-            dotnet run -c Release --no-build --project "${prefix}tools/HsSqlCore.BenchmarkDotNet" -- --pool-production-probe "$GITHUB_WORKSPACE/artifacts/fingerprint-production/$side-$round.json"
+            dotnet run -c Release --no-build --project "${prefix}tools/.fingerprint-production-probe/Probe.csproj" -- "$GITHUB_WORKSPACE/artifacts/fingerprint-production/$side-$round.json"
           }
           for round in 1 2 3; do
             if (( round % 2 == 1 )); then measure base "$round"; measure head "$round"
