@@ -822,6 +822,36 @@ module internal DdlAnalysis =
                 | _ ->
                     dependencyUnproven
                         "SQL Server DROP INDEX IF EXISTS requires a proven existing target table."
+        | Recognized (DropIndex(indexName, None, true))
+            when sourceDialect = SqlAgentToolType.Sqlite ->
+            // SQLite conditional DROP is an index-name lookup, not a
+            // table-local lookup. Attached namespaces and implicit indexes
+            // are not fully modeled; absence cannot be inferred from them.
+            if not state.IsClosedWorld
+               || (state.Tables |> Seq.exists (fun table ->
+                   table.Knowledge <> SqlCatalogKnowledge.Known
+                   || table.QualifiedName.Parts.Count <> 1))
+               || (state.Views |> Seq.exists (fun view ->
+                   view.QualifiedName.Parts.Count <> 1)) then
+                dependencyUnproven "SQLite conditional DROP INDEX requires a closed, known unqualified database namespace."
+            else
+                let matches (idx: SqlCatalogIndex) =
+                    String.Equals(idx.Name, indexName, StringComparison.OrdinalIgnoreCase)
+                let owners =
+                    state.Tables
+                    |> Seq.filter (fun table -> table.Indexes |> Seq.exists matches)
+                    |> Seq.toList
+                match owners with
+                | [owner] ->
+                    let remaining = owner.Indexes |> Seq.filter (matches >> not)
+                    RewriteCatalogModel.withIndexes state owner.QualifiedName remaining
+                    |> exact owner.QualifiedName SqlCatalogOperation.DropIndex
+                | [] when state.Tables |> Seq.exists (fun table -> table.Constraints.Count > 0) ->
+                    dependencyUnproven "SQLite implicit constraint-backed index absence is not proven."
+                | [] when indexName.StartsWith("sqlite_", StringComparison.OrdinalIgnoreCase) ->
+                    dependencyUnproven "SQLite reserved internal index identity is not proven."
+                | [] -> noChange
+                | _ -> dependencyUnproven "SQLite index identity has conflicting modeled owners."
         | Recognized (DropIndex(indexName, None, true)) ->
             // IF EXISTS must not promote absence from an arbitrary SQL
             // search_path. The modeled single-schema session premise

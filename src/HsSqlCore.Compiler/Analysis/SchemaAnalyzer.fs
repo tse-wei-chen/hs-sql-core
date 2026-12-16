@@ -882,7 +882,8 @@ module internal RewriteSchemaAnalyzer =
                 // only PostgreSQL permits a qualified index identity.
                 let conditional =
                     if sourceDialect = SqlAgentToolType.Postgres
-                       || sourceDialect = SqlAgentToolType.MsSqlServer then
+                       || sourceDialect = SqlAgentToolType.MsSqlServer
+                       || sourceDialect = SqlAgentToolType.Sqlite then
                         ifExists ()
                     else false
                 let indexIdentity = qualifiedName ()
