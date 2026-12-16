@@ -2484,6 +2484,14 @@ module internal RewriteParser =
             | Keyword "DELETE" -> DeleteStatement(parseDelete cursor)
             | Keyword "MERGE" -> MergeStatement(parseMerge cursor)
             | _ -> fail cursor.Current "Expected SELECT, INSERT, UPDATE, DELETE, or MERGE"
+        match statement with
+        | UpdateStatement update when update.TargetAlias.IsSome
+                                      && (not update.Ctes.IsEmpty || not update.From.IsEmpty || not update.Returning.IsEmpty) ->
+            requireSourceParseCapability cursor.Current cursor.SourceDml.TargetAliasComposition
+        | DeleteStatement delete when delete.TargetAlias.IsSome
+                                      && (not delete.Ctes.IsEmpty || not delete.Using.IsEmpty || not delete.Returning.IsEmpty) ->
+            requireSourceParseCapability cursor.Current cursor.SourceDml.TargetAliasComposition
+        | _ -> ()
         acceptSymbol ';' cursor |> ignore
         match cursor.Current.Kind with End -> () | _ -> fail cursor.Current "Unexpected trailing token"
         Parsed.create { Statement = statement; Span = { Start = start; Length = sql.Length - start } }

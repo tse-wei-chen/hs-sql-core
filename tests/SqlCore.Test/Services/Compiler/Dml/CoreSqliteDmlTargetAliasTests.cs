@@ -58,15 +58,28 @@ public sealed class CoreSqliteDmlTargetAliasTests
     }
 
     [Theory]
-    [InlineData("UPDATE users AS u SET name = 'Alice' WHERE u.id = 1 RETURNING u.id")]
+    [InlineData("UPDATE users AS u SET name = 'Alice' WHERE u.id = 1 RETURNING id")]
     [InlineData("UPDATE users AS u SET name = p.name FROM profiles p WHERE u.id = p.id")]
-    public void AliasCompositionWithoutProofRemainsRejected(string sql)
+    [InlineData("DELETE FROM users AS u WHERE u.id = 1 RETURNING id")]
+    [InlineData("WITH picked AS (SELECT 1 AS id) DELETE FROM users AS u WHERE u.id IN (SELECT id FROM picked)")]
+    public void SourceAliasCompositionWithoutProofRemainsRejected(string sql)
+    {
+        var error = Assert.Throws<SqlParseException>(() =>
+            CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Sqlite, Profile()));
+        Assert.Contains("dml.target_alias", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("UPDATE users AS u SET name = 'Alice' WHERE u.id = 1 RETURNING u.id", "dml.returning.expression")]
+    [InlineData("UPDATE users AS u SET name = p.name FROM profiles p WHERE u.id = p.id", "dml.update.from")]
+    public void CrossProviderAliasCompositionRetainsEarlierNativeOnlyFence(string sql, string capability)
     {
         var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
         var error = Assert.Throws<SqlCompilationException>(() => CoreDmlCompiler.CreateDefault().Compile(
             parsed, SqlAgentToolType.Sqlite, new SqlPlanValidationContext("sqlite-alias-composition"),
             targetProfile: Profile()));
-        Assert.Contains("dml.target_alias", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(capability, error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("native-only", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
