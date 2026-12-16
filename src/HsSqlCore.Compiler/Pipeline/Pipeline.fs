@@ -209,19 +209,6 @@ module internal RewritePipeline =
         RewriteResourceBudget.withStage "Rendering" SqlDiagnosticStage.RenderingInvariant (fun () ->
             RewriteMutationPipeline.render renderWithDiagnostic authorized)
 
-    /// Compatibility entry for the Query Inspection path, which has already
-    /// bound the AST to collect facts before running normalization/validation.
-    /// Only the closed AST establishes a Query/Mutation family. Domain
-    /// typestates independently guard every subsequent stage.
-    let private finishBound options bound =
-        let proof = RewriteStatementDispatch.proveBound bound
-        let value = RewriteStatementDispatch.boundValue proof
-        match RewriteStatementDispatch.boundFamily proof with
-        | RewriteStatementDispatch.QueryGrammar ->
-            RewriteQueryPipeline.fromBound value |> finishQueryBound options
-        | RewriteStatementDispatch.MutationGrammar ->
-            RewriteMutationPipeline.fromBound value |> finishMutationBound options
-
     let private finishProven options proof =
         let parsed = RewriteStatementDispatch.parsedValue proof
         match RewriteStatementDispatch.compiledFamily proof with
@@ -233,9 +220,6 @@ module internal RewritePipeline =
             RewriteMutationPipeline.fromParsed parsed
             |> RewriteMutationPipeline.bind (bind options)
             |> finishMutationBound options
-
-    let private finish options parsed =
-        RewriteStatementDispatch.proveParsed parsed |> finishProven options
 
     type CompileIntent =
         | QueryOnly
@@ -265,9 +249,6 @@ module internal RewritePipeline =
                 (VerifiedSource.dialect source)
                 sql)
 
-    let compileParsed options parsed =
-        RewriteResourceBudget.withCompilation (fun () -> finish options parsed)
-
     let compileParsedFor intent options parsed =
         RewriteResourceBudget.withCompilation (fun () ->
             let proof = RewriteStatementDispatch.proveParsed parsed
@@ -281,11 +262,6 @@ module internal RewritePipeline =
             ensureIntent intent "sql" proof
             parsed, finishProven options proof)
 
-    let compileWithParsed options sql =
-        RewriteResourceBudget.withCompilation (fun () ->
-            let parsed = parse options sql
-            parsed, finish options parsed)
-
     let compileWithQueryFacts options sql =
         RewriteResourceBudget.withCompilation (fun () ->
             let parsed = parse options sql
@@ -296,10 +272,7 @@ module internal RewritePipeline =
                 RewriteResourceBudget.withStage "Inspection" SqlDiagnosticStage.Binding (fun () ->
                     RewriteInspection.inspectBound bound)
             try
-                parsed, facts, finishBound options bound
+                parsed, facts, (RewriteQueryPipeline.fromBound bound |> finishQueryBound options)
             with ex ->
                 RewriteInspection.attachToException facts ex
                 reraise())
-
-    let compile options sql =
-        compileWithParsed options sql |> snd
