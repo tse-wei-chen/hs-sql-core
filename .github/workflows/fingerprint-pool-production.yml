@@ -1,0 +1,93 @@
+name: Paired fingerprint production evidence
+
+on:
+  pull_request:
+    paths:
+      - 'src/HsSqlCore.Compiler/Contracts/RuntimeContracts.fs'
+      - 'tools/HsSqlCore.BenchmarkDotNet/FingerprintProductionProbe.cs'
+      - '.github/workflows/fingerprint-pool-production.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fingerprint-production-pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: pool-base
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build identical probe against exact base and head compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/fingerprint-production
+          git rev-parse HEAD > artifacts/fingerprint-production/head-revision.txt
+          git -C pool-base rev-parse HEAD > artifacts/fingerprint-production/base-revision.txt
+          dotnet --info > artifacts/fingerprint-production/dotnet-info.txt
+          project=tools/HsSqlCore.BenchmarkDotNet
+          # Only the probe harness is shared. Compiler sources stay at the
+          # exact two revisions recorded above.
+          cp "$project/Program.cs" "$project/FingerprintProductionProbe.cs" "pool-base/$project/"
+          dotnet build -c Release "$project"
+          dotnet build -c Release "pool-base/$project"
+      - name: Measure three alternating pairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          measure() {
+            local side="$1" round="$2" prefix=""
+            if [[ "$side" == base ]]; then prefix="pool-base/"; fi
+            dotnet run -c Release --no-build --project "${prefix}tools/HsSqlCore.BenchmarkDotNet" -- --pool-production-probe "$GITHUB_WORKSPACE/artifacts/fingerprint-production/$side-$round.json"
+          }
+          for round in 1 2 3; do
+            if (( round % 2 == 1 )); then measure base "$round"; measure head "$round"
+            else measure head "$round"; measure base "$round"; fi
+          done
+      - name: Check digest parity and bounded pool allocation benefit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          from statistics import median
+          folder = Path("artifacts/fingerprint-production")
+          expected = {(n, u) for n in (64, 4096, 65536, 65537) for u in (False, True)}
+          def load(side, i):
+              rows = json.loads((folder / f"{side}-{i}.json").read_text())
+              values = {(r["FramedCharacters"], r["Unicode"]): r for r in rows}
+              assert len(rows) == len(expected) and set(values) == expected
+              assert all(r["Iterations"] == 500 for r in rows)
+              return values
+          base = [load("base", i) for i in range(1, 4)]
+          head = [load("head", i) for i in range(1, 4)]
+          print("| Characters | Unicode | Base B/op | Head B/op | Base us/op | Head us/op |")
+          print("| ---: | --- | ---: | ---: | ---: | ---: |")
+          for key in sorted(expected):
+              assert len({r[key]["Digest"] for r in base + head}) == 1, f"Digest drift: {key}"
+              b = median(r[key]["BytesPerOperation"] for r in base)
+              h = median(r[key]["BytesPerOperation"] for r in head)
+              bt = median(r[key]["MicrosecondsPerOperation"] for r in base)
+              ht = median(r[key]["MicrosecondsPerOperation"] for r in head)
+              print(f"| {key[0]} | {key[1]} | {b:.1f} | {h:.1f} | {bt:.2f} | {ht:.2f} |")
+              if 4096 <= key[0] <= 65536:
+                  assert h < b * 0.9, f"Insufficient pooled allocation benefit: {key}"
+              else:
+                  assert h <= b + 128, f"Fallback allocation regression: {key}"
+          PY
+      - name: Upload actual public API evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fingerprint-production-pair
+          path: artifacts/fingerprint-production/
+          if-no-files-found: error
