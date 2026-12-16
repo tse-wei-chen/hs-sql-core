@@ -10,8 +10,10 @@ when the compiler can preserve the meaning of the statement.
 ## Install
 
 ```shell
-dotnet add package HsSqlCore.Compiler --version 0.1.0
+dotnet add package HsSqlCore.Compiler
 ```
+
+This installs the current stable version from [NuGet](https://www.nuget.org/packages/HsSqlCore.Compiler). Pin an explicit package version when reproducible restores are required.
 
 ## Compile a query
 
