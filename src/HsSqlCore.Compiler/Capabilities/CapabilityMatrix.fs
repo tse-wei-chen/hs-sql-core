@@ -18,7 +18,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-16.2"
+    static member Version = "2026-12-16.3"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -504,6 +504,8 @@ type SqlCapabilityMatrix private () =
                      else rejected),
                     if provider=SqlAgentToolType.Postgres then
                         "PostgreSQL INTERSECT ALL duplicate-preserving semantics are represented explicitly and rendered natively."
+                    elif provider=SqlAgentToolType.MySQL then
+                        "MySQL 8.0.31+ INTERSECT ALL uses native duplicate-preserving syntax; source and target version profiles are independently validated. Cross-provider character collation and coercion equivalence is not asserted."
                     elif provider=SqlAgentToolType.Oracle then
                         "Oracle 21c+ INTERSECT ALL requires target ServerVersion 21.0+ and NLS_SORT=BINARY; source and target profiles are independently validated."
                     else
@@ -514,6 +516,8 @@ type SqlCapabilityMatrix private () =
                      else rejected),
                     if provider=SqlAgentToolType.Postgres then
                         "PostgreSQL EXCEPT ALL duplicate-preserving semantics are represented explicitly and rendered natively."
+                    elif provider=SqlAgentToolType.MySQL then
+                        "MySQL 8.0.31+ EXCEPT ALL uses native duplicate-preserving syntax; source and target version profiles are independently validated. Cross-provider character collation and coercion equivalence is not asserted."
                     elif provider=SqlAgentToolType.Oracle then
                         "Oracle 21c+ MINUS ALL / EXCEPT ALL requires target ServerVersion 21.0+ and NLS_SORT=BINARY. Canonical lowering preserves duplicate and NULL cardinalities without guessing collation equivalence."
                     else

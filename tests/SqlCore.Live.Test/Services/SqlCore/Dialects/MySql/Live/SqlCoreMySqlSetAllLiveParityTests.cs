@@ -1,5 +1,7 @@
 using HsSqlAgent.SqlCore;
 using HsSqlAgent.SqlCore.Core.Compilation;
+using HsSqlAgent.SqlCore.Core.Pipeline;
+using HsSqlAgent.SqlCore.SqlParsing;
 using HsSqlAgent.SqlCore.Enums;
 using MySql.Data.MySqlClient;
 using Xunit;
@@ -38,9 +40,10 @@ public sealed class SqlCoreMySqlSetAllLiveParityTests
             Assert.Equal(expected, await Snapshot(db, sql, [], token));
             foreach (var source in new[] { SqlAgentToolType.MySQL, SqlAgentToolType.Postgres })
             {
-                var compiled = SqlCoreFacade.CompileQuery(sql, source, SqlAgentToolType.MySQL,
-                    new SqlPlanValidationContext("mysql-set-all-live"), new SqlExecutionPlanPolicy(0),
-                    source == SqlAgentToolType.MySQL ? profile : null, profile);
+                var parsed = CoreSqlTextParser.ParseQuery(sql, source,
+                    source == SqlAgentToolType.MySQL ? profile : null);
+                var compiled = SqlCoreCompiler.CreateDefault().Compile(parsed, SqlAgentToolType.MySQL,
+                    new SqlPlanValidationContext("mysql-set-all-live"), new SqlExecutionPlanPolicy(0), profile);
                 Assert.Equal(expected, await Snapshot(db, compiled.Sql, compiled.Parameters, token));
             }
         }

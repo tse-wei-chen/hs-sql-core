@@ -14,9 +14,10 @@ public sealed class SqlCoreMySqlSetAllCapabilityTests
 
     private static CompiledSqlCommand Compile(string op, SqlAgentToolType source,
         SqlProviderCapabilityProfile? sourceProfile, SqlProviderCapabilityProfile? targetProfile) =>
-        SqlCoreFacade.CompileQuery("SELECT id FROM alpha " + op + " SELECT id FROM beta",
-            source, SqlAgentToolType.MySQL, new SqlPlanValidationContext("mysql-set-all"),
-            new SqlExecutionPlanPolicy(0), sourceProfile, targetProfile);
+        SqlCoreCompiler.CreateDefault().Compile(
+            CoreSqlTextParser.ParseQuery("SELECT id FROM alpha " + op + " SELECT id FROM beta", source, sourceProfile),
+            SqlAgentToolType.MySQL, new SqlPlanValidationContext("mysql-set-all"),
+            new SqlExecutionPlanPolicy(0), targetProfile);
 
     [Theory]
     [InlineData("INTERSECT ALL", "set.intersect_all")]
@@ -41,7 +42,11 @@ public sealed class SqlCoreMySqlSetAllCapabilityTests
         foreach (var op in new[] { "INTERSECT ALL", "EXCEPT ALL" })
         {
             Assert.Throws<SqlParseException>(() => Compile(op, SqlAgentToolType.MySQL, p, current));
-            Assert.Throws<SqlCompilationException>(() => Compile(op, SqlAgentToolType.Postgres, null, p));
+            var error = Assert.Throws<SqlCompilationException>(() => Compile(op, SqlAgentToolType.Postgres, null, p));
+            Assert.Contains("8.0.31", error.Message, StringComparison.Ordinal);
+            var id = op == "INTERSECT ALL" ? "set.intersect_all" : "set.except_all";
+            Assert.Equal(SqlCapabilityStatus.Rejected,
+                Assert.Single(SqlCapabilityMatrix.ForProvider(SqlAgentToolType.MySQL, p).Capabilities, c => c.Id == id).Status);
         }
     }
 
