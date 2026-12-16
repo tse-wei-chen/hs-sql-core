@@ -17,6 +17,55 @@ def one(directory, pattern):
     return paths[0]
 
 
+def verify_facade_docs(doc, tfm):
+    # Minimum documented overload counts from the public facade contract.
+    # Future intentional additions extend the contract, not the ignore list.
+    expected = {
+        "SqlCoreFacade": {
+            "AnalyzeScript": 7,
+            "ParseScript": 5,
+            "CompileDdl": 1,
+            "TryCompileDdl": 1,
+            "CompileDdlBatch": 1,
+            "TryCompileDdlBatch": 1,
+            "PreviewDdl": 2,
+            "TryPreviewDdl": 2,
+            "CompileQuery": 7,
+            "CompileDml": 6,
+            "CompileQueryWithFacts": 2,
+            "TryCompileQuery": 2,
+            "TryCompileDml": 2,
+        },
+        "SqlCoreInspection": {
+            "TryGetQueryFactsFromException": 1,
+            "GetDeterminismFacts": 2,
+            "GetQueryFacts": 2,
+        },
+    }
+    members = doc.findall("members/member")
+    for owner, methods in expected.items():
+        for name, minimum in methods.items():
+            prefix = f"M:HsSqlAgent.SqlCore.{owner}.{name}("
+            overloads = [item for item in members
+                         if item.get("name", "").startswith(prefix)]
+            require(len(overloads) >= minimum,
+                    f"Missing documented {owner}.{name} overloads for {tfm}")
+            for item in overloads:
+                identity = item.get("name")
+                for tag in ("summary", "returns"):
+                    require(bool((item.findtext(tag) or "").strip()),
+                            f"Missing {tag} in {identity} ({tfm})")
+                # These entry points have only non-generic CLR parameter types.
+                # Count the signature parameters and require non-empty named docs.
+                signature = identity[len(prefix):-1]
+                arity = 1 + signature.count(",") if signature else 0
+                params = item.findall("param")
+                require(len(params) == arity and
+                        len({p.get("name") for p in params}) == arity and
+                        all(p.get("name") and (p.text or "").strip() for p in params),
+                        f"Incomplete parameter documentation in {identity} ({tfm})")
+
+
 def verify(directory):
     package = one(directory, "HsSqlCore.Compiler.*.nupkg")
     symbols = one(directory, "HsSqlCore.Compiler.*.snupkg")
@@ -67,6 +116,7 @@ def verify(directory):
             doc = ET.fromstring(archive.read(xml))
             require(doc.findtext("assembly/name") == "HsSqlAgent.SqlCore",
                     f"Incorrect XML documentation assembly for {tfm}")
+            verify_facade_docs(doc, tfm)
             require(symbol_archive.read(pdb)[:4] == b"BSJB",
                     f"Expected portable PDB for {tfm}")
         require({name for name in names if name.startswith("lib/") and not name.endswith("/")} == expected,
