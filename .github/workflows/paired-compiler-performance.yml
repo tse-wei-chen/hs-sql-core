@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/HsSqlCore.Compiler/Rendering/RenderContext.fs'
       - 'src/HsSqlCore.Compiler/Core/AstTraversal.fs'
+      - 'src/HsSqlCore.Compiler/Parsing/Lexer.fs'
       - '.github/workflows/paired-compiler-performance.yml'
 
 permissions:
