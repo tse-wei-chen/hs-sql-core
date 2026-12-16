@@ -16,6 +16,14 @@ if (SqlCoreV3Baseline.TryRun(args)) return;
 if (SqlCoreCapabilityStackProbe.TryRun(args)) return;
 if (SqlCoreDepthProbe.TryRun(args)) return;
 
+if (args.Contains("--suspension-profile", StringComparer.Ordinal))
+{
+    var suspensionOptions = BenchmarkOptions.Parse(
+        args.Where(arg => arg != "--suspension-profile").ToArray());
+    SqlCoreSuspensionProfiler.Run(BenchmarkCorpus.Create(), suspensionOptions);
+    return;
+}
+
 // A fixed, already-proven PostgreSQL Virtual Catalog isolates the real
 // DROP TABLE CASCADE graph+snapshot pipeline. CREATE VIEW fixture costs remain
 // OUTSIDE the timed region so we measure the optimization we actually made.
