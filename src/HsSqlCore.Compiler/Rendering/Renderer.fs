@@ -1766,7 +1766,7 @@ module internal RewriteRenderer =
                .ToDocument()
 
     and private renderQueryCore (ctx: RenderContext) (query: Query) : SqlDocument =
-        ctx.ResolveQuery(query, fun () -> renderQueryBody ctx query)
+        ctx.ResolveQuery(query, renderQueryBody)
 
     and private renderQueryBody (ctx: RenderContext) (query: Query) : SqlDocument =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
@@ -2072,7 +2072,7 @@ module internal RewriteRenderer =
             Some(output.ToDocument())
 
     and private renderQuery (ctx: RenderContext) query : SqlDocument =
-        ctx.ResolveQuery(query, fun () -> renderQueryEntry ctx query)
+        ctx.ResolveQuery(query, renderQueryEntry)
 
     and private renderQueryEntry (ctx: RenderContext) query : SqlDocument =
         match tryRenderLinearCaseQuery ctx query with
@@ -2086,7 +2086,7 @@ module internal RewriteRenderer =
                 | None -> renderQueryCore ctx query
 
     and private renderSubquery (ctx: RenderContext) query : SqlDocument =
-        ctx.ResolveQuery(query, fun () -> renderSubqueryBody ctx query)
+        ctx.ResolveQuery(query, renderSubqueryBody)
 
     and private renderSubqueryBody (ctx: RenderContext) query : SqlDocument =
         if isSetQuery query
@@ -2101,7 +2101,7 @@ module internal RewriteRenderer =
             renderQueryCore ctx query
 
     and private renderCteQuery (ctx: RenderContext) query : SqlDocument =
-        ctx.ResolveQuery(query, fun () -> renderCteQueryBody ctx query)
+        ctx.ResolveQuery(query, renderCteQueryBody)
 
     and private renderCteQueryBody (ctx: RenderContext) query : SqlDocument =
         if isSetQuery query

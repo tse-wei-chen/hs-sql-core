@@ -152,26 +152,29 @@ module internal RenderSupport =
                 driving <- previousDriving
                 inlineDepth <- previousDepth
 
-        member this.ResolveQuery(query: Query, action: unit -> 'T) : 'T =
-            let isLocal () =
-                match localQueryProofs.TryGetValue query with
-                | true, value -> value
-                | _ ->
-                    let value = RewriteAstTraversal.isLocalQuery query
-                    localQueryProofs.Add(query, value)
-                    value
-            let run () =
-                let previous = activeQuery
-                activeQuery <- Some query
-                try action ()
-                finally activeQuery <- previous
+        member this.ResolveQuery(query: Query, action: RenderContext -> Query -> 'T) : 'T =
             match activeQuery with
-            | Some active when Object.ReferenceEquals(active, query) -> action ()
+            | Some active when Object.ReferenceEquals(active, query) -> action this query
             // Entry/core/subquery helpers for one occurrence are a fixed
             // call chain, not a child Query edge. Schedule that occurrence
             // once; each actual child Query still crosses the heap driver.
-            | _ when isLocal () -> this.ResolveLocal run
-            | _ -> this.Resolve(run, false)
+            // Pass the renderer function itself, rather than a closure that
+            // captures context/query at every same-occurrence helper call.
+            | _ ->
+                let local =
+                    match localQueryProofs.TryGetValue query with
+                    | true, value -> value
+                    | _ ->
+                        let value = RewriteAstTraversal.isLocalQuery query
+                        localQueryProofs.Add(query, value)
+                        value
+                let run () =
+                    let previous = activeQuery
+                    activeQuery <- Some query
+                    try action this query
+                    finally activeQuery <- previous
+                if local then this.ResolveLocal run
+                else this.Resolve(run, false)
 
         member _.Resolve(action: unit -> 'T, inlineAllowed: bool) : 'T =
             RewriteResourceBudget.checkpoint ()
