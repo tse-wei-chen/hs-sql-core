@@ -13,7 +13,8 @@ public sealed class CoreFirebirdIsoYearCapabilityTests
         var command = Compile(profile);
         Assert.Contains("EXTRACT(YEAR FROM DATEADD(", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("DATEDIFF(DAY", command.Sql, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(2, command.Sql.Split("order_date", StringSplitOptions.None).Length);
+        // Firebird normalizes unquoted identifiers to uppercase.
+        Assert.Equal(2, command.Sql.Split("ORDER_DATE", StringSplitOptions.None).Length);
         Assert.Equal(SqlCapabilityStatus.Supported, Status(profile));
     }
 
