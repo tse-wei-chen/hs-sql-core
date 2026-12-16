@@ -7,6 +7,18 @@ open HsSqlAgent.SqlCore.Rewrite.CoreModel
 /// of scalar expression trees. The logical SQL AST stays a closed DU.
 module internal RewriteAstTraversal =
 
+    // Most grammar child lists are empty or singletons. Preserve reverse
+    // source order without allocating an intermediate array in those cases.
+    // Wide lists still use a bounded, iterative reverse walk.
+    let inline private iterReverseChildren (action: 'T -> unit) (items: 'T list) =
+        match items with
+        | [] -> ()
+        | [ item ] -> action item
+        | _ ->
+            let buffer = List.toArray items
+            for index = buffer.Length - 1 downto 0 do
+                action buffer.[index]
+
     /// Narrow, semantics-free Query/Expr/Query bridge. Clauses that can
     /// change diagnostic order, binding scope, or output shape do not enter.
     let trySimpleScalarChain (query: Query) : (SelectItem * Query) option =
@@ -74,23 +86,9 @@ module internal RewriteAstTraversal =
 
             // Reverse push into the explicit LIFO work stack. This preserves
             // the previous recursive walk's source order and first-error behavior.
-            let pushReverse (items: Expr list) =
-                match items with
-                | [] -> ()
-                | [ item ] -> push item
-                | _ ->
-                    let buffer = List.toArray items
-                    for index = buffer.Length - 1 downto 0 do
-                        push buffer.[index]
-
+            let pushReverse (items: Expr list) = iterReverseChildren (fun item -> push item) items
             let pushOrders (items: OrderBy list) =
-                match items with
-                | [] -> ()
-                | [ item ] -> push item.Expression
-                | _ ->
-                    let buffer = List.toArray items
-                    for index = buffer.Length - 1 downto 0 do
-                        push buffer.[index].Expression
+                iterReverseChildren (fun item -> push item.Expression) items
 
             let mutable found = false
             while pending.Count > 0 && not found do
@@ -227,13 +225,9 @@ module internal RewriteAstTraversal =
         let pending = ResizeArray<Frame>()
         let inline push frame = pending.Add frame
         let pushExprs (expressions: Expr list) =
-            let buffer = List.toArray expressions
-            for index = buffer.Length - 1 downto 0 do
-                push (ExprNode buffer.[index])
+            iterReverseChildren (fun expression -> push (ExprNode expression)) expressions
         let pushOrderBy (items: OrderBy list) =
-            let buffer = List.toArray items
-            for index = buffer.Length - 1 downto 0 do
-                push (ExprNode buffer.[index].Expression)
+            iterReverseChildren (fun item -> push (ExprNode item.Expression)) items
 
         push root
         while pending.Count > 0 do
@@ -296,22 +290,18 @@ module internal RewriteAstTraversal =
                 push (SelectNode query.Head)
             | SelectNode select ->
                 push (AfterCtes select)
-                let ctes = List.toArray select.Ctes
-                for index = ctes.Length - 1 downto 0 do
-                    push (QueryNode ctes.[index].Query)
+                iterReverseChildren (fun (cte: Cte) -> push (QueryNode cte.Query)) select.Ctes
             | AfterCtes select ->
                 // Previous validator: FROM, DISTINCT ON, projections, WHERE,
                 // GROUP BY, HAVING, then JOIN sources and ON predicates.
-                let joins = List.toArray select.Joins
-                for index = joins.Length - 1 downto 0 do
-                    match joins.[index] with
+                iterReverseChildren (function
                     | OnJoin(_, source, predicate) ->
                         push (ExprNode predicate)
                         push (SourceNode source)
                     | CrossJoin source
                     | ApplyJoin(_, source)
                     | NaturalJoin(_, source)
-                    | UsingJoin(_, source, _) -> push (SourceNode source)
+                    | UsingJoin(_, source, _) -> push (SourceNode source)) select.Joins
                 select.Having |> Option.iter (fun value -> push (ExprNode value))
                 pushExprs select.GroupBy
                 select.Where |> Option.iter (fun value -> push (ExprNode value))
@@ -329,9 +319,7 @@ module internal RewriteAstTraversal =
                     push (QueryNode query)
             | AfterQueryHead query ->
                 pushOrderBy query.OrderBy
-                let branches = List.toArray query.SetOperations
-                for index = branches.Length - 1 downto 0 do
-                    push (QueryNode branches.[index].Query)
+                iterReverseChildren (fun (branch: SetBranch) -> push (QueryNode branch.Query)) query.SetOperations
 
     // General scalar-expression post-order reconstruction shared by Binder
     // and Normalizer. Explicit enter/exit frames and a result stack replace
@@ -390,13 +378,9 @@ module internal RewriteAstTraversal =
             let popOptional (value: Expr option) =
                 if value.IsSome then Some(pop ()) else None
             let enterReverse (values: Expr list) =
-                let items = List.toArray values
-                for index = items.Length - 1 downto 0 do
-                    enter items.[index]
+                iterReverseChildren (fun item -> enter item) values
             let enterOrders (values: OrderBy list) =
-                let items: OrderBy array = List.toArray values
-                for index = items.Length - 1 downto 0 do
-                    enter items.[index].Expression
+                iterReverseChildren (fun item -> enter item.Expression) values
             let rebuildOrders (values: OrderBy list) : OrderBy list =
                 let mapped = popList (List.length values)
                 List.map2 (fun (order: OrderBy) (expr: Expr) ->
@@ -506,23 +490,21 @@ module internal RewriteAstTraversal =
                             Windowed(value, { window with PartitionBy = partition; OrderBy = orders })
                         | SimpleCase(_, branches, fallback) ->
                             let other = popOptional fallback
-                            let original = NonEmpty.toList branches |> List.toArray
-                            let mapped = Array.zeroCreate<SimpleCaseBranch> original.Length
-                            for index = original.Length - 1 downto 0 do
+                            let mutable mapped: SimpleCaseBranch list = []
+                            for _ = 1 to NonEmpty.length branches do
                                 let result = pop ()
                                 let matchExpr = pop ()
-                                mapped.[index] <- { Match = matchExpr; Result = result }
+                                mapped <- { Match = matchExpr; Result = result } :: mapped
                             let input = pop ()
-                            SimpleCase(input, NonEmpty.ofList "SimpleCase" (Array.toList mapped), other)
+                            SimpleCase(input, NonEmpty.ofList "SimpleCase" mapped, other)
                         | SearchedCase(branches, fallback) ->
                             let other = popOptional fallback
-                            let original = NonEmpty.toList branches |> List.toArray
-                            let mapped = Array.zeroCreate<SearchedCaseBranch> original.Length
-                            for index = original.Length - 1 downto 0 do
+                            let mutable mapped: SearchedCaseBranch list = []
+                            for _ = 1 to NonEmpty.length branches do
                                 let result = pop ()
                                 let condition = pop ()
-                                mapped.[index] <- { Condition = condition; Result = result }
-                            SearchedCase(NonEmpty.ofList "SearchedCase" (Array.toList mapped), other)
+                                mapped <- { Condition = condition; Result = result } :: mapped
+                            SearchedCase(NonEmpty.ofList "SearchedCase" mapped, other)
                         | InList(_, items, negated) ->
                             let mapped = popList (NonEmpty.length items)
                             InList(pop (), NonEmpty.ofList "InList" mapped, negated)
@@ -602,10 +584,7 @@ module internal RewriteAstTraversal =
         let pushExpr value = pending.Add(EnterGraphExpr value)
         let pushQuery value = pending.Add(EnterGraphQuery value)
         let pushSource value = pending.Add(EnterGraphSource value)
-        let pushReverse (values: 'T list) push =
-            let entries = List.toArray values
-            for index = entries.Length - 1 downto 0 do
-                push entries.[index]
+        let pushReverse (values: 'T list) push = iterReverseChildren push values
         let pushExprs values = pushReverse values pushExpr
         let pushOrders (orders: OrderBy list) =
             pushReverse orders (fun order -> pushExpr order.Expression)
@@ -715,23 +694,21 @@ module internal RewriteAstTraversal =
                         Windowed(value, { window with PartitionBy = partition; OrderBy = orders })
                     | SimpleCase(_, branches, fallback) ->
                         let other = popOptional fallback popExpr
-                        let original = NonEmpty.toList branches |> List.toArray
-                        let mapped = Array.zeroCreate<SimpleCaseBranch> original.Length
-                        for index = original.Length - 1 downto 0 do
+                        let mutable mapped: SimpleCaseBranch list = []
+                        for _ = 1 to NonEmpty.length branches do
                             let result = popExpr ()
                             let matchExpr = popExpr ()
-                            mapped.[index] <- { Match = matchExpr; Result = result }
+                            mapped <- { Match = matchExpr; Result = result } :: mapped
                         let input = popExpr ()
-                        SimpleCase(input, NonEmpty.ofList "SimpleCase" (Array.toList mapped), other)
+                        SimpleCase(input, NonEmpty.ofList "SimpleCase" mapped, other)
                     | SearchedCase(branches, fallback) ->
                         let other = popOptional fallback popExpr
-                        let original = NonEmpty.toList branches |> List.toArray
-                        let mapped = Array.zeroCreate<SearchedCaseBranch> original.Length
-                        for index = original.Length - 1 downto 0 do
+                        let mutable mapped: SearchedCaseBranch list = []
+                        for _ = 1 to NonEmpty.length branches do
                             let result = popExpr ()
                             let condition = popExpr ()
-                            mapped.[index] <- { Condition = condition; Result = result }
-                        SearchedCase(NonEmpty.ofList "SearchedCase" (Array.toList mapped), other)
+                            mapped <- { Condition = condition; Result = result } :: mapped
+                        SearchedCase(NonEmpty.ofList "SearchedCase" mapped, other)
                     | InList(_, items, negated) ->
                         let mapped = popList (NonEmpty.length items) popExpr
                         InList(popExpr (), NonEmpty.ofList "InList" mapped, negated)
