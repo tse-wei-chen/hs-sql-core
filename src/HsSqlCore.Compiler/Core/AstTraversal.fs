@@ -39,6 +39,13 @@ module internal RewriteAstTraversal =
                 { original.Head with
                     ProjectionItems = NonEmpty.create { item with Expression = expression } [] } }
 
+    // The scalar visitor excludes subquery bodies. A leaf has no children
+    // in that traversal, even when its payload contains a Query.
+    let private isScalarVisitLeaf = function
+        | Column _ | BoundColumn _ | Wildcard _ | OrderOrdinal _
+        | Literal _ | Interval _ | ScalarSubquery _ | Exists _ -> true
+        | _ -> false
+
     /// Returns true when a matching node is encountered; immediately stops
     /// walking so left-to-right short-circuit semantics are preserved.
     ///
@@ -48,72 +55,98 @@ module internal RewriteAstTraversal =
     /// ordering column-reference rule historically checks only the BETWEEN
     /// value (not its bounds); all other callers traverse all three operands.
     let exists (visitBetweenBounds: bool) (matches: Expr -> bool) (root: Expr) =
-        let pending = ResizeArray<Expr>()
-        pending.Add root
-        let inline push item = pending.Add item
-
-        // Reverse push into the explicit LIFO work stack. This preserves
-        // the previous recursive walk's source order and first-error behavior.
-        let pushReverse (items: Expr list) =
-            let buffer = List.toArray items
-            for index = buffer.Length - 1 downto 0 do
-                push buffer.[index]
-
-        let mutable found = false
-        while pending.Count > 0 && not found do
+        // Keep the exact per-node checkpoint and left-to-right short circuit.
+        // Leaf and spanned-leaf visits need neither a heap stack nor its array.
+        match root with
+        | Spanned(_, inner) when isScalarVisitLeaf inner ->
             RewriteResourceBudget.checkpoint ()
-            let last = pending.Count - 1
-            let expression = pending.[last]
-            pending.RemoveAt(last)
-            if matches expression then
-                found <- true
+            if matches root then true
             else
-                match expression with
-                | Spanned(_, inner) -> push inner
-                | Unary(_, value)
-                | Cast(value, _)
-                | Extract(_, value)
-                | PostgresJsonAccess(value, _, _)
-                | IsNull(value, _) -> push value
-                | DateAdd(_, left, right)
-                | DateDiff(_, left, right)
-                | Binary(_, left, right)
-                | RegexMatch(left, right)
-                | FilteredAggregate(left, right)
-                | Like(left, right, _, _, _) ->
-                    push right
-                    push left
-                | RawRegexCall(arguments, _) -> pushReverse arguments
-                | FunctionCall call ->
-                    pushReverse (call.AggregateOrderBy |> List.map (fun order -> order.Expression))
-                    pushReverse call.Arguments
-                | Windowed(value, window) ->
-                    pushReverse (window.OrderBy |> List.map (fun order -> order.Expression))
-                    pushReverse window.PartitionBy
-                    push value
-                | SimpleCase(input, branches, fallback) ->
-                    fallback |> Option.iter push
-                    NonEmpty.iterReverse (fun (branch: SimpleCaseBranch) ->
-                        push branch.Result
-                        push branch.Match) branches
-                    push input
-                | SearchedCase(branches, fallback) ->
-                    fallback |> Option.iter push
-                    NonEmpty.iterReverse (fun (branch: SearchedCaseBranch) ->
-                        push branch.Result
-                        push branch.Condition) branches
-                | InList(value, items, _) ->
-                    NonEmpty.iterReverse push items
-                    push value
-                | InSubquery(value, _, _) -> push value
-                | Between(value, lower, upper, _) ->
-                    if visitBetweenBounds then
-                        push upper
-                        push lower
-                    push value
-                | Column _ | BoundColumn _ | Wildcard _ | OrderOrdinal _
-                | Literal _ | Interval _ | ScalarSubquery _ | Exists _ -> ()
-        found
+                RewriteResourceBudget.checkpoint ()
+                matches inner
+        | leaf when isScalarVisitLeaf leaf ->
+            RewriteResourceBudget.checkpoint ()
+            matches leaf
+        | _ ->
+            let pending = ResizeArray<Expr>()
+            pending.Add root
+            let inline push item = pending.Add item
+
+            // Reverse push into the explicit LIFO work stack. This preserves
+            // the previous recursive walk's source order and first-error behavior.
+            let pushReverse (items: Expr list) =
+                match items with
+                | [] -> ()
+                | [ item ] -> push item
+                | _ ->
+                    let buffer = List.toArray items
+                    for index = buffer.Length - 1 downto 0 do
+                        push buffer.[index]
+
+            let pushOrders (items: OrderBy list) =
+                match items with
+                | [] -> ()
+                | [ item ] -> push item.Expression
+                | _ ->
+                    let buffer = List.toArray items
+                    for index = buffer.Length - 1 downto 0 do
+                        push buffer.[index].Expression
+
+            let mutable found = false
+            while pending.Count > 0 && not found do
+                RewriteResourceBudget.checkpoint ()
+                let last = pending.Count - 1
+                let expression = pending.[last]
+                pending.RemoveAt(last)
+                if matches expression then
+                    found <- true
+                else
+                    match expression with
+                    | Spanned(_, inner) -> push inner
+                    | Unary(_, value)
+                    | Cast(value, _)
+                    | Extract(_, value)
+                    | PostgresJsonAccess(value, _, _)
+                    | IsNull(value, _) -> push value
+                    | DateAdd(_, left, right)
+                    | DateDiff(_, left, right)
+                    | Binary(_, left, right)
+                    | RegexMatch(left, right)
+                    | FilteredAggregate(left, right)
+                    | Like(left, right, _, _, _) ->
+                        push right
+                        push left
+                    | RawRegexCall(arguments, _) -> pushReverse arguments
+                    | FunctionCall call ->
+                        pushOrders call.AggregateOrderBy
+                        pushReverse call.Arguments
+                    | Windowed(value, window) ->
+                        pushOrders window.OrderBy
+                        pushReverse window.PartitionBy
+                        push value
+                    | SimpleCase(input, branches, fallback) ->
+                        fallback |> Option.iter push
+                        NonEmpty.iterReverse (fun (branch: SimpleCaseBranch) ->
+                            push branch.Result
+                            push branch.Match) branches
+                        push input
+                    | SearchedCase(branches, fallback) ->
+                        fallback |> Option.iter push
+                        NonEmpty.iterReverse (fun (branch: SearchedCaseBranch) ->
+                            push branch.Result
+                            push branch.Condition) branches
+                    | InList(value, items, _) ->
+                        NonEmpty.iterReverse push items
+                        push value
+                    | InSubquery(value, _, _) -> push value
+                    | Between(value, lower, upper, _) ->
+                        if visitBetweenBounds then
+                            push upper
+                            push lower
+                        push value
+                    | Column _ | BoundColumn _ | Wildcard _ | OrderOrdinal _
+                    | Literal _ | Interval _ | ScalarSubquery _ | Exists _ -> ()
+            found
 
     /// Validates every visited node without recursive CLR calls.
     /// Visitor exceptions propagate unmodified, preserving SQL diagnostics.
