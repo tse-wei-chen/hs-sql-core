@@ -1,0 +1,41 @@
+name: BenchmarkDotNet compiler baseline
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmarkdotnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Record revision and SDK
+        shell: bash
+        run: |
+          mkdir -p artifacts/benchmarkdotnet
+          git rev-parse HEAD > artifacts/benchmarkdotnet/revision.txt
+          dotnet --info > artifacts/benchmarkdotnet/dotnet-info.txt
+      - name: Run all six providers and eight workloads
+        shell: bash
+        env:
+          BENCHMARK_MODE: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/develop')) && '--baseline' || '--smoke' }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$BENCHMARK_MODE" > artifacts/benchmarkdotnet/mode.txt
+          dotnet run -c Release --project tools/HsSqlCore.BenchmarkDotNet -- "$BENCHMARK_MODE" artifacts/benchmarkdotnet
+          test -n "$(find artifacts/benchmarkdotnet/results -name '*-report-full.json' -type f -print -quit)"
+      - name: Upload measurements and execution context
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-benchmarkdotnet
+          path: artifacts/benchmarkdotnet/
+          if-no-files-found: error

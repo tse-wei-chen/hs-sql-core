@@ -180,8 +180,17 @@ public sealed class SqlCoreTransactionEffectProvenanceTests
                 report.TransactionProvenance[i].Span.Start);
             Assert.Equal(SqlCatalogKnowledge.Unknown, report.TransactionProvenance[i].RuntimeCertainty);
         }
-        Assert.Equal(SqlTransactionControlOperation.ReleaseSavepoint,
-            Assert.Single(Analyze("BEGIN; SAVEPOINT x; RELEASE x;").Statements
-                .Skip(2)).TransactionProvenance.ControlOperation);
+        Assert.Null(report.TransactionProvenance[0].SavepointName);
+        Assert.Equal("x", report.TransactionProvenance[1].SavepointName);
+        Assert.Equal("x", report.TransactionProvenance[2].SavepointName);
+        Assert.Null(report.TransactionProvenance[3].SavepointName);
+
+        var release = Assert.Single(Analyze("BEGIN; SAVEPOINT x; RELEASE x;").Statements
+            .Skip(2)).TransactionProvenance;
+        Assert.Equal(SqlTransactionControlOperation.ReleaseSavepoint, release.ControlOperation);
+        Assert.Equal("x", release.SavepointName);
+
+        var unproven = Assert.Single(Analyze("SAVEPOINT x;").TransactionProvenance);
+        Assert.Null(unproven.SavepointName);
     }
 }

@@ -1,0 +1,82 @@
+name: Trimmed compiler consumer evidence
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trimmed-consumer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [net8.0, net10.0]
+    env:
+      FRAMEWORK: ${{ matrix.framework }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Pack uniquely versioned compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NUGET_PACKAGES="$RUNNER_TEMP/sqlcore-trim-consumer"
+          echo "NUGET_PACKAGES=$NUGET_PACKAGES" >> "$GITHUB_ENV"
+          mkdir -p artifacts/trim-consumer artifacts/packages
+          project=src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj
+          prefix="$(dotnet msbuild "$project" -getProperty:VersionPrefix -nologo)"
+          suffix="trim.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
+          echo "PACKAGE_VERSION=$prefix-$suffix" >> "$GITHUB_ENV"
+          git rev-parse HEAD > artifacts/trim-consumer/revision.txt
+          dotnet --info > artifacts/trim-consumer/dotnet-info.txt
+          dotnet pack "$project" -c Release --version-suffix "$suffix" -o artifacts/packages
+      - name: Observe untrimmed package consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          project=samples/PackageSmoke/PackageSmoke.csproj
+          dotnet restore "$project" -p:SqlCorePackageVersion="$PACKAGE_VERSION" --source artifacts/packages --source https://api.nuget.org/v3/index.json --no-cache
+          cmp "artifacts/packages/HsSqlCore.Compiler.$PACKAGE_VERSION.nupkg" "$NUGET_PACKAGES/hssqlcore.compiler/$PACKAGE_VERSION/hssqlcore.compiler.$PACKAGE_VERSION.nupkg"
+          dotnet build "$project" -c Release -f "$FRAMEWORK" -p:SqlCorePackageVersion="$PACKAGE_VERSION" --no-restore
+          dotnet "samples/PackageSmoke/bin/Release/$FRAMEWORK/PackageSmoke.dll" | tee artifacts/trim-consumer/untrimmed.txt
+      - name: Publish fully trimmed self-contained consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          project=samples/PackageSmoke/PackageSmoke.csproj
+          dotnet restore "$project" -r linux-x64 -p:TargetFramework="$FRAMEWORK" -p:SelfContained=true -p:PublishTrimmed=true -p:SqlCorePackageVersion="$PACKAGE_VERSION" --source artifacts/packages --source https://api.nuget.org/v3/index.json --no-cache
+          dotnet publish "$project" -c Release -f "$FRAMEWORK" -r linux-x64 --self-contained true --no-restore \
+            -p:SqlCorePackageVersion="$PACKAGE_VERSION" -p:PublishTrimmed=true -p:TrimMode=full \
+            -p:TrimmerSingleWarn=false -p:SuppressTrimAnalysisWarnings=false \
+            -o "$RUNNER_TEMP/sqlcore-trimmed" 2>&1 | tee artifacts/trim-consumer/publish.log
+      - name: Compare trimmed execution to normal execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/sqlcore-trimmed/PackageSmoke" | tee artifacts/trim-consumer/trimmed.txt
+          diff -u artifacts/trim-consumer/untrimmed.txt artifacts/trim-consumer/trimmed.txt
+      - name: Record remaining linker warnings
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f artifacts/trim-consumer/publish.log ]]; then
+            grep -E 'warning IL[0-9]{4}' artifacts/trim-consumer/publish.log | sort -u > artifacts/trim-consumer/linker-warnings.txt || true
+            count="$(wc -l < artifacts/trim-consumer/linker-warnings.txt)"
+            echo "Observed $count unique linker warning lines. No warning suppression or IsTrimmable claim." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload trimming evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-trimmed-consumer-${{ matrix.framework }}
+          path: artifacts/trim-consumer/
+          if-no-files-found: error

@@ -1,5 +1,48 @@
 # SqlCore compiler microbenchmark
 
+## BenchmarkDotNet baseline (P1)
+
+The independent `tools/HsSqlCore.BenchmarkDotNet` project uses pinned
+BenchmarkDotNet 0.15.8 and the same eight SQL workloads as this harness
+(`BenchmarkCorpus.cs`), covering all six providers (48 cases).
+It measures compilation only, not database execution. Global setup/cleanup
+verify deterministic SQL, parameter values and plan fingerprints outside the
+timed region. MemoryDiagnoser records allocated bytes and GC collections.
+
+```bash
+dotnet run -c Release --project tools/HsSqlCore.BenchmarkDotNet -- --smoke artifacts/benchmarkdotnet
+dotnet run -c Release --project tools/HsSqlCore.BenchmarkDotNet -- --baseline artifacts/benchmarkdotnet
+```
+
+`--smoke` uses the Dry job and is a harness/compilation gate, never a usable
+performance comparison. `--baseline` uses ShortRun (warmup and measured
+iterations); manual workflow runs and pushes to develop collect that baseline.
+Both reject incomplete or unsuccessful reports. CI stores full JSON, logs,
+exact revision, mode and SDK info as the compiler-benchmarkdotnet artifact.
+Use the same machine, SDK, runtime and workload for comparisons. Hosted-runner
+noise and ShortRun variance preclude an automatic timing threshold at this stage.
+No BenchmarkDotNet dependency enters the compiler package or the existing
+depth/ABI tooling. .NET 10 is the initial measurement target, not a .NET 8
+performance claim.
+
+## Independent repository stack-safety CI
+
+The extraction restores the original query-depth contracts in
+`.github/workflows/stack-safety.yml`. Five parallel Release/.NET 10 shards
+reuse the existing isolated workers and TestGovernance profiles. They retain
+the original PostgreSQL smoke, six-dialect depth observations, constrained-stack
+observations, and strict deep compilation/typed-stage/allocation contracts for
+SET, CTE, LATERAL, correlated expressions, Query Facts, projection and paging.
+The existing Debug/Release capability and DML stack probe stays in `test.yml`.
+
+Every strict profile requires actual successful compilation (except the exact
+negative paging grammar contract). A stack-reserve refusal is not successful
+compilation. The `depth` and `small-stack` reports remain observational;
+the constrained-stack runner itself rejects crashes, timeouts and unexpected
+failures. Each worker runs in a separate process. JSON evidence is uploaded
+per shard even on failure. This is not proof of arbitrary-depth compilation
+or equivalent coverage on .NET 8.
+
 The renderer now composes bounded SQL documents, including nested SELECT, CTE,
 derived/LATERAL, SET, paging and DML output. Child queries retain document
 references rather than copying complete SQL strings into every parent. An
@@ -242,7 +285,7 @@ The existing `SqlCore baseline comparison` now runs an independent
 × 8-workload corpus and the same benchmark executable. It does not create
 another SQL grammar or special-case SQL compiler. The profile attaches to the
 *existing* `HsSqlAgent.SqlCore.Compiler` `StageCompleted` DiagnosticListener
-inside `RewriteResourceBudget.fs`, collecting per-stage elapsed microseconds,
+inside `Core/ResourceBudget.fs`, collecting per-stage elapsed microseconds,
 allocated bytes and metered work units. It verifies 48 workload/provider
 combinations, their deterministic output digests, successful stage completion,
 and complete per-iteration coverage of Parsing, Binding, Normalization,
@@ -269,12 +312,12 @@ an absent stage as proof the semantic responsibility is dead.
 
 | Concern | Existing authoritative code | Why not deduplicated blindly |
 | --- | --- | --- |
-| Source SQL lexing and grammar | `RewriteLexer.fs`, `RewriteParser.fs`, `RewriteSchemaAnalyzer.fs` for dialect-aware DDL | DDL syntax classification is not executable authorization |
-| Shared parsed/bound/normalized document | `RewritePipeline.fs`, `RewriteStages.fs`, `RewriteTypestate.fs` | Required provenance and stage order are distinct from Host execution |
-| Query policy and mutation policy | `RewriteQueryPolicy.fs`, `RewriteMutationPolicy.fs`, `RewritePolicy.fs` | Row-cap and mutation all-rows policy are *different* security contracts |
-| Source/target capability and rendering | `RewriteCapabilityValidation.fs`, `RewriteFacadeAdapter.fs`, `RewriteRenderer.fs` | Provider native proofs cannot be replaced by a generic SQL string switch |
-| DDL static effects | `RewriteSchemaAnalyzer.fs`, `RewriteScriptAnalyzer.fs`, `RewriteSchemaDependencies.fs` | Virtual Catalog / AnalyzeScript facts are not a live schema snapshot |
-| Synchronous resource budget and diagnostics | `RewriteResourceBudget.fs` | Existing single DiagnosticListener is reused, not duplicated |
+| Source SQL lexing and grammar | `Parsing/Lexer.fs`, `Parsing/Parser.fs`, `Analysis/SchemaAnalyzer.fs` for dialect-aware DDL | DDL syntax classification is not executable authorization |
+| Shared parsed/bound/normalized document | `Pipeline/Pipeline.fs`, `Pipeline/Stages.fs`, `Core/Typestate.fs` | Required provenance and stage order are distinct from Host execution |
+| Query policy and mutation policy | `Policy/QueryPolicy.fs`, `Policy/MutationPolicy.fs`, `Policy/Policy.fs` | Row-cap and mutation all-rows policy are *different* security contracts |
+| Source/target capability and rendering | `Capabilities/CapabilityValidation.fs`, `Api/FacadeAdapter.fs`, `Rendering/Renderer.fs` | Provider native proofs cannot be replaced by a generic SQL string switch |
+| DDL static effects | `Analysis/SchemaAnalyzer.fs`, `Analysis/ScriptAnalyzer.fs`, `Ddl/SchemaDependencies.fs` | Virtual Catalog / AnalyzeScript facts are not a live schema snapshot |
+| Synchronous resource budget and diagnostics | `Core/ResourceBudget.fs` | Existing single DiagnosticListener is reused, not duplicated |
 | Host security, approval and actual transactions | Host-side DML planning/approval/transaction code | SqlCore must not acquire DB/IO or mint an execution approval |
 
 This review identified **no independently verified unused production semantic

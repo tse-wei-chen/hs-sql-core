@@ -1,0 +1,100 @@
+name: Compiler stage allocation evidence
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stage-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Capture all six providers and eight workloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/stage-profile
+          git rev-parse HEAD > artifacts/stage-profile/revision.txt
+          dotnet --info > artifacts/stage-profile/dotnet-info.txt
+          dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks -- --stage-profile --iterations 5 --warmup 3 --output artifacts/stage-profile/report.json
+          dotnet run -c Release -f net10.0 --project tools/HsSqlAgent.TestGovernance -- stage-profile --file artifacts/stage-profile/report.json
+      - name: Observe continuation exception frequency separately
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run -c Release --no-build --project tools/HsSqlAgent.SqlCore.Benchmarks -- --suspension-profile --iterations 5 --warmup 3 --output artifacts/stage-profile/suspension-profile.json
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          from collections import defaultdict
+          from statistics import median
+          with open("artifacts/stage-profile/suspension-profile.json", encoding="utf-8") as stream:
+              report = json.load(stream)
+          rows = report["results"]
+          assert len(rows) == 78 and all(row["Samples"] == 5 for row in rows)
+          keys = {(row["Provider"], row["Case"], row["Mode"]) for row in rows}
+          assert len(keys) == 78
+          by_workload = defaultdict(list)
+          for row in rows:
+              # Counts are first-chance throws, not allocations or elapsed time.
+              # Include compiler exception types with zero counts per sample.
+              counts = [0] * report["iterations"]
+              for exception in row["Exceptions"]:
+                  assert len(exception["Counts"]) == len(counts)
+                  if exception["Type"].endswith("Suspension"):
+                      for i, count in enumerate(exception["Counts"]):
+                          counts[i] += count
+              by_workload[(row["Mode"], row["Case"])].append(median(counts))
+          print("## Compiler suspension frequency (observational)")
+          print("| Mode | Workload | Median throws per compile across providers |")
+          print("| --- | --- | ---: |")
+          for (mode, case), counts in sorted(by_workload.items()):
+              print(f"| {mode} | {case} | {median(counts):,.1f} |")
+          PY
+      - name: Summarize allocation hotspots
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from collections import defaultdict
+          from statistics import median
+
+          with open("artifacts/stage-profile/report.json", encoding="utf-8") as stream:
+              report = json.load(stream)
+          required = ("Parsing", "Binding", "Normalization", "Validation",
+                      "Policy", "Rendering", "Materialization", "Fingerprint")
+          print("## Compiler stage allocation — observational")
+          print("Median of per-provider medians for each workload (bytes/operation).")
+          print("Nested stages can overlap; do not sum stage measurements.")
+          print()
+          print("| Workload | Highest measured stage | Bytes | Second stage | Bytes | Third stage | Bytes |")
+          print("| --- | --- | ---: | --- | ---: | --- | ---: |")
+          by_case = defaultdict(lambda: defaultdict(list))
+          for row in report["results"]:
+              for stage in row["Stages"]:
+                  if stage["Name"] in required:
+                      by_case[row["Case"]][stage["Name"]].append(stage["MedianAllocatedBytes"])
+          for case, stages in sorted(by_case.items()):
+              ranked = sorted(((name, median(values)) for name, values in stages.items()),
+                              key=lambda item: (-item[1], item[0]))[:3]
+              cells = [case]
+              for name, value in ranked:
+                  cells.extend([name, f"{value:,.0f}"])
+              print("| " + " | ".join(cells) + " |")
+          print()
+          print("DiagnosticListener overhead and hosted-runner noise apply. Use BenchmarkDotNet paired measurements to prove improvements; this report is not a performance gate.")
+          PY
+      - name: Upload stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-stage-profile
+          path: artifacts/stage-profile/
+          if-no-files-found: error

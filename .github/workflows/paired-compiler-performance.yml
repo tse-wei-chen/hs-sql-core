@@ -1,0 +1,90 @@
+name: Paired compiler performance evidence
+
+on:
+  pull_request:
+    paths:
+      - 'src/HsSqlCore.Compiler/**'
+      - 'tools/HsSqlAgent.SqlCore.Benchmarks/**'
+      - 'tools/HsSqlAgent.TestGovernance/SqlCorePerfComparison.cs'
+      - 'tools/test-compiler-perf-gate.py'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - '.github/workflows/paired-compiler-performance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  paired-performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: perf-base
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build exact base and head
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/paired-performance
+          git rev-parse HEAD > artifacts/paired-performance/head-revision.txt
+          git -C perf-base rev-parse HEAD > artifacts/paired-performance/base-revision.txt
+          dotnet --info > artifacts/paired-performance/dotnet-info.txt
+          dotnet build -c Release tools/HsSqlAgent.SqlCore.Benchmarks
+          dotnet build -c Release perf-base/tools/HsSqlAgent.SqlCore.Benchmarks
+      - name: Measure three pairs in alternating order
+        shell: bash
+        run: |
+          set -euo pipefail
+          folder="$GITHUB_WORKSPACE/artifacts/paired-performance"
+          measure() {
+            local side="$1" round="$2" prefix=""
+            if [[ "$side" == base ]]; then prefix="perf-base/"; fi
+            dotnet run -c Release --no-build --project "${prefix}tools/HsSqlAgent.SqlCore.Benchmarks" -- --iterations 500 --warmup 20 --output "$folder/$side-$round.json"
+          }
+          for round in 1 2 3; do
+            if (( round % 2 == 1 )); then
+              measure base "$round"
+              measure head "$round"
+            else
+              measure head "$round"
+              measure base "$round"
+            fi
+          done
+          dotnet run -c Release -f net10.0 --project tools/HsSqlAgent.TestGovernance -- perf-compare --directory "$folder"
+      - name: Verify performance gate rejects malformed and regressed evidence
+        run: python3 tools/test-compiler-perf-gate.py
+      - name: Report measured allocation change
+        shell: bash
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          from collections import defaultdict
+          from statistics import median
+          with open("artifacts/paired-performance/comparison.json", encoding="utf-8") as stream:
+              rows = json.load(stream)["results"]
+          cases = defaultdict(list)
+          for row in rows:
+              cases[row["case"]].append(row["MeanAllocatedBytes"])
+          print("## Allocation comparison — median across six providers")
+          print("| Workload | Base bytes | Head bytes | Change |")
+          print("| --- | ---: | ---: | ---: |")
+          for case, values in sorted(cases.items()):
+              before = median(v["base"] for v in values)
+              after = median(v["head"] for v in values)
+              print(f"| {case} | {before:,.0f} | {after:,.0f} | {(after / before - 1):+.2%} |")
+          PY
+      - name: Upload paired evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-paired-performance
+          path: artifacts/paired-performance/
+          if-no-files-found: error

@@ -1,0 +1,40 @@
+name: Fingerprint ArrayPool evidence
+
+on:
+  pull_request:
+    paths:
+      - 'tools/HsSqlCore.BenchmarkDotNet/FingerprintBufferBenchmarks.cs'
+      - 'tools/HsSqlCore.BenchmarkDotNet/Program.cs'
+      - '.github/workflows/arraypool-evidence.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fingerprint-pool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Record revision and runtime
+        run: |
+          mkdir -p artifacts/arraypool
+          git rev-parse HEAD > artifacts/arraypool/revision.txt
+          dotnet --info > artifacts/arraypool/dotnet-info.txt
+      - name: Compare allocated and securely cleared pooled buffers
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run -c Release --project tools/HsSqlCore.BenchmarkDotNet -- --pool-evidence artifacts/arraypool
+          test -n "$(find artifacts/arraypool/results -name '*-report-full.json' -type f -print -quit)"
+      - name: Upload observational benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fingerprint-arraypool-evidence
+          path: artifacts/arraypool/
+          if-no-files-found: error

@@ -1,0 +1,52 @@
+name: Compiler package validation
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Pack uniquely versioned candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          project=src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj
+          prefix="$(dotnet msbuild "$project" -getProperty:VersionPrefix -nologo)"
+          suffix="ci.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
+          echo "PACKAGE_VERSION=$prefix-$suffix" >> "$GITHUB_ENV"
+          dotnet pack "$project" -c Release --version-suffix "$suffix" -o artifacts/packages
+          python3 tools/verify-compiler-package.py artifacts/packages
+      - name: Restore candidate from isolated package cache
+        shell: bash
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/sqlcore-package-smoke-cache
+        run: |
+          dotnet restore samples/PackageSmoke/PackageSmoke.csproj -p:SqlCorePackageVersion="$PACKAGE_VERSION" --source artifacts/packages --source https://api.nuget.org/v3/index.json --no-cache
+          test -f "$NUGET_PACKAGES/hssqlcore.compiler/$PACKAGE_VERSION/hssqlcore.compiler.$PACKAGE_VERSION.nupkg"
+          cmp "artifacts/packages/HsSqlCore.Compiler.$PACKAGE_VERSION.nupkg" "$NUGET_PACKAGES/hssqlcore.compiler/$PACKAGE_VERSION/hssqlcore.compiler.$PACKAGE_VERSION.nupkg"
+      - name: Run exact candidate on both frameworks
+        shell: bash
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/sqlcore-package-smoke-cache
+        run: |
+          dotnet run --project samples/PackageSmoke/PackageSmoke.csproj --framework net8.0 -p:SqlCorePackageVersion="$PACKAGE_VERSION" --no-restore
+          dotnet run --project samples/PackageSmoke/PackageSmoke.csproj --framework net10.0 -p:SqlCorePackageVersion="$PACKAGE_VERSION" --no-restore
+      - name: Upload validated package and symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-package
+          path: artifacts/packages/
+          if-no-files-found: error
