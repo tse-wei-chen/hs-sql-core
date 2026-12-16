@@ -7,12 +7,9 @@ open HsSqlAgent.SqlCore.Core.Pipeline
 open HsSqlAgent.SqlCore.Enums
 open HsSqlAgent.SqlCore.Models
 open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.RewritePolicy
 open HsSqlAgent.SqlCore.Rewrite.Typestate
 
-/// Compose the existing provider rules into verified compiler inputs.
-/// This module owns dialect/profile proofs, not SQL parsing, rendering,
-/// exception translation, command materialization or compile evidence.
+/// Compose provider rules into dialect/profile proofs without pipeline or API dependencies.
 module internal RewriteCompilerDialect =
 
     let sourceDialect = function
@@ -49,7 +46,7 @@ module internal RewriteCompilerDialect =
             SqlJoinCapabilityRules.SourceValidationError("FULL", source, sourceProfile)
             |> sourceCapabilityProof }
 
-    let private targetJoinProofs target (targetProfile: SqlProviderCapabilityProfile | null) : JoinProofs =
+    let targetJoinProofs target (targetProfile: SqlProviderCapabilityProfile | null) : JoinProofs =
         { RightJoin =
             SqlJoinCapabilityRules.TargetValidationError("RIGHT", target, targetProfile)
             |> targetCapabilityProof
@@ -69,7 +66,7 @@ module internal RewriteCompilerDialect =
                 HsSqlAgent.SqlCore.Core.Ast.NullOrderingKind.Last)
             |> sourceCapabilityProof }
 
-    let private targetNullOrdering target =
+    let targetNullOrdering target =
         if SqlNullOrderingCapabilityRules.RequiresTargetRewrite(target) then
             TargetNullOrdering.RewriteNullOrdering
         else
@@ -146,7 +143,7 @@ module internal RewriteCompilerDialect =
         | SqlAgentToolType.Firebird -> "Firebird"
         | value -> string value
 
-    let private targetExpressionProofs source target (targetProfile: SqlProviderCapabilityProfile | null) : ExpressionProofs =
+    let targetExpressionProofs source target (targetProfile: SqlProviderCapabilityProfile | null) : ExpressionProofs =
         { ILike =
             if SqlIlikeCapabilityRules.SupportsTarget(target) then
                 CapabilityProof.ProvenCapability
@@ -221,7 +218,7 @@ module internal RewriteCompilerDialect =
             |> sourceCapabilityProof
           SqlServerOutput = OutputAssuranceNotRequired }
 
-    let private targetDmlProofs
+    let targetDmlProofs
         source
         target
         (targetProfile: SqlProviderCapabilityProfile | null)
@@ -448,7 +445,7 @@ module internal RewriteCompilerDialect =
                 value.MatchedUniqueKeyColumns |> Seq.toList,
                 value.IsSoleEnforcedUniqueKey)
 
-    let private conflictProofs source target (targetProfile: SqlProviderCapabilityProfile | null) (assurance: DmlConflictTargetAssurance | null) : ConflictProofs =
+    let conflictProofs source target (targetProfile: SqlProviderCapabilityProfile | null) (assurance: DmlConflictTargetAssurance | null) : ConflictProofs =
         let firebirdPrimaryKey, sourceRows, mergeTargetKey =
             match assurance with
             | null ->
@@ -475,29 +472,3 @@ module internal RewriteCompilerDialect =
           MySqlUniqueKey = mySqlUniqueKeyAssurance assurance
           SourceRowsUniqueByInsertColumns = sourceRows
           MergeTargetKey = mergeTargetKey }
-
-    let private verifiedSource source semantics sourceProfile =
-        RewritePipeline.VerifiedSource.create
-            (sourceDialect source)
-            semantics
-            sourceProfile
-
-    let private verifiedTarget source target targetProfile resultRowAssurance =
-        RewritePipeline.VerifiedTarget.create
-            (targetRuntime target targetProfile)
-            targetProfile
-            (targetExpressionProofs source target targetProfile)
-            (targetJoinProofs target targetProfile)
-            (targetNullOrdering target)
-            (targetDmlProofs source target targetProfile resultRowAssurance)
-
-    let compileOptions source semantics target sourceProfile targetProfile conflictTargetAssurance resultRowAssurance policy allowed schemaSnapshot liveKeyAssurance sqlServerLiveProof =
-        RewritePipeline.createOptions
-            (verifiedSource source semantics sourceProfile)
-            (verifiedTarget source target targetProfile resultRowAssurance)
-            (conflictProofs source target targetProfile conflictTargetAssurance)
-            policy
-            allowed
-            schemaSnapshot
-            liveKeyAssurance
-            sqlServerLiveProof

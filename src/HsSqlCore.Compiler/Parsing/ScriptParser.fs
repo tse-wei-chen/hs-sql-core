@@ -97,7 +97,7 @@ module internal RewriteScriptParser =
         RewriteResourceBudget.withCompilation (fun () ->
             let tokens =
                 RewriteResourceBudget.withStage "ScriptLexical" SqlDiagnosticStage.Lexical (fun () ->
-                    RewriteFacadeAdapter.tokenizeScriptValidated sql sourceDialect sourceProfile)
+                    SourceFrontend.tokenizeScriptValidated sql sourceDialect sourceProfile)
                 |> List.toArray
             let result = ResizeArray<SqlScriptStatementSyntax>()
             let diagnostics = ResizeArray<SqlDiagnostic>()
@@ -165,7 +165,7 @@ module internal RewriteScriptParser =
                             try
                                 let parsed =
                                     RewriteResourceBudget.withStage "ScriptStatementParse" SqlDiagnosticStage.Parse (fun () ->
-                                        RewriteFacadeAdapter.parseSourceValidated text sourceDialect sourceProfile)
+                                        SourceFrontend.parseSourceValidated text sourceDialect sourceProfile)
                                 // WITH cannot establish Query/Mutation from tokens.
                                 // A successful closed AST parse alone mints this proof.
                                 if captureTyped then typed <- Some parsed

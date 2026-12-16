@@ -20,34 +20,6 @@ open HsSqlAgent.SqlCore.Rewrite.Typestate
 /// CLR boundary adapter. SQL text crosses into the closed F# DU exactly once here.
 module internal RewriteFacadeAdapter =
 
-    /// Reuse the same source-profile lexical contract for script segmentation.
-    /// A permissive second lexer could otherwise reinterpret semicolons inside
-    /// provider-specific string literals as statement boundaries.
-    let tokenizeSourceValidated sql source (sourceProfile: SqlProviderCapabilityProfile | null) =
-        RewriteCompilerDialect.sourceDialect source |> ignore
-        RewriteLexer.tokenizeWith (RewriteCompilerDialect.sourceLexicalSemantics source sourceProfile) sql
-
-    /// The script frontend can recognize MySQL 'user'@'host' as an opaque
-    /// DCL account spelling; raw SQL compilation remains strictly unchanged.
-    let tokenizeScriptValidated sql source (sourceProfile: SqlProviderCapabilityProfile | null) =
-        RewriteCompilerDialect.sourceDialect source |> ignore
-        let lexical = RewriteCompilerDialect.sourceLexicalSemantics source sourceProfile
-        if source = SqlAgentToolType.MySQL then
-            RewriteLexer.tokenizeWith { lexical with ScriptMySqlAccountSeparator = true } sql
-        elif source = SqlAgentToolType.MsSqlServer then
-            // GO is a client-side physical batch delimiter. A malformed prior
-            // batch must not invalidate lexical scanning of later batches.
-            // Query/Mutation statements are still lexed strictly in emit.
-            RewriteLexer.tokenizeWith { lexical with ScriptDeferUnclosedGrouping = true } sql
-        else
-            RewriteLexer.tokenizeWith lexical sql
-
-    let parseSourceValidated sql source (sourceProfile: SqlProviderCapabilityProfile | null) =
-        RewriteParser.parseForWith
-            (RewriteCompilerDialect.sourceSemantics source sourceProfile)
-            (RewriteCompilerDialect.sourceDialect source)
-            sql
-
     let private structuralFingerprint (document: Document) =
         document
         |> sprintf "%A"
@@ -81,7 +53,7 @@ module internal RewriteFacadeAdapter =
             let runtime = RewriteCompilerDialect.targetRuntime target targetProfile
             let parsed =
                 RewriteResourceBudget.withStage "Parsing" SqlDiagnosticStage.Parse (fun () ->
-                    parseSourceValidated sql source sourceProfile)
+                    SourceFrontend.parseSourceValidated sql source sourceProfile)
             let parsedDocument = Parsed.value parsed
             let bound =
                 RewriteResourceBudget.withStage "Binding" SqlDiagnosticStage.Binding (fun () ->
@@ -365,7 +337,7 @@ module internal RewriteFacadeAdapter =
             RewriteResourceBudget.withCompilation (fun () ->
                 let parsed, rendered =
                     run intent
-                        (RewriteCompilerDialect.compileOptions
+                        (CompilerOptions.compileOptions
                             source
                             (RewriteCompilerDialect.sourceSemantics source sourceProfile)
                             target
@@ -412,7 +384,7 @@ module internal RewriteFacadeAdapter =
             RewriteResourceBudget.withCompilation (fun () ->
                 let parsed, facts, rendered =
                     runWithQueryFacts
-                        (RewriteCompilerDialect.compileOptions source (RewriteCompilerDialect.sourceSemantics source sourceProfile) target sourceProfile targetProfile null null queryExecutionPolicy allowed validationContext.SchemaSnapshot null null)
+                        (CompilerOptions.compileOptions source (RewriteCompilerDialect.sourceSemantics source sourceProfile) target sourceProfile targetProfile null null queryExecutionPolicy allowed validationContext.SchemaSnapshot null null)
                         sql
                 let command =
                     buildTranslatedCommand evidenceContext target validationContext.PolicyVersion validationContext.SchemaSnapshot (RewriteCompatibilityAstAdapter.kind parsed) rendered
@@ -507,14 +479,14 @@ module internal RewriteFacadeAdapter =
                         // Validate declared source syntax without treating
                         // RawSql as the executable AST source of truth.
                         RewriteResourceBudget.withStage "Parsing" SqlDiagnosticStage.Parse (fun () ->
-                            parseSourceValidated rawSql source parsed.SourceProfile)
+                            SourceFrontend.parseSourceValidated rawSql source parsed.SourceProfile)
                         |> ignore
                 let rewritten =
                     RewriteResourceBudget.withStage "LegacyConversion" SqlDiagnosticStage.Binding (fun () ->
                         RewriteLegacyAstAdapter.toParsed parsed.Statement)
                 let rendered =
                     runParsed intent
-                        (RewriteCompilerDialect.compileOptions
+                        (CompilerOptions.compileOptions
                             source
                             (parsedSourceSemantics parsed)
                             target

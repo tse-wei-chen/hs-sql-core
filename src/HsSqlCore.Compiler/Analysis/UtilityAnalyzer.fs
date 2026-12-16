@@ -116,7 +116,7 @@ module internal RewriteUtilityAnalyzer =
                     try
                         let parsed =
                             RewriteResourceBudget.withStage "UtilityInnerParse" SqlDiagnosticStage.Parse (fun () ->
-                                RewriteFacadeAdapter.parseSourceValidated sql sourceDialect sourceProfile)
+                                SourceFrontend.parseSourceValidated sql sourceDialect sourceProfile)
                         let document = Typestate.Parsed.value parsed
                         let actualKind =
                             match document.Statement with
@@ -184,7 +184,7 @@ module internal RewriteUtilityAnalyzer =
                 (catalog: SqlCatalogState) (syntax: SqlScriptStatementSyntax) =
         let tokens =
             RewriteResourceBudget.withStage "UtilityLexical" SqlDiagnosticStage.Lexical (fun () ->
-                RewriteFacadeAdapter.tokenizeSourceValidated syntax.Text sourceDialect sourceProfile)
+                SourceFrontend.tokenizeSourceValidated syntax.Text sourceDialect sourceProfile)
             |> List.filter (fun token -> token.Kind <> End)
             |> List.toArray
         let result =
