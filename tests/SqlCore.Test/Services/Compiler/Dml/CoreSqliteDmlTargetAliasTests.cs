@@ -41,6 +41,34 @@ public sealed class CoreSqliteDmlTargetAliasTests
         Assert.DoesNotContain("dml.target_alias", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData("UPDATE users u SET name = 'Alice' WHERE u.id = 1")]
+    [InlineData("DELETE FROM users u WHERE u.id = 1")]
+    public void SQLiteRequiresExplicitAs(string sql) =>
+        Assert.Throws<SqlParseException>(() => CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Sqlite, Profile()));
+
+    [Fact]
+    public void VersionEvidenceIsRequiredOnEachSide()
+    {
+        const string sql = "DELETE FROM users AS u WHERE u.id = 1";
+        Assert.Throws<SqlParseException>(() => CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Sqlite));
+        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
+        Assert.Throws<SqlCompilationException>(() => CoreDmlCompiler.CreateDefault().Compile(
+            parsed, SqlAgentToolType.Sqlite, new SqlPlanValidationContext("sqlite-alias-no-version")));
+    }
+
+    [Theory]
+    [InlineData("UPDATE users AS u SET name = 'Alice' WHERE u.id = 1 RETURNING u.id")]
+    [InlineData("UPDATE users AS u SET name = p.name FROM profiles p WHERE u.id = p.id")]
+    public void AliasCompositionWithoutProofRemainsRejected(string sql)
+    {
+        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
+        var error = Assert.Throws<SqlCompilationException>(() => CoreDmlCompiler.CreateDefault().Compile(
+            parsed, SqlAgentToolType.Sqlite, new SqlPlanValidationContext("sqlite-alias-composition"),
+            targetProfile: Profile()));
+        Assert.Contains("dml.target_alias", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void ProvenSqliteTargetPublishesAliasCapability()
     {

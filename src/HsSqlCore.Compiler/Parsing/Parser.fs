@@ -2069,6 +2069,7 @@ module internal RewriteParser =
         let alias =
             if acceptKeyword "AS" cursor then
                 Some(aliasIdentifierPart cursor)
+            elif cursor.Dialect = SourceDialect.SQLite then None
             else
                 match cursor.Current.Kind with
                 | Identifier _ -> Some(identifierPart cursor)

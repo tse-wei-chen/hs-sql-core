@@ -12,6 +12,14 @@ Support depends on statement shape, provider, version, compilation policy and pr
 
 The six dialects do not have identical support. Cross-provider compilation requires
 proven transformations. Parsing a statement does not imply compilation support.
+SQLite single-table UPDATE/DELETE target aliases require explicit AS syntax
+and independent SQLite 3.35+ source/target version profiles. Alias-qualified
+predicates preserve mutation scope; joined mutation and RETURNING alias
+combinations remain fail-closed until separately proven.
+MySQL 8.0.31+ native `INTERSECT ALL` and `EXCEPT ALL` require an explicit
+version profile on each applicable source or target side. Duplicate and NULL
+multiplicity are covered by MySQL 8.4 live integer tests; this is not a proof
+of arbitrary cross-provider character collation or type coercion equivalence.
 Raw `EXTRACT(field FROM value)` source grammar is dialect-gated: PostgreSQL
 accepts its modeled native fields; Firebird retains native `WEEKDAY`/`YEARDAY`;
 MySQL admits proven simple calendar/clock fields but rejects session-dependent
