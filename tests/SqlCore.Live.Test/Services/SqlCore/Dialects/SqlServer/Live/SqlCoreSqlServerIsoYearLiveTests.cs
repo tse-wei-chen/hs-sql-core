@@ -1,3 +1,4 @@
+using System.Data;
 using System.Globalization;
 using HsSqlAgent.SqlCore;
 using HsSqlAgent.SqlCore.Core.Pipeline;
@@ -45,7 +46,14 @@ public sealed class SqlCoreSqlServerIsoYearLiveTests
             await setting.ExecuteNonQueryAsync(token);
             await using var command = new SqlCommand(compiled.Sql, db);
             foreach (var parameter in compiled.Parameters)
-                command.Parameters.AddWithValue(parameter.Name, parameter.Value ?? DBNull.Value);
+            {
+                // Every DateTime in this date-only corpus represents a SQL DATE.
+                // AddWithValue would infer legacy datetime (minimum year 1753).
+                if (parameter.Value is DateTime date)
+                    command.Parameters.Add(parameter.Name, SqlDbType.Date).Value = date;
+                else
+                    command.Parameters.AddWithValue(parameter.Name, parameter.Value ?? DBNull.Value);
+            }
             await using var reader = await command.ExecuteReaderAsync(token);
             Assert.True(await reader.ReadAsync(token));
             for (var i = 0; i < dates.Length; i++)
