@@ -58,8 +58,16 @@ jobs:
           set -euo pipefail
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json
+          import subprocess
           from pathlib import Path
           from statistics import median
+          # The adoption PR must prove a reduction; later PRs compare against
+          # the already-adopted strategy and must not require another 10%.
+          adoption = subprocess.run(
+              ["git", "-C", "pool-base", "cat-file", "-e",
+               "HEAD:tools/HsSqlCore.BenchmarkDotNet/FingerprintProductionProbe.cs"],
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+          ).returncode != 0
           folder = Path("artifacts/fingerprint-production")
           expected = {(n, u) for n in (64, 4096, 65536, 65537) for u in (False, True)}
           def load(side, i):
@@ -79,8 +87,10 @@ jobs:
               bt = median(r[key]["MicrosecondsPerOperation"] for r in base)
               ht = median(r[key]["MicrosecondsPerOperation"] for r in head)
               print(f"| {key[0]} | {key[1]} | {b:.1f} | {h:.1f} | {bt:.2f} | {ht:.2f} |")
-              if 4096 <= key[0] <= 65536:
+              if adoption and 4096 <= key[0] <= 65536:
                   assert h < b * 0.9, f"Insufficient pooled allocation benefit: {key}"
+              elif 4096 <= key[0] <= 65536:
+                  assert h <= b * 1.05 + 128, f"Pooled allocation regression: {key}"
               else:
                   assert h <= b + 128, f"Fallback allocation regression: {key}"
           PY
