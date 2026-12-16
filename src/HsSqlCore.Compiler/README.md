@@ -88,8 +88,13 @@ belongs to ISO year 2020. MySQL 8.4 targets use
 `YEARWEEK(CAST(date AS DATE), 3) DIV 100`; SQLite targets compute the year
 of the week's Thursday with `DATE(date, '-3 days', 'weekday 4')` and
 `STRFTIME('%Y')` converted to `INTEGER`. This avoids requiring SQLite
-3.46+ `%G` support. Only PostgreSQL `ISOYEAR` source syntax is admitted;
-Firebird, SQL Server and Oracle ISOYEAR targets remain fail-closed.
+3.46+ `%G` support. SQL Server 2022+ targets require an explicit 16.0+
+capability profile and compute the Thursday with
+`YEAR(DATEADD(day, 3, DATETRUNC(iso_week, CAST(value AS DATE))))`.
+The operand is emitted once and date-valued results are independent of
+DATEFIRST. No cross-provider timezone coercion equivalence is claimed.
+Only PostgreSQL `ISOYEAR` source syntax is admitted; missing/older SQL Server
+profiles and Firebird and Oracle ISOYEAR targets remain fail-closed.
 Other unproven date-part mappings remain provider-specific and fail-closed.
 
 Query compilation also checks that normalization/validation has not introduced
