@@ -7,6 +7,19 @@ using HsSqlAgent.SqlCore.Core.Compilation;
 using HsSqlAgent.SqlCore.Core.Pipeline;
 using HsSqlAgent.SqlCore.Enums;
 
+if (args.Length == 2 && args[0] == "--pool-evidence")
+{
+    var poolConfig = ManualConfig.Create(DefaultConfig.Instance)
+        .AddJob(Job.ShortRun)
+        .AddExporter(JsonExporter.Full)
+        .WithArtifactsPath(Path.GetFullPath(args[1]));
+    var poolSummary = BenchmarkRunner.Run<FingerprintBufferBenchmarks>(poolConfig);
+    if (poolSummary.HasCriticalValidationErrors || poolSummary.Reports.Length != 16 ||
+        poolSummary.Reports.Any(report => !report.Success || report.ResultStatistics is null))
+        throw new InvalidOperationException("Expected all 16 fingerprint buffer measurements.");
+    return;
+}
+
 if (args.Length != 2 || args[0] is not ("--smoke" or "--baseline"))
     throw new ArgumentException("Usage: --smoke|--baseline <artifact-directory>");
 
