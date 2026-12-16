@@ -186,6 +186,24 @@ public sealed class CoreSchemaSnapshotBindingTests
     }
 
     [Fact]
+    public void LinearScalarProjection_PreservesIntermediateScopeAndOutputAlias()
+    {
+        const SqlAgentToolType dialect = SqlAgentToolType.Postgres;
+        var valid = "SELECT d.scalar_value FROM " +
+                    "(SELECT (SELECT m.id) AS scalar_value FROM users m) d";
+        Assert.NotEmpty(SqlCoreFacade.CompileQuery(valid, dialect, dialect,
+            Context(dialect), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken).Sql);
+
+        // The outer wrapper must resolve its source before the inner projection.
+        var invalid = "SELECT (SELECT (SELECT missing FROM users) AS value " +
+                      "FROM unavailable m) AS outer_value FROM users";
+        var error = Assert.Throws<SqlCompilationException>(() =>
+            SqlCoreFacade.CompileQuery(invalid, dialect, dialect, Context(dialect),
+                new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken));
+        Assert.Equal("SQL_SCHEMA_TABLE_NOT_FOUND", error.Diagnostic?.Code);
+    }
+
+    [Fact]
     public void DeepCorrelatedInSubquery_PreservesStrictSchemaFirstError()
     {
         const int depth = 96;

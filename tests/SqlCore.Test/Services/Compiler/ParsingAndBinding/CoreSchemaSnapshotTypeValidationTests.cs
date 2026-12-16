@@ -165,6 +165,25 @@ public sealed class CoreSchemaSnapshotTypeValidationTests
         Assert.Equal("SQL_SCHEMA_TYPE_MISMATCH", error.Diagnostic?.Code);
     }
 
+    [Theory]
+    [InlineData("id", true)]
+    [InlineData("name", false)]
+    public void LinearScalarProjection_PreservesCorrelatedTypeAndDerivedAlias(string column, bool valid)
+    {
+        const SqlAgentToolType dialect = SqlAgentToolType.Postgres;
+        var sql = "SELECT d.scalar_value FROM " +
+                  $"(SELECT (SELECT m.{column}) AS scalar_value FROM users m) d " +
+                  "WHERE d.scalar_value = 7";
+        CompiledSqlCommand Compile() => SqlCoreFacade.CompileQuery(sql, dialect, dialect,
+            Context(dialect, typed: true), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
+
+        if (valid)
+            Assert.NotEmpty(Compile().Sql);
+        else
+            Assert.Equal("SQL_SCHEMA_TYPE_MISMATCH",
+                Assert.Throws<SqlCompilationException>(Compile).Diagnostic?.Code);
+    }
+
     [Fact]
     public void DeepCorrelatedInSubquery_PreservesStrictNumericComparison()
     {
