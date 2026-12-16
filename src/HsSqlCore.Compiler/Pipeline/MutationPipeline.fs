@@ -20,7 +20,7 @@ module internal RewriteMutationPipeline =
         | QueryStatement _ ->
             invalidOp "Query statement cannot enter the mutation parsing stage."
 
-    let internal fromBound (bound: Typestate.BoundSql) =
+    let private fromBound (bound: Typestate.BoundSql) =
         match (Typestate.Bound.value bound).Statement with
         | InsertStatement _ | UpdateStatement _ | DeleteStatement _ | MergeStatement _ -> BoundMutation bound
         | QueryStatement _ ->
@@ -39,7 +39,7 @@ module internal RewriteMutationPipeline =
     type ValidatedMutation = private ValidatedMutation of RewriteStages.ValidatedSql
     type AuthorizedMutation = private AuthorizedMutation of RewritePolicy.ExecutableSql
 
-    let internal fromValidated (validated: RewriteStages.ValidatedSql) =
+    let private fromValidated (validated: RewriteStages.ValidatedSql) =
         match (RewriteStages.Validated.value validated).Statement with
         | InsertStatement _ | UpdateStatement _ | DeleteStatement _ | MergeStatement _ ->
             ValidatedMutation validated

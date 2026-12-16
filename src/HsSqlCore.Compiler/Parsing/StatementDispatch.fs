@@ -17,7 +17,7 @@ module internal RewriteStatementDispatch =
         | Session | Utility | Procedural | Unknown
 
     // A lexical classification is not authority and should not allocate on
-    // the per-statement ScriptDispatch hot path. Keep parsed/bound proof DUs
+    // the per-statement ScriptDispatch hot path. Keep parsed proof DUs
     // reference-backed with private constructors to preserve typestate safety.
     [<Struct>]
     type CandidateFamily =
@@ -48,11 +48,6 @@ module internal RewriteStatementDispatch =
         | InvalidCandidate of StatementFamily * SqlDiagnostic
         | UnsupportedCandidate of StatementFamily * SqlDiagnostic
         | UnknownCandidate of SqlDiagnostic
-
-    type BoundFamily =
-        private
-        | ProvenQueryBinding of BoundSql
-        | ProvenMutationBinding of BoundSql
 
     let word (tokens: Token[]) index =
         if index >= tokens.Length then ""
@@ -168,23 +163,9 @@ module internal RewriteStatementDispatch =
         | UnknownCandidate diagnostic ->
             SqlScriptStatementKind.Unknown, SqlScriptParseStatus.Unsupported, Some diagnostic
 
-    let proveBound (bound: BoundSql) =
-        match (Bound.value bound).Statement with
-        | QueryStatement _ -> ProvenQueryBinding bound
-        | InsertStatement _ | UpdateStatement _ | DeleteStatement _ | MergeStatement _ ->
-            ProvenMutationBinding bound
-
     let compiledFamily = function
         | ProvenQuerySyntax _ -> QueryGrammar
         | ProvenMutationSyntax _ -> MutationGrammar
 
-    let boundFamily = function
-        | ProvenQueryBinding _ -> QueryGrammar
-        | ProvenMutationBinding _ -> MutationGrammar
-
     let parsedValue = function
         | ProvenQuerySyntax parsed | ProvenMutationSyntax parsed -> parsed
-
-    let boundValue = function
-        | ProvenQueryBinding bound | ProvenMutationBinding bound -> bound
-

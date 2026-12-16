@@ -80,7 +80,17 @@ public sealed class SqlCoreSeparatedPipelineTests
     [Fact]
     public void QueryPipeline_RejectsMutationAtPublicApiBoundary()
     {
-        Assert.ThrowsAny<Exception>(() =>
-            SqlCoreFacade.CompileQuery("UPDATE users SET name = 'Ada' WHERE id = 1", SqlAgentToolType.Postgres, SqlAgentToolType.Postgres, new SqlPlanValidationContext("separated-pipeline-api-v1"), new SqlExecutionPlanPolicy(5), TestContext.Current.CancellationToken));
+        const string sql = "UPDATE users SET name = 'Ada' WHERE id = 1";
+        var provider = SqlAgentToolType.Postgres;
+        var validation = new SqlPlanValidationContext("separated-pipeline-api-v1");
+        var policy = new SqlExecutionPlanPolicy(5);
+
+        var direct = Assert.Throws<ArgumentException>(() =>
+            SqlCoreFacade.CompileQuery(sql, provider, provider, validation, policy, TestContext.Current.CancellationToken));
+        var inspected = Assert.Throws<ArgumentException>(() =>
+            SqlCoreFacade.CompileQueryWithFacts(sql, provider, provider, validation, policy));
+
+        Assert.Equal("sql", direct.ParamName);
+        Assert.Equal(direct.Message, inspected.Message);
     }
 }
