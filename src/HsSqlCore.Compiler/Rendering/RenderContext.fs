@@ -40,10 +40,18 @@ module internal RenderSupport =
           Finish: BindingState }
 
     type private RenderFrame(action: unit -> obj | null, start: BindingState) =
-        let children = ResizeArray<RenderFrame>()
+        // A terminal continuation has no child occurrences to replay.
+        // Allocate the child buffer only when the first child is requested.
+        let mutable children: ResizeArray<RenderFrame> voption = ValueNone
         member _.Run() = action ()
         member _.Start = start
-        member _.Children = children
+        member _.Children =
+            match children with
+            | ValueSome existing -> existing
+            | ValueNone ->
+                let buffer = ResizeArray<RenderFrame>()
+                children <- ValueSome buffer
+                buffer
         member val NextChild = 0 with get, set
         member val Result: CompletedFrame voption = ValueNone with get, set
 
@@ -183,11 +191,12 @@ module internal RenderSupport =
                 let parent = Option.get current
                 let index = parent.NextChild
                 parent.NextChild <- index + 1
+                let children = parent.Children
                 let child =
-                    if index < parent.Children.Count then parent.Children.[index]
+                    if index < children.Count then children.[index]
                     else
                         let frame = RenderFrame((fun () -> box (action ())), capture ())
-                        parent.Children.Add frame
+                        children.Add frame
                         frame
                 match child.Result with
                 | ValueSome result -> restore result.Finish; unbox<'T> result.Value

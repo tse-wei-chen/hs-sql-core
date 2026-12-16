@@ -7,9 +7,17 @@ open System
 /// LATERAL and outer-row scopes at different occurrences.
 module internal RewriteScopedContinuations =
     type private Frame<'T>(action: unit -> 'T) =
-        let children = ResizeArray<Frame<'T>>()
+        // A terminal continuation has no child occurrences to replay.
+        // Allocate the child buffer only when the first child is requested.
+        let mutable children: ResizeArray<Frame<'T>> voption = ValueNone
         member _.Run() = action ()
-        member _.Children = children
+        member _.Children =
+            match children with
+            | ValueSome existing -> existing
+            | ValueNone ->
+                let buffer = ResizeArray<Frame<'T>>()
+                children <- ValueSome buffer
+                buffer
         member val NextChild = 0 with get, set
         member val Result: 'T voption = ValueNone with get, set
 
@@ -56,11 +64,12 @@ module internal RewriteScopedContinuations =
                 let parent = Option.get current
                 let index = parent.NextChild
                 parent.NextChild <- index + 1
+                let children = parent.Children
                 let child =
-                    if index < parent.Children.Count then parent.Children.[index]
+                    if index < children.Count then children.[index]
                     else
                         let frame = Frame(action)
-                        parent.Children.Add frame
+                        children.Add frame
                         frame
                 match child.Result with
                 | ValueSome result -> result
