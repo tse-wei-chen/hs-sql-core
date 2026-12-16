@@ -13,6 +13,8 @@ namespace SqlAgent.Test.Services;
 public sealed class SqlCoreDayOfYearCrossProviderTests
 {
     [Theory]
+    [InlineData("DOY", SqlAgentToolType.Postgres, SqlAgentToolType.MsSqlServer, "DATEPART(DAYOFYEAR,")]
+    [InlineData("YEARDAY", SqlAgentToolType.Firebird, SqlAgentToolType.MsSqlServer, "DATEPART(DAYOFYEAR,")]
     [InlineData("DOY", SqlAgentToolType.Postgres, SqlAgentToolType.MySQL, "DAYOFYEAR(")]
     [InlineData("DOY", SqlAgentToolType.Postgres, SqlAgentToolType.Sqlite, "STRFTIME('%j',")]
     [InlineData("YEARDAY", SqlAgentToolType.Firebird, SqlAgentToolType.MySQL, "DAYOFYEAR(")]
