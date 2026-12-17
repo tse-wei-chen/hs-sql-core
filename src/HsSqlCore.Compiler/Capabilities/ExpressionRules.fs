@@ -195,6 +195,7 @@ module internal SqlDateOnlyCapabilityRules =
 
 module internal SqlJsonCapabilityRules =
     let MySqlArrowMinimumVersion = Version(5,7,9)
+    let MySqlTextArrowMinimumVersion = Version(5,7,13)
     let PostgresArrowMinimumVersion = Version(9,3)
 
     let private postgresArrowValidationError(
@@ -238,8 +239,17 @@ module internal SqlJsonCapabilityRules =
         else
             "MySQL JSON -> source syntax is not valid for declared source dialect " + string sourceDialect + "."
 
+    let MySqlTextArrowValidationError(provider, profile, side: string) : string | null =
+        if provider = SqlAgentToolType.MySQL
+           && CapabilityProfile.profileAtLeast SqlAgentToolType.MySQL profile MySqlTextArrowMinimumVersion then null
+        else
+            "SQL capability 'json.operator.mysql_unquoted_arrow' requires an explicit MySQL "
+            + side + " ServerVersion 5.7.13+; other providers remain fail-closed."
+
     let TargetValidationError(canonicalFunctionName: string, provider: SqlAgentToolType) : string | null =
         match canonicalFunctionName with
+        | "CORE_MYSQL_JSON_TEXT" when provider = SqlAgentToolType.MySQL -> null
+        | "CORE_MYSQL_JSON_TEXT" -> "SQL capability 'json.operator.mysql_unquoted_arrow' is MySQL-native."
         | "CORE_JSON_EXTRACT" when provider = SqlAgentToolType.Postgres || provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.Sqlite -> null
         | "CORE_JSON_EXTRACT" -> "SQL capability 'function.json_extract' is not supported by provider " + string provider + " for this Core plan."
         | "CORE_JSON_SET" when provider <> SqlAgentToolType.Oracle && provider <> SqlAgentToolType.Firebird -> null

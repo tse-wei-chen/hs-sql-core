@@ -24,6 +24,7 @@ module internal SourceDialectConfig =
           MySqlNoBackslashEscapes: bool
           MySqlNullSafeEqualitySyntax: CapabilityProof
           MySqlJsonArrowSyntax: CapabilityProof
+          MySqlJsonTextArrowSyntax: CapabilityProof
           PostgresJsonArrowSyntax: CapabilityProof
           DistinctFromSyntax: CapabilityProof
           Joins: JoinProofs
@@ -90,6 +91,7 @@ module internal SourceDialectConfig =
               MySqlNoBackslashEscapes = false
               MySqlNullSafeEqualitySyntax = ProvenCapability
               MySqlJsonArrowSyntax = ProvenCapability
+              MySqlJsonTextArrowSyntax = ProvenCapability
               PostgresJsonArrowSyntax = ProvenCapability
               DistinctFromSyntax = ProvenCapability
               Joins = permissiveJoins
@@ -121,6 +123,7 @@ module internal SourceDialectConfig =
               MySqlNoBackslashEscapes = false
               MySqlNullSafeEqualitySyntax = ProvenCapability
               MySqlJsonArrowSyntax = ProvenCapability
+              MySqlJsonTextArrowSyntax = ProvenCapability
               PostgresJsonArrowSyntax = ProvenCapability
               DistinctFromSyntax = ProvenCapability
               Joins = permissiveJoins

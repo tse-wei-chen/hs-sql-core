@@ -962,8 +962,9 @@ module internal RewriteRenderer =
             | Firebird -> "POSITION(" + needle + ", " + haystack + ")"
 
         | "CORE_JSON_EXTRACT"
+        | "CORE_MYSQL_JSON_TEXT"
         | "CORE_JSON_SET" as canonical ->
-            let expected = if canonical = "CORE_JSON_EXTRACT" then 2 else 3
+            let expected = if canonical = "CORE_JSON_SET" then 3 else 2
             requireCount expected
             match SqlJsonCapabilityRules.TargetValidationError(canonical, tool) with
             | null -> ()
@@ -981,7 +982,9 @@ module internal RewriteRenderer =
                 fail (capabilityError ctx.Provider "json.path.mutation_array_index")
             let value = renderExpr ctx call.Arguments[0]
             let pathExpr () = renderExpr ctx call.Arguments[1]
-            if canonical = "CORE_JSON_EXTRACT" then
+            if canonical = "CORE_MYSQL_JSON_TEXT" then
+                "JSON_UNQUOTE(JSON_EXTRACT(" + value + ", " + pathExpr () + "))"
+            elif canonical = "CORE_JSON_EXTRACT" then
                 match ctx.Provider with
                 | MySql
                 | SQLite ->
