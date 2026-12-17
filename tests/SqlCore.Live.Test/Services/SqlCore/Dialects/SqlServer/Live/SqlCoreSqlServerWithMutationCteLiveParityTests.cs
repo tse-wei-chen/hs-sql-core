@@ -153,6 +153,15 @@ public sealed class SqlCoreSqlServerWithMutationCteLiveParityTests
                 Assert.False(proof.IsCurrent(db, tx));
                 await tx.RollbackAsync(token);
             }
+
+            // A composite UNIQUE index cannot be shortened into a single-key proof.
+            await Execute(db, "DROP TABLE " + source, [], token);
+            await Execute(db, "CREATE TABLE " + source +
+                " (id INT NOT NULL, extra INT NOT NULL, UNIQUE(id, extra))", [], token);
+            var rejected = Assert.Throws<InvalidOperationException>(() =>
+                SqlServerCteUniqueKeyAssurance.VerifyLiveForJoinedMutation(
+                    db, snapshot, target, "id", source, "id"));
+            Assert.Contains("complete native index ordinals", rejected.Message);
         }
         finally
         {
