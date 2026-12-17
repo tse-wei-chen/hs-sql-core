@@ -72,6 +72,9 @@ division and an outer `SMALLINT` cast to match native result metadata;
 it does not require Firebird 5's native `EXTRACT(QUARTER)`.
 Physical differential parity is exercised against Firebird 5. The source-side
 acceptance of native Firebird `QUARTER` still depends on the server version.
+Oracle targets use `CEIL(EXTRACT(MONTH FROM CAST(value AS DATE)) / 3)`
+for Gregorian quarters, emitting the date operand once. Native Oracle
+`EXTRACT(QUARTER)` source syntax remains rejected.
 PostgreSQL `EXTRACT(DOY)` (January 1 = 1) and Firebird
 `EXTRACT(YEARDAY)` (January 1 = 0) are distinct source fields.
 The compiler lowers PostgreSQL DOY to Firebird `YEARDAY + 1`
@@ -80,6 +83,7 @@ result; wrong dialect source spellings fail during parsing.
 MySQL target now uses native `DAYOFYEAR(CAST(value AS DATE))`;
 SQLite uses `CAST(STRFTIME('%j', value) AS INTEGER)`; SQL Server uses
 `DATEPART(DAYOFYEAR, CAST(value AS DATE))` for date-valued operands.
+Oracle targets use `TO_NUMBER(TO_CHAR(CAST(value AS DATE), 'DDD', 'NLS_CALENDAR=Gregorian'))` to select Gregorian day-of-year explicitly rather than relying on the session calendar.
 For Firebird-source YEARDAY, each target subtracts 1 to retain 0..365.
 PostgreSQL-only `DOY` source spelling is rejected for other dialects.
 Leap-year boundaries are verified against Firebird 5, MySQL 8.4 and
