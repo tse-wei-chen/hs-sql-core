@@ -356,13 +356,15 @@ module internal SqlDatePartCapabilityRules =
             || (part = "DOW"
                 && (provider = SqlAgentToolType.MySQL
                     || provider = SqlAgentToolType.Sqlite
-                    || provider = SqlAgentToolType.MsSqlServer))
+                    || provider = SqlAgentToolType.MsSqlServer
+                    || provider = SqlAgentToolType.Oracle))
             // MySQL WEEKDAY is Monday=0; SQLite STRFTIME('%w') is Sunday=0.
             // Both need a defined integer conversion to ISO Monday=1..Sunday=7.
             || (part = "ISODOW"
                 && (provider = SqlAgentToolType.MySQL
                     || provider = SqlAgentToolType.Sqlite
-                    || provider = SqlAgentToolType.MsSqlServer))
+                    || provider = SqlAgentToolType.MsSqlServer
+                    || provider = SqlAgentToolType.Oracle))
         if supported then null
         elif not (IsRepresentedPart part) then
             "Date part " + part + " is outside the declared Core date-part family. SQL capability 'temporal.date_part."
