@@ -215,7 +215,7 @@ module internal RewriteStages =
                          && not extraction.IsDistinct && extraction.AggregateOrderBy.IsEmpty
                          && extraction.AggregateSeparator.IsNone ->
                     match extraction.Arguments |> List.map Expr.unspan with
-                    | [ Column _; Literal(ScalarValue.Text _) ] ->
+                    | [ (Column _ | BoundColumn(_, _)); Literal(ScalarValue.Text _) ] ->
                         canonicalCall call "CORE_MYSQL_JSON_TEXT" extraction.Arguments
                     | _ -> compilationError "MySQL JSON text extraction requires a column and a constant JSON path."
                 | _ -> compilationError "JSON_UNQUOTE is only proven for the bounded JSON_EXTRACT(column, path) shape."
