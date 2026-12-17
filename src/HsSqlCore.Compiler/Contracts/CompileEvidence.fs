@@ -52,15 +52,19 @@ module internal CompileEvidenceBuilder =
         | _ -> ImmutableArray<string>.Empty
 
     let private relevantSessionSettings provider (profile: SqlProviderCapabilityProfile) =
-        match provider with
-        | SqlAgentToolType.MsSqlServer ->
-            [ "CONCAT_NULL_YIELDS_NULL" ]
-            |> Seq.choose (fun name ->
-                match profile.GetSessionSetting(name) with
-                | null -> None
-                | value -> Some(name, value))
-            |> settings
-        | _ -> ImmutableArray<SqlCompileSettingEvidence>.Empty
+        let names =
+            match provider with
+            | SqlAgentToolType.MsSqlServer -> [ "CONCAT_NULL_YIELDS_NULL" ]
+            // Oracle Set ALL uses this declared invariant to preserve values
+            // under duplicate-preserving native and cross-dialect operations.
+            | SqlAgentToolType.Oracle -> [ "NLS_SORT" ]
+            | _ -> []
+        names
+        |> Seq.choose (fun name ->
+            match profile.GetSessionSetting(name) with
+            | null -> None
+            | value -> Some(name, value))
+        |> settings
 
     let private profileEvidence provider (profile: SqlProviderCapabilityProfile | null) =
         let serverVersion, compatibilityLevel, sessionModes, sessionSettings =
