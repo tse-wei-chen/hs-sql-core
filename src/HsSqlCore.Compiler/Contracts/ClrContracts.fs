@@ -1080,87 +1080,10 @@ type SqlServerCteUniqueKeyAssurance private (
             SqlServerCteUniqueKeyAssurance.Name arg table
         | _ -> invalidArg arg "SQL Server live unique-key proof requires schema.table."
 
-    static member private Command (connection: DbConnection) (tx: DbTransaction | null) sql =
-        let command = connection.CreateCommand()
-        command.Transaction <- tx
-        command.CommandText <- sql
-        command
-
-    static member private Bind (command: DbCommand) name (value: obj | null) =
-        let parameter = command.CreateParameter()
-        parameter.ParameterName <- name
-        parameter.Value <- value
-        command.Parameters.Add(parameter) |> ignore
-
     static member private SnapshotHasTable (snapshot: SqlSchemaSnapshot) table =
         snapshot.Tables
         |> Seq.filter (fun item -> StringComparer.Ordinal.Equals(item.Name, table))
         |> Seq.length = 1
-
-    static member private Metadata
-        (connection: DbConnection, tx: DbTransaction | null,
-         tableName: string, digest: IncrementalHash) =
-        let schema, table = SqlServerCteUniqueKeyAssurance.Parts "tableName" tableName
-        use tableCommand =
-            SqlServerCteUniqueKeyAssurance.Command connection tx (
-                """SELECT t.object_id, s.name, t.name
-                   FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
-                   WHERE s.name = @schema AND t.name = @table""")
-        SqlServerCteUniqueKeyAssurance.Bind tableCommand "@schema" schema
-        SqlServerCteUniqueKeyAssurance.Bind tableCommand "@table" table
-        let objectId =
-            use reader = tableCommand.ExecuteReader()
-            if not (reader.Read()) then
-                invalidOp ("SQL Server physical table is absent: " + tableName)
-            let id = reader.GetInt32(0)
-            if not (StringComparer.Ordinal.Equals(reader.GetString(1), schema))
-               || not (StringComparer.Ordinal.Equals(reader.GetString(2), table))
-               || reader.Read() then
-                invalidOp "SQL Server live table identity is ambiguous under database collation."
-            id
-
-        // Hash every physical column and index property needed to detect
-        // a stale index/layout between preview and the commit transaction.
-        // A single-key metadata proof cannot be reused after DDL drift.
-        let append (value: string) =
-            let bytes = Encoding.UTF8.GetBytes value
-            digest.AppendData(BitConverter.GetBytes(bytes.Length))
-            digest.AppendData(bytes)
-        let scan sql =
-            use cmd = SqlServerCteUniqueKeyAssurance.Command connection tx sql
-            SqlServerCteUniqueKeyAssurance.Bind cmd "@objectId" (box objectId)
-            use reader = cmd.ExecuteReader()
-            while reader.Read() do
-                append "row"
-                for i = 0 to reader.FieldCount - 1 do
-                    let value =
-                        if reader.IsDBNull i then "null"
-                        else
-                            let item = reader.GetValue(i)
-                            let text = Convert.ToString(item, Globalization.CultureInfo.InvariantCulture)
-                            "v:" + (match text with null -> "" | text -> text)
-                    append value
-        append tableName
-        append (string objectId)
-        scan """SELECT c.column_id, c.name, typ.name, c.max_length,
-                        c.precision, c.scale, c.is_nullable, c.is_computed,
-                        c.collation_name
-                 FROM sys.columns c
-                 JOIN sys.types typ ON typ.user_type_id = c.user_type_id
-                 WHERE c.object_id = @objectId ORDER BY c.column_id"""
-        append "indexes"
-        scan """SELECT i.index_id, i.name, i.is_unique, i.is_disabled,
-                        i.is_hypothetical, i.has_filter, i.filter_definition,
-                        i.type, ic.index_column_id, ic.key_ordinal,
-                        ic.is_included_column, c.name
-                 FROM sys.indexes i
-                 LEFT JOIN sys.index_columns ic
-                   ON ic.object_id = i.object_id AND ic.index_id = i.index_id
-                 LEFT JOIN sys.columns c
-                   ON c.object_id = ic.object_id AND c.column_id = ic.column_id
-                 WHERE i.object_id = @objectId
-                 ORDER BY i.index_id, ic.index_column_id"""
-        objectId
 
     static member private Attest
         (connection: DbConnection, tx: DbTransaction | null,
@@ -1195,43 +1118,21 @@ type SqlServerCteUniqueKeyAssurance private (
             // Lock in canonical order to avoid reversed source/target order.
             for tableName in [targetTable; sourceTable] |> List.sort do
                 let schema, table = SqlServerCteUniqueKeyAssurance.Parts "tableName" tableName
-                use lockCommand =
-                    SqlServerCteUniqueKeyAssurance.Command connection tx (
-                        "SELECT TOP (1) 1 FROM [" + schema + "].[" + table + "] WITH (TABLOCK, HOLDLOCK)")
-                lockCommand.ExecuteScalar() |> ignore
-        // Local database and object IDs can be reused by another instance.
-        // Require an actual physical database GUID and server identity.
-        use databaseCommand =
-            SqlServerCteUniqueKeyAssurance.Command connection tx (
-                """SELECT DB_ID(), DB_NAME(),
-                          CONVERT(nvarchar(128), SERVERPROPERTY('ServerName')),
-                          database_guid
-                   FROM sys.database_recovery_status WHERE database_id = DB_ID()""")
-        use identity = databaseCommand.ExecuteReader()
-        if not (identity.Read()) || identity.IsDBNull(0)
-           || identity.IsDBNull(1) || identity.IsDBNull(2)
-           || identity.IsDBNull(3) then
-            invalidOp "SQL Server physical database identity is not visible."
-        let databaseId = Convert.ToInt32(identity.GetValue(0), Globalization.CultureInfo.InvariantCulture)
-        let databaseName = identity.GetString(1)
-        let serverInstanceName = identity.GetString(2)
-        let databaseGuid = identity.GetGuid(3)
-        if databaseId <= 0 || String.IsNullOrWhiteSpace(databaseName)
-           || String.IsNullOrWhiteSpace(serverInstanceName)
-           || databaseGuid = Guid.Empty || identity.Read() then
-            invalidOp "SQL Server physical database identity is absent or ambiguous."
-        identity.Close()
+                HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.pinTable connection tx schema table
+        let databaseId, databaseName, serverInstanceName, databaseGuid =
+            HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.databaseIdentity connection tx
         use digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256)
-        let sourceId = SqlServerCteUniqueKeyAssurance.Metadata(
-            connection, tx, sourceTable, digest)
-        let targetId = SqlServerCteUniqueKeyAssurance.Metadata(
-            connection, tx, targetTable, digest)
+        let readMetadata tableName =
+            let schema, table = SqlServerCteUniqueKeyAssurance.Parts "tableName" tableName
+            HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.metadata connection tx tableName schema table digest
+        let sourceId = readMetadata sourceTable
+        let targetId = readMetadata targetTable
         // Physical target comparison must have EXACTLY the source ordinal's
         // SQL key kind and decimal precision/scale. Virtual Numeric cannot mint it.
         let targetKinds =
             targetKeys
             |> Array.map (fun key ->
-                use typeCommand = SqlServerCteUniqueKeyAssurance.Command connection tx (
+                use typeCommand = HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.command connection tx (
                     """SELECT c.name, typ.name, c.precision, c.scale,
                               c.max_length, c.collation_name,
                               c.is_computed, c.is_nullable
@@ -1240,8 +1141,8 @@ type SqlServerCteUniqueKeyAssurance private (
                        WHERE c.object_id = @objectId AND c.name = @key
                          AND typ.is_user_defined = 0
                          AND typ.user_type_id = typ.system_type_id""")
-                SqlServerCteUniqueKeyAssurance.Bind typeCommand "@objectId" (box targetId)
-                SqlServerCteUniqueKeyAssurance.Bind typeCommand "@key" key
+                HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.bind typeCommand "@objectId" (box targetId)
+                HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.bind typeCommand "@key" key
                 use reader = typeCommand.ExecuteReader()
                 if not (reader.Read()) then invalidOp "SQL Server physical target key missing."
                 let name = reader.GetString(0)
@@ -1260,7 +1161,7 @@ type SqlServerCteUniqueKeyAssurance private (
                 | Some kind -> kind
                 | None -> invalidOp "SQL Server target key must use exact built-in numeric, UUID or attested Latin1 General text equality.")
         use indexCommand =
-            SqlServerCteUniqueKeyAssurance.Command connection tx (
+            HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.command connection tx (
                 """SELECT i.index_id, i.name, ic.key_ordinal, c.name,
                           typ.name, c.precision, c.scale,
                           c.max_length, c.collation_name,
@@ -1277,7 +1178,7 @@ type SqlServerCteUniqueKeyAssurance private (
                      AND i.is_hypothetical = 0 AND i.has_filter = 0
                      AND i.type IN (1, 2) AND ic.key_ordinal > 0
                    ORDER BY i.index_id, ic.key_ordinal""")
-        SqlServerCteUniqueKeyAssurance.Bind indexCommand "@objectId" (box sourceId)
+        HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.bind indexCommand "@objectId" (box sourceId)
         // Filter only AFTER grouping EVERY physical key ordinal. Removing
         // unsupported alias rows in SQL could turn UNIQUE(a,b) into a
         // forged UNIQUE(a) claim when b uses a user-defined type.
@@ -1338,7 +1239,7 @@ type SqlServerCteUniqueKeyAssurance private (
                 if targetKeys.Length = 0 then
                     invalidOp "Nullable SQL Server source uniqueness needs an exact target equality proof."
                 use ansiCommand =
-                    SqlServerCteUniqueKeyAssurance.Command connection tx "SELECT @@OPTIONS"
+                    HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.command connection tx "SELECT @@OPTIONS"
                 let sessionOptions =
                     Convert.ToInt32(ansiCommand.ExecuteScalar(), Globalization.CultureInfo.InvariantCulture)
                 if (sessionOptions &&& 32) <> 32 then
@@ -1519,11 +1420,7 @@ type SqlServerCteUniqueKeyAssurance private (
                                      |> List.distinct |> List.sort do
                         let schema, table =
                             SqlServerCteUniqueKeyAssurance.Parts "tableName" tableName
-                        use lockCommand =
-                            SqlServerCteUniqueKeyAssurance.Command connection transaction (
-                                "SELECT TOP (1) 1 FROM [" + schema + "].[" + table
-                                + "] WITH (TABLOCK, HOLDLOCK)")
-                        lockCommand.ExecuteScalar() |> ignore
+                        HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.pinTable connection transaction schema table
                 | None -> ()
                 let (dbId, liveServer, liveName, liveGuid, sourceId, targetId, indexId, indexName, digest, sourceKinds, targetKinds, nullSemantics) =
                     SqlServerCteUniqueKeyAssurance.Attest(
