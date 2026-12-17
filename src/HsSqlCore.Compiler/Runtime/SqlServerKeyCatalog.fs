@@ -113,3 +113,90 @@ module internal SqlServerKeyCatalog =
                  ORDER BY i.index_id, ic.index_column_id"""
         objectId
 
+    // Transport-only observations; no row is itself a semantic proof.
+    type KeyColumn =
+        { Name: string
+          PhysicalType: string
+          Precision: byte
+          Scale: byte
+          MaxLength: int16
+          Collation: string
+          Computed: bool
+          Nullable: bool }
+
+    type UniqueIndexKey =
+        { IndexId: int
+          IndexName: string
+          Ordinal: int
+          Column: KeyColumn
+          Builtin: bool }
+
+    let targetColumn connection tx targetId (key: string) =
+        use typeCommand = command connection tx (
+            """SELECT c.name, typ.name, c.precision, c.scale,
+                              c.max_length, c.collation_name,
+                              c.is_computed, c.is_nullable
+                       FROM sys.columns c JOIN sys.types typ
+                         ON typ.user_type_id = c.user_type_id
+                       WHERE c.object_id = @objectId AND c.name = @key
+                         AND typ.is_user_defined = 0
+                         AND typ.user_type_id = typ.system_type_id""")
+        bind typeCommand "@objectId" (box targetId)
+        bind typeCommand "@key" key
+        use reader = typeCommand.ExecuteReader()
+        if not (reader.Read()) then invalidOp "SQL Server physical target key missing."
+        let column =
+            { Name = reader.GetString(0)
+              PhysicalType = reader.GetString(1)
+              Precision = reader.GetByte(2)
+              Scale = reader.GetByte(3)
+              MaxLength = reader.GetInt16(4)
+              Collation = if reader.IsDBNull(5) then "" else reader.GetString(5)
+              Computed = reader.GetBoolean(6)
+              Nullable = reader.GetBoolean(7) }
+        if reader.Read() then
+            invalidOp "SQL Server target key is not an exact noncomputed physical operand."
+        column
+
+    let uniqueIndexKeys connection tx sourceId =
+        use indexCommand = command connection tx (
+            """SELECT i.index_id, i.name, ic.key_ordinal, c.name,
+                          typ.name, c.precision, c.scale,
+                          c.max_length, c.collation_name,
+                          c.is_nullable, c.is_computed, typ.is_user_defined,
+                          typ.user_type_id, typ.system_type_id
+                   FROM sys.indexes i
+                   JOIN sys.index_columns ic
+                     ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+                   JOIN sys.columns c ON c.object_id = ic.object_id
+                     AND c.column_id = ic.column_id
+                   JOIN sys.types typ ON typ.user_type_id = c.user_type_id
+                   WHERE i.object_id = @objectId
+                     AND i.is_unique = 1 AND i.is_disabled = 0
+                     AND i.is_hypothetical = 0 AND i.has_filter = 0
+                     AND i.type IN (1, 2) AND ic.key_ordinal > 0
+                   ORDER BY i.index_id, ic.key_ordinal""")
+        bind indexCommand "@objectId" (box sourceId)
+        // Keep EVERY physical key ordinal, including unsupported aliases.
+        // Dropping a row could make UNIQUE(a,b) appear to prove UNIQUE(a).
+        use indexes = indexCommand.ExecuteReader()
+        [| while indexes.Read() do
+               yield
+                   { IndexId = indexes.GetInt32(0)
+                     IndexName = indexes.GetString(1)
+                     Ordinal = Convert.ToInt32(indexes.GetValue(2))
+                     Column =
+                         { Name = indexes.GetString(3)
+                           PhysicalType = indexes.GetString(4)
+                           Precision = indexes.GetByte(5)
+                           Scale = indexes.GetByte(6)
+                           MaxLength = indexes.GetInt16(7)
+                           Collation = if indexes.IsDBNull(8) then "" else indexes.GetString(8)
+                           Nullable = indexes.GetBoolean(9)
+                           Computed = indexes.GetBoolean(10) }
+                     Builtin = not (indexes.GetBoolean(11))
+                               && indexes.GetInt32(12) = int (indexes.GetByte(13)) } |]
+
+    let sessionOptions connection tx =
+        use ansiCommand = command connection tx "SELECT @@OPTIONS"
+        Convert.ToInt32(ansiCommand.ExecuteScalar(), Globalization.CultureInfo.InvariantCulture)

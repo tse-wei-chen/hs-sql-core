@@ -1112,119 +1112,50 @@ type SqlServerCteUniqueKeyAssurance private (
         let targetId = readMetadata targetTable
         // Physical target comparison must have EXACTLY the source ordinal's
         // SQL key kind and decimal precision/scale. Virtual Numeric cannot mint it.
+        let kind (column: HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.KeyColumn) =
+            SqlServerExactKeyKind.fromPhysical column.PhysicalType column.Precision
+                column.Scale column.MaxLength column.Collation
         let targetKinds =
             targetKeys
             |> Array.map (fun key ->
-                use typeCommand = HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.command connection tx (
-                    """SELECT c.name, typ.name, c.precision, c.scale,
-                              c.max_length, c.collation_name,
-                              c.is_computed, c.is_nullable
-                       FROM sys.columns c JOIN sys.types typ
-                         ON typ.user_type_id = c.user_type_id
-                       WHERE c.object_id = @objectId AND c.name = @key
-                         AND typ.is_user_defined = 0
-                         AND typ.user_type_id = typ.system_type_id""")
-                HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.bind typeCommand "@objectId" (box targetId)
-                HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.bind typeCommand "@key" key
-                use reader = typeCommand.ExecuteReader()
-                if not (reader.Read()) then invalidOp "SQL Server physical target key missing."
-                let name = reader.GetString(0)
-                let physicalType = reader.GetString(1)
-                let precision = reader.GetByte(2)
-                let scale = reader.GetByte(3)
-                let maxLength = reader.GetInt16(4)
-                let collation = if reader.IsDBNull(5) then "" else reader.GetString(5)
-                let computed = reader.GetBoolean(6)
-                let nullable = reader.GetBoolean(7)
-                if not (StringComparer.Ordinal.Equals(name, key))
-                   || computed || (targetKeys.Length > 1 && nullable)
-                   || reader.Read() then
+                let column = HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.targetColumn connection tx targetId key
+                if not (StringComparer.Ordinal.Equals(column.Name, key))
+                   || column.Computed || (targetKeys.Length > 1 && column.Nullable) then
                     invalidOp "SQL Server target key is not an exact noncomputed physical operand."
-                match SqlServerExactKeyKind.fromPhysical physicalType precision scale maxLength collation with
-                | Some kind -> kind
+                match kind column with
+                | Some value -> value
                 | None -> invalidOp "SQL Server target key must use exact built-in numeric, UUID or attested Latin1 General text equality.")
-        use indexCommand =
-            HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.command connection tx (
-                """SELECT i.index_id, i.name, ic.key_ordinal, c.name,
-                          typ.name, c.precision, c.scale,
-                          c.max_length, c.collation_name,
-                          c.is_nullable, c.is_computed, typ.is_user_defined,
-                          typ.user_type_id, typ.system_type_id
-                   FROM sys.indexes i
-                   JOIN sys.index_columns ic
-                     ON ic.object_id = i.object_id AND ic.index_id = i.index_id
-                   JOIN sys.columns c ON c.object_id = ic.object_id
-                     AND c.column_id = ic.column_id
-                   JOIN sys.types typ ON typ.user_type_id = c.user_type_id
-                   WHERE i.object_id = @objectId
-                     AND i.is_unique = 1 AND i.is_disabled = 0
-                     AND i.is_hypothetical = 0 AND i.has_filter = 0
-                     AND i.type IN (1, 2) AND ic.key_ordinal > 0
-                   ORDER BY i.index_id, ic.key_ordinal""")
-        HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.bind indexCommand "@objectId" (box sourceId)
-        // Filter only AFTER grouping EVERY physical key ordinal. Removing
-        // unsupported alias rows in SQL could turn UNIQUE(a,b) into a
-        // forged UNIQUE(a) claim when b uses a user-defined type.
-        let rows = ResizeArray<int * string * int * string * string *
-                               byte * byte * int16 * string * bool * bool * bool>()
-        use indexes = indexCommand.ExecuteReader()
-        while indexes.Read() do
-            let builtin = not (indexes.GetBoolean(11))
-                          && indexes.GetInt32(12) = int (indexes.GetByte(13))
-            let collation = if indexes.IsDBNull(8) then "" else indexes.GetString(8)
-            rows.Add(indexes.GetInt32(0), indexes.GetString(1),
-                     Convert.ToInt32(indexes.GetValue(2)),
-                     indexes.GetString(3), indexes.GetString(4),
-                     indexes.GetByte(5), indexes.GetByte(6), indexes.GetInt16(7),
-                     collation, indexes.GetBoolean(9), indexes.GetBoolean(10), builtin)
-        // This reader must be released before the nullable session's
-        // @@OPTIONS scalar query (SQL Server MARS is intentionally not required).
-        indexes.Close()
+        let rows = HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.uniqueIndexKeys connection tx sourceId
         let matching =
             rows
-            |> Seq.groupBy (fun (id, _, _, _, _, _, _, _, _, _, _, _) -> id)
+            |> Seq.groupBy (fun row -> row.IndexId)
             |> Seq.sortBy fst
             |> Seq.tryPick (fun (_, candidates) ->
-                let keys =
-                    candidates
-                    |> Seq.sortBy (fun (_, _, ordinal, _, _, _, _, _, _, _, _, _) -> ordinal)
-                    |> Seq.toArray
+                let keys = candidates |> Seq.sortBy (fun row -> row.Ordinal) |> Seq.toArray
                 let kinds =
-                    keys |> Array.map (fun (_, _, _, _, sqlType, precision, scale,
-                                            length, collation, _, _, builtin) ->
-                        if builtin then
-                            SqlServerExactKeyKind.fromPhysical sqlType precision scale length collation
-                        else None)
+                    keys |> Array.map (fun row -> if row.Builtin then kind row.Column else None)
                 if keys.Length = sourceKeys.Length
                    && (kinds |> Array.forall Option.isSome)
-                   && Array.forall2 (fun (_, _, ordinal, name, _, _, _, _, _, _, computed, builtin) key ->
-                       ordinal > 0 && builtin && StringComparer.Ordinal.Equals(name, key)
-                       && not computed) keys sourceKeys
+                   && Array.forall2 (fun (row: HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.UniqueIndexKey) key ->
+                       row.Ordinal > 0 && row.Builtin && StringComparer.Ordinal.Equals(row.Column.Name, key)
+                       && not row.Column.Computed) keys sourceKeys
                    && (targetKinds.Length = 0
                        || Array.forall2 (=) targetKinds (kinds |> Array.map Option.get)) then
-                    let (id, indexName, _, _, _, _, _, _, _, _, _, _) = keys.[0]
-                    let hasNullableKey =
-                        keys |> Array.exists (fun (_, _, _, _, _, _, _, _, _, nullable, _, _) -> nullable)
-                    Some(id, indexName, kinds |> Array.map Option.get, hasNullableKey)
+                    let first = keys.[0]
+                    let hasNullableKey = keys |> Array.exists (fun row -> row.Column.Nullable)
+                    Some(first.IndexId, first.IndexName, kinds |> Array.map Option.get, hasNullableKey)
                 else None)
         let indexId, indexName, sourceKinds, hasNullableKey =
             match matching with
             | Some value -> value
             | None -> invalidOp "SQL Server live UNIQUE key requires complete native index ordinals, matching SQL kinds, widths and attested collation equality."
-        // Nullable UNIQUE indexes are safe for the *ordinary equality* path
-        // only: any NULL key component yields UNKNOWN and cannot match a
-        // target. There must be a target comparison edge (not bare VerifyLive).
-        // A session with legacy ANSI_NULLS OFF must never mint or revalidate
-        // this expanded source proof. IsCurrent rechecks the actual commit
-        // transaction's @@OPTIONS under the same held schema locks.
+        // Nullable UNIQUE indexes are safe only with ordinary equality and a
+        // target comparison edge. Recheck the actual commit session under locks.
         let sourceNullSemantics =
             if hasNullableKey then
                 if targetKeys.Length = 0 then
                     invalidOp "Nullable SQL Server source uniqueness needs an exact target equality proof."
-                use ansiCommand =
-                    HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.command connection tx "SELECT @@OPTIONS"
-                let sessionOptions =
-                    Convert.ToInt32(ansiCommand.ExecuteScalar(), Globalization.CultureInfo.InvariantCulture)
+                let sessionOptions = HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.sessionOptions connection tx
                 if (sessionOptions &&& 32) <> 32 then
                     invalidOp "Nullable UNIQUE source key requires ANSI_NULLS ON on the live session."
                 NullableKeysOrdinaryAnsiEquality
