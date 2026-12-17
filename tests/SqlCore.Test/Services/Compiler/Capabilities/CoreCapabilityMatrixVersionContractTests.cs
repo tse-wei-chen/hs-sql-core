@@ -7,7 +7,7 @@ public sealed class CoreCapabilityMatrixVersionContractTests
     [Fact]
     public void MatrixVersion_IsCurrentCapabilityContract()
     {
-        Assert.Equal("2026-12-17.8", SqlCapabilityMatrix.Version);
+        Assert.Equal("2026-12-17.9", SqlCapabilityMatrix.Version);
     }
 
     [Fact]

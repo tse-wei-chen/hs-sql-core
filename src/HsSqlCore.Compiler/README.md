@@ -38,6 +38,8 @@ MySQL `->>` text extraction requires explicit MySQL 5.7.13+ source and target pr
 
 Oracle native window `GROUPS` and `EXCLUDE` require explicit source and target ServerVersion 21.0+ profiles. GROUPS requires ORDER BY peer keys; cross-provider Oracle peer-frame compilation remains fail-closed.
 
+Firebird native `LATERAL` derived tables require explicit source and target ServerVersion 4.0+ profiles. CROSS, INNER and LEFT JOIN preserve preceding-source correlation; cross-provider lowering remains fail-closed.
+
 The six dialects do not have identical support. Cross-provider compilation requires
 proven transformations. Parsing a statement does not imply compilation support.
 SQLite single-table UPDATE/DELETE target aliases require explicit AS syntax

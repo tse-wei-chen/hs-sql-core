@@ -319,18 +319,20 @@ module internal AggregateValidation =
                 | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) -> push (AggregateQuery query)
                 | LateralDerivedTable(query, _) ->
-                    // Oracle, MySQL and PostgreSQL share a typed lateral
+                    // The native providers share a typed lateral
                     // shape, but provider-specific correlation, cardinality
                     // and row-source visibility do not imply translation.
                     if source <> target
                        && (source = SqlAgentToolType.MySQL
                            || target = SqlAgentToolType.MySQL
                            || source = SqlAgentToolType.Oracle
-                           || target = SqlAgentToolType.Oracle) then
+                           || target = SqlAgentToolType.Oracle
+                           || source = SqlAgentToolType.Firebird
+                           || target = SqlAgentToolType.Firebird) then
                         raise (SqlCompilationException(
-                            "SQL capability 'select.lateral_derived' is native-only for Oracle/MySQL; cross-provider LATERAL lowering remains fail-closed. Source provider "
+                            "SQL capability 'select.lateral_derived' is native-only for Oracle/MySQL/Firebird; cross-provider LATERAL lowering remains fail-closed. Source provider "
                             + string source + ", target provider " + string target + "."))
-                    if enforceSource then
+                    if enforceSource || source = SqlAgentToolType.Firebird then
                         match SqlLateralDerivedTableCapabilityRules.SourceValidationError(source, sourceProfile) with
                         | null -> ()
                         | message -> raise (SqlCompilationException(message))
