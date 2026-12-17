@@ -19,7 +19,7 @@ module internal RewriteDmlCardinalityProof =
         | SqlAgentToolType.MsSqlServer ->
             let sqlite = provider = SqlAgentToolType.Sqlite
             let key (name: IdentifierPart) =
-                if sqlite then name.Value.ToUpperInvariant() else name.Value
+                if sqlite then RewriteCatalogIdentifierProof.sqliteAsciiUpper name.Value else name.Value
             let comparer =
                 if sqlite then StringComparer.Ordinal else StringComparer.OrdinalIgnoreCase
             let singleton = HashSet<string>(comparer)

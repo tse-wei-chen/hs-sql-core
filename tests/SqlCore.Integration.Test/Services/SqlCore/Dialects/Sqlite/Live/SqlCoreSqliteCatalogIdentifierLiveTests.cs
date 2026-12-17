@@ -49,6 +49,24 @@ public sealed class SqlCoreSqliteCatalogIdentifierLiveTests
             c => c.Operation == SqlCatalogOperation.DropTable && c.Certainty == SqlCatalogKnowledge.Known);
     }
 
+    [Fact]
+    public void ConditionalDropKeepsDistinctNativeUnicodeIndex()
+    {
+        const string sql = "CREATE TABLE orders(id INTEGER); CREATE INDEX \"ä\" ON orders(id);" +
+            "DROP INDEX IF EXISTS \"Ä\";";
+        using var db = new SqliteConnection("Data Source=:memory:");
+        db.Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
+        cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='orders'";
+        Assert.Equal("ä", (string?)cmd.ExecuteScalar());
+        var report = Analyze(sql);
+        Assert.All(report.Statements, s => Assert.Equal(SqlStatementAnalysisStatus.Analyzed, s.Status));
+        Assert.Empty(report.Statements[2].Changes);
+        Assert.Equal("ä", Assert.Single(Assert.Single(report.FinalCatalog.Tables).Indexes).Name);
+    }
+
     private static SqlScriptAnalysisResult Analyze(string sql) =>
         SqlCoreFacade.AnalyzeScript(sql, SqlAgentToolType.Sqlite,
             SqlCatalogState.KnownEmpty(), TestContext.Current.CancellationToken);

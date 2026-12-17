@@ -41,6 +41,16 @@ public sealed class SqlCoreSqliteCatalogIdentifierTests
         Assert.False(report.IsCompositionExecutionProof);
     }
 
+    [Fact]
+    public void ConditionalDropDoesNotConfuseUnicodeIndexNames()
+    {
+        var report = Analyze("CREATE TABLE orders(id INTEGER); CREATE INDEX \"ä\" ON orders(id);" +
+            "DROP INDEX IF EXISTS \"Ä\";");
+        Assert.All(report.Statements, s => Assert.Equal(SqlStatementAnalysisStatus.Analyzed, s.Status));
+        Assert.Empty(report.Statements[2].Changes);
+        Assert.Equal("ä", Assert.Single(Assert.Single(report.FinalCatalog.Tables).Indexes).Name);
+    }
+
     private static SqlScriptAnalysisResult Analyze(string sql) =>
         SqlCoreFacade.AnalyzeScript(sql, SqlAgentToolType.Sqlite,
             SqlCatalogState.KnownEmpty(), TestContext.Current.CancellationToken);

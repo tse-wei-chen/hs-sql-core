@@ -40,6 +40,7 @@ def verify_facade_docs(doc, tfm):
             "TryGetQueryFactsFromException": 1,
             "GetDeterminismFacts": 2,
             "GetQueryFacts": 2,
+            "GetMutationFacts": 2,
         },
     }
     members = doc.findall("members/member")

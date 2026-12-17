@@ -836,7 +836,8 @@ module internal DdlAnalysis =
                 dependencyUnproven "SQLite conditional DROP INDEX requires a closed, known unqualified database namespace."
             else
                 let matches (idx: SqlCatalogIndex) =
-                    String.Equals(idx.Name, indexName, StringComparison.OrdinalIgnoreCase)
+                    String.Equals(RewriteCatalogIdentifierProof.sqliteAsciiUpper idx.Name,
+                                  indexName, StringComparison.Ordinal)
                 let owners =
                     state.Tables
                     |> Seq.filter (fun table -> table.Indexes |> Seq.exists matches)

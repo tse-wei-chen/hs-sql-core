@@ -27,18 +27,18 @@ module internal RewriteBinder =
     let private canonicalPart dialect (part: IdentifierPart) =
         if part.WasQuoted then
             match dialect with
+            | SqlAgentToolType.Sqlite -> RewriteCatalogIdentifierProof.sqliteAsciiUpper part.Value
             | SqlAgentToolType.MySQL
-            | SqlAgentToolType.MsSqlServer
-            | SqlAgentToolType.Sqlite -> part.Value.ToUpperInvariant()
+            | SqlAgentToolType.MsSqlServer -> part.Value.ToUpperInvariant()
             | _ -> part.Value
         else
             match dialect with
             | SqlAgentToolType.Postgres -> part.Value.ToLowerInvariant()
             | SqlAgentToolType.Oracle
             | SqlAgentToolType.Firebird -> part.Value.ToUpperInvariant()
+            | SqlAgentToolType.Sqlite -> RewriteCatalogIdentifierProof.sqliteAsciiUpper part.Value
             | SqlAgentToolType.MySQL
-            | SqlAgentToolType.MsSqlServer
-            | SqlAgentToolType.Sqlite -> part.Value.ToUpperInvariant()
+            | SqlAgentToolType.MsSqlServer -> part.Value.ToUpperInvariant()
             | _ -> part.Value
 
     let private partsKey dialect parts =
