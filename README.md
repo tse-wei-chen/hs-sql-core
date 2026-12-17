@@ -83,6 +83,13 @@ reject removed or incompatible CLR APIs, including changed public parameter
 names. Additive APIs are allowed; changing a baseline requires a deliberate
 compatibility/versioning decision, not simply updating a snapshot.
 
+Both pull-request package validation and the NuGet publication workflow restore
+the exact locally packed candidate into an isolated NuGet cache, compare the
+restored package bytes, and execute the same standalone six-dialect C# consumer
+on .NET 8 and .NET 10. Publication must pass this consumer gate before acquiring
+NuGet credentials. Agent applications should upgrade against the released
+compiler version rather than temporary project references.
+
 This gate protects published .NET consumer contracts. SQL semantic parity,
 diagnostics, execution policy and runtime behavior remain covered by separate
 test and database-parity checks; passing API compatibility does not establish
