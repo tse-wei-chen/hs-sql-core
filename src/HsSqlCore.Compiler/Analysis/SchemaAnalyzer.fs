@@ -1097,6 +1097,26 @@ module internal RewriteSchemaAnalyzer =
                 let newName = namePart ()
                 endOfStatement ()
                 Recognized(RenameColumn(table, oldName, newName))
+            elif sourceDialect = SqlAgentToolType.Firebird && word () = "ALTER" then
+                if not (hasVersion sourceProfile 5 0) then raise OutsideSubset
+                // Firebird 5 supports native ALTER [COLUMN] old TO new.
+                // Prove only ordinary, single-part ASCII names within its
+                // identifier length limit; do not fold delimited case.
+                if table.Parts.Count <> 1
+                   || (tokens |> Array.exists (fun token ->
+                       match token.Kind with
+                       | Identifier(name, quoted) ->
+                           not (RewriteCatalogIdentifierProof.isSimpleAsciiIdentifier name)
+                           || name.Length > 63
+                           || (quoted && name <> name.ToUpperInvariant())
+                       | _ -> false)) then raise OutsideSubset
+                expect "ALTER"
+                accept "COLUMN" |> ignore
+                let oldName = namePart ()
+                if not (accept "TO") then raise OutsideSubset
+                let newName = namePart ()
+                endOfStatement ()
+                Recognized(RenameColumn(table, oldName, newName))
             elif (sourceDialect = SqlAgentToolType.Oracle
                 || sourceDialect = SqlAgentToolType.Postgres)
                && word () = "RENAME" then

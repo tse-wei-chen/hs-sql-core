@@ -44,6 +44,8 @@ Firebird native NATURAL JOIN is enabled for explicit source and target Firebird 
 
 SQLite 3.25+ static DDL analysis supports single unqualified `ALTER TABLE ... RENAME COLUMN ... TO ...` with an explicit version, simple ASCII identifiers, a canonical closed known Catalog and no unproven view/constraint dependencies. Ordered standalone index keys follow the rename. This does not admit RENAME into the executable DDL compiler whitelist.
 
+Firebird 5.0+ static DDL analysis admits native `ALTER TABLE ... ALTER [COLUMN] old TO new` with an explicit version, simple single-part canonical ASCII names, a closed known Catalog, and no unproven view/constraint dependencies. Standalone ordered index keys follow the rename. Older versions and executable DDL rename remain outside this proof.
+
 The six dialects do not have identical support. Cross-provider compilation requires
 proven transformations. Parsing a statement does not imply compilation support.
 SQLite single-table UPDATE/DELETE target aliases require explicit AS syntax
