@@ -14,7 +14,8 @@ permissions:
 
 jobs:
   native-aot-consumer:
-    runs-on: ubuntu-latest
+    # Keep the native toolchain on an explicit LTS image; ubuntu-latest moved to 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
