@@ -99,6 +99,14 @@ module internal RewriteStatementDispatch =
         | "SET" | "RESET" | "USE" | "SHOW" -> Recognized Session
         | "EXPLAIN" | "VACUUM" | "ANALYZE" | "DESCRIBE" | "DESC" | "PRAGMA" ->
             Recognized Utility
+        // A lexical candidate is not a Schema proof. Only the closed DDL
+        // parser can recognize the bounded sys.sp_rename COLUMN operation.
+        | "EXEC" | "EXECUTE" when sourceDialect = SqlAgentToolType.MsSqlServer
+                                  && second = "SYS"
+                                  && index + 3 < tokens.Length
+                                  && tokens.[index + 2].Kind = Symbol '.'
+                                  && word tokens (index + 3) = "SP_RENAME" ->
+            Recognized Schema
         | "CALL" | "EXEC" | "EXECUTE" | "DO" | "DECLARE" -> Recognized Procedural
         | _ -> Unrecognized
 

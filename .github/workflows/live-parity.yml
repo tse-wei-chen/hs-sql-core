@@ -125,10 +125,10 @@ jobs:
       - run: dotnet build tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
       - name: Run SQL Server readiness and DDL parity
         run: dotnet test --project tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj --no-build --framework net10.0 --filter 'FullyQualifiedName~SqlCoreSqlServerLiveDdlParityTests'
-      - name: Require 41 SQL Server parity cases per framework
+      - name: Require 42 SQL Server parity cases per framework
         run: >-
           dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
-          physical-tests 41 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          physical-tests 42 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
           'FullyQualifiedName~SqlCoreSqlServer|FullyQualifiedName~SqlCoreFilteredCountSqlServerLiveTests|FullyQualifiedName~SqlCoreFilteredDistinctCountSqlServerLiveTests' --no-build
 
   firebird:

@@ -1420,7 +1420,8 @@ module internal DdlAnalysis =
                 && sourceDialect <> SqlAgentToolType.Postgres
                 && sourceDialect <> SqlAgentToolType.Sqlite
                 && sourceDialect <> SqlAgentToolType.Firebird
-                && sourceDialect <> SqlAgentToolType.MySQL)
+                && sourceDialect <> SqlAgentToolType.MySQL
+                && sourceDialect <> SqlAgentToolType.MsSqlServer)
                || not state.IsClosedWorld
                || (state.Tables |> Seq.exists (fun item ->
                    item.Knowledge <> SqlCatalogKnowledge.Known)) then
@@ -1439,6 +1440,18 @@ module internal DdlAnalysis =
                     elif hasColumn newName then
                         fail ("ALTER TABLE " + name.DisplayName +
                               " target column " + newName + " already exists.")
+                    elif sourceDialect = SqlAgentToolType.MsSqlServer
+                         && (not (RewriteCatalogIdentifierProof.canProvePhysicalNames
+                                      sourceDialect sourceProfile state syntax.Text)
+                             || (state.Tables |> Seq.exists (fun table ->
+                                 table.QualifiedName.Parts.Count <> 2
+                                 || table.QualifiedName.Parts[0] <> "DBO"))
+                             || owner.Constraints.Count <> 0
+                             || state.Views.Count <> 0
+                             || (state.Tables |> Seq.exists (fun table ->
+                                 table.Constraints |> Seq.exists (fun c ->
+                                     c.Kind = SqlCatalogConstraintKind.ForeignKey)))) then
+                        dependencyUnproven "SQL Server column rename requires a proven dbo Catalog collation and no unproven constraint or view dependencies."
                     elif (sourceDialect = SqlAgentToolType.Sqlite
                           || sourceDialect = SqlAgentToolType.Firebird)
                          && (not (RewriteCatalogIdentifierProof.safeCatalog state)
