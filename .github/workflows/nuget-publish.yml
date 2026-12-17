@@ -24,6 +24,8 @@ jobs:
       PROJECT: src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
@@ -33,7 +35,11 @@ jobs:
       - name: Pack stable release
         if: github.event_name == 'release'
         run: |
+          set -euo pipefail
           test "$GITHUB_REF_NAME" = "v$(dotnet msbuild "$PROJECT" -getProperty:VersionPrefix -nologo)"
+          # A stable tag must point to a commit already promoted to main.
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor HEAD FETCH_HEAD
           dotnet pack "$PROJECT" -c Release -o nupkg
 
       - name: Pack prerelease
