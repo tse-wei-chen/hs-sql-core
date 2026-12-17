@@ -26,7 +26,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Pack stable release
         if: github.event_name == 'release'
@@ -44,6 +46,12 @@ jobs:
 
       - name: Validate exact release package and symbols
         run: python3 tools/verify-compiler-package.py nupkg
+
+      - name: Restore and run exact release on both frameworks
+        shell: bash
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/sqlcore-release-smoke-cache
+        run: bash tools/smoke-compiler-package.sh nupkg
 
       - uses: NuGet/login@v1
         id: login
