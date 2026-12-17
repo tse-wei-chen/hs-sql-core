@@ -1136,7 +1136,7 @@ type SqlServerCteUniqueKeyAssurance private (
                     keys |> Array.map (fun row -> if row.Builtin then kind row.Column else None)
                 if keys.Length = sourceKeys.Length
                    && (kinds |> Array.forall Option.isSome)
-                   && Array.forall2 (fun row key ->
+                   && Array.forall2 (fun (row: HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.UniqueIndexKey) key ->
                        row.Ordinal > 0 && row.Builtin && StringComparer.Ordinal.Equals(row.Column.Name, key)
                        && not row.Column.Computed) keys sourceKeys
                    && (targetKinds.Length = 0
