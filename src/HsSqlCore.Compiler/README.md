@@ -97,8 +97,12 @@ Firebird 5.0+ also requires an explicit target profile. It derives the
 ISO week's Thursday from the nonnegative day offset relative to Monday
 0001-01-01 using integer division by seven and DATEADD. The date operand
 is emitted once, and the bounded Thursday stays within the DATE range.
+Oracle targets derive the ISO year's Thursday with
+`EXTRACT(YEAR FROM (TRUNC(CAST(value AS DATE), 'IW') + 3))`,
+using Gregorian date semantics independently of NLS_CALENDAR.
 Only PostgreSQL `ISOYEAR` source syntax is admitted; missing/older SQL Server
-and Firebird profiles and Oracle ISOYEAR targets remain fail-closed.
+and Firebird profiles remain fail-closed. No BCE or timezone equivalence
+is claimed.
 Other unproven date-part mappings remain provider-specific and fail-closed.
 
 Query compilation also checks that normalization/validation has not introduced
