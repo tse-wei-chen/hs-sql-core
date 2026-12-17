@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-17.6"
+    static member Version = "2026-12-17.7"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -646,9 +646,12 @@ type SqlCapabilityMatrix private () =
                 yield cap("json.operator.postgres_arrow","json",postgresJsonArrowStatus,postgresJsonArrowDetail)
                 yield cap("json.operator.mysql_arrow","json",mysqlJsonArrow,
                     if provider = SqlAgentToolType.MySQL then
-                        "MySQL source -> is accepted only with an explicit ServerVersion 5.7.9+ source profile, a JSON column identifier on the left, and a literal JSON path on the right; it canonicalizes to JSON_EXTRACT. The ->> text-result operator remains fail-closed until JSON_UNQUOTE result semantics are modeled."
+                        "MySQL source -> is accepted only with an explicit ServerVersion 5.7.9+ source profile, a JSON column identifier on the left, and a literal JSON path on the right; it canonicalizes to JSON_EXTRACT. The separate ->> text-result capability requires MySQL 5.7.13+."
                     else
                         "MySQL JSON -> source spelling is not valid for this provider.")
+                yield cap("json.operator.mysql_unquoted_arrow","json",
+                    (if isNull (SqlJsonCapabilityRules.MySqlTextArrowValidationError(provider, profile, "target")) then supported else rejected),
+                    "MySQL 5.7.13+ source and target profiles preserve native JSON_UNQUOTE(JSON_EXTRACT(column, constant path)) text semantics; cross-provider lowering remains rejected.")
                 yield cap("json.path.simple","json",translated,"Portable JSON paths require constant paths beginning at $. Simple property chains remain portable wherever the enclosing JSON operation is supported.")
                 yield cap("json.path.array_index_extract","json",
                     (if provider=SqlAgentToolType.Postgres || provider=SqlAgentToolType.MySQL || provider=SqlAgentToolType.Sqlite then translated else rejected),
