@@ -7,6 +7,25 @@ open HsSqlAgent.SqlCore.Enums
 open HsSqlAgent.SqlCore.Models
 open HsSqlAgent.SqlCore.Rewrite
 
+module private MutationInspection =
+    let facts parsed =
+        match (Typestate.Parsed.value parsed).Statement with
+        | CoreModel.Statement.InsertStatement insert ->
+            let source =
+                match insert.Input with
+                | CoreModel.InsertInput.Values _ -> SqlInsertSourceKind.Values
+                | CoreModel.InsertInput.QuerySource _ -> SqlInsertSourceKind.Query
+                | CoreModel.InsertInput.DefaultValues -> SqlInsertSourceKind.DefaultValues
+            SqlMutationFacts(SqlStatementKind.Insert, source, insert.Conflict.IsSome)
+        | CoreModel.Statement.UpdateStatement _ ->
+            SqlMutationFacts(SqlStatementKind.Update, SqlInsertSourceKind.NotInsert, false)
+        | CoreModel.Statement.DeleteStatement _ ->
+            SqlMutationFacts(SqlStatementKind.Delete, SqlInsertSourceKind.NotInsert, false)
+        | CoreModel.Statement.MergeStatement _ ->
+            SqlMutationFacts(SqlStatementKind.Merge, SqlInsertSourceKind.NotInsert, false)
+        | CoreModel.Statement.QueryStatement _ ->
+            invalidArg "statement" "Mutation inspection requires a DML statement."
+
 [<AbstractClass; Sealed>]
 type SqlCoreInspection private () =
     /// <summary>Find query inspection facts attached to an exception or its inner exception chain.</summary>
@@ -103,3 +122,37 @@ type SqlCoreInspection private () =
                     |> RewriteBinder.bind parsed.SourceDialect)
             RewriteResourceBudget.withStage "Inspection" SqlDiagnosticStage.Binding (fun () ->
                 RewriteInspection.inspectBound bound))
+
+
+    /// <summary>Inspect DML input form without binding, compiling, authorizing or proving a runtime effect.</summary>
+    /// <param name="sql">The source SQL text.</param>
+    /// <param name="sourceDialect">The dialect used to interpret the source SQL.</param>
+    /// <param name="sourceProfile">The caller-supplied source capability profile, or null for the default source profile.</param>
+    /// <returns>Immutable structural DML routing facts, not an execution proof.</returns>
+    static member GetMutationFacts(sql: string, sourceDialect: SqlAgentToolType, sourceProfile: SqlProviderCapabilityProfile | null) =
+        ArgumentNullException.ThrowIfNull(sql)
+
+        RewriteResourceBudget.withCompilation (fun () ->
+            let parsed =
+                RewriteResourceBudget.withStage "Parsing" SqlDiagnosticStage.Parse (fun () ->
+                    SourceFrontend.parseSourceValidated sql sourceDialect sourceProfile)
+            MutationInspection.facts parsed)
+
+    /// <summary>Inspect the authoritative compatibility AST's DML input form without authorizing execution.</summary>
+    /// <param name="parsed">The compatibility parsed statement; its raw source is revalidated when required.</param>
+    /// <returns>Immutable structural DML routing facts, not an execution proof.</returns>
+    static member GetMutationFacts(parsed: ParsedStatement) =
+        ArgumentNullException.ThrowIfNull(parsed)
+
+        RewriteResourceBudget.withCompilation (fun () ->
+            if parsed.EnforceSourceDialectSyntax then
+                match parsed.RawSql with
+                | null -> ()
+                | rawSql when String.IsNullOrWhiteSpace(rawSql) -> ()
+                | rawSql ->
+                    RewriteResourceBudget.withStage "Parsing" SqlDiagnosticStage.Parse (fun () ->
+                        SourceFrontend.parseSourceValidated rawSql parsed.SourceDialect parsed.SourceProfile)
+                    |> ignore
+            RewriteResourceBudget.withStage "LegacyConversion" SqlDiagnosticStage.Binding (fun () ->
+                ClrAstImport.toParsed parsed.Statement)
+            |> MutationInspection.facts)

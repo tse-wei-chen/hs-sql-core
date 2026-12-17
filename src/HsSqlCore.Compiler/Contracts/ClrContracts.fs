@@ -88,6 +88,21 @@ type SqlStatementKind =
     | Delete = 3
     | Merge = 4
 
+/// Structural input form; not a capability or an execution permission.
+type SqlInsertSourceKind =
+    | NotInsert = 0
+    | Values = 1
+    | Query = 2
+    | DefaultValues = 3
+
+/// Immutable, parser-derived DML routing facts. No physical schema, cardinality,
+/// provider support, authorization or approval is implied.
+[<Sealed>]
+type SqlMutationFacts internal (kind: SqlStatementKind, insertSource: SqlInsertSourceKind, hasConflict: bool) =
+    member _.Kind = kind
+    member _.InsertSource = insertSource
+    member _.HasConflict = hasConflict
+
 type SqlDiagnosticStage =
     | Lexical = 0
     | Parse = 1
