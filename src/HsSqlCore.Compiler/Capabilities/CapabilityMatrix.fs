@@ -18,7 +18,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-17.1"
+    static member Version = "2026-12-17.3"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -631,7 +631,7 @@ type SqlCapabilityMatrix private () =
                 yield cap("temporal.date_part.sunday_zero_weekday","temporal",sharedSundayZeroWeekday,
                     "PostgreSQL DOW and Firebird native WEEKDAY number Sunday=0 through Saturday=6. MySQL DAYOFWEEK is Sunday=1 and lowers with -1; SQLite STRFTIME('%w') is Sunday=0 but needs an INTEGER cast. SQL Server derives Sunday-zero numbering from DATEDIFF against 1900-01-07 using normalized modulo. MySQL/Oracle source EXTRACT(DOW ...) is invalid; unproven target providers remain rejected.")
                 yield cap("temporal.date_part.iso_week","temporal",sharedIsoWeekDatePart,
-                    "PostgreSQL and Firebird EXTRACT(WEEK), PostgreSQL DATE_PART('week', value), and SQL Server DATEPART(ISO_WEEK/ISOWK/ISOWW, value) use ISO-8601 Monday-first weeks 1..53. MySQL target emits WEEK(date,3), never session-default WEEK; SQLite derives the ordinal week number from the ISO week's Thursday via integer CAST and division, without SQLite 3.46+ %V. SQL Server target uses DATEPART(ISO_WEEK, CAST(value AS DATE)), independent of DATEFIRST for date-valued operands. Session-dependent SQL Server DATEPART(WEEK/WK/WW), unproven WEEK source functions, other source EXTRACT(WEEK) spellings, and Oracle targets remain rejected.")
+                    "PostgreSQL and Firebird EXTRACT(WEEK), PostgreSQL DATE_PART('week', value), and SQL Server DATEPART(ISO_WEEK/ISOWK/ISOWW, value) use ISO-8601 Monday-first weeks 1..53. MySQL target emits WEEK(date,3), never session-default WEEK; SQLite derives the ordinal week number from the ISO week's Thursday via integer CAST and division, without SQLite 3.46+ %V. SQL Server target uses DATEPART(ISO_WEEK, CAST(value AS DATE)), independent of DATEFIRST for date-valued operands. Oracle target uses TO_NUMBER(TO_CHAR(CAST(value AS DATE), 'IW')) for date-valued operands. Session-dependent SQL Server DATEPART(WEEK/WK/WW), unproven WEEK source functions and other source EXTRACT(WEEK) spellings remain rejected.")
                 yield cap("temporal.date_part.iso_year","temporal",sharedIsoYearDatePart,
                     "PostgreSQL ISOYEAR is the ISO-8601 week-year, which can differ from calendar YEAR near New Year. MySQL uses YEARWEEK(date,3) DIV 100; SQLite derives the year from the week's Thursday with DATE(...,'-3 days','weekday 4') and casts STRFTIME('%Y') to integer without requiring SQLite 3.46. SQL Server 16.0+ with an explicit target profile derives the Thursday via DATEADD(day,3,DATETRUNC(iso_week,CAST(value AS DATE))); date-valued operands preserve ISO year independently of DATEFIRST. Firebird 5.0+ with an explicit target profile derives the Thursday via nonnegative day offsets from Monday 0001-01-01, integer division by seven, and DATEADD. Oracle uses EXTRACT(YEAR FROM (TRUNC(CAST(value AS DATE),'IW') + 3)) for date-valued operands independent of NLS_CALENDAR. These lowerings emit the date operand once. Missing or older SQL Server and Firebird profiles and non-PostgreSQL ISOYEAR source syntax remain rejected.")
                 yield cap("temporal.date_part.day_of_year","temporal",sharedYearDayDatePart,

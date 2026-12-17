@@ -336,7 +336,8 @@ module internal SqlDatePartCapabilityRules =
             || (part = "WEEK"
                 && (provider = SqlAgentToolType.MySQL
                     || provider = SqlAgentToolType.Sqlite
-                    || provider = SqlAgentToolType.MsSqlServer))
+                    || provider = SqlAgentToolType.MsSqlServer
+                    || provider = SqlAgentToolType.Oracle))
             // WEEK/DOW share Sunday-zero numbering; ISODOW is Monday-one,
             // so Firebird needs a bounded modular conversion. DOY is
             // one-based in PostgreSQL, unlike native Firebird YEARDAY.
