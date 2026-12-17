@@ -90,6 +90,10 @@ module internal RewriteTransactionAnalyzer =
             | SqlAgentToolType.MsSqlServer, ["ROLLBACK"; ("TRAN" | "TRANSACTION"); _] ->
                 match idAt 2 with Some name -> RollbackTo name | _ -> Unsupported
             | SqlAgentToolType.MsSqlServer, _ -> Unsupported
+            // SQLite's explicit modes change native lock acquisition, not
+            // the logical Catalog snapshot boundary. No physical lock proof.
+            | SqlAgentToolType.Sqlite, (["BEGIN"; ("DEFERRED" | "IMMEDIATE" | "EXCLUSIVE")]
+                                      | ["BEGIN"; ("DEFERRED" | "IMMEDIATE" | "EXCLUSIVE"); "TRANSACTION"]) -> Begin
             | _, (["BEGIN"] | ["BEGIN"; "WORK"] | ["BEGIN"; "TRANSACTION"] | ["START"; "TRANSACTION"]) -> Begin
             | _, (["COMMIT"] | ["COMMIT"; "WORK"] | ["COMMIT"; "TRANSACTION"]) -> Commit
             | _, (["ROLLBACK"] | ["ROLLBACK"; "WORK"] | ["ROLLBACK"; "TRANSACTION"]) -> Rollback

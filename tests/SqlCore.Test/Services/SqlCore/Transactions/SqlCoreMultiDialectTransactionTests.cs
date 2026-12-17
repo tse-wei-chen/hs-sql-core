@@ -169,7 +169,7 @@ public sealed class SqlCoreMultiDialectTransactionTests
     [Theory]
     [InlineData(SqlAgentToolType.Postgres, "SAVEPOINT \"quoted\"")]
     [InlineData(SqlAgentToolType.Postgres, "BEGIN READ ONLY")]
-    [InlineData(SqlAgentToolType.Sqlite, "BEGIN IMMEDIATE")]
+    [InlineData(SqlAgentToolType.Sqlite, "BEGIN IMMEDIATE EXCLUSIVE")]
     [InlineData(SqlAgentToolType.Sqlite, "SAVEPOINT \"quoted\"")]
     [InlineData(SqlAgentToolType.MySQL, "START TRANSACTION READ ONLY")]
     [InlineData(SqlAgentToolType.MySQL, "COMMIT AND CHAIN")]
