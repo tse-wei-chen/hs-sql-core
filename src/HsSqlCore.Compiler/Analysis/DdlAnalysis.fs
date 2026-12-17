@@ -1418,7 +1418,8 @@ module internal DdlAnalysis =
             // Preserve typed dependency lineage, not just visible headers.
             if (sourceDialect <> SqlAgentToolType.Oracle
                 && sourceDialect <> SqlAgentToolType.Postgres
-                && sourceDialect <> SqlAgentToolType.Sqlite)
+                && sourceDialect <> SqlAgentToolType.Sqlite
+                && sourceDialect <> SqlAgentToolType.Firebird)
                || not state.IsClosedWorld
                || (state.Tables |> Seq.exists (fun item ->
                    item.Knowledge <> SqlCatalogKnowledge.Known)) then
@@ -1437,14 +1438,15 @@ module internal DdlAnalysis =
                     elif hasColumn newName then
                         fail ("ALTER TABLE " + name.DisplayName +
                               " target column " + newName + " already exists.")
-                    elif sourceDialect = SqlAgentToolType.Sqlite
+                    elif (sourceDialect = SqlAgentToolType.Sqlite
+                          || sourceDialect = SqlAgentToolType.Firebird)
                          && (not (RewriteCatalogIdentifierProof.safeCatalog state)
                              || owner.Constraints.Count <> 0
                              || state.Views.Count <> 0
                              || (state.Tables |> Seq.exists (fun table ->
                                  table.Constraints |> Seq.exists (fun c ->
                                      c.Kind = SqlCatalogConstraintKind.ForeignKey)))) then
-                        dependencyUnproven "SQLite column rename requires canonical simple names and no unproven constraint or view dependencies."
+                        dependencyUnproven (string sourceDialect + " column rename requires canonical simple names and no unproven constraint or view dependencies.")
                     elif sourceDialect = SqlAgentToolType.Oracle
                          && not (RewriteCatalogModel.dependentViews
                                       state (Set.singleton name.Key)).IsEmpty then

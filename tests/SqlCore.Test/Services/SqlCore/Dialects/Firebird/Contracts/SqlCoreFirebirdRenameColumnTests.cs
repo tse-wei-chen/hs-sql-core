@@ -75,6 +75,23 @@ public sealed class SqlCoreFirebirdRenameColumnTests
         Assert.False(unknown.FinalCatalog.IsClosedWorld);
     }
 
+    [Fact]
+    public void UnprovenNamesAndNamespaceCannotPublishKnownRename()
+    {
+        foreach (var sql in new[]
+        {
+            Setup + "ALTER TABLE orders ALTER note TO \"mixedCase\";",
+            Setup + "ALTER TABLE orders ALTER note TO \"détail\";",
+            Setup + "ALTER TABLE orders ALTER note TO " + new string('A', 64) + ";",
+            Setup + "ALTER TABLE app.orders ALTER note TO details;"
+        })
+        {
+            var statement = Analyze(sql).Statements.Last();
+            Assert.NotEqual(SqlStatementAnalysisStatus.Analyzed, statement.Status);
+            Assert.DoesNotContain(statement.Changes, c => c.Certainty == SqlCatalogKnowledge.Known);
+        }
+    }
+
     private static SqlScriptAnalysisResult Analyze(string sql) =>
         SqlCoreFacade.AnalyzeScript(sql, SqlAgentToolType.Firebird,
             SqlCatalogState.KnownEmpty(), Current, TestContext.Current.CancellationToken);
