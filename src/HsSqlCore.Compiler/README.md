@@ -36,7 +36,8 @@ targets: MySQL uses explicit `WEEK(date, 3)`, not the session-default week
 mode; SQLite derives integer ISO week 1–53 from the ordinal day of the week's
 Thursday, without requiring SQLite 3.46 `%V` support. Existing #670
 source-grammar fences ensure only PostgreSQL/Firebird `EXTRACT(WEEK ...)`
-are admitted; Oracle targets remain denied. SQL Server targets use
+are admitted; Oracle targets use `TO_NUMBER(TO_CHAR(CAST(value AS DATE), 'IW'))`
+for date-valued operands, emitting the operand once. SQL Server targets use
 `DATEPART(ISO_WEEK, CAST(value AS DATE))` for date-valued operands.
 The native ISO datepart is independent of `DATEFIRST`; SQL Server live
 coverage checks cross-year weeks 1/53 and NULL under settings 1 and 7.
@@ -61,7 +62,7 @@ not a guarantee of timezone-aware timestamp coercion parity.
 Their native numbering is not ISO and the compiler retains the
 source meaning; non-PostgreSQL `ISODOW` source spelling is rejected.
 The MySQL 8.4 and in-memory SQLite physical differential paths
-verify Sunday=7, Monday=1, Saturday=6. Oracle remains target-gated for ISO weekday.
+verify Sunday=7, Monday=1, Saturday=6. Oracle targets use Gregorian `TRUNC(CAST(value AS DATE))` and normalized `MOD` against fixed Monday/Sunday date anchors. The date operand is emitted once; date-valued results do not depend on NLS_TERRITORY or NLS_CALENDAR.
 Firebird target also supports native `HOUR`, `MINUTE`, and `SECOND` using
 a `TIME` cast, without truncating clock values to `DATE`. Fractional seconds
 follow Firebird's native `TIME` precision (up to four decimal places);
