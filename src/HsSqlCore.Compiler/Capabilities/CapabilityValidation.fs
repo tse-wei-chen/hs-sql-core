@@ -520,7 +520,7 @@ module internal RewriteCapabilityValidation =
         let onJoin join =
             match join with
             | NaturalJoin _ ->
-                match SqlNaturalJoinCapabilityRules.TargetValidationError(provider) with
+                match SqlNaturalJoinCapabilityRules.TargetValidationError(provider, targetProfile) with
                 | null -> ()
                 | message -> raise (SqlCompilationException(message))
             | UsingJoin _ ->

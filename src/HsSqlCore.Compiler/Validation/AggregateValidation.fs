@@ -341,6 +341,17 @@ module internal AggregateValidation =
                     | message -> raise (SqlCompilationException(message))
                     push (AggregateQuery query)
             | AggregateSelect select ->
+                if (source = SqlAgentToolType.Firebird || target = SqlAgentToolType.Firebird)
+                   && (select.Joins |> List.exists (function NaturalJoin _ -> true | _ -> false)) then
+                    if source <> target then
+                        raise (SqlCompilationException(
+                            "SQL capability 'join.natural' is native-only when Firebird participates."))
+                    match SqlNaturalJoinCapabilityRules.SourceValidationError(source, sourceProfile) with
+                    | null -> ()
+                    | message -> raise (SqlCompilationException(message))
+                    match SqlNaturalJoinCapabilityRules.TargetValidationError(target, targetProfile) with
+                    | null -> ()
+                    | message -> raise (SqlCompilationException(message))
                 // Ordinary WITH is a native MySQL 8.0.1+ grammar capability.
                 // Check both sides here as well as at parsing so a parsed
                 // statement cannot bypass version proof through a CLR adapter.

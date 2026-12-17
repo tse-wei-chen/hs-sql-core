@@ -238,6 +238,7 @@ module internal ParserState =
         member _.SourceFetchPercent = semantics.FetchPercent
         member _.SourceFetchWithTies = semantics.FetchWithTies
         member _.SourceApplyJoin = semantics.ApplyJoin
+        member _.SourceNaturalJoin = semantics.NaturalJoin
         member _.SourceLateralDerivedTable = semantics.LateralDerivedTable
         member _.SourceRecursiveCte = semantics.RecursiveCte
         member _.SourceSetAll = semantics.SetAll

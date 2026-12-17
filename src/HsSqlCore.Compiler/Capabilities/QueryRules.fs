@@ -158,20 +158,36 @@ module internal SqlNaturalJoinCapabilityRules =
         || provider = SqlAgentToolType.Sqlite
         || provider = SqlAgentToolType.Oracle
 
-    let SourceValidationError(provider: SqlAgentToolType) : string | null =
+    let private firebirdDialectError (profile: SqlProviderCapabilityProfile | null) side : string | null =
+        match profile with
+        | value when not (isNull value) ->
+            let value = nonNull value
+            if CapabilityProfile.profileAtLeast SqlAgentToolType.Firebird value (Version(5,0))
+               && value.GetSessionSetting("DATABASE_SQL_DIALECT") = "3"
+               && value.GetSessionSetting("CLIENT_SQL_DIALECT") = "3" then null
+            else
+                "SQL capability 'join.natural' requires explicit Firebird " + side
+                + " ServerVersion 5.0+ and database SQL dialect 3 (DATABASE_SQL_DIALECT=3, CLIENT_SQL_DIALECT=3)."
+        | _ ->
+            "SQL capability 'join.natural' requires explicit Firebird " + side
+            + " ServerVersion 5.0+ and database SQL dialect 3 (DATABASE_SQL_DIALECT=3, CLIENT_SQL_DIALECT=3)."
+
+    let SourceValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null) : string | null =
         if SupportsNative(provider) then null
-        elif provider = SqlAgentToolType.Firebird then
-            "SQL capability 'join.natural' remains fail-closed for Firebird source SQL until the source profile proves a database SQL dialect that supports NATURAL JOIN."
+        elif provider = SqlAgentToolType.Firebird then firebirdDialectError profile "source"
         else
             "NATURAL JOIN is not valid Transact-SQL source syntax. SQL capability 'join.natural' is not supported by source provider "
             + string provider + "."
 
-    let TargetValidationError(provider: SqlAgentToolType) : string | null =
+    let TargetValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null) : string | null =
         if SupportsNative(provider) then null
-        elif provider = SqlAgentToolType.Firebird then
-            "SQL capability 'join.natural' remains fail-closed for Firebird targets until the target profile proves a database SQL dialect that supports NATURAL JOIN."
+        elif provider = SqlAgentToolType.Firebird then firebirdDialectError profile "target"
         else
             "SQL capability 'join.natural' is not supported by target provider " + string provider + "."
+
+    let SyntaxEmissionValidationError(provider: SqlAgentToolType) : string | null =
+        if provider = SqlAgentToolType.Firebird then null
+        else TargetValidationError(provider, null)
 
 module internal SqlUsingJoinCapabilityRules =
     let Supports(provider: SqlAgentToolType) =

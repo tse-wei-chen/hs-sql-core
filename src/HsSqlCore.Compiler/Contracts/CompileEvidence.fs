@@ -58,6 +58,7 @@ module internal CompileEvidenceBuilder =
             // Oracle Set ALL uses this declared invariant to preserve values
             // under duplicate-preserving native and cross-dialect operations.
             | SqlAgentToolType.Oracle -> [ "NLS_SORT" ]
+            | SqlAgentToolType.Firebird -> [ "DATABASE_SQL_DIALECT"; "CLIENT_SQL_DIALECT" ]
             | _ -> []
         names
         |> Seq.choose (fun name ->
