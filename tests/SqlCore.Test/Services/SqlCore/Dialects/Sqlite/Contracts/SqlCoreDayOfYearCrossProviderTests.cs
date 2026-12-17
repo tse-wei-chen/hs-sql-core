@@ -37,6 +37,21 @@ public sealed class SqlCoreDayOfYearCrossProviderTests
     }
 
     [Theory]
+    [InlineData("DOY", SqlAgentToolType.Postgres)]
+    [InlineData("YEARDAY", SqlAgentToolType.Firebird)]
+    public void OracleTargetPreservesBothYearDayConventionsWithOneOperand(
+        string part, SqlAgentToolType source)
+    {
+        var command = SqlCoreFacade.CompileQuery(
+            "SELECT EXTRACT(" + part + " FROM DATE '2024-02-29') AS day_no",
+            source, SqlAgentToolType.Oracle,
+            new SqlPlanValidationContext("oracle-year-day-contract"),
+            new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
+        var parameter = Assert.Single(command.Parameters);
+        Assert.Equal(2, command.Sql.Split(parameter.Name, StringSplitOptions.None).Length);
+    }
+
+    [Theory]
     [InlineData(SqlAgentToolType.MySQL)]
     [InlineData(SqlAgentToolType.Oracle)]
     public void NonPostgresDoySourceSyntax_RemainsRejectedAtParse(SqlAgentToolType source)
