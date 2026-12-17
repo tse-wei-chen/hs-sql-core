@@ -52,9 +52,34 @@ module internal RewriteScriptParser =
                         | _ -> ()
                         index <- index + 1
                     quoted
+            // DO accepts a single quoted body and an optional LANGUAGE name
+            // before or after it. Only a complete lexical shape proves a
+            // statement boundary; the body and its effects remain opaque.
+            let quotedDo =
+                if dialect <> SqlAgentToolType.Postgres || first <> "DO" then false
+                else
+                    let at offset =
+                        let index = start + offset
+                        if index < tokens.Length then Some tokens.[index].Kind else None
+                    let body offset =
+                        match at offset with
+                        | Some(StringLiteral _) -> true
+                        | _ -> false
+                    let language offset =
+                        RewriteStatementDispatch.word tokens (start + offset) = "LANGUAGE"
+                        && (match at (offset + 1) with
+                            | Some(Identifier _) | Some(Keyword _) -> true
+                            | _ -> false)
+                    let terminator offset =
+                        match at offset with
+                        | Some(Symbol ';') | Some End -> true
+                        | _ -> false
+                    (body 1 && terminator 2)
+                    || (body 1 && language 2 && terminator 4)
+                    || (language 1 && body 3 && terminator 4)
             (((first = "CREATE" || first = "RECREATE") && not quotedDefinition)
              || first = "ALTER"
-             || first = "DO" || first = "DECLARE" || first = "BEGIN"
+             || (first = "DO" && not quotedDo) || first = "DECLARE" || first = "BEGIN"
              || (dialect = SqlAgentToolType.Firebird
                  && first = "EXECUTE" && RewriteStatementDispatch.word tokens (start + 1) = "BLOCK"))
         | _ -> false
