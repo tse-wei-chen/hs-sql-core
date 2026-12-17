@@ -50,7 +50,7 @@ MySQL 8.0.11+ static DDL analysis admits single unqualified `ALTER TABLE ... REN
 
 SQL Server 2022+ static DDL analysis admits exact `EXEC[UTE] sys.sp_rename N'dbo.table.column', N'new_column', N'COLUMN'` with three positional string literals, a declared proven catalog collation, bounded simple ASCII names, a closed known dbo Catalog and no unproven view/key dependencies. This does not authorize execution, general EXEC, variables, other object types, or automatic module rewriting. The executable DDL whitelist remains unchanged.
 
-SQLite script analysis recognizes `BEGIN DEFERRED`, `BEGIN IMMEDIATE`, and `BEGIN EXCLUSIVE` with optional `TRANSACTION`. They share the existing logical Catalog snapshot and savepoint boundaries; this is not proof of native lock acquisition, isolation, successful execution or rollback, or permission to execute caller-authored transaction scripts.
+SQLite script analysis recognizes `BEGIN DEFERRED`, `BEGIN IMMEDIATE`, and `BEGIN EXCLUSIVE` with optional `TRANSACTION`. It also recognizes native `END [TRANSACTION]` as commit and `ROLLBACK TRANSACTION TO [SAVEPOINT] name` as savepoint rollback. Non-native `BEGIN WORK`, `START TRANSACTION`, `COMMIT WORK`, and `ROLLBACK WORK` do not establish known transaction state. They share the existing logical Catalog snapshot and savepoint boundaries; this is not proof of native lock acquisition, isolation, successful execution or rollback, or permission to execute caller-authored transaction scripts.
 
 The six dialects do not have identical support. Cross-provider compilation requires
 proven transformations. Parsing a statement does not imply compilation support.
