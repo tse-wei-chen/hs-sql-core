@@ -477,45 +477,6 @@ type SqlOffsetDateTimeValue() =
     member val Value = DateTimeOffset.MinValue with get, set
     new(value: DateTimeOffset) as this = SqlOffsetDateTimeValue() then this.Value <- value
 
-type BuildDbConnectionModelBase() =
-    member val Host: string | null = null with get, set
-    member val Port: string | null = null with get, set
-    member val Username: string | null = null with get, set
-    member val Password: string | null = null with get, set
-    member val Database: string | null = null with get, set
-    member val ExtraSettings: string | null = null with get, set
-
-type BuildDbConnectionModel() =
-    inherit BuildDbConnectionModelBase()
-    member val Provider = String.Empty with get, set
-
-type ColumnInfo() =
-    let mutable name = String.Empty
-    member _.Name with get() = name and set value = name <- value
-    member _.Column with get() = name and set value = name <- value
-    member val Type = String.Empty with get, set
-    member val Description = String.Empty with get, set
-    member val IsPrimaryKey = false with get, set
-    member val PrimaryKeyOrdinal = Nullable<int>() with get, set
-    new(name: string, typeName: string, isPrimaryKey: bool, primaryKeyOrdinal: Nullable<int>) as this =
-        ColumnInfo()
-        then
-            this.Name <- name
-            this.Type <- typeName
-            this.IsPrimaryKey <- isPrimaryKey
-            this.PrimaryKeyOrdinal <- primaryKeyOrdinal
-    new(name: string, typeName: string) = ColumnInfo(name, typeName, false, Nullable())
-    new(name: string, typeName: string, isPrimaryKey: bool) = ColumnInfo(name, typeName, isPrimaryKey, Nullable())
-
-type SqlExecutionPolicy() =
-    member val QueryMaxRows = 0 with get, set
-    member val QueryTimeoutSeconds = 30 with get, set
-    member val RequireWhereForUpdate = false with get, set
-    member val RequireWhereForDelete = false with get, set
-    member val AllowFullTableUpdate = false with get, set
-    member val AllowFullTableDelete = false with get, set
-    member val DmlMaxAffectedRows = 0 with get, set
-
 type SqlCapabilityStatus =
     | Supported = 0
     | Translated = 1
@@ -1608,22 +1569,3 @@ type SqlExecutionPlanPolicy(queryMaxRows: int, nativeFunctionPolicy: SqlQueryNat
     member _.NativeFunctionPolicy = nativeFunctionPolicy
     member _.RequireProvenMySqlNativeFunctions =
         nativeFunctionPolicy = SqlQueryNativeFunctionPolicy.RejectOpaqueQualifiedOrQuoted
-
-[<Sealed>]
-type QueryExecutionResult(
-    rows: IReadOnlyList<IReadOnlyDictionary<string, obj | null>>,
-    rowCount: int,
-    duration: TimeSpan,
-    diagnostics: IReadOnlyList<string>) =
-    member _.Rows = rows
-    member _.RowCount = rowCount
-    member _.Duration = duration
-    member _.Diagnostics = diagnostics
-
-
-type ISqlCommandExecutor =
-    abstract ExecuteQueryAsync:
-        CompiledSqlCommand *
-        DbConnection *
-        int *
-        CancellationToken -> Task<QueryExecutionResult>

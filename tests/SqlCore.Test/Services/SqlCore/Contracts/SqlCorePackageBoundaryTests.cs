@@ -1,4 +1,7 @@
 using HsSqlAgent.SqlCore;
+using HsSqlAgent.SqlCore.Core.Pipeline;
+using HsSqlAgent.SqlCore.Models;
+using System.Reflection;
 using Xunit;
 
 namespace SqlAgent.Test.Services;
@@ -19,6 +22,27 @@ public sealed class SqlCorePackageBoundaryTests
         Assert.Same(coreAssembly, typeof(SqlCapabilityMatrix).Assembly);
         Assert.Same(coreAssembly, typeof(SqlTemporalLiteralParser).Assembly);
 
+    }
+
+    [Fact]
+    public void PrimaryCompilerApis_DoNotExposeLegacyHostContracts()
+    {
+        var hostTypes = new HashSet<Type>
+        {
+            typeof(BuildDbConnectionModelBase), typeof(BuildDbConnectionModel),
+            typeof(TestDbConnectionBase), typeof(TestDbConnectionRequest), typeof(TestDbConnectionVM),
+            typeof(ColumnInfo), typeof(SqlExecutionPolicy),
+            typeof(QueryExecutionResult), typeof(ISqlCommandExecutor)
+        };
+        foreach (var api in new[] { typeof(SqlCoreFacade), typeof(CoreSqlCompiler), typeof(CoreDmlCompiler), typeof(CoreSqlTextParser) })
+        {
+            foreach (var method in api.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            {
+                Assert.DoesNotContain(method.ReturnType, hostTypes);
+                foreach (var parameter in method.GetParameters())
+                    Assert.DoesNotContain(parameter.ParameterType, hostTypes);
+            }
+        }
     }
 
     [Fact]

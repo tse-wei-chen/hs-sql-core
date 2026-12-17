@@ -42,6 +42,7 @@
     <Compile Include="Contracts/CatalogContracts.fs" />
     <Compile Include="Contracts/AnalysisContracts.fs" />
     <Compile Include="Contracts/CompatibilityTemporalLiteralParser.fs" />
+    <Compile Include="Compatibility/LegacyHostContracts.fs" />
     <Compile Include="Compatibility/LegacyDtoContracts.fs" />
     <Compile Include="Compatibility/CompatibilityAstTypes.fs" />
     <Compile Include="Contracts/QueryCompilationContracts.fs" />
