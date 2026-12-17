@@ -47,6 +47,15 @@ foreach (var parameter in command.Parameters)
 Your application supplies the database driver, checks permissions and executes
 the command. You can also inspect the compiled result without executing it.
 
+The compilation APIs do not open database connections. The legacy host-facing
+`SqliteUpdateFromKeyAssurance.VerifyLive` and `SqlServerCteUniqueKeyAssurance.VerifyLive`
+APIs are explicit exceptions: they read a caller-owned open connection to mint
+live evidence. SQLite catalog observations are isolated from proof validation;
+the evidence constructor remains private. The host must still revalidate the
+proof in the execution environment and enforce authorization. These APIs remain
+in the compiler assembly for published CLR compatibility; the package is
+driver-free, not entirely I/O-free.
+
 ## What can I do with the compiler?
 
 | Task | API |
