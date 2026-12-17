@@ -338,6 +338,9 @@ module internal RewriteCompilerDialect =
           MySqlJsonArrowSyntax =
             SqlJsonCapabilityRules.MySqlArrowSourceValidationError(source, sourceProfile)
             |> sourceCapabilityProof
+          MySqlJsonTextArrowSyntax =
+            SqlJsonCapabilityRules.MySqlTextArrowValidationError(source, sourceProfile, "source")
+            |> sourceCapabilityProof
           PostgresJsonArrowSyntax =
             SqlJsonCapabilityRules.PostgresArrowSourceValidationError(source, sourceProfile)
             |> sourceCapabilityProof

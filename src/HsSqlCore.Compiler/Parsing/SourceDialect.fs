@@ -24,6 +24,7 @@ module internal SourceDialectConfig =
           MySqlNoBackslashEscapes: bool
           MySqlNullSafeEqualitySyntax: CapabilityProof
           MySqlJsonArrowSyntax: CapabilityProof
+          MySqlJsonTextArrowSyntax: CapabilityProof
           PostgresJsonArrowSyntax: CapabilityProof
           OraclePeerFrameSyntax: CapabilityProof
           DistinctFromSyntax: CapabilityProof
@@ -91,6 +92,7 @@ module internal SourceDialectConfig =
               MySqlNoBackslashEscapes = false
               MySqlNullSafeEqualitySyntax = ProvenCapability
               MySqlJsonArrowSyntax = ProvenCapability
+              MySqlJsonTextArrowSyntax = ProvenCapability
               PostgresJsonArrowSyntax = ProvenCapability
               OraclePeerFrameSyntax = ProvenCapability
               DistinctFromSyntax = ProvenCapability
@@ -123,6 +125,7 @@ module internal SourceDialectConfig =
               MySqlNoBackslashEscapes = false
               MySqlNullSafeEqualitySyntax = ProvenCapability
               MySqlJsonArrowSyntax = ProvenCapability
+              MySqlJsonTextArrowSyntax = ProvenCapability
               PostgresJsonArrowSyntax = ProvenCapability
               OraclePeerFrameSyntax = ProvenCapability
               DistinctFromSyntax = ProvenCapability

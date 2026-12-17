@@ -117,6 +117,7 @@ module internal SqlCanonicalFunctionRegistry =
           scalar "CORE_DATE_ONLY" 1 1 false
           scalar "CORE_POSITION" 2 2 false
           scalar "CORE_JSON_EXTRACT" 2 2 false
+          scalar "CORE_MYSQL_JSON_TEXT" 2 2 false
           scalar "CORE_JSON_SET" 3 3 false
           scalar "CORE_REGEX_MATCH" 2 2 false
           scalar "CORE_CURRENT_DATE" 0 0 false
@@ -147,6 +148,7 @@ module internal SqlCanonicalFunctionRegistry =
         d["CORE_DATE_PARSE"].TargetCapabilityFamily <- SqlCanonicalTargetCapabilityFamily.TemporalFormat
         d["CORE_DATE_ONLY"].TargetCapabilityFamily <- SqlCanonicalTargetCapabilityFamily.DateOnly
         d["CORE_JSON_EXTRACT"].TargetCapabilityFamily <- SqlCanonicalTargetCapabilityFamily.Json
+        d["CORE_MYSQL_JSON_TEXT"].TargetCapabilityFamily <- SqlCanonicalTargetCapabilityFamily.Json
         d["CORE_JSON_SET"].TargetCapabilityFamily <- SqlCanonicalTargetCapabilityFamily.Json
         d["CORE_REGEX_MATCH"].TargetCapabilityFamily <- SqlCanonicalTargetCapabilityFamily.Regex
         d["CORE_CURRENT_DATE"].TargetCapabilityFamily <- SqlCanonicalTargetCapabilityFamily.CurrentTemporal

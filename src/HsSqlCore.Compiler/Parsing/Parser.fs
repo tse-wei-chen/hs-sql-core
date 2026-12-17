@@ -411,11 +411,8 @@ module internal RewriteParser =
                 | SourceDialect.MySql ->
                     let spelling = if textResult then "'->>'" else "'->'"
                     requireMySqlJsonArrowSourceDialect cursor operatorToken spelling
-                    if textResult then
-                        rejectSourceParseCapability
-                            operatorToken
-                            "SQL capability 'json.operator.mysql_unquoted_arrow' remains fail-closed because ->> has JSON_UNQUOTE(JSON_EXTRACT(...)) text-result semantics that are not represented by the canonical JSON extraction node."
-                    requireSourceParseCapability operatorToken cursor.SourceMySqlJsonArrowSyntax
+                    requireSourceParseCapability operatorToken
+                        (if textResult then cursor.SourceMySqlJsonTextArrowSyntax else cursor.SourceMySqlJsonArrowSyntax)
                     match Expr.unspan expression with
                     | Column _ -> ()
                     | _ ->
@@ -430,14 +427,20 @@ module internal RewriteParser =
                             Literal(ScalarValue.Text path)
                             |> Expr.withSpan { Start = pathToken.Start; Length = pathToken.Length }
                         | _ -> fail pathToken "MySQL JSON -> requires a string-literal JSON path"
+                    let extracted =
+                        { Name = FunctionName.create "JSON_EXTRACT"
+                          Arguments = [ expression; pathExpression ]
+                          IsDistinct = false
+                          AggregateOrderBy = []
+                          AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                          AggregateSeparator = None }
                     expression <-
-                        FunctionCall
-                            { Name = FunctionName.create "JSON_EXTRACT"
-                              Arguments = [ expression; pathExpression ]
-                              IsDistinct = false
-                              AggregateOrderBy = []
-                              AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
-                              AggregateSeparator = None }
+                        if textResult then
+                            FunctionCall
+                                { extracted with
+                                    Name = FunctionName.create "JSON_UNQUOTE"
+                                    Arguments = [ FunctionCall extracted ] }
+                        else FunctionCall extracted
                 | SourceDialect.PostgreSql ->
                     requireSourceParseCapability operatorToken cursor.SourcePostgresJsonArrowSyntax
                     cursor.Advance()

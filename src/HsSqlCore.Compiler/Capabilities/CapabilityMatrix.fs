@@ -7,12 +7,7 @@ open HsSqlAgent.SqlCore.Enums
 [<AbstractClass; Sealed>]
 type SqlQuarterDatePartCapabilityRules private () =
     static member SupportsTarget(provider: SqlAgentToolType) =
-        provider = SqlAgentToolType.Postgres
-        || provider = SqlAgentToolType.MySQL
-        || provider = SqlAgentToolType.MsSqlServer
-        || provider = SqlAgentToolType.Sqlite
-        // Firebird uses the portable MONTH-derived SMALLINT expression.
-        || provider = SqlAgentToolType.Firebird
+        isNull (SqlDatePartCapabilityRules.TargetValidationError("QUARTER", provider))
     static member TargetValidationError(provider: SqlAgentToolType) =
         SqlDatePartCapabilityRules.TargetValidationError("QUARTER", provider)
 
@@ -629,7 +624,7 @@ type SqlCapabilityMatrix private () =
                 yield cap("temporal.offset_timestamp","temporal",offsetStatus,offsetDetail)
                 yield cap("temporal.current_keywords","temporal",currentTemporal,"CURRENT_DATE/TIME/TIMESTAMP use provider translation where required.")
                 yield cap("temporal.date_part.quarter","temporal",sharedQuarterDatePart,
-                    "QUARTER is represented canonically. PostgreSQL emits native EXTRACT; MySQL and SQL Server use native quarter/datepart semantics; SQLite derives it from the numeric month; Firebird derives it from EXTRACT(MONTH) with integer arithmetic and a SMALLINT cast (no Firebird 5 dependency). Oracle remains fail-closed.")
+                    "QUARTER is represented canonically. PostgreSQL emits native EXTRACT; MySQL and SQL Server use native quarter/datepart semantics; SQLite derives it from the numeric month; Firebird derives it from EXTRACT(MONTH) with integer arithmetic and a SMALLINT cast (no Firebird 5 dependency). Oracle uses CEIL(EXTRACT(MONTH FROM CAST(value AS DATE)) / 3) for date-valued operands, independent of NLS_CALENDAR; Oracle source EXTRACT(QUARTER) remains rejected.")
                 yield cap("temporal.date_part.clock","temporal",sharedClockDateParts,
                     "HOUR, MINUTE, and SECOND are represented canonically. PostgreSQL, MySQL, SQL Server, SQLite, and Firebird have declared target lowering; Firebird uses native EXTRACT with a TIME cast to preserve clock values up to native fractional-second precision. Oracle remains target-gated until operand temporal-type semantics are proven.")
                 yield cap("temporal.date_part.iso_weekday","temporal",sharedIsoWeekdayDatePart,
@@ -657,9 +652,12 @@ type SqlCapabilityMatrix private () =
                 yield cap("json.operator.postgres_arrow","json",postgresJsonArrowStatus,postgresJsonArrowDetail)
                 yield cap("json.operator.mysql_arrow","json",mysqlJsonArrow,
                     if provider = SqlAgentToolType.MySQL then
-                        "MySQL source -> is accepted only with an explicit ServerVersion 5.7.9+ source profile, a JSON column identifier on the left, and a literal JSON path on the right; it canonicalizes to JSON_EXTRACT. The ->> text-result operator remains fail-closed until JSON_UNQUOTE result semantics are modeled."
+                        "MySQL source -> is accepted only with an explicit ServerVersion 5.7.9+ source profile, a JSON column identifier on the left, and a literal JSON path on the right; it canonicalizes to JSON_EXTRACT. The separate ->> text-result capability requires MySQL 5.7.13+."
                     else
                         "MySQL JSON -> source spelling is not valid for this provider.")
+                yield cap("json.operator.mysql_unquoted_arrow","json",
+                    (if isNull (SqlJsonCapabilityRules.MySqlTextArrowValidationError(provider, profile, "target")) then supported else rejected),
+                    "MySQL 5.7.13+ source and target profiles preserve native JSON_UNQUOTE(JSON_EXTRACT(column, constant path)) text semantics; cross-provider lowering remains rejected.")
                 yield cap("json.path.simple","json",translated,"Portable JSON paths require constant paths beginning at $. Simple property chains remain portable wherever the enclosing JSON operation is supported.")
                 yield cap("json.path.array_index_extract","json",
                     (if provider=SqlAgentToolType.Postgres || provider=SqlAgentToolType.MySQL || provider=SqlAgentToolType.Sqlite then translated else rejected),

@@ -10,6 +10,8 @@ Support depends on statement shape, provider, version, compilation policy and pr
 | DML | `CompileDml`: supported INSERT / UPDATE / DELETE and bounded conflict / MERGE forms | Modeled mutation effects and dependencies, with explicit uncertainty |
 | DDL | `CompileDdl`, limited PostgreSQL `CompileDdlBatch`, immutable plans and static `PreviewDdl` | Modeled schema changes, virtual catalog evolution and dependencies |
 
+MySQL `->>` text extraction requires explicit MySQL 5.7.13+ source and target profiles. It lowers to `JSON_UNQUOTE(JSON_EXTRACT(column, path))` for a JSON column and constant modeled path. JSON null text is distinct from missing-path SQL NULL; other providers remain fail-closed.
+
 Oracle native window `GROUPS` and `EXCLUDE` require explicit source and target ServerVersion 21.0+ profiles. GROUPS requires ORDER BY peer keys; cross-provider Oracle peer-frame compilation remains fail-closed.
 
 The six dialects do not have identical support. Cross-provider compilation requires
@@ -74,6 +76,9 @@ division and an outer `SMALLINT` cast to match native result metadata;
 it does not require Firebird 5's native `EXTRACT(QUARTER)`.
 Physical differential parity is exercised against Firebird 5. The source-side
 acceptance of native Firebird `QUARTER` still depends on the server version.
+Oracle targets use `CEIL(EXTRACT(MONTH FROM CAST(value AS DATE)) / 3)`
+for Gregorian quarters, emitting the date operand once. Native Oracle
+`EXTRACT(QUARTER)` source syntax remains rejected.
 PostgreSQL `EXTRACT(DOY)` (January 1 = 1) and Firebird
 `EXTRACT(YEARDAY)` (January 1 = 0) are distinct source fields.
 The compiler lowers PostgreSQL DOY to Firebird `YEARDAY + 1`

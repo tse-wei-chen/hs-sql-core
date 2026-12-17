@@ -137,6 +137,7 @@ module internal SemanticValidation =
                     + string provider + " for this Core plan."))
         if JsonPath.hasArrayIndex parsedPath then
             match canonicalName with
+            | "CORE_MYSQL_JSON_TEXT" when provider = SqlAgentToolType.MySQL -> ()
             | "CORE_JSON_EXTRACT"
                 when provider = SqlAgentToolType.Postgres
                      || provider = SqlAgentToolType.MySQL

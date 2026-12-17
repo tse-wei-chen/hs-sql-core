@@ -205,6 +205,21 @@ module internal RewriteStages =
                     compilationError "MySQL DATE(expr) requires exactly 1 argument."
                 canonicalCall call "CORE_DATE_ONLY" arguments
 
+            | None when sourceName = "JSON_UNQUOTE" ->
+                if sourceTool <> SqlAgentToolType.MySQL || targetTool <> SqlAgentToolType.MySQL
+                   || call.IsDistinct || not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then
+                    compilationError "SQL capability 'json.operator.mysql_unquoted_arrow' is native-only."
+                match arguments |> List.map Expr.unspan with
+                | [ FunctionCall extraction ]
+                    when FunctionName.value extraction.Name = "CORE_JSON_EXTRACT"
+                         && not extraction.IsDistinct && extraction.AggregateOrderBy.IsEmpty
+                         && extraction.AggregateSeparator.IsNone ->
+                    match extraction.Arguments |> List.map Expr.unspan with
+                    | [ (Column _ | BoundColumn(_, _)); Literal(ScalarValue.Text _) ] ->
+                        canonicalCall call "CORE_MYSQL_JSON_TEXT" extraction.Arguments
+                    | _ -> compilationError "MySQL JSON text extraction requires a column and a constant JSON path."
+                | _ -> compilationError "JSON_UNQUOTE is only proven for the bounded JSON_EXTRACT(column, path) shape."
+
             | None when not (isNull sourceContract) ->
                 match (requireSourceContract ()).CanonicalizationKind with
                 | SqlSourceFunctionCanonicalizationKind.DateAdd ->
