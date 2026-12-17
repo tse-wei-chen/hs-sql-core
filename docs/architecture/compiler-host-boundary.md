@@ -41,6 +41,18 @@ downstream migration. Until then, the package is driver-free, not entirely free
 of legacy ADO.NET entry points. The public I/O signature allowlist and NuGet
 dependency/API checks enforce this bounded compatibility debt.
 
+## Structural mutation inspection
+
+`SqlCoreInspection.GetMutationFacts` exposes the closed DML statement kind,
+INSERT input form (VALUES, query or DEFAULT VALUES) and presence of a conflict
+clause as immutable CLR facts. The text entry point works on the internal F#
+AST; the existing ParsedStatement entry point is a one-way import seam.
+These are routing facts only. They do not establish source-row cardinality,
+physical uniqueness, native support, authorization or permission to execute.
+The Agent must still apply its bounded admission rules, physical schema
+attestation, approval policy and transaction fences. This API is an additive
+step toward removing host-side AST pattern matching, not an approval API.
+
 ## Release and verification
 
 Feature pushes do not start a duplicate full matrix. Open/update the PR after
