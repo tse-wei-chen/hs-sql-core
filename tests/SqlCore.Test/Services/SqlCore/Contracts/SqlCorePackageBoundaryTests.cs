@@ -2,6 +2,7 @@ using HsSqlAgent.SqlCore;
 using HsSqlAgent.SqlCore.Core.Pipeline;
 using HsSqlAgent.SqlCore.Models;
 using System.Reflection;
+using System.Data.Common;
 using Xunit;
 
 namespace SqlAgent.Test.Services;
@@ -43,6 +44,25 @@ public sealed class SqlCorePackageBoundaryTests
                     Assert.DoesNotContain(parameter.ParameterType, hostTypes);
             }
         }
+    }
+
+    [Fact]
+    public void PublicDatabaseIoBoundary_IsLimitedToPublishedHostCompatibilityAndLiveProofs()
+    {
+        var assembly = typeof(SqlCoreFacade).Assembly;
+        var owners = assembly.GetExportedTypes()
+            .Where(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance |
+                BindingFlags.Static | BindingFlags.DeclaredOnly)
+                .Any(method => method.GetParameters().Any(parameter =>
+                    typeof(DbConnection).IsAssignableFrom(parameter.ParameterType) ||
+                    typeof(DbTransaction).IsAssignableFrom(parameter.ParameterType))))
+            .ToHashSet();
+        Assert.True(owners.SetEquals(new[]
+        {
+            typeof(ISqlCommandExecutor),
+            typeof(SqliteUpdateFromKeyAssurance),
+            typeof(SqlServerCteUniqueKeyAssurance)
+        }), string.Join(", ", owners.Select(type => type.FullName)));
     }
 
     [Fact]
