@@ -1419,7 +1419,8 @@ module internal DdlAnalysis =
             if (sourceDialect <> SqlAgentToolType.Oracle
                 && sourceDialect <> SqlAgentToolType.Postgres
                 && sourceDialect <> SqlAgentToolType.Sqlite
-                && sourceDialect <> SqlAgentToolType.Firebird)
+                && sourceDialect <> SqlAgentToolType.Firebird
+                && sourceDialect <> SqlAgentToolType.MySQL)
                || not state.IsClosedWorld
                || (state.Tables |> Seq.exists (fun item ->
                    item.Knowledge <> SqlCatalogKnowledge.Known)) then
@@ -1447,6 +1448,20 @@ module internal DdlAnalysis =
                                  table.Constraints |> Seq.exists (fun c ->
                                      c.Kind = SqlCatalogConstraintKind.ForeignKey)))) then
                         dependencyUnproven (string sourceDialect + " column rename requires canonical simple names and no unproven constraint or view dependencies.")
+                    elif sourceDialect = SqlAgentToolType.MySQL
+                         && (not (RewriteCatalogIdentifierProof.canProveMySqlLowercaseZeroCatalog
+                                      sourceProfile state name
+                                      (owner.Columns |> Seq.toList)
+                                      (owner.Constraints |> Seq.toList))
+                             || owner.Constraints.Count <> 0
+                             || owner.MayRetainUnmodeledFkIndexes
+                             || owner.PossibleFkIndexNames.Count <> 0
+                             || state.Views.Count <> 0
+                             || (state.Tables |> Seq.exists (fun table ->
+                                 table.QualifiedName.Parts.Count <> 1
+                                 || (table.Constraints |> Seq.exists (fun c ->
+                                     c.Kind = SqlCatalogConstraintKind.ForeignKey))))) then
+                        dependencyUnproven "MySQL column rename requires proven lowercase mode-0 names and no unproven key, index or view dependencies."
                     elif sourceDialect = SqlAgentToolType.Oracle
                          && not (RewriteCatalogModel.dependentViews
                                       state (Set.singleton name.Key)).IsEmpty then
