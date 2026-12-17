@@ -47,6 +47,8 @@ public sealed class SqlCoreDayOfYearCrossProviderTests
             source, SqlAgentToolType.Oracle,
             new SqlPlanValidationContext("oracle-year-day-contract"),
             new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
+        Assert.Contains("'NLS_CALENDAR=Gregorian'", command.Sql, StringComparison.Ordinal);
+        Assert.Equal(part == "YEARDAY", command.Sql.Contains(" - 1", StringComparison.Ordinal));
         var parameter = Assert.Single(command.Parameters);
         Assert.Equal(2, command.Sql.Split(parameter.Name, StringSplitOptions.None).Length);
     }

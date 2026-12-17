@@ -80,6 +80,7 @@ result; wrong dialect source spellings fail during parsing.
 MySQL target now uses native `DAYOFYEAR(CAST(value AS DATE))`;
 SQLite uses `CAST(STRFTIME('%j', value) AS INTEGER)`; SQL Server uses
 `DATEPART(DAYOFYEAR, CAST(value AS DATE))` for date-valued operands.
+Oracle targets use `TO_NUMBER(TO_CHAR(CAST(value AS DATE), 'DDD', 'NLS_CALENDAR=Gregorian'))` to select Gregorian day-of-year explicitly rather than relying on the session calendar.
 For Firebird-source YEARDAY, each target subtracts 1 to retain 0..365.
 PostgreSQL-only `DOY` source spelling is rejected for other dialects.
 Leap-year boundaries are verified against Firebird 5, MySQL 8.4 and

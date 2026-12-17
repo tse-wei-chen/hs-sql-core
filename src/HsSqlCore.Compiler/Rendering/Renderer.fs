@@ -748,6 +748,11 @@ module internal RewriteRenderer =
                         // Preserve Firebird's zero-based indexing and SMALLINT
                         // result when targeting PostgreSQL's one-based DOY.
                         wrap "CAST((EXTRACT(DOY FROM " ") - 1) AS SMALLINT)" value
+                    | Oracle when part = "DOY" ->
+                        // DDD is one-based; explicitly select the Gregorian calendar.
+                        wrap "TO_NUMBER(TO_CHAR(CAST(" " AS DATE), 'DDD', 'NLS_CALENDAR=Gregorian'))" value
+                    | Oracle when part = "YEARDAY" ->
+                        wrap "(TO_NUMBER(TO_CHAR(CAST(" " AS DATE), 'DDD', 'NLS_CALENDAR=Gregorian')) - 1)" value
                     | Oracle when part = "WEEK" ->
                         // IW is the ISO week number; the date operand is rendered once.
                         wrap "TO_NUMBER(TO_CHAR(CAST(" " AS DATE), 'IW'))" value
