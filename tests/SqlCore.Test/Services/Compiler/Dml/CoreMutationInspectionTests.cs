@@ -49,6 +49,37 @@ public sealed class CoreMutationInspectionTests
     }
 
     [Fact]
+    public void GetMutationFacts_MergeRetainsItsOwnStatementKind()
+    {
+        const string sql = "MERGE INTO dbo.inventory AS t USING (VALUES (7)) AS s (id) "
+            + "ON t.id = s.id WHEN MATCHED THEN DELETE;";
+        var facts = SqlCoreInspection.GetMutationFacts(sql, SqlAgentToolType.MsSqlServer, null);
+        var legacy = SqlCoreInspection.GetMutationFacts(CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.MsSqlServer));
+
+        Assert.Equal(SqlStatementKind.Merge, facts.Kind);
+        Assert.Equal(SqlInsertSourceKind.NotInsert, facts.InsertSource);
+        Assert.False(facts.HasConflict);
+        Assert.Equal(facts.Kind, legacy.Kind);
+        Assert.Equal(facts.InsertSource, legacy.InsertSource);
+        Assert.Equal(facts.HasConflict, legacy.HasConflict);
+    }
+
+    [Fact]
+    public void GetMutationFacts_CompatibilityUsesCurrentStatementRatherThanStaleRawSql()
+    {
+        var parsed = CoreSqlTextParser.ParseDml("INSERT INTO users (id) VALUES (1)", SqlAgentToolType.Postgres);
+        parsed.Statement = CoreSqlTextParser.ParseDml("DELETE FROM users WHERE id = 1", SqlAgentToolType.Postgres).Statement;
+        Assert.True(parsed.EnforceSourceDialectSyntax);
+        Assert.Contains("INSERT", parsed.RawSql!);
+
+        var facts = SqlCoreInspection.GetMutationFacts(parsed);
+
+        Assert.Equal(SqlStatementKind.Delete, facts.Kind);
+        Assert.Equal(SqlInsertSourceKind.NotInsert, facts.InsertSource);
+        Assert.False(facts.HasConflict);
+    }
+
+    [Fact]
     public void GetMutationFacts_QueryIsNotAMutation()
     {
         Assert.Throws<ArgumentException>(() =>
