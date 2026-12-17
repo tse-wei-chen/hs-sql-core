@@ -1277,8 +1277,44 @@ module internal RewriteSchemaAnalyzer =
                 endOfStatement ()
                 Recognized(AlterColumns(table, actions))
 
+        let parseSqlServerRename () =
+            // Only explicit, literal, three-argument sys.sp_rename COLUMN.
+            // A parsed operation is not executable DDL authorization.
+            if not (hasVersion sourceProfile 16 0)
+               || RewriteCatalogIdentifierProof.mode sourceDialect sourceProfile
+                  <> RewriteCatalogIdentifierProof.FoldAscii then raise OutsideSubset
+            index <- index + 1
+            if not (accept "SYS") || not (symbol '.') || not (accept "SP_RENAME") then
+                raise OutsideSubset
+            let literal () =
+                match (current ()).Kind with
+                | StringLiteral value ->
+                    index <- index + 1
+                    value
+                | _ -> raise OutsideSubset
+            let oldParts = (literal ()).Split('.')
+            if not (symbol ',') then raise OutsideSubset
+            let newName = literal ()
+            if not (symbol ',') then raise OutsideSubset
+            let kind = literal ()
+            let simple (value: string) =
+                RewriteCatalogIdentifierProof.isSimpleAsciiIdentifier value
+                && value.Length <= 128
+            if oldParts.Length <> 3
+               || not (Array.forall simple oldParts)
+               || not (simple newName)
+               || not (String.Equals(kind, "COLUMN", StringComparison.OrdinalIgnoreCase))
+               || not (String.Equals(oldParts[0], "dbo", StringComparison.OrdinalIgnoreCase)) then
+                raise OutsideSubset
+            endOfStatement ()
+            let table = SqlCatalogQualifiedName(Array.AsReadOnly(
+                [| oldParts[0].ToUpperInvariant(); oldParts[1].ToUpperInvariant() |]))
+            Recognized(RenameColumn(table, oldParts[2].ToUpperInvariant(), newName.ToUpperInvariant()))
+
         try
             match word () with
+            | "EXEC" | "EXECUTE" when sourceDialect = SqlAgentToolType.MsSqlServer ->
+                parseSqlServerRename ()
             | "CREATE" -> parseCreate false
             | "RECREATE" -> parseCreate true
             | "DROP" -> parseDrop ()

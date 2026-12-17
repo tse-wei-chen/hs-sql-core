@@ -53,13 +53,21 @@ public sealed class SqlCoreSqlServerRenameColumnTests
     [InlineData("EXEC dbo.sp_rename N'dbo.orders.note', N'details', N'COLUMN';")]
     [InlineData("EXEC sys.sp_rename N'dbo.orders.note', N'details', N'OBJECT';")]
     [InlineData("EXEC sys.sp_rename N'orders.note', N'details', N'COLUMN';")]
-    [InlineData("EXEC sys.sp_rename @objname, N'details', N'COLUMN';")]
+    [InlineData("EXEC sys.sp_rename N'dbo.orders.note', N'details', N'COLUMN', N'extra';")]
     [InlineData("EXEC(N'ALTER TABLE dbo.orders DROP COLUMN note');")]
     public void OtherProcedureOrDynamicFormsDoNotGainKnownSchemaProof(string sql)
     {
         var step = Analyze(Setup + sql, Current).Statements.Last();
         Assert.DoesNotContain(step.Changes, c => c.Certainty == SqlCatalogKnowledge.Known);
         Assert.False(step.CatalogAfter.IsClosedWorld);
+    }
+
+    [Fact]
+    public void UnboundArgumentRemainsALexicalRejection()
+    {
+        var error = Assert.Throws<HsSqlAgent.SqlCore.SqlParsing.SqlParseException>(() =>
+            Analyze(Setup + "EXEC sys.sp_rename @objname, N'details', N'COLUMN';", Current));
+        Assert.Contains("Unbound SQL parameter", error.Message);
     }
 
     [Fact]
