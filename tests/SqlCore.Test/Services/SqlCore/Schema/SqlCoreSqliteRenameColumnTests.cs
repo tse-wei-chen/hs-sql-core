@@ -67,6 +67,22 @@ public sealed class SqlCoreSqliteRenameColumnTests
         Assert.False(report.FinalCatalog.IsClosedWorld);
     }
 
+    [Fact]
+    public void UnprovenIdentifiersAndConstraintDependenciesRemainDenied()
+    {
+        foreach (var sql in new[]
+        {
+            Setup + "ALTER TABLE orders RENAME COLUMN note TO \"détail\";",
+            Setup + "ALTER TABLE main.orders RENAME COLUMN note TO details;",
+            "CREATE TABLE orders(id INTEGER UNIQUE, note TEXT);" + Rename
+        })
+        {
+            var statement = Analyze(sql, Current).Statements.Last();
+            Assert.NotEqual(SqlStatementAnalysisStatus.Analyzed, statement.Status);
+            Assert.DoesNotContain(statement.Changes, c => c.Certainty == SqlCatalogKnowledge.Known);
+        }
+    }
+
     private static SqlScriptAnalysisResult Analyze(string sql, SqlProviderCapabilityProfile? profile) =>
         SqlCoreFacade.AnalyzeScript(sql, SqlAgentToolType.Sqlite,
             SqlCatalogState.KnownEmpty(), profile, TestContext.Current.CancellationToken);

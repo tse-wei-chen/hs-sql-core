@@ -1081,7 +1081,23 @@ module internal RewriteSchemaAnalyzer =
                 && (word () = "ADD" || word () = "DROP")
                 && (tokenWord tokens.[index + 1] = "INDEX"
                     || tokenWord tokens.[index + 1] = "KEY")
-            if (sourceDialect = SqlAgentToolType.Oracle
+            if sourceDialect = SqlAgentToolType.Sqlite && word () = "RENAME" then
+                if not (hasVersion sourceProfile 3 25) then raise OutsideSubset
+                // The Catalog folds names; only the ordinary ASCII subset is
+                // proven for SQLite rename. Do not infer attached/temp identity.
+                if table.Parts.Count <> 1
+                   || (tokens |> Array.exists (fun token ->
+                       match token.Kind with
+                       | Identifier(name, _) -> not (RewriteCatalogIdentifierProof.isSimpleAsciiIdentifier name)
+                       | _ -> false)) then raise OutsideSubset
+                expect "RENAME"
+                if not (accept "COLUMN") then raise OutsideSubset
+                let oldName = namePart ()
+                expect "TO"
+                let newName = namePart ()
+                endOfStatement ()
+                Recognized(RenameColumn(table, oldName, newName))
+            elif (sourceDialect = SqlAgentToolType.Oracle
                 || sourceDialect = SqlAgentToolType.Postgres)
                && word () = "RENAME" then
                 expect "RENAME"
