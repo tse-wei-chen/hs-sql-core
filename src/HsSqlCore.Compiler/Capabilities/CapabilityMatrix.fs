@@ -7,12 +7,7 @@ open HsSqlAgent.SqlCore.Enums
 [<AbstractClass; Sealed>]
 type SqlQuarterDatePartCapabilityRules private () =
     static member SupportsTarget(provider: SqlAgentToolType) =
-        provider = SqlAgentToolType.Postgres
-        || provider = SqlAgentToolType.MySQL
-        || provider = SqlAgentToolType.MsSqlServer
-        || provider = SqlAgentToolType.Sqlite
-        // Firebird uses the portable MONTH-derived SMALLINT expression.
-        || provider = SqlAgentToolType.Firebird
+        isNull (SqlDatePartCapabilityRules.TargetValidationError("QUARTER", provider))
     static member TargetValidationError(provider: SqlAgentToolType) =
         SqlDatePartCapabilityRules.TargetValidationError("QUARTER", provider)
 
