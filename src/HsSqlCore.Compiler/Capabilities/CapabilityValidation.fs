@@ -438,9 +438,10 @@ module internal RewriteCapabilityValidation =
                       unit, TargetRuntime.provider targetRuntime, "CORE_DATE_DIFF") with
             | null -> ()
             | message -> raise (SqlCompilationException(message))
-        | Extract(field, _) when TargetRuntime.provider targetRuntime = SqlAgentToolType.MsSqlServer
+        | Extract(field, _) when (TargetRuntime.provider targetRuntime = SqlAgentToolType.MsSqlServer
+                                  || TargetRuntime.provider targetRuntime = SqlAgentToolType.Firebird)
                                  && String.Equals((ExtractField.value field).Trim(), "ISOYEAR", StringComparison.OrdinalIgnoreCase) ->
-            match SqlDatePartCapabilityRules.IsoYearTargetValidationError(SqlAgentToolType.MsSqlServer, targetProfile) with
+            match SqlDatePartCapabilityRules.IsoYearTargetValidationError(TargetRuntime.provider targetRuntime, targetProfile) with
             | null -> ()
             | message -> raise (SqlCompilationException(message))
         | Binary(BinaryOperator.Concat, _, _) -> proveSqlServerConcat targetRuntime
