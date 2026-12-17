@@ -9,7 +9,7 @@ public sealed class CoreDatePartCapabilityContractTests
     [InlineData(SqlAgentToolType.MySQL, true)]
     [InlineData(SqlAgentToolType.Sqlite, true)]
     [InlineData(SqlAgentToolType.MsSqlServer, true)]
-    [InlineData(SqlAgentToolType.Oracle, false)]
+    [InlineData(SqlAgentToolType.Oracle, true)]
     [InlineData(SqlAgentToolType.Firebird, true)]
     public void QuarterFacade_StaysAlignedWithCapabilityMatrix(
         SqlAgentToolType provider,

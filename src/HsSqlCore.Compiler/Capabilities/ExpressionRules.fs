@@ -286,6 +286,7 @@ module internal SqlDatePartCapabilityRules =
 
     let private quarterTargets =
         set [
+            SqlAgentToolType.Oracle
             SqlAgentToolType.Postgres
             SqlAgentToolType.MySQL
             SqlAgentToolType.MsSqlServer

@@ -7,18 +7,13 @@ open HsSqlAgent.SqlCore.Enums
 [<AbstractClass; Sealed>]
 type SqlQuarterDatePartCapabilityRules private () =
     static member SupportsTarget(provider: SqlAgentToolType) =
-        provider = SqlAgentToolType.Postgres
-        || provider = SqlAgentToolType.MySQL
-        || provider = SqlAgentToolType.MsSqlServer
-        || provider = SqlAgentToolType.Sqlite
-        // Firebird uses the portable MONTH-derived SMALLINT expression.
-        || provider = SqlAgentToolType.Firebird
+        isNull (SqlDatePartCapabilityRules.TargetValidationError("QUARTER", provider))
     static member TargetValidationError(provider: SqlAgentToolType) =
         SqlDatePartCapabilityRules.TargetValidationError("QUARTER", provider)
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-17.5"
+    static member Version = "2026-12-17.6"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -623,7 +618,7 @@ type SqlCapabilityMatrix private () =
                 yield cap("temporal.offset_timestamp","temporal",offsetStatus,offsetDetail)
                 yield cap("temporal.current_keywords","temporal",currentTemporal,"CURRENT_DATE/TIME/TIMESTAMP use provider translation where required.")
                 yield cap("temporal.date_part.quarter","temporal",sharedQuarterDatePart,
-                    "QUARTER is represented canonically. PostgreSQL emits native EXTRACT; MySQL and SQL Server use native quarter/datepart semantics; SQLite derives it from the numeric month; Firebird derives it from EXTRACT(MONTH) with integer arithmetic and a SMALLINT cast (no Firebird 5 dependency). Oracle remains fail-closed.")
+                    "QUARTER is represented canonically. PostgreSQL emits native EXTRACT; MySQL and SQL Server use native quarter/datepart semantics; SQLite derives it from the numeric month; Firebird derives it from EXTRACT(MONTH) with integer arithmetic and a SMALLINT cast (no Firebird 5 dependency). Oracle uses CEIL(EXTRACT(MONTH FROM CAST(value AS DATE)) / 3) for date-valued operands, independent of NLS_CALENDAR; Oracle source EXTRACT(QUARTER) remains rejected.")
                 yield cap("temporal.date_part.clock","temporal",sharedClockDateParts,
                     "HOUR, MINUTE, and SECOND are represented canonically. PostgreSQL, MySQL, SQL Server, SQLite, and Firebird have declared target lowering; Firebird uses native EXTRACT with a TIME cast to preserve clock values up to native fractional-second precision. Oracle remains target-gated until operand temporal-type semantics are proven.")
                 yield cap("temporal.date_part.iso_weekday","temporal",sharedIsoWeekdayDatePart,

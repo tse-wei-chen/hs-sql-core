@@ -72,6 +72,9 @@ division and an outer `SMALLINT` cast to match native result metadata;
 it does not require Firebird 5's native `EXTRACT(QUARTER)`.
 Physical differential parity is exercised against Firebird 5. The source-side
 acceptance of native Firebird `QUARTER` still depends on the server version.
+Oracle targets use `CEIL(EXTRACT(MONTH FROM CAST(value AS DATE)) / 3)`
+for Gregorian quarters, emitting the date operand once. Native Oracle
+`EXTRACT(QUARTER)` source syntax remains rejected.
 PostgreSQL `EXTRACT(DOY)` (January 1 = 1) and Firebird
 `EXTRACT(YEARDAY)` (January 1 = 0) are distinct source fields.
 The compiler lowers PostgreSQL DOY to Firebird `YEARDAY + 1`
