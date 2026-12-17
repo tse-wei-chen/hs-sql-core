@@ -373,6 +373,7 @@ namespace HsSqlAgent.SqlCore.Models
 
 open System
 open System.Collections.Generic
+open System.Collections.Immutable
 open System.Data
 open System.Data.Common
 open HsSqlAgent.SqlCore.Enums
@@ -384,6 +385,29 @@ type SqlProviderCapabilityProfile(
     compatibilityLevel: Nullable<int>,
     sessionModes: IReadOnlySet<string> | null,
     sessionSettings: IReadOnlyDictionary<string, string> | null) =
+
+    // IReadOnly interfaces are not immutable: a caller may still own the
+    // HashSet/Dictionary behind them. Capture one stable capability input
+    // before parsing, validation, rendering and evidence generation.
+    let capturedModes : IReadOnlySet<string> | null =
+        match sessionModes with
+        | null -> null
+        | modes ->
+            ImmutableHashSet.CreateRange<string>(StringComparer.OrdinalIgnoreCase, modes)
+            :> IReadOnlySet<string>
+
+    let capturedSettings : IReadOnlyDictionary<string, string> | null =
+        match sessionSettings with
+        | null -> null
+        | settings ->
+            let builder = ImmutableDictionary.CreateBuilder<string, string>(StringComparer.OrdinalIgnoreCase)
+            for pair in settings do
+                match builder.TryGetValue(pair.Key) with
+                | true, existing ->
+                    if not (StringComparer.Ordinal.Equals(existing, pair.Value)) then
+                        invalidArg "sessionSettings" "Conflicting case-insensitive session setting declarations."
+                | false, _ -> builder.Add(pair.Key, pair.Value)
+            builder.ToImmutable() :> IReadOnlyDictionary<string, string>
 
     new(provider: SqlAgentToolType) =
         SqlProviderCapabilityProfile(provider, null, Nullable(), null, null)
@@ -406,13 +430,13 @@ type SqlProviderCapabilityProfile(
     member _.Provider = provider
     member _.ServerVersion = serverVersion
     member _.CompatibilityLevel = compatibilityLevel
-    member _.SessionModes = sessionModes
-    member _.SessionSettings = sessionSettings
+    member _.SessionModes = capturedModes
+    member _.SessionSettings = capturedSettings
 
     member _.HasSessionMode(mode: string) =
         if String.IsNullOrWhiteSpace(mode) then false
         else
-            match sessionModes with
+            match capturedModes with
             | null -> false
             | modes ->
                 modes
@@ -422,7 +446,7 @@ type SqlProviderCapabilityProfile(
     member _.GetSessionSetting(name: string) : string | null =
         if String.IsNullOrWhiteSpace(name) then null
         else
-            match sessionSettings with
+            match capturedSettings with
             | null -> null
             | settings ->
                 match
