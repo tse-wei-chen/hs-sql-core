@@ -26,11 +26,12 @@ public sealed class CoreSqliteMutationCteAliasTests
     public void AliasAndCteCannotHidePhysicalReadOrWriteTarget(string sql, string allowed)
     {
         var parsed = CoreSqlTextParser.ParseDml(Prefix + sql, SqlAgentToolType.Sqlite, Profile);
-        Assert.Throws<SqlCompilationException>(() => CoreDmlCompiler.CreateDefault().Compile(
+        var error = Assert.Throws<UnauthorizedAccessException>(() => CoreDmlCompiler.CreateDefault().Compile(
             parsed, SqlAgentToolType.Sqlite,
             new SqlPlanValidationContext("sqlite-cte-alias-denial",
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase) { allowed }),
             targetProfile: Profile));
+        Assert.Contains(allowed == "users" ? "source_ids" : "users", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     private static CompiledSqlCommand Compile(string sql, params string[] allowed) =>
