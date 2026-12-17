@@ -831,47 +831,30 @@ type SqliteUpdateFromKeyAssurance private (
                     invalidArg "snapshot" "Live SQLite INTEGER PK must have a matching Numeric schema column."
             | _ -> invalidArg "snapshot" "Live SQLite PK table must exist exactly once in snapshot."
 
-        let scalar sql =
-            use command = connection.CreateCommand()
-            command.CommandText <- sql
-            command.ExecuteScalar()
-
-        let version = Convert.ToString(scalar "SELECT sqlite_version()")
+        let version = HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.serverVersion connection
         if String.IsNullOrWhiteSpace(version)
            || Version.Parse(nonNull version).CompareTo(Version(3, 33, 0)) < 0 then
             invalidArg "connection" "SQLite 3.33+ is required for UPDATE FROM."
 
         let verifyPrimaryKey table key =
-            use columns = connection.CreateCommand()
-            columns.CommandText <- "PRAGMA table_info(" + table + ")"
-            use reader = columns.ExecuteReader()
-            let mutable pkCount = 0
-            let mutable isExactIntegerPk = false
-            while reader.Read() do
-                let ordinal = Convert.ToInt32(reader.GetValue(5))
-                if ordinal > 0 then
-                    pkCount <- pkCount + 1
-                    if ordinal = 1
-                       && String.Equals(reader.GetString(1), key, StringComparison.OrdinalIgnoreCase)
-                       && String.Equals(reader.GetString(2), "INTEGER", StringComparison.OrdinalIgnoreCase) then
-                        isExactIntegerPk <- true
-            if pkCount <> 1 || not isExactIntegerPk then
+            let columns = HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.primaryKeyColumns connection table
+            match columns with
+            | [| (1, name, declaredType) |]
+                when String.Equals(name, key, StringComparison.OrdinalIgnoreCase)
+                     && String.Equals(declaredType, "INTEGER", StringComparison.OrdinalIgnoreCase) -> ()
+            | _ ->
                 invalidArg "connection" "SQLite PK assurance requires one exact INTEGER PRIMARY KEY column."
             // A rowid alias has no separate PK index. An ordinary indexed
             // PRIMARY KEY (including INTEGER PRIMARY KEY DESC / WITHOUT
             // ROWID) does not meet this contract.
-            use indexes = connection.CreateCommand()
-            indexes.CommandText <- "PRAGMA index_list(" + table + ")"
-            use indexReader = indexes.ExecuteReader()
-            while indexReader.Read() do
-                if String.Equals(indexReader.GetString(3), "pk", StringComparison.OrdinalIgnoreCase) then
-                    invalidArg "connection" "SQLite PK assurance needs a rowid-alias INTEGER PRIMARY KEY."
+            if HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.hasPrimaryKeyIndex connection table then
+                invalidArg "connection" "SQLite PK assurance needs a rowid-alias INTEGER PRIMARY KEY."
 
         ensureSnapshot target targetPk
         ensureSnapshot source sourcePk
         verifyPrimaryKey target targetPk
         verifyPrimaryKey source sourcePk
-        let schemaVersion = Convert.ToInt32(scalar "PRAGMA schema_version")
+        let schemaVersion = HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.schemaVersion connection
         SqliteUpdateFromKeyAssurance(
             snapshot, snapshot.Sha256, target, targetPk, source, sourcePk, schemaVersion)
 

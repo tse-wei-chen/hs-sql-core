@@ -134,6 +134,32 @@ public sealed class SqlCoreSqliteLiveKeyAssuredUpdateFromTests
     }
 
     [Fact]
+    public void MintedProofSupportsOfflineCompilationButRequiresOpenConnectionForRevalidation()
+    {
+        using var db = Open();
+        var schema = Snapshot();
+        var proof = SqliteUpdateFromKeyAssurance.VerifyLive(db, schema,
+            "dest", "id", "lookup", "id");
+        using (var cookie = db.CreateCommand())
+        {
+            cookie.CommandText = "PRAGMA schema_version";
+            Assert.Equal(Convert.ToInt32(cookie.ExecuteScalar()), proof.DatabaseSchemaVersion);
+        }
+        Assert.Equal(
+            $"sqlite-live-pk-v1|{schema.Sha256}|dest|id|lookup|id|{proof.DatabaseSchemaVersion}",
+            proof.ProofIdentity);
+
+        var context = Context(schema).WithSqliteUpdateFromKeyAssurance(proof);
+        var online = Compile(Sql, context);
+        db.Close();
+
+        var offline = Compile(Sql, context);
+        Assert.Equal(online.Sql, offline.Sql);
+        Assert.Equal(online.PlanFingerprint, offline.PlanFingerprint);
+        Assert.False(proof.IsCurrent(db));
+    }
+
+    [Fact]
     public void SourceMustHaveRealSingleColumnIntegerPrimaryKey()
     {
         using var db = Open();

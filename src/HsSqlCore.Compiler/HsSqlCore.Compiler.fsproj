@@ -40,6 +40,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="Runtime/SqliteKeyCatalog.fs" />
     <Compile Include="Contracts/ClrContracts.fs" />
     <Compile Include="Contracts/ScriptContracts.fs" />
     <Compile Include="Contracts/CatalogContracts.fs" />
