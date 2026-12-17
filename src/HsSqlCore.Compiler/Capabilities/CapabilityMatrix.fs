@@ -18,7 +18,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-17.1"
+    static member Version = "2026-12-17.2"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -708,7 +708,7 @@ type SqlCapabilityMatrix private () =
                     (if isNull (SqlDmlTargetAliasCapabilityRules.TargetValidationError(provider, profile)) then supported else rejected),
                     match provider with
                     | SqlAgentToolType.Sqlite ->
-                        "SQLite UPDATE/DELETE target aliases use explicit AS and require a proven 3.35+ profile. Single-table mutation alias scope is preserved; Statement CTE, RETURNING and joined mutation combinations remain gated separately."
+                        "SQLite UPDATE/DELETE target aliases use explicit AS and require a proven 3.35+ profile. Single-table mutation alias scope is preserved, including native read-only statement CTEs. Cross-provider statement CTEs, RETURNING and joined mutation alias combinations remain fail-closed."
                     | SqlAgentToolType.Postgres ->
                         "PostgreSQL UPDATE/DELETE target aliases are represented structurally, preserved across the CLR compatibility AST, participate in binder qualifier resolution, hide the original target name, and render natively. The proven alias-hides-target contract can cross-lower with Firebird."
                     | SqlAgentToolType.Firebird ->

@@ -305,14 +305,14 @@ module internal RewritePlanCapabilityValidation =
         | UpdateStatement update ->
             if update.TargetAlias.IsSome then
                 requireDmlCapability capabilityMessage proofs.TargetAlias
-                if not update.Ctes.IsEmpty || not update.From.IsEmpty || not update.Returning.IsEmpty then
+                if not update.From.IsEmpty || not update.Returning.IsEmpty then
                     requireDmlCapability capabilityMessage proofs.TargetAliasComposition
             if not update.From.IsEmpty then requireDmlCapability capabilityMessage proofs.UpdateFrom
             proveReturning capabilityMessage proofs DmlOperation.Update update.Target update.Returning
         | DeleteStatement delete ->
             if delete.TargetAlias.IsSome then
                 requireDmlCapability capabilityMessage proofs.TargetAlias
-                if not delete.Ctes.IsEmpty || not delete.Using.IsEmpty || not delete.Returning.IsEmpty then
+                if not delete.Using.IsEmpty || not delete.Returning.IsEmpty then
                     requireDmlCapability capabilityMessage proofs.TargetAliasComposition
             if not delete.Using.IsEmpty then requireDmlCapability capabilityMessage proofs.DeleteUsing
             proveReturning capabilityMessage proofs DmlOperation.Delete delete.Target delete.Returning

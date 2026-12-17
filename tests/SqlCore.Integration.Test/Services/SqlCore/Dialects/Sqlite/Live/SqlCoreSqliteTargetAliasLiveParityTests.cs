@@ -11,14 +11,16 @@ namespace SqlAgent.Test.Services;
 public sealed class SqlCoreSqliteTargetAliasLiveParityTests
 {
     [Theory]
-    [InlineData(SqlAgentToolType.Sqlite, false)]
-    [InlineData(SqlAgentToolType.Sqlite, true)]
-    [InlineData(SqlAgentToolType.Postgres, false)]
-    [InlineData(SqlAgentToolType.Postgres, true)]
-    [InlineData(SqlAgentToolType.Firebird, false)]
-    [InlineData(SqlAgentToolType.Firebird, true)]
+    [InlineData(SqlAgentToolType.Sqlite, false, false)]
+    [InlineData(SqlAgentToolType.Sqlite, true, false)]
+    [InlineData(SqlAgentToolType.Postgres, false, false)]
+    [InlineData(SqlAgentToolType.Postgres, true, false)]
+    [InlineData(SqlAgentToolType.Firebird, false, false)]
+    [InlineData(SqlAgentToolType.Firebird, true, false)]
+    [InlineData(SqlAgentToolType.Sqlite, false, true)]
+    [InlineData(SqlAgentToolType.Sqlite, true, true)]
     public async Task NativeAndCompiledAliasMutationsHaveIdenticalRows(
-        SqlAgentToolType source, bool delete)
+        SqlAgentToolType source, bool delete, bool withCte)
     {
         var token = TestContext.Current.CancellationToken;
         await using var db = new SqliteConnection("Data Source=:memory:");
@@ -28,13 +30,20 @@ public sealed class SqlCoreSqliteTargetAliasLiveParityTests
             setup.CommandText = "CREATE TABLE native_rows(id INTEGER PRIMARY KEY, qty INTEGER);" +
                 "CREATE TABLE compiled_rows(id INTEGER PRIMARY KEY, qty INTEGER);" +
                 "INSERT INTO native_rows VALUES(1,10),(2,20),(3,NULL);" +
-                "INSERT INTO compiled_rows SELECT * FROM native_rows;";
+                "INSERT INTO compiled_rows SELECT * FROM native_rows;" +
+                "CREATE TABLE source_ids(id INTEGER);" +
+                "INSERT INTO source_ids VALUES(2),(2),(NULL);";
             await setup.ExecuteNonQueryAsync(token);
         }
 
-        string Statement(string table) => delete
-            ? "DELETE FROM " + table + " AS t WHERE t.id = 2"
-            : "UPDATE " + table + " AS t SET qty = t.qty + 5 WHERE t.id = 2";
+        string Statement(string table)
+        {
+            var prefix = withCte ? "WITH picked AS (SELECT id FROM source_ids) " : "";
+            var predicate = withCte ? "t.id IN (SELECT id FROM picked)" : "t.id = 2";
+            return prefix + (delete
+                ? "DELETE FROM " + table + " AS t WHERE " + predicate
+                : "UPDATE " + table + " AS t SET qty = t.qty + 5 WHERE " + predicate);
+        }
 
         await using (var native = db.CreateCommand())
         {
@@ -46,7 +55,9 @@ public sealed class SqlCoreSqliteTargetAliasLiveParityTests
         var parsed = CoreSqlTextParser.ParseDml(Statement("compiled_rows"), source,
             source == SqlAgentToolType.Sqlite ? profile : null);
         var compiled = CoreDmlCompiler.CreateDefault().Compile(parsed, SqlAgentToolType.Sqlite,
-            new SqlPlanValidationContext("sqlite-alias-live"), targetProfile: profile);
+            new SqlPlanValidationContext("sqlite-alias-live",
+                new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "compiled_rows", "source_ids" }),
+            targetProfile: profile);
         await using (var command = db.CreateCommand())
         {
             command.CommandText = compiled.Sql;
