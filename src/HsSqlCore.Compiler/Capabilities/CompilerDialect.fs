@@ -205,7 +205,10 @@ module internal RewriteCompilerDialect =
             SqlDmlReturningExpressionCapabilityRules.SourceValidationError(source, sourceProfile)
             |> sourceCapabilityProof
           TargetAlias =
-            SqlDmlTargetAliasCapabilityRules.SourceValidationError(source)
+            SqlDmlTargetAliasCapabilityRules.SourceValidationError(source, sourceProfile)
+            |> sourceCapabilityProof
+          TargetAliasComposition =
+            SqlDmlTargetAliasCapabilityRules.CompositionValidationError(source)
             |> sourceCapabilityProof
           UpdateFrom =
             SqlDmlUpdateFromCapabilityRules.SourceValidationError(source, sourceProfile)
@@ -258,7 +261,10 @@ module internal RewriteCompilerDialect =
             SqlDmlReturningExpressionCapabilityRules.TargetValidationError(target, targetProfile)
             |> targetCapabilityProof
           TargetAlias =
-            SqlDmlTargetAliasCapabilityRules.TargetValidationError(target)
+            SqlDmlTargetAliasCapabilityRules.TargetValidationError(target, targetProfile)
+            |> targetCapabilityProof
+          TargetAliasComposition =
+            SqlDmlTargetAliasCapabilityRules.CompositionValidationError(target)
             |> targetCapabilityProof
           UpdateFrom =
             SqlDmlUpdateFromCapabilityRules.TargetValidationError(target, targetProfile)
@@ -331,6 +337,9 @@ module internal RewriteCompilerDialect =
             |> sourceCapabilityProof
           MySqlJsonArrowSyntax =
             SqlJsonCapabilityRules.MySqlArrowSourceValidationError(source, sourceProfile)
+            |> sourceCapabilityProof
+          MySqlJsonTextArrowSyntax =
+            SqlJsonCapabilityRules.MySqlTextArrowValidationError(source, sourceProfile, "source")
             |> sourceCapabilityProof
           PostgresJsonArrowSyntax =
             SqlJsonCapabilityRules.PostgresArrowSourceValidationError(source, sourceProfile)

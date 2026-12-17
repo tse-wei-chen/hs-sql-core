@@ -195,6 +195,7 @@ module internal SqlDateOnlyCapabilityRules =
 
 module internal SqlJsonCapabilityRules =
     let MySqlArrowMinimumVersion = Version(5,7,9)
+    let MySqlTextArrowMinimumVersion = Version(5,7,13)
     let PostgresArrowMinimumVersion = Version(9,3)
 
     let private postgresArrowValidationError(
@@ -238,8 +239,17 @@ module internal SqlJsonCapabilityRules =
         else
             "MySQL JSON -> source syntax is not valid for declared source dialect " + string sourceDialect + "."
 
+    let MySqlTextArrowValidationError(provider, profile, side: string) : string | null =
+        if provider = SqlAgentToolType.MySQL
+           && CapabilityProfile.profileAtLeast SqlAgentToolType.MySQL profile MySqlTextArrowMinimumVersion then null
+        else
+            "SQL capability 'json.operator.mysql_unquoted_arrow' requires an explicit MySQL "
+            + side + " ServerVersion 5.7.13+; other providers remain fail-closed."
+
     let TargetValidationError(canonicalFunctionName: string, provider: SqlAgentToolType) : string | null =
         match canonicalFunctionName with
+        | "CORE_MYSQL_JSON_TEXT" when provider = SqlAgentToolType.MySQL -> null
+        | "CORE_MYSQL_JSON_TEXT" -> "SQL capability 'json.operator.mysql_unquoted_arrow' is MySQL-native."
         | "CORE_JSON_EXTRACT" when provider = SqlAgentToolType.Postgres || provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.Sqlite -> null
         | "CORE_JSON_EXTRACT" -> "SQL capability 'function.json_extract' is not supported by provider " + string provider + " for this Core plan."
         | "CORE_JSON_SET" when provider <> SqlAgentToolType.Oracle && provider <> SqlAgentToolType.Firebird -> null
@@ -286,6 +296,7 @@ module internal SqlDatePartCapabilityRules =
 
     let private quarterTargets =
         set [
+            SqlAgentToolType.Oracle
             SqlAgentToolType.Postgres
             SqlAgentToolType.MySQL
             SqlAgentToolType.MsSqlServer
@@ -327,14 +338,18 @@ module internal SqlDatePartCapabilityRules =
             // Both source date-part meanings can be expressed through native
             // one-based day-of-year functions. YEARDAY subtracts exactly one.
             || (Set.contains part (set [ "DOY"; "YEARDAY" ])
-                && (provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.Sqlite))
+                && (provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.Sqlite
+                    || provider = SqlAgentToolType.MsSqlServer
+                    || provider = SqlAgentToolType.Oracle))
             || (provider = SqlAgentToolType.Postgres
                 && (Set.contains part postgresNativeParts || part = "YEARDAY"))
-            // PostgreSQL and Firebird WEEK are ISO Monday-first week 1..53.
-            // Other sources have different or unsupported WEEK grammar.
+            // Canonical WEEK is ISO Monday-first week 1..53; SQL Server
+            // must use ISO_WEEK, not the session-dependent WEEK datepart.
             || (part = "WEEK"
                 && (provider = SqlAgentToolType.MySQL
-                    || provider = SqlAgentToolType.Sqlite))
+                    || provider = SqlAgentToolType.Sqlite
+                    || provider = SqlAgentToolType.MsSqlServer
+                    || provider = SqlAgentToolType.Oracle))
             // WEEK/DOW share Sunday-zero numbering; ISODOW is Monday-one,
             // so Firebird needs a bounded modular conversion. DOY is
             // one-based in PostgreSQL, unlike native Firebird YEARDAY.
@@ -344,17 +359,24 @@ module internal SqlDatePartCapabilityRules =
             // necessarily the Gregorian year of the supplied date.
             || (part = "ISOYEAR"
                 && (provider = SqlAgentToolType.MySQL
-                    || provider = SqlAgentToolType.Sqlite))
+                    || provider = SqlAgentToolType.Sqlite
+                    || provider = SqlAgentToolType.MsSqlServer
+                    || provider = SqlAgentToolType.Firebird
+                    || provider = SqlAgentToolType.Oracle))
             // PostgreSQL DOW and Firebird WEEKDAY share Sunday-zero.
             // MySQL DAYOFWEEK is Sunday-one; SQLite '%w' yields text.
             || (part = "DOW"
                 && (provider = SqlAgentToolType.MySQL
-                    || provider = SqlAgentToolType.Sqlite))
+                    || provider = SqlAgentToolType.Sqlite
+                    || provider = SqlAgentToolType.MsSqlServer
+                    || provider = SqlAgentToolType.Oracle))
             // MySQL WEEKDAY is Monday=0; SQLite STRFTIME('%w') is Sunday=0.
             // Both need a defined integer conversion to ISO Monday=1..Sunday=7.
             || (part = "ISODOW"
                 && (provider = SqlAgentToolType.MySQL
-                    || provider = SqlAgentToolType.Sqlite))
+                    || provider = SqlAgentToolType.Sqlite
+                    || provider = SqlAgentToolType.MsSqlServer
+                    || provider = SqlAgentToolType.Oracle))
         if supported then null
         elif not (IsRepresentedPart part) then
             "Date part " + part + " is outside the declared Core date-part family. SQL capability 'temporal.date_part."
@@ -363,6 +385,18 @@ module internal SqlDatePartCapabilityRules =
             "SQL capability 'temporal.date_part." + part.ToLowerInvariant()
             + "' is represented by Core but does not yet have a declared lossless lowering for provider "
             + string provider + "."
+
+    // The renderer is reached only after target capability validation.
+    // DATETRUNC is a SQL Server 2022+ feature, not a baseline datepart.
+    let IsoYearTargetValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null) : string | null =
+        if provider = SqlAgentToolType.MsSqlServer
+           && not (CapabilityProfile.profileAtLeast provider profile (Version(16,0))) then
+            "SQL capability 'temporal.date_part.isoyear' requires an explicit SQL Server target capability profile with ServerVersion 16.0 or newer."
+        elif provider = SqlAgentToolType.Firebird
+             && not (CapabilityProfile.profileAtLeast provider profile (Version(5,0))) then
+            "SQL capability 'temporal.date_part.isoyear' requires an explicit Firebird target capability profile with ServerVersion 5.0 or newer."
+        else
+            TargetValidationError("ISOYEAR", provider)
 
 module internal SqlDateMathCapabilityRules =
     let TargetValidationError(unit: SqlDateMathUnit, provider: SqlAgentToolType, functionName: string) : string | null =

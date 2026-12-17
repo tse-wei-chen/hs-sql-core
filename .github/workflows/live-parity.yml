@@ -3,10 +3,16 @@ name: SQL database parity
 on:
   pull_request:
   push:
+    branches: [develop, main]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# Feature updates are validated by pull_request, not a second push matrix.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   DOTNET_CLI_UI_LANGUAGE: en
@@ -46,10 +52,10 @@ jobs:
             8.0.x
             10.0.x
       - run: dotnet build tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
-      - name: Require 769 PostgreSQL, MySQL and cross-provider cases per framework
+      - name: Require 771 PostgreSQL, MySQL and cross-provider cases per framework
         run: >-
           dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
-          physical-tests 769 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          physical-tests 771 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
           'FullyQualifiedName~SqlCorePostgres|FullyQualifiedName~SqlCoreMySql|FullyQualifiedName~SqlCoreThreeProviderExecutionParityTests|FullyQualifiedName~SqlCoreThreeProviderDmlExecutionParityTests|FullyQualifiedName~SqlCoreIsoWeekLiveTests|FullyQualifiedName~SqlCoreIsoYearLiveTests|FullyQualifiedName~SqlCorePortableDayOfYearLiveTests|FullyQualifiedName~SqlCorePortableIsoWeekdayLiveTests|FullyQualifiedName~SqlCoreSundayZeroWeekdayLiveTests|FullyQualifiedName~SqlCoreFilteredCountLoweringTests|FullyQualifiedName~SqlCoreFilteredDistinctCountTests|FullyQualifiedName~SqlCoreWindowExcludeFrameTests|FullyQualifiedName~SqlCoreWindowGroupsFrameTests|FullyQualifiedName~SqlCoreWindowNullTreatmentTests|FullyQualifiedName~SqlCoreWindowRangeOffsetSourceProofTests|FullyQualifiedName~CoreCorrelatedCteSetTailNativeTests|FullyQualifiedName~CoreNullOrderingNativeTests' --no-build
       - name: Require the isolated MySQL function security contract
         run: >-
@@ -119,10 +125,10 @@ jobs:
       - run: dotnet build tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
       - name: Run SQL Server readiness and DDL parity
         run: dotnet test --project tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj --no-build --framework net10.0 --filter 'FullyQualifiedName~SqlCoreSqlServerLiveDdlParityTests'
-      - name: Require 36 SQL Server parity cases per framework
+      - name: Require 41 SQL Server parity cases per framework
         run: >-
           dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
-          physical-tests 36 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          physical-tests 41 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
           'FullyQualifiedName~SqlCoreSqlServer|FullyQualifiedName~SqlCoreFilteredCountSqlServerLiveTests|FullyQualifiedName~SqlCoreFilteredDistinctCountSqlServerLiveTests' --no-build
 
   firebird:
@@ -177,8 +183,8 @@ jobs:
             8.0.x
             10.0.x
       - run: dotnet build tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
-      - name: Require 64 Oracle parity cases per framework
+      - name: Require 69 Oracle parity cases per framework
         run: >-
           dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
-          physical-tests 64 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          physical-tests 69 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
           'FullyQualifiedName~SqlCoreOracle' --no-build

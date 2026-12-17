@@ -12,18 +12,32 @@ module internal SqlDmlTargetAliasCapabilityRules =
         provider = SqlAgentToolType.Postgres
         || provider = SqlAgentToolType.Firebird
 
-    let SourceValidationError(sourceDialect: SqlAgentToolType) : string | null =
-        if supported sourceDialect then null
-        else
-            "SQL capability 'dml.target_alias' is not valid for source dialect "
-            + string sourceDialect
-            + "; the current proven target-alias grammar is PostgreSQL/Firebird only and other providers remain fail-closed."
-
-    let TargetValidationError(provider: SqlAgentToolType) : string | null =
+    let private validationError
+        (provider: SqlAgentToolType)
+        (profile: SqlProviderCapabilityProfile | null)
+        (side: string) : string | null =
         if supported provider then null
+        elif provider = SqlAgentToolType.Sqlite then
+            if CapabilityProfile.profileAtLeast provider profile (Version(3,35)) then null
+            else
+                "SQL capability 'dml.target_alias' requires an explicit SQLite " + side
+                + " capability profile with ServerVersion 3.35 or newer."
         else
-            "SQL capability 'dml.target_alias' has a declared lossless lowering only for PostgreSQL and Firebird targets; target provider "
-            + string provider + " remains fail-closed."
+            "SQL capability 'dml.target_alias' is not supported for " + side + " provider "
+            + string provider + "; target aliases remain fail-closed."
+
+    let SourceValidationError(sourceDialect: SqlAgentToolType, sourceProfile: SqlProviderCapabilityProfile | null) : string | null =
+        validationError sourceDialect sourceProfile "source"
+
+    let TargetValidationError(provider: SqlAgentToolType, targetProfile: SqlProviderCapabilityProfile | null) : string | null =
+        validationError provider targetProfile "target"
+
+    // SQLite's RETURNING clause cannot resolve target aliases in the same
+    // manner as PostgreSQL. Joined forms still require independent proof.
+    let CompositionValidationError(provider: SqlAgentToolType) : string | null =
+        if provider = SqlAgentToolType.Sqlite then
+            "SQL capability 'dml.target_alias' with RETURNING or joined mutation sources remains fail-closed for SQLite until separately proven."
+        else null
 
 module internal SqlDmlUpdateFromCapabilityRules =
     let SQLiteMinimumVersion = Version(3,33)

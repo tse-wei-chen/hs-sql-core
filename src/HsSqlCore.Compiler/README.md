@@ -1,5 +1,29 @@
 # SQL dialects and compiler APIs
 
+## Contract ownership and migration
+
+The compiler owns SQL grammar, dialect capability interpretation, immutable
+schema/compile evidence and parameterized command output. Connection creation,
+credentials, native metadata reads, execution timeouts and authorization remain
+host responsibilities.
+
+The following previously published host contracts are retained under
+`Compatibility/LegacyHostContracts.fs` with unchanged CLR names and signatures:
+
+| Legacy surface | Logical owner |
+| --- | --- |
+| `BuildDbConnectionModelBase`, `BuildDbConnectionModel` | Host connection configuration |
+| `TestDbConnectionBase`, `TestDbConnectionRequest`, `TestDbConnectionVM` | Host connection management |
+| `ColumnInfo` | Host/provider metadata DTO |
+| `SqlExecutionPolicy` | Legacy host policy DTO; compiler uses typed compilation policies |
+| `QueryExecutionResult`, `ISqlCommandExecutor` | Host query execution |
+
+These are not new compiler extension points. This is a source ownership boundary,
+not a type/assembly migration. Existing consumers keep their imports and
+behavior. Removing or moving these published types requires a deliberate
+compatibility/versioning decision, a released upstream contract, and downstream
+migration; do not introduce a second copy into the compiler.
+
 ## Capabilities
 
 Support depends on statement shape, provider, version, compilation policy and proof inputs.
@@ -10,8 +34,19 @@ Support depends on statement shape, provider, version, compilation policy and pr
 | DML | `CompileDml`: supported INSERT / UPDATE / DELETE and bounded conflict / MERGE forms | Modeled mutation effects and dependencies, with explicit uncertainty |
 | DDL | `CompileDdl`, limited PostgreSQL `CompileDdlBatch`, immutable plans and static `PreviewDdl` | Modeled schema changes, virtual catalog evolution and dependencies |
 
+MySQL `->>` text extraction requires explicit MySQL 5.7.13+ source and target profiles. It lowers to `JSON_UNQUOTE(JSON_EXTRACT(column, path))` for a JSON column and constant modeled path. JSON null text is distinct from missing-path SQL NULL; other providers remain fail-closed.
+
 The six dialects do not have identical support. Cross-provider compilation requires
 proven transformations. Parsing a statement does not imply compilation support.
+SQLite single-table UPDATE/DELETE target aliases require explicit AS syntax
+and independent SQLite 3.35+ source/target version profiles. Alias-qualified
+predicates preserve mutation scope, including native SQLite read-only statement
+CTEs. Cross-provider statement CTEs, joined mutation and RETURNING alias
+combinations remain fail-closed.
+MySQL 8.0.31+ native `INTERSECT ALL` and `EXCEPT ALL` require an explicit
+version profile on each applicable source or target side. Duplicate and NULL
+multiplicity are covered by MySQL 8.4 live integer tests; this is not a proof
+of arbitrary cross-provider character collation or type coercion equivalence.
 Raw `EXTRACT(field FROM value)` source grammar is dialect-gated: PostgreSQL
 accepts its modeled native fields; Firebird retains native `WEEKDAY`/`YEARDAY`;
 MySQL admits proven simple calendar/clock fields but rejects session-dependent
@@ -27,20 +62,24 @@ targets: MySQL uses explicit `WEEK(date, 3)`, not the session-default week
 mode; SQLite derives integer ISO week 1–53 from the ordinal day of the week's
 Thursday, without requiring SQLite 3.46 `%V` support. Existing #670
 source-grammar fences ensure only PostgreSQL/Firebird `EXTRACT(WEEK ...)`
-are admitted; SQL Server/Oracle targets remain denied. Real MySQL 8.4
-and in-memory SQLite tests compare cross-year week 1/53 and NULL.
+are admitted; Oracle targets use `TO_NUMBER(TO_CHAR(CAST(value AS DATE), 'IW'))`
+for date-valued operands, emitting the operand once. SQL Server targets use
+`DATEPART(ISO_WEEK, CAST(value AS DATE))` for date-valued operands.
+The native ISO datepart is independent of `DATEFIRST`; SQL Server live
+coverage checks cross-year weeks 1/53 and NULL under settings 1 and 7.
+Real MySQL 8.4 and in-memory SQLite tests also compare these boundaries.
 SQL Server source DATEPART(ISO_WEEK/ISOWK/ISOWW, value) and PostgreSQL
 DATE_PART('week', value) normalize to the same ISO semantic field. SQL Server
 DATEPART(WEEK/WK/WW, value) depends on DATEFIRST; unproven WEEK(...) source
 functions (including MySQL's session-default WEEK) fail closed instead of
-silently becoming ISO weeks. SQL Server target support is still separate.
+silently becoming ISO weeks. Target support does not relax these source fences.
 PostgreSQL `ISODOW` numbers Monday=1 through Sunday=7; the Firebird
 translation applies `MOD(WEEKDAY + 6, 7) + 1` with an explicit `SMALLINT`
 result. Source Firebird `ISODOW` is still invalid, and Firebird native
 `WEEKDAY` remains Sunday-zero. One Firebird 5 physical readback covers
 Sunday/Monday/Saturday values and the native return type.
 PostgreSQL `ISODOW` also targets MySQL (`WEEKDAY(date) + 1`)
-and SQLite (`STRFTIME('%w', date)` converted through integer modulo).
+and SQLite (`STRFTIME('%w', date)` converted through integer modulo). SQL Server targets use normalized `DATEDIFF(day, anchor, CAST(value AS DATE))` modulo 7, anchored to Monday 1900-01-01 for ISODOW and Sunday 1900-01-07 for DOW; the result is independent of DATEFIRST for date-valued operands.
 PostgreSQL Sunday-zero `DOW` and native Firebird `WEEKDAY` also target
 MySQL using `DAYOFWEEK(CAST(date AS DATE)) - 1`, and SQLite using
 `CAST(STRFTIME('%w', date) AS INTEGER)`; `EXTRACT(DOW ...)` remains
@@ -49,8 +88,7 @@ not a guarantee of timezone-aware timestamp coercion parity.
 Their native numbering is not ISO and the compiler retains the
 source meaning; non-PostgreSQL `ISODOW` source spelling is rejected.
 The MySQL 8.4 and in-memory SQLite physical differential paths
-verify Sunday=7, Monday=1, Saturday=6. SQL Server and Oracle
-remain target-gated for ISO weekday.
+verify Sunday=7, Monday=1, Saturday=6. Oracle targets use Gregorian `TRUNC(CAST(value AS DATE))` and normalized `MOD` against fixed Monday/Sunday date anchors. The date operand is emitted once; date-valued results do not depend on NLS_TERRITORY or NLS_CALENDAR.
 Firebird target also supports native `HOUR`, `MINUTE`, and `SECOND` using
 a `TIME` cast, without truncating clock values to `DATE`. Fractional seconds
 follow Firebird's native `TIME` precision (up to four decimal places);
@@ -60,13 +98,18 @@ division and an outer `SMALLINT` cast to match native result metadata;
 it does not require Firebird 5's native `EXTRACT(QUARTER)`.
 Physical differential parity is exercised against Firebird 5. The source-side
 acceptance of native Firebird `QUARTER` still depends on the server version.
+Oracle targets use `CEIL(EXTRACT(MONTH FROM CAST(value AS DATE)) / 3)`
+for Gregorian quarters, emitting the date operand once. Native Oracle
+`EXTRACT(QUARTER)` source syntax remains rejected.
 PostgreSQL `EXTRACT(DOY)` (January 1 = 1) and Firebird
 `EXTRACT(YEARDAY)` (January 1 = 0) are distinct source fields.
 The compiler lowers PostgreSQL DOY to Firebird `YEARDAY + 1`
 and Firebird YEARDAY to PostgreSQL `DOY - 1` with a SMALLINT
 result; wrong dialect source spellings fail during parsing.
 MySQL target now uses native `DAYOFYEAR(CAST(value AS DATE))`;
-SQLite uses `CAST(STRFTIME('%j', value) AS INTEGER)`.
+SQLite uses `CAST(STRFTIME('%j', value) AS INTEGER)`; SQL Server uses
+`DATEPART(DAYOFYEAR, CAST(value AS DATE))` for date-valued operands.
+Oracle targets use `TO_NUMBER(TO_CHAR(CAST(value AS DATE), 'DDD', 'NLS_CALENDAR=Gregorian'))` to select Gregorian day-of-year explicitly rather than relying on the session calendar.
 For Firebird-source YEARDAY, each target subtracts 1 to retain 0..365.
 PostgreSQL-only `DOY` source spelling is rejected for other dialects.
 Leap-year boundaries are verified against Firebird 5, MySQL 8.4 and
@@ -77,8 +120,21 @@ belongs to ISO year 2020. MySQL 8.4 targets use
 `YEARWEEK(CAST(date AS DATE), 3) DIV 100`; SQLite targets compute the year
 of the week's Thursday with `DATE(date, '-3 days', 'weekday 4')` and
 `STRFTIME('%Y')` converted to `INTEGER`. This avoids requiring SQLite
-3.46+ `%G` support. Only PostgreSQL `ISOYEAR` source syntax is admitted;
-Firebird, SQL Server and Oracle ISOYEAR targets remain fail-closed.
+3.46+ `%G` support. SQL Server 2022+ targets require an explicit 16.0+
+capability profile and compute the Thursday with
+`YEAR(DATEADD(day, 3, DATETRUNC(iso_week, CAST(value AS DATE))))`.
+The operand is emitted once and date-valued results are independent of
+DATEFIRST. No cross-provider timezone coercion equivalence is claimed.
+Firebird 5.0+ also requires an explicit target profile. It derives the
+ISO week's Thursday from the nonnegative day offset relative to Monday
+0001-01-01 using integer division by seven and DATEADD. The date operand
+is emitted once, and the bounded Thursday stays within the DATE range.
+Oracle targets derive the ISO year's Thursday with
+`EXTRACT(YEAR FROM (TRUNC(CAST(value AS DATE), 'IW') + 3))`,
+using Gregorian date semantics independently of NLS_CALENDAR.
+Only PostgreSQL `ISOYEAR` source syntax is admitted; missing/older SQL Server
+and Firebird profiles remain fail-closed. No BCE or timezone equivalence
+is claimed.
 Other unproven date-part mappings remain provider-specific and fail-closed.
 
 Query compilation also checks that normalization/validation has not introduced

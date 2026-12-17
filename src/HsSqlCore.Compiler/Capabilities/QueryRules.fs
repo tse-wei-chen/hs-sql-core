@@ -210,6 +210,7 @@ module internal SqlOracleExceptSourceCapabilityRules =
 
 module internal SqlSetAllCapabilityRules =
     let OracleMinimumVersion = Version(21, 0)
+    let MySqlMinimumVersion = Version(8, 0, 31)
 
     let private capabilityId (operatorName: string) =
         match operatorName.Trim().ToUpperInvariant() with
@@ -221,12 +222,7 @@ module internal SqlSetAllCapabilityRules =
     // character values under Set ALL. NLS_SORT=BINARY is a required
     // explicitly declared session invariant for cross-provider equivalence.
     let private hasBinarySort (profile: SqlProviderCapabilityProfile) =
-        let settings = profile.SessionSettings
-        not (isNull settings)
-        && (nonNull settings
-            |> Seq.exists (fun entry ->
-                String.Equals(entry.Key, "NLS_SORT", StringComparison.OrdinalIgnoreCase)
-                && String.Equals(entry.Value, "BINARY", StringComparison.OrdinalIgnoreCase)))
+        String.Equals(profile.GetSessionSetting("NLS_SORT"), "BINARY", StringComparison.OrdinalIgnoreCase)
 
     let private oracleProven (profile: SqlProviderCapabilityProfile | null) =
         match profile with
@@ -236,9 +232,21 @@ module internal SqlSetAllCapabilityRules =
                      || (nonNull value.ServerVersion).CompareTo(OracleMinimumVersion) < 0 -> false
         | value -> hasBinarySort value
 
+    let private mysqlProven (profile: SqlProviderCapabilityProfile | null) =
+        match profile with
+        | null -> false
+        | value when value.Provider <> SqlAgentToolType.MySQL -> false
+        | value when isNull value.ServerVersion -> false
+        | value -> (nonNull value.ServerVersion).CompareTo(MySqlMinimumVersion) >= 0
+
     let private validationError operatorName provider profile (side: string) : string | null =
         if provider = SqlAgentToolType.Postgres
-           || (provider = SqlAgentToolType.Oracle && oracleProven profile) then null
+           || (provider = SqlAgentToolType.Oracle && oracleProven profile)
+           || (provider = SqlAgentToolType.MySQL && mysqlProven profile) then null
+        elif provider = SqlAgentToolType.MySQL then
+            "SQL capability '" + capabilityId operatorName
+            + "' for " + side + " provider MySQL requires an explicit"
+            + " capability profile with ServerVersion 8.0.31+; duplicate-preserving set operators are native from this version."
         elif provider = SqlAgentToolType.Oracle then
             "SQL capability '" + capabilityId operatorName
             + "' requires an explicit Oracle " + side

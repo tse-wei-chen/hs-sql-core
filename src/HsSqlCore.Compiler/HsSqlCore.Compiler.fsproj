@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <ItemGroup>
+    <Compile Include="Runtime/SqlServerKeyCatalog.fs" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFrameworks Condition="'$(LibraryFrameworks)'==''">net10.0;net8.0;</TargetFrameworks>
     <TargetFrameworks Condition="'$(LibraryFrameworks)'!=''">$(LibraryFrameworks)</TargetFrameworks>
@@ -36,11 +40,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="Runtime/SqliteKeyCatalog.fs" />
     <Compile Include="Contracts/ClrContracts.fs" />
     <Compile Include="Contracts/ScriptContracts.fs" />
     <Compile Include="Contracts/CatalogContracts.fs" />
     <Compile Include="Contracts/AnalysisContracts.fs" />
     <Compile Include="Contracts/CompatibilityTemporalLiteralParser.fs" />
+    <Compile Include="Compatibility/LegacyHostContracts.fs" />
     <Compile Include="Compatibility/LegacyDtoContracts.fs" />
     <Compile Include="Compatibility/CompatibilityAstTypes.fs" />
     <Compile Include="Contracts/QueryCompilationContracts.fs" />

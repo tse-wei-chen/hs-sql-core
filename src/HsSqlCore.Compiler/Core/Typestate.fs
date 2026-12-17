@@ -70,6 +70,7 @@ module internal Typestate =
         { Returning: CapabilityProof
           ReturningExpression: CapabilityProof
           TargetAlias: CapabilityProof
+          TargetAliasComposition: CapabilityProof
           UpdateFrom: CapabilityProof
           DeleteUsing: CapabilityProof
           Merge: CapabilityProof

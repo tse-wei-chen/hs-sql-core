@@ -106,6 +106,11 @@ module internal AggregateValidation =
 
     let private validateAggregateCall enforceSource source sourceProfile target targetProfile (call: FunctionCall) =
         let name = FunctionName.value call.Name |> fun value -> value.Trim().ToUpperInvariant()
+        if name = "JSON_UNQUOTE" && not (FunctionName.requiresNativeIdentifierSemantics call.Name) then
+            for side, provider, profile in [ "source", source, sourceProfile; "target", target, targetProfile ] do
+                match SqlJsonCapabilityRules.MySqlTextArrowValidationError(provider, profile, side) with
+                | null -> ()
+                | message -> raise (SqlCompilationException(message))
         match call.AggregateSeparator with
         | Some _ when enforceSource && not (source = SqlAgentToolType.MySQL && name = "GROUP_CONCAT") ->
             raise (SqlCompilationException(

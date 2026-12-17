@@ -703,6 +703,23 @@ module internal RewriteRenderer =
                     | null -> ()
                     | message -> raise (SqlCompilationException(message))
                     match ctx.Provider with
+                    | SqlServer when part = "ISODOW" ->
+                        // Monday anchor and normalized remainder also cover dates before 1900.
+                        wrap "((((DATEDIFF(day, CONVERT(date, '19000101', 112), CAST(" " AS DATE)) % 7) + 7) % 7) + 1)" value
+                    | SqlServer when part = "DOW" ->
+                        // Sunday anchor: independent of DATEFIRST and session language.
+                        wrap "(((DATEDIFF(day, CONVERT(date, '19000107', 112), CAST(" " AS DATE)) % 7) + 7) % 7)" value
+                    | SqlServer when part = "DOY" ->
+                        wrap "DATEPART(DAYOFYEAR, CAST(" " AS DATE))" value
+                    | SqlServer when part = "YEARDAY" ->
+                        // Firebird YEARDAY is zero-based, unlike SQL Server DAYOFYEAR.
+                        wrap "(DATEPART(DAYOFYEAR, CAST(" " AS DATE)) - 1)" value
+                    | SqlServer when part = "ISOYEAR" ->
+                        // The ISO week-year is the year of its Thursday; the target proof
+                        // requires SQL Server 16.0+. Render the operand only once.
+                        wrap "YEAR(DATEADD(day, 3, DATETRUNC(ISO_WEEK, CAST(" " AS DATE))))" value
+                    | SqlServer when part = "WEEK" ->
+                        wrap "DATEPART(ISO_WEEK, CAST(" " AS DATE))" value
                     | SqlServer ->
                         wrap ("DATEPART(" + part + ", ") ")" value
                     | MySql when part = "ISODOW" ->
@@ -731,8 +748,32 @@ module internal RewriteRenderer =
                         // Preserve Firebird's zero-based indexing and SMALLINT
                         // result when targeting PostgreSQL's one-based DOY.
                         wrap "CAST((EXTRACT(DOY FROM " ") - 1) AS SMALLINT)" value
+                    | Oracle when part = "QUARTER" ->
+                        wrap "CEIL(EXTRACT(MONTH FROM CAST(" " AS DATE)) / 3)" value
+                    | Oracle when part = "ISODOW" ->
+                        // Normalize negative remainders; TRUNC removes time-of-day.
+                        wrap "(MOD(MOD(TRUNC(CAST(" " AS DATE)) - DATE '1900-01-01', 7) + 7, 7) + 1)" value
+                    | Oracle when part = "DOW" ->
+                        wrap "MOD(MOD(TRUNC(CAST(" " AS DATE)) - DATE '1900-01-07', 7) + 7, 7)" value
+                    | Oracle when part = "DOY" ->
+                        // DDD is one-based; explicitly select the Gregorian calendar.
+                        wrap "TO_NUMBER(TO_CHAR(CAST(" " AS DATE), 'DDD', 'NLS_CALENDAR=Gregorian'))" value
+                    | Oracle when part = "YEARDAY" ->
+                        wrap "(TO_NUMBER(TO_CHAR(CAST(" " AS DATE), 'DDD', 'NLS_CALENDAR=Gregorian')) - 1)" value
+                    | Oracle when part = "WEEK" ->
+                        // IW is the ISO week number; the date operand is rendered once.
+                        wrap "TO_NUMBER(TO_CHAR(CAST(" " AS DATE), 'IW'))" value
+                    | Oracle when part = "ISOYEAR" ->
+                        // ISO Monday + three days gives the week's Thursday.
+                        // TRUNC uses Gregorian rules independent of NLS_CALENDAR.
+                        wrap "EXTRACT(YEAR FROM (TRUNC(CAST(" " AS DATE), 'IW') + 3))" value
                     | PostgreSql | Oracle ->
                         wrap ("EXTRACT(" + part + " FROM ") ")" value
+                    | Firebird when part = "ISOYEAR" ->
+                        // 0001-01-01 is Monday. Nonnegative integer division locates
+                        // the week's Monday; +3 reaches Thursday within the DATE range.
+                        // Render the date operand once and bound DATEADD's integer offset.
+                        wrap "EXTRACT(YEAR FROM DATEADD(CAST((DATEDIFF(DAY FROM DATE '0001-01-01' TO CAST(" " AS DATE)) / 7) * 7 + 3 AS INTEGER) DAY TO DATE '0001-01-01'))" value
                     | Firebird when part = "ISODOW" ->
                         // Firebird WEEKDAY is Sunday=0..Saturday=6, while
                         // PostgreSQL ISODOW is Monday=1..Sunday=7. Both the
@@ -923,8 +964,9 @@ module internal RewriteRenderer =
             | Firebird -> "POSITION(" + needle + ", " + haystack + ")"
 
         | "CORE_JSON_EXTRACT"
+        | "CORE_MYSQL_JSON_TEXT"
         | "CORE_JSON_SET" as canonical ->
-            let expected = if canonical = "CORE_JSON_EXTRACT" then 2 else 3
+            let expected = if canonical = "CORE_JSON_SET" then 3 else 2
             requireCount expected
             match SqlJsonCapabilityRules.TargetValidationError(canonical, tool) with
             | null -> ()
@@ -942,7 +984,9 @@ module internal RewriteRenderer =
                 fail (capabilityError ctx.Provider "json.path.mutation_array_index")
             let value = renderExpr ctx call.Arguments[0]
             let pathExpr () = renderExpr ctx call.Arguments[1]
-            if canonical = "CORE_JSON_EXTRACT" then
+            if canonical = "CORE_MYSQL_JSON_TEXT" then
+                "JSON_UNQUOTE(JSON_EXTRACT(" + value + ", " + pathExpr () + "))"
+            elif canonical = "CORE_JSON_EXTRACT" then
                 match ctx.Provider with
                 | MySql
                 | SQLite ->
@@ -2426,7 +2470,7 @@ module internal RewriteRenderer =
         let targetAlias =
             match update.TargetAlias with
             | None -> doc ctx ""
-            | Some alias when ctx.Provider = PostgreSql || ctx.Provider = Firebird ->
+            | Some alias when ctx.Provider = PostgreSql || ctx.Provider = Firebird || ctx.Provider = SQLite ->
                 " AS " + renderAlias ctx alias
             | Some _ -> invalidOp "DML target aliases are not supported by the target provider."
 
@@ -2467,7 +2511,7 @@ module internal RewriteRenderer =
         let targetAlias =
             match delete.TargetAlias with
             | None -> doc ctx ""
-            | Some alias when ctx.Provider = PostgreSql || ctx.Provider = Firebird ->
+            | Some alias when ctx.Provider = PostgreSql || ctx.Provider = Firebird || ctx.Provider = SQLite ->
                 " AS " + renderAlias ctx alias
             | Some _ -> invalidOp "DML target aliases are not supported by the target provider."
         let renderedTarget = renderIdentifier ctx delete.Target

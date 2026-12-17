@@ -411,11 +411,8 @@ module internal RewriteParser =
                 | SourceDialect.MySql ->
                     let spelling = if textResult then "'->>'" else "'->'"
                     requireMySqlJsonArrowSourceDialect cursor operatorToken spelling
-                    if textResult then
-                        rejectSourceParseCapability
-                            operatorToken
-                            "SQL capability 'json.operator.mysql_unquoted_arrow' remains fail-closed because ->> has JSON_UNQUOTE(JSON_EXTRACT(...)) text-result semantics that are not represented by the canonical JSON extraction node."
-                    requireSourceParseCapability operatorToken cursor.SourceMySqlJsonArrowSyntax
+                    requireSourceParseCapability operatorToken
+                        (if textResult then cursor.SourceMySqlJsonTextArrowSyntax else cursor.SourceMySqlJsonArrowSyntax)
                     match Expr.unspan expression with
                     | Column _ -> ()
                     | _ ->
@@ -430,14 +427,20 @@ module internal RewriteParser =
                             Literal(ScalarValue.Text path)
                             |> Expr.withSpan { Start = pathToken.Start; Length = pathToken.Length }
                         | _ -> fail pathToken "MySQL JSON -> requires a string-literal JSON path"
+                    let extracted =
+                        { Name = FunctionName.create "JSON_EXTRACT"
+                          Arguments = [ expression; pathExpression ]
+                          IsDistinct = false
+                          AggregateOrderBy = []
+                          AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                          AggregateSeparator = None }
                     expression <-
-                        FunctionCall
-                            { Name = FunctionName.create "JSON_EXTRACT"
-                              Arguments = [ expression; pathExpression ]
-                              IsDistinct = false
-                              AggregateOrderBy = []
-                              AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
-                              AggregateSeparator = None }
+                        if textResult then
+                            FunctionCall
+                                { extracted with
+                                    Name = FunctionName.create "JSON_UNQUOTE"
+                                    Arguments = [ FunctionCall extracted ] }
+                        else FunctionCall extracted
                 | SourceDialect.PostgreSql ->
                     requireSourceParseCapability operatorToken cursor.SourcePostgresJsonArrowSyntax
                     cursor.Advance()
@@ -2069,6 +2072,7 @@ module internal RewriteParser =
         let alias =
             if acceptKeyword "AS" cursor then
                 Some(aliasIdentifierPart cursor)
+            elif cursor.Dialect = SourceDialect.SQLite then None
             else
                 match cursor.Current.Kind with
                 | Identifier _ -> Some(identifierPart cursor)
@@ -2483,6 +2487,14 @@ module internal RewriteParser =
             | Keyword "DELETE" -> DeleteStatement(parseDelete cursor)
             | Keyword "MERGE" -> MergeStatement(parseMerge cursor)
             | _ -> fail cursor.Current "Expected SELECT, INSERT, UPDATE, DELETE, or MERGE"
+        match statement with
+        | UpdateStatement update when update.TargetAlias.IsSome
+                                      && (not update.From.IsEmpty || not update.Returning.IsEmpty) ->
+            requireSourceParseCapability cursor.Current cursor.SourceDml.TargetAliasComposition
+        | DeleteStatement delete when delete.TargetAlias.IsSome
+                                      && (not delete.Using.IsEmpty || not delete.Returning.IsEmpty) ->
+            requireSourceParseCapability cursor.Current cursor.SourceDml.TargetAliasComposition
+        | _ -> ()
         acceptSymbol ';' cursor |> ignore
         match cursor.Current.Kind with End -> () | _ -> fail cursor.Current "Unexpected trailing token"
         Parsed.create { Statement = statement; Span = { Start = start; Length = sql.Length - start } }

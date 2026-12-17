@@ -7,18 +7,13 @@ open HsSqlAgent.SqlCore.Enums
 [<AbstractClass; Sealed>]
 type SqlQuarterDatePartCapabilityRules private () =
     static member SupportsTarget(provider: SqlAgentToolType) =
-        provider = SqlAgentToolType.Postgres
-        || provider = SqlAgentToolType.MySQL
-        || provider = SqlAgentToolType.MsSqlServer
-        || provider = SqlAgentToolType.Sqlite
-        // Firebird uses the portable MONTH-derived SMALLINT expression.
-        || provider = SqlAgentToolType.Firebird
+        isNull (SqlDatePartCapabilityRules.TargetValidationError("QUARTER", provider))
     static member TargetValidationError(provider: SqlAgentToolType) =
         SqlDatePartCapabilityRules.TargetValidationError("QUARTER", provider)
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-09-02.81"
+    static member Version = "2026-12-17.7"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -319,7 +314,7 @@ type SqlCapabilityMatrix private () =
             if isNull (SqlDatePartCapabilityRules.TargetValidationError("DOW", provider))
             then supported else rejected
         let sharedIsoYearDatePart =
-            if isNull (SqlDatePartCapabilityRules.TargetValidationError("ISOYEAR", provider))
+            if isNull (SqlDatePartCapabilityRules.IsoYearTargetValidationError(provider, profile))
             then supported else rejected
         let sharedIsoWeekDatePart =
             if isNull (SqlDatePartCapabilityRules.TargetValidationError("WEEK", provider))
@@ -504,6 +499,8 @@ type SqlCapabilityMatrix private () =
                      else rejected),
                     if provider=SqlAgentToolType.Postgres then
                         "PostgreSQL INTERSECT ALL duplicate-preserving semantics are represented explicitly and rendered natively."
+                    elif provider=SqlAgentToolType.MySQL then
+                        "MySQL 8.0.31+ INTERSECT ALL uses native duplicate-preserving syntax; source and target version profiles are independently validated. Cross-provider character collation and coercion equivalence is not asserted."
                     elif provider=SqlAgentToolType.Oracle then
                         "Oracle 21c+ INTERSECT ALL requires target ServerVersion 21.0+ and NLS_SORT=BINARY; source and target profiles are independently validated."
                     else
@@ -514,6 +511,8 @@ type SqlCapabilityMatrix private () =
                      else rejected),
                     if provider=SqlAgentToolType.Postgres then
                         "PostgreSQL EXCEPT ALL duplicate-preserving semantics are represented explicitly and rendered natively."
+                    elif provider=SqlAgentToolType.MySQL then
+                        "MySQL 8.0.31+ EXCEPT ALL uses native duplicate-preserving syntax; source and target version profiles are independently validated. Cross-provider character collation and coercion equivalence is not asserted."
                     elif provider=SqlAgentToolType.Oracle then
                         "Oracle 21c+ MINUS ALL / EXCEPT ALL requires target ServerVersion 21.0+ and NLS_SORT=BINARY. Canonical lowering preserves duplicate and NULL cardinalities without guessing collation equivalence."
                     else
@@ -619,21 +618,21 @@ type SqlCapabilityMatrix private () =
                 yield cap("temporal.offset_timestamp","temporal",offsetStatus,offsetDetail)
                 yield cap("temporal.current_keywords","temporal",currentTemporal,"CURRENT_DATE/TIME/TIMESTAMP use provider translation where required.")
                 yield cap("temporal.date_part.quarter","temporal",sharedQuarterDatePart,
-                    "QUARTER is represented canonically. PostgreSQL emits native EXTRACT; MySQL and SQL Server use native quarter/datepart semantics; SQLite derives it from the numeric month; Firebird derives it from EXTRACT(MONTH) with integer arithmetic and a SMALLINT cast (no Firebird 5 dependency). Oracle remains fail-closed.")
+                    "QUARTER is represented canonically. PostgreSQL emits native EXTRACT; MySQL and SQL Server use native quarter/datepart semantics; SQLite derives it from the numeric month; Firebird derives it from EXTRACT(MONTH) with integer arithmetic and a SMALLINT cast (no Firebird 5 dependency). Oracle uses CEIL(EXTRACT(MONTH FROM CAST(value AS DATE)) / 3) for date-valued operands, independent of NLS_CALENDAR; Oracle source EXTRACT(QUARTER) remains rejected.")
                 yield cap("temporal.date_part.clock","temporal",sharedClockDateParts,
                     "HOUR, MINUTE, and SECOND are represented canonically. PostgreSQL, MySQL, SQL Server, SQLite, and Firebird have declared target lowering; Firebird uses native EXTRACT with a TIME cast to preserve clock values up to native fractional-second precision. Oracle remains target-gated until operand temporal-type semantics are proven.")
                 yield cap("temporal.date_part.iso_weekday","temporal",sharedIsoWeekdayDatePart,
-                    "PostgreSQL ISODOW counts Monday=1 through Sunday=7. MySQL WEEKDAY is Monday=0 and lowers with +1; SQLite STRFTIME('%w') is Sunday=0 and lowers with integer modulo +1; Firebird WEEKDAY is Sunday=0 and lowers with MOD(WEEKDAY+6,7)+1 as SMALLINT. Non-PostgreSQL ISODOW source syntax is rejected; SQL Server/Oracle targets remain rejected.")
+                    "PostgreSQL ISODOW counts Monday=1 through Sunday=7. MySQL WEEKDAY is Monday=0 and lowers with +1; SQLite STRFTIME('%w') is Sunday=0 and lowers with integer modulo +1; Firebird WEEKDAY is Sunday=0 and lowers with MOD(WEEKDAY+6,7)+1 as SMALLINT. SQL Server derives Monday-one numbering from DATEDIFF against 1900-01-01 using normalized modulo, independent of DATEFIRST. Oracle derives Monday-one numbering from Gregorian TRUNC and normalized MOD against DATE '1900-01-01'. Non-PostgreSQL ISODOW source syntax remains rejected.")
                 yield cap("temporal.date_part.sunday_zero_weekday","temporal",sharedSundayZeroWeekday,
-                    "PostgreSQL DOW and Firebird native WEEKDAY number Sunday=0 through Saturday=6. MySQL DAYOFWEEK is Sunday=1 and lowers with -1; SQLite STRFTIME('%w') is Sunday=0 but needs an INTEGER cast. MySQL/Oracle source EXTRACT(DOW ...) is invalid; unproven target providers remain rejected.")
+                    "PostgreSQL DOW and Firebird native WEEKDAY number Sunday=0 through Saturday=6. MySQL DAYOFWEEK is Sunday=1 and lowers with -1; SQLite STRFTIME('%w') is Sunday=0 but needs an INTEGER cast. SQL Server derives Sunday-zero numbering from DATEDIFF against 1900-01-07 using normalized modulo. Oracle derives Sunday-zero numbering from Gregorian TRUNC and normalized MOD against DATE '1900-01-07'. MySQL/Oracle source EXTRACT(DOW ...) remains invalid.")
                 yield cap("temporal.date_part.iso_week","temporal",sharedIsoWeekDatePart,
-                    "PostgreSQL and Firebird EXTRACT(WEEK), PostgreSQL DATE_PART('week', value), and SQL Server DATEPART(ISO_WEEK/ISOWK/ISOWW, value) use ISO-8601 Monday-first weeks 1..53. MySQL target emits WEEK(date,3), never session-default WEEK; SQLite derives the ordinal week number from the ISO week's Thursday via integer CAST and division, without SQLite 3.46+ %V. Session-dependent SQL Server DATEPART(WEEK/WK/WW), unproven WEEK source functions, other source EXTRACT(WEEK) spellings, and SQL Server/Oracle targets remain rejected.")
+                    "PostgreSQL and Firebird EXTRACT(WEEK), PostgreSQL DATE_PART('week', value), and SQL Server DATEPART(ISO_WEEK/ISOWK/ISOWW, value) use ISO-8601 Monday-first weeks 1..53. MySQL target emits WEEK(date,3), never session-default WEEK; SQLite derives the ordinal week number from the ISO week's Thursday via integer CAST and division, without SQLite 3.46+ %V. SQL Server target uses DATEPART(ISO_WEEK, CAST(value AS DATE)), independent of DATEFIRST for date-valued operands. Oracle target uses TO_NUMBER(TO_CHAR(CAST(value AS DATE), 'IW')) for date-valued operands. Session-dependent SQL Server DATEPART(WEEK/WK/WW), unproven WEEK source functions and other source EXTRACT(WEEK) spellings remain rejected.")
                 yield cap("temporal.date_part.iso_year","temporal",sharedIsoYearDatePart,
-                    "PostgreSQL ISOYEAR is the ISO-8601 week-year, which can differ from calendar YEAR near New Year. MySQL uses YEARWEEK(date,3) DIV 100; SQLite derives the year from the week's Thursday with DATE(...,'-3 days','weekday 4') and casts STRFTIME('%Y') to integer without requiring SQLite 3.46. Non-PostgreSQL ISOYEAR source syntax and unproven Firebird, SQL Server and Oracle targets remain rejected.")
+                    "PostgreSQL ISOYEAR is the ISO-8601 week-year, which can differ from calendar YEAR near New Year. MySQL uses YEARWEEK(date,3) DIV 100; SQLite derives the year from the week's Thursday with DATE(...,'-3 days','weekday 4') and casts STRFTIME('%Y') to integer without requiring SQLite 3.46. SQL Server 16.0+ with an explicit target profile derives the Thursday via DATEADD(day,3,DATETRUNC(iso_week,CAST(value AS DATE))); date-valued operands preserve ISO year independently of DATEFIRST. Firebird 5.0+ with an explicit target profile derives the Thursday via nonnegative day offsets from Monday 0001-01-01, integer division by seven, and DATEADD. Oracle uses EXTRACT(YEAR FROM (TRUNC(CAST(value AS DATE),'IW') + 3)) for date-valued operands independent of NLS_CALENDAR. These lowerings emit the date operand once. Missing or older SQL Server and Firebird profiles and non-PostgreSQL ISOYEAR source syntax remain rejected.")
                 yield cap("temporal.date_part.day_of_year","temporal",sharedYearDayDatePart,
-                    "PostgreSQL DOY is one-based (1..366); Firebird YEARDAY is zero-based (0..365). Firebird/PostgreSQL cross-targets use bounded SMALLINT +1/-1, while MySQL DAYOFYEAR and SQLite integer-cast STRFTIME('%j') preserve the source meaning (subtracting one for YEARDAY). Other providers remain rejected.")
+                    "PostgreSQL DOY is one-based (1..366); Firebird YEARDAY is zero-based (0..365). Firebird/PostgreSQL cross-targets use bounded SMALLINT +1/-1, while MySQL DAYOFYEAR, SQLite integer-cast STRFTIME('%j') and SQL Server DATEPART(DAYOFYEAR, CAST(value AS DATE)) preserve the source meaning (subtracting one for YEARDAY). Oracle uses TO_NUMBER(TO_CHAR(CAST(value AS DATE), 'DDD', 'NLS_CALENDAR=Gregorian')), subtracting one for YEARDAY. The date operand is emitted once; source grammar remains unchanged.")
                 yield cap("temporal.date_part.postgres_extended","temporal",postgresNativeDateParts,
-                    "PostgreSQL-native EXTRACT includes DOW, DOY, ISODOW, ISOYEAR, WEEK, EPOCH, CENTURY, DECADE, MILLENNIUM, JULIAN, MILLISECONDS, MICROSECONDS, TIMEZONE, TIMEZONE_HOUR, and TIMEZONE_MINUTE. Firebird has separately proven WEEK, DOW, ISODOW and DOY mappings; MySQL/SQLite have separate WEEK, ISODOW and ISOYEAR target mappings; this aggregate stays rejected outside PostgreSQL because other extended fields have no proven lowering.")
+                    "PostgreSQL-native EXTRACT includes DOW, DOY, ISODOW, ISOYEAR, WEEK, EPOCH, CENTURY, DECADE, MILLENNIUM, JULIAN, MILLISECONDS, MICROSECONDS, TIMEZONE, TIMEZONE_HOUR, and TIMEZONE_MINUTE. Firebird has separately proven WEEK, DOW, ISODOW, DOY and versioned ISOYEAR mappings; MySQL/SQLite have separate WEEK, ISODOW and ISOYEAR target mappings; this aggregate stays rejected outside PostgreSQL because other extended fields have no proven lowering.")
                 yield cap("temporal.date_arithmetic","temporal",translated,
                     "Date-add units DAY, WEEK, MONTH, QUARTER, YEAR, HOUR, MINUTE, and SECOND are typed in the closed F# AST. PostgreSQL, MySQL, SQL Server, and Firebird have declared lowering for all eight units. Oracle and SQLite currently admit DAY, WEEK, HOUR, MINUTE, and SECOND only; MONTH, QUARTER, and YEAR remain fail-closed because Oracle YEAR-TO-MONTH interval arithmetic can reject invalid rollover dates while SQLite defaults to ceiling rollover and its semantics-preserving floor modifier requires a separately proven SQLite 3.46+ target profile. Raw source grammar includes SQL Server/Firebird DATEADD, MySQL TIMESTAMPADD, SQL Server DATEPART, PostgreSQL DATE_PART, and the existing DATEDIFF families. Cross-provider non-DAY date difference remains fail-closed because provider boundary-counting semantics are not proven equivalent.")
                 yield cap("temporal.date_only","temporal",(if provider=SqlAgentToolType.MySQL then supported else rejected),
@@ -647,9 +646,12 @@ type SqlCapabilityMatrix private () =
                 yield cap("json.operator.postgres_arrow","json",postgresJsonArrowStatus,postgresJsonArrowDetail)
                 yield cap("json.operator.mysql_arrow","json",mysqlJsonArrow,
                     if provider = SqlAgentToolType.MySQL then
-                        "MySQL source -> is accepted only with an explicit ServerVersion 5.7.9+ source profile, a JSON column identifier on the left, and a literal JSON path on the right; it canonicalizes to JSON_EXTRACT. The ->> text-result operator remains fail-closed until JSON_UNQUOTE result semantics are modeled."
+                        "MySQL source -> is accepted only with an explicit ServerVersion 5.7.9+ source profile, a JSON column identifier on the left, and a literal JSON path on the right; it canonicalizes to JSON_EXTRACT. The separate ->> text-result capability requires MySQL 5.7.13+."
                     else
                         "MySQL JSON -> source spelling is not valid for this provider.")
+                yield cap("json.operator.mysql_unquoted_arrow","json",
+                    (if isNull (SqlJsonCapabilityRules.MySqlTextArrowValidationError(provider, profile, "target")) then supported else rejected),
+                    "MySQL 5.7.13+ source and target profiles preserve native JSON_UNQUOTE(JSON_EXTRACT(column, constant path)) text semantics; cross-provider lowering remains rejected.")
                 yield cap("json.path.simple","json",translated,"Portable JSON paths require constant paths beginning at $. Simple property chains remain portable wherever the enclosing JSON operation is supported.")
                 yield cap("json.path.array_index_extract","json",
                     (if provider=SqlAgentToolType.Postgres || provider=SqlAgentToolType.MySQL || provider=SqlAgentToolType.Sqlite then translated else rejected),
@@ -701,8 +703,10 @@ type SqlCapabilityMatrix private () =
                     "INSERT INTO table VALUES (...) and INSERT INTO table SELECT ... without an explicit target-column list are preserved only for same-provider native compilation. Core validates uniform implicit VALUES row width but does not guess target-table column order or source/target width for implicit INSERT ... SELECT, leaving the native provider to validate its own schema contract. Cross-provider translation and conflict handling without explicit target columns remain fail-closed.")
                 yield cap("dml.update_expression","dml",translated,"UPDATE SET accepts structured scalar expressions.")
                 yield cap("dml.target_alias","dml",
-                    (if provider=SqlAgentToolType.Postgres || provider=SqlAgentToolType.Firebird then supported else rejected),
+                    (if isNull (SqlDmlTargetAliasCapabilityRules.TargetValidationError(provider, profile)) then supported else rejected),
                     match provider with
+                    | SqlAgentToolType.Sqlite ->
+                        "SQLite UPDATE/DELETE target aliases use explicit AS and require a proven 3.35+ profile. Single-table mutation alias scope is preserved, including native read-only statement CTEs. Cross-provider statement CTEs, RETURNING and joined mutation alias combinations remain fail-closed."
                     | SqlAgentToolType.Postgres ->
                         "PostgreSQL UPDATE/DELETE target aliases are represented structurally, preserved across the CLR compatibility AST, participate in binder qualifier resolution, hide the original target name, and render natively. The proven alias-hides-target contract can cross-lower with Firebird."
                     | SqlAgentToolType.Firebird ->

@@ -2,10 +2,14 @@ using HsSqlAgent.SqlCore;
 using HsSqlAgent.SqlCore.Core.Compilation;
 using HsSqlAgent.SqlCore.Core.Pipeline;
 using HsSqlAgent.SqlCore.Enums;
+using HsSqlAgent.SqlCore.Models;
 
-var validation = new SqlPlanValidationContext(
-    "package-smoke",
-    new HashSet<string>(["users"], StringComparer.OrdinalIgnoreCase));
+var allowedTables = new HashSet<string>(["users"], StringComparer.OrdinalIgnoreCase);
+var validation = new SqlPlanValidationContext("package-smoke", allowedTables);
+// The packaged contract must retain the original policy, even if the host
+// subsequently reuses or changes its mutable input collection.
+allowedTables.Clear();
+allowedTables.Add("orders");
 var command = SqlCoreFacade.CompileQuery(
     "SELECT id FROM users WHERE id = 1", SqlAgentToolType.Postgres,
     SqlAgentToolType.Postgres, validation, new SqlExecutionPlanPolicy(20));
@@ -50,12 +54,52 @@ foreach (var provider in Enum.GetValues<SqlAgentToolType>())
         // Expected fail-closed default mutation policy.
     }
 
+    // Use the public result contract and require the precise policy diagnostic,
+    // not just any exception or a generic failed result.
+    var denied = SqlCoreFacade.TryCompileQuery("SELECT id FROM orders", provider, provider,
+        validation, new SqlExecutionPlanPolicy());
+    Require(!denied.Success &&
+        denied.ErrorCode == "SQL_POLICY_DENIED" &&
+        denied.TypedDiagnostics.Any(d => d.Code == "SQL_POLICY_TABLE_NOT_ALLOWED"),
+        $"Captured table policy was bypassed or lost its diagnostic for {provider}");
+
     Console.WriteLine($"{provider}|{query.Command.PlanFingerprint}|{mutation.PlanFingerprint}|{invalid.TypedDiagnostics[0].Code}");
 }
 
 var script = SqlCoreFacade.ParseScript("SELECT 1; SELECT 2;", SqlAgentToolType.Postgres);
 Require(script.Statements.Count == 2, "Script statement segmentation was lost.");
 Console.WriteLine($"script|{script.Statements.Count}");
+
+// Verify declared capability facts are immutable and ambiguous settings
+// fail closed in the actual packaged API, including trimmed/AOT consumers.
+var modes = new HashSet<string> { "ANSI_QUOTES" };
+var settings = new Dictionary<string, string> { ["group_concat_max_len"] = "1024" };
+var profile = new SqlProviderCapabilityProfile(SqlAgentToolType.MySQL,
+    new Version(8, 4), modes, settings);
+modes.Clear();
+settings["group_concat_max_len"] = "2048";
+Require(profile.HasSessionMode("ansi_quotes") &&
+    profile.GetSessionSetting("GROUP_CONCAT_MAX_LEN") == "1024",
+    "Packaged capability facts were mutable.");
+try
+{
+    _ = new SqlProviderCapabilityProfile(SqlAgentToolType.MsSqlServer,
+        new Version(13, 0), new HashSet<string>(), new Dictionary<string, string>
+        {
+            ["CONCAT_NULL_YIELDS_NULL"] = "ON",
+            ["concat_null_yields_null"] = "OFF"
+        });
+    throw new InvalidOperationException("Contradictory session facts were accepted.");
+}
+catch (ArgumentException error) when (error.ParamName == "sessionSettings")
+{
+    // Expected fail-closed declaration boundary.
+}
+
+var analysis = SqlCoreFacade.AnalyzeScript(
+    "BEGIN; UPDATE users SET id = 2 WHERE id = 1; ROLLBACK;", SqlAgentToolType.Postgres);
+Require(analysis.Statements.Count == 3 && !analysis.IsCompositionExecutionProof,
+    "Static script analysis must never become an execution grant.");
 
 static void Require(bool valid, string message)
 {
