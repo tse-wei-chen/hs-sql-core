@@ -601,6 +601,7 @@ module internal RewriteParser =
                         let token = cursor.Current
                         match cursor.Dialect with
                         | SourceDialect.PostgreSql | SourceDialect.SQLite -> ()
+                        | SourceDialect.Oracle -> requireSourceParseCapability token cursor.SourceOraclePeerFrameSyntax
                         | _ -> fail token "SQL capability 'window.groups' is not proven for this source dialect."
                         cursor.Advance()
                         WindowFrameUnit.Groups
@@ -624,6 +625,7 @@ module internal RewriteParser =
                     if acceptSoft "EXCLUDE" then
                         match cursor.Dialect with
                         | SourceDialect.PostgreSql | SourceDialect.SQLite -> ()
+                        | SourceDialect.Oracle -> requireSourceParseCapability exclusionToken cursor.SourceOraclePeerFrameSyntax
                         | _ -> fail exclusionToken "SQL capability 'window.exclude' is not proven for this source dialect."
                         if acceptKeyword "CURRENT" cursor then
                             expectKeyword "ROW" cursor

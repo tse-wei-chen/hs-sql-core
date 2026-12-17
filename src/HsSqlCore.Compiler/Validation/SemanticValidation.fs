@@ -392,7 +392,8 @@ module internal SemanticValidation =
                         raise (SqlCompilationException(
                             "SQL capability 'window.groups.order_by' requires an explicit ORDER BY peer key."))
                     if provider <> SqlAgentToolType.Postgres
-                       && provider <> SqlAgentToolType.Sqlite then
+                       && provider <> SqlAgentToolType.Sqlite
+                       && provider <> SqlAgentToolType.Oracle then
                         raise (targetCapabilityError provider "window.groups")
                 if contract.IsWindowFrameInsensitive
                    && (provider = SqlAgentToolType.MsSqlServer

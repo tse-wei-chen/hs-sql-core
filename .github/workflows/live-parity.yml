@@ -183,8 +183,8 @@ jobs:
             8.0.x
             10.0.x
       - run: dotnet build tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
-      - name: Require 69 Oracle parity cases per framework
+      - name: Require 70 Oracle parity cases per framework
         run: >-
           dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
-          physical-tests 69 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
+          physical-tests 70 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
           'FullyQualifiedName~SqlCoreOracle' --no-build

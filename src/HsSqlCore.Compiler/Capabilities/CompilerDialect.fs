@@ -344,6 +344,9 @@ module internal RewriteCompilerDialect =
           PostgresJsonArrowSyntax =
             SqlJsonCapabilityRules.PostgresArrowSourceValidationError(source, sourceProfile)
             |> sourceCapabilityProof
+          OraclePeerFrameSyntax =
+            SqlWindowCapabilityRules.OraclePeerFrameValidationError(source, sourceProfile, "source")
+            |> sourceCapabilityProof
           DistinctFromSyntax =
             SqlDistinctFromCapabilityRules.SourceSyntaxValidationError(source, sourceProfile)
             |> sourceCapabilityProof
