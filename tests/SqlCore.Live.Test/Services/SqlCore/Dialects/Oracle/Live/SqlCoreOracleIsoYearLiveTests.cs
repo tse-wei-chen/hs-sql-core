@@ -9,8 +9,10 @@ namespace SqlAgent.Test.Services;
 
 public sealed class SqlCoreOracleIsoYearLiveTests
 {
-    [Fact]
-    public async Task IsoYearMatchesGregorianDateOracleUnderDifferentSessionCalendars()
+    [Theory]
+    [InlineData("ISOYEAR")]
+    [InlineData("WEEK")]
+    public async Task IsoCalendarPartMatchesGregorianDateOracleUnderDifferentSessionCalendars(string part)
     {
         var cs = Environment.GetEnvironmentVariable("TEST_ORACLE_CONNECTION");
         if (string.IsNullOrWhiteSpace(cs))
@@ -31,8 +33,8 @@ public sealed class SqlCoreOracleIsoYearLiveTests
 
         var dates = new[] { "1899-12-31", "2018-12-31", "2021-01-01", "2021-01-04", "2000-02-29", "9999-12-31" };
         var sql = "SELECT " + string.Join(", ", dates.Select((date, i) =>
-            "EXTRACT(ISOYEAR FROM DATE '" + date + "') AS y" + i)) +
-            ", EXTRACT(ISOYEAR FROM CAST(NULL AS DATE)) AS null_year";
+            "EXTRACT(" + part + " FROM DATE '" + date + "') AS y" + i)) +
+            ", EXTRACT(" + part + " FROM CAST(NULL AS DATE)) AS null_year";
         var compiled = SqlCoreFacade.CompileQuery(sql, SqlAgentToolType.Postgres,
             SqlAgentToolType.Oracle, new SqlPlanValidationContext("oracle-iso-year-live"),
             new SqlExecutionPlanPolicy(), token);
@@ -52,7 +54,9 @@ public sealed class SqlCoreOracleIsoYearLiveTests
             await using var reader = await command.ExecuteReaderAsync(token);
             Assert.True(await reader.ReadAsync(token));
             for (var i = 0; i < dates.Length; i++)
-                Assert.Equal(ISOWeek.GetYear(DateTime.ParseExact(dates[i], "yyyy-MM-dd", CultureInfo.InvariantCulture)), reader.GetInt32(i));
+                Assert.Equal(part == "ISOYEAR"
+                    ? ISOWeek.GetYear(DateTime.ParseExact(dates[i], "yyyy-MM-dd", CultureInfo.InvariantCulture))
+                    : ISOWeek.GetWeekOfYear(DateTime.ParseExact(dates[i], "yyyy-MM-dd", CultureInfo.InvariantCulture)), reader.GetInt32(i));
             Assert.True(reader.IsDBNull(dates.Length));
             Assert.False(await reader.ReadAsync(token));
         }

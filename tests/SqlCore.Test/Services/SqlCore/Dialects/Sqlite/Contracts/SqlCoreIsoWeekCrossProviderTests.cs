@@ -17,6 +17,8 @@ public sealed class SqlCoreIsoWeekCrossProviderTests
             new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
     [Theory]
+    [InlineData(SqlAgentToolType.Postgres, SqlAgentToolType.Oracle, "TO_NUMBER(TO_CHAR(", "'IW'")]
+    [InlineData(SqlAgentToolType.Firebird, SqlAgentToolType.Oracle, "TO_NUMBER(TO_CHAR(", "'IW'")]
     [InlineData(SqlAgentToolType.Postgres, SqlAgentToolType.MsSqlServer, "DATEPART(ISO_WEEK,", "AS DATE)")]
     [InlineData(SqlAgentToolType.Firebird, SqlAgentToolType.MsSqlServer, "DATEPART(ISO_WEEK,", "AS DATE)")]
     [InlineData(SqlAgentToolType.Postgres, SqlAgentToolType.MySQL, "WEEK(CAST(", ", 3)")]
@@ -52,15 +54,6 @@ public sealed class SqlCoreIsoWeekCrossProviderTests
     }
 
     [Fact]
-    public void UnprovenIsoWeekTarget_StaysCapabilityDenied()
-    {
-        var error = Assert.Throws<SqlCompilationException>(() =>
-            Compile(SqlAgentToolType.Postgres, SqlAgentToolType.Oracle));
-        Assert.Contains("temporal.date_part.week", error.Message,
-            StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
     public void PublicIsoWeekMatrix_AgreesWithTargetProof()
     {
         var expectations = new (SqlAgentToolType Provider, SqlCapabilityStatus Status)[]
@@ -70,7 +63,7 @@ public sealed class SqlCoreIsoWeekCrossProviderTests
             (SqlAgentToolType.MySQL, SqlCapabilityStatus.Supported),
             (SqlAgentToolType.Sqlite, SqlCapabilityStatus.Supported),
             (SqlAgentToolType.MsSqlServer, SqlCapabilityStatus.Supported),
-            (SqlAgentToolType.Oracle, SqlCapabilityStatus.Rejected)
+            (SqlAgentToolType.Oracle, SqlCapabilityStatus.Supported)
         };
         foreach (var (provider, expected) in expectations)
         {
