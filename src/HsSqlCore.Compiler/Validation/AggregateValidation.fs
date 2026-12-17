@@ -154,6 +154,9 @@ module internal AggregateValidation =
             | SqlAgentToolType.Sqlite -> Some(Version(3, 28))
             | _ -> None
         match minimum with
+        | None when provider = SqlAgentToolType.Oracle ->
+            SqlWindowCapabilityRules.OraclePeerFrameValidationError(provider, profile, side)
+            |> Option.ofObj
         | None ->
             Some("SQL capability '" + capability + "' has no proven " + side
                  + " semantics for provider " + string provider + ".")
@@ -254,7 +257,11 @@ module internal AggregateValidation =
                     match window.Frame with
                     | Some frame ->
                         let prove capability =
-                            if enforceSource then
+                            let oracleNative = source = SqlAgentToolType.Oracle || target = SqlAgentToolType.Oracle
+                            if oracleNative && source <> target then
+                                raise (SqlCompilationException(
+                                    "SQL capability '" + capability + "' is native-only when Oracle participates."))
+                            if enforceSource || oracleNative then
                                 match peerFrameVersionError capability "source" source sourceProfile with
                                 | Some message -> raise (SqlCompilationException(message))
                                 | None -> ()

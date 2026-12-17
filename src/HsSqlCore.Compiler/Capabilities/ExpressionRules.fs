@@ -247,6 +247,12 @@ module internal SqlJsonCapabilityRules =
         | value -> raise (ArgumentOutOfRangeException("canonicalFunctionName", value, "Unsupported canonical JSON function."))
 
 module internal SqlWindowCapabilityRules =
+    let OraclePeerFrameValidationError(provider, profile, side: string) : string | null =
+        if provider = SqlAgentToolType.Oracle
+           && CapabilityProfile.profileAtLeast SqlAgentToolType.Oracle profile (Version(21,0)) then null
+        else
+            "SQL capabilities 'window.groups' and 'window.exclude' require explicit Oracle "
+            + side + " ServerVersion 21.0+ for native peer frames."
     let SupportsAggregateInWindowSpecification(provider: SqlAgentToolType) = provider = SqlAgentToolType.Postgres
     let FunctionValidationError(functionName: string, provider: SqlAgentToolType) : string | null =
         if provider = SqlAgentToolType.MsSqlServer then

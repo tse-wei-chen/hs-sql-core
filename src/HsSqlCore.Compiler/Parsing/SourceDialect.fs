@@ -25,6 +25,7 @@ module internal SourceDialectConfig =
           MySqlNullSafeEqualitySyntax: CapabilityProof
           MySqlJsonArrowSyntax: CapabilityProof
           PostgresJsonArrowSyntax: CapabilityProof
+          OraclePeerFrameSyntax: CapabilityProof
           DistinctFromSyntax: CapabilityProof
           Joins: JoinProofs
           Expressions: ExpressionProofs
@@ -91,6 +92,7 @@ module internal SourceDialectConfig =
               MySqlNullSafeEqualitySyntax = ProvenCapability
               MySqlJsonArrowSyntax = ProvenCapability
               PostgresJsonArrowSyntax = ProvenCapability
+              OraclePeerFrameSyntax = ProvenCapability
               DistinctFromSyntax = ProvenCapability
               Joins = permissiveJoins
               Expressions = permissiveExpressions
@@ -122,6 +124,7 @@ module internal SourceDialectConfig =
               MySqlNullSafeEqualitySyntax = ProvenCapability
               MySqlJsonArrowSyntax = ProvenCapability
               PostgresJsonArrowSyntax = ProvenCapability
+              OraclePeerFrameSyntax = ProvenCapability
               DistinctFromSyntax = ProvenCapability
               Joins = permissiveJoins
               Expressions = permissiveExpressions

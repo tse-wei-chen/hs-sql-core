@@ -30,7 +30,7 @@ public sealed class CoreOracleWindowPeerFrameTests
     {
         foreach (var profile in new SqlProviderCapabilityProfile?[] { null, Older })
         {
-            Assert.ThrowsAny<Exception>(() => Compile(Query(frame), profile, Current));
+            Assert.Throws<SqlParseException>(() => Compile(Query(frame), profile, Current));
             Assert.Throws<SqlCompilationException>(() => Compile(Query(frame), Current, profile));
             var matrix = SqlCapabilityMatrix.ForProvider(SqlAgentToolType.Oracle, profile);
             Assert.Equal(SqlCapabilityStatus.Rejected,
@@ -49,9 +49,23 @@ public sealed class CoreOracleWindowPeerFrameTests
     private static string Query(string frame) =>
         "SELECT id, SUM(amount) OVER (ORDER BY grp " + frame + ") AS total FROM events ORDER BY id";
 
+    [Fact]
+    public void OraclePeerFrameCannotCrossProvidersEvenWithVersionProof()
+    {
+        var parsed = CoreSqlTextParser.ParseQuery(
+            Query("GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW"), SqlAgentToolType.Postgres);
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(
+            parsed, SqlAgentToolType.Oracle, new SqlPlanValidationContext("oracle-peer-cross"),
+            new SqlExecutionPlanPolicy(0), Current));
+    }
+
     private static CompiledSqlCommand Compile(string sql, SqlProviderCapabilityProfile? source,
-        SqlProviderCapabilityProfile? target) =>
-        SqlCoreFacade.CompileQuery(sql, SqlAgentToolType.Oracle, SqlAgentToolType.Oracle,
-            new SqlPlanValidationContext("oracle-peer-frame"),
-            new SqlExecutionPlanPolicy(0), source, target);
+        SqlProviderCapabilityProfile? target)
+    {
+        var parsed = source is null
+            ? CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Oracle)
+            : CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Oracle, source);
+        return SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Oracle,
+            new SqlPlanValidationContext("oracle-peer-frame"), new SqlExecutionPlanPolicy(0), target);
+    }
 }

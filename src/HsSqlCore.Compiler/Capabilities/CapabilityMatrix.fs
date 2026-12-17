@@ -18,7 +18,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-17.5"
+    static member Version = "2026-12-17.8"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -184,6 +184,10 @@ type SqlCapabilityMatrix private () =
                     "GROUPS counts native ORDER BY peer groups and requires an explicit ORDER BY. "
                     + "Supported for PostgreSQL 11+ and SQLite 3.28+; explicitly older versions are rejected. "
                     + "An omitted profile assumes the Core current-release baseline; Host must attest live runtime."
+            | SqlAgentToolType.Oracle ->
+                match SqlWindowCapabilityRules.OraclePeerFrameValidationError(provider, profile, "target") with
+                | null -> supported, "Oracle 21+ native GROUPS with explicit source and target profiles; cross-provider lowering remains rejected."
+                | error -> rejected, error
             | _ ->
                 rejected,
                 "SQL capability 'window.groups' has no proven native peer-frame semantics for this provider."
@@ -195,6 +199,8 @@ type SqlCapabilityMatrix private () =
                 + "frame membership natively for PostgreSQL 11+ / SQLite 3.28+. "
                 + "An explicitly older ServerVersion is rejected. Without a profile Core assumes "
                 + "the current-supported-release baseline; Host must attest the actual engine."
+            | SqlAgentToolType.Oracle ->
+                "Oracle 21+ native EXCLUDE CURRENT ROW/GROUP/TIES/NO OTHERS requires explicit source and target profiles; cross-provider lowering remains rejected."
             | _ ->
                 "SQL capability 'window.exclude' has no proven frame-exclusion semantics for this provider."
 

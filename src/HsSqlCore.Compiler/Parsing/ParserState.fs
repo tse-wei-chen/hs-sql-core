@@ -221,6 +221,7 @@ module internal ParserState =
         member _.SourceMySqlNullSafeEqualitySyntax = semantics.MySqlNullSafeEqualitySyntax
         member _.SourceMySqlJsonArrowSyntax = semantics.MySqlJsonArrowSyntax
         member _.SourcePostgresJsonArrowSyntax = semantics.PostgresJsonArrowSyntax
+        member _.SourceOraclePeerFrameSyntax = semantics.OraclePeerFrameSyntax
         member _.SourceDistinctFromSyntax = semantics.DistinctFromSyntax
         member _.SourceJoins = semantics.Joins
         member _.SourceExpressions = semantics.Expressions

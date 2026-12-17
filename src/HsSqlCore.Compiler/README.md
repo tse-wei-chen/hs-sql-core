@@ -10,6 +10,8 @@ Support depends on statement shape, provider, version, compilation policy and pr
 | DML | `CompileDml`: supported INSERT / UPDATE / DELETE and bounded conflict / MERGE forms | Modeled mutation effects and dependencies, with explicit uncertainty |
 | DDL | `CompileDdl`, limited PostgreSQL `CompileDdlBatch`, immutable plans and static `PreviewDdl` | Modeled schema changes, virtual catalog evolution and dependencies |
 
+Oracle native window `GROUPS` and `EXCLUDE` require explicit source and target ServerVersion 21.0+ profiles. GROUPS requires ORDER BY peer keys; cross-provider Oracle peer-frame compilation remains fail-closed.
+
 The six dialects do not have identical support. Cross-provider compilation requires
 proven transformations. Parsing a statement does not imply compilation support.
 SQLite single-table UPDATE/DELETE target aliases require explicit AS syntax
