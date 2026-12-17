@@ -24,14 +24,22 @@ jobs:
       PROJECT: src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Pack stable release
         if: github.event_name == 'release'
         run: |
+          set -euo pipefail
           test "$GITHUB_REF_NAME" = "v$(dotnet msbuild "$PROJECT" -getProperty:VersionPrefix -nologo)"
+          # A stable tag must point to a commit already promoted to main.
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor HEAD FETCH_HEAD
           dotnet pack "$PROJECT" -c Release -o nupkg
 
       - name: Pack prerelease
@@ -44,6 +52,12 @@ jobs:
 
       - name: Validate exact release package and symbols
         run: python3 tools/verify-compiler-package.py nupkg
+
+      - name: Restore and run exact release on both frameworks
+        shell: bash
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/sqlcore-release-smoke-cache
+        run: bash tools/smoke-compiler-package.sh nupkg
 
       - uses: NuGet/login@v1
         id: login

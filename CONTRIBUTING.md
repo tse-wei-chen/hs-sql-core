@@ -21,8 +21,14 @@ current location and identifies the cases that still require Agent integration.
 
 ## Publishing
 
-After CI passes and the change lands on `main`, publish a stable GitHub Release
-tagged `v<VersionPrefix>` using the version in `Directory.Build.props`.
+Prepare the version and release notes on a feature branch into `develop`.
+After integrated CI passes, promote the reviewed candidate to `main` and
+verify the promoted head. Publish a stable GitHub Release tagged
+`v<VersionPrefix>` using the version in `Directory.Build.props`.
+The publish workflow rejects a stable tag not reachable from main and verifies
+the exact packed consumer on both target frameworks before publishing.
+Confirm NuGet availability before changing downstream Agent package references.
+See [release compatibility](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md).
 For a preview, run Publish NuGet manually from `main` with a suffix such as
 `alpha.1`. Both paths use NuGet trusted publishing with the `NUGET_USER`
 repository secret and a policy for `nuget-publish.yml`.

@@ -1,5 +1,29 @@
 # SQL dialects and compiler APIs
 
+## Contract ownership and migration
+
+The compiler owns SQL grammar, dialect capability interpretation, immutable
+schema/compile evidence and parameterized command output. Connection creation,
+credentials, native metadata reads, execution timeouts and authorization remain
+host responsibilities.
+
+The following previously published host contracts are retained under
+`Compatibility/LegacyHostContracts.fs` with unchanged CLR names and signatures:
+
+| Legacy surface | Logical owner |
+| --- | --- |
+| `BuildDbConnectionModelBase`, `BuildDbConnectionModel` | Host connection configuration |
+| `TestDbConnectionBase`, `TestDbConnectionRequest`, `TestDbConnectionVM` | Host connection management |
+| `ColumnInfo` | Host/provider metadata DTO |
+| `SqlExecutionPolicy` | Legacy host policy DTO; compiler uses typed compilation policies |
+| `QueryExecutionResult`, `ISqlCommandExecutor` | Host query execution |
+
+These are not new compiler extension points. This is a source ownership boundary,
+not a type/assembly migration. Existing consumers keep their imports and
+behavior. Removing or moving these published types requires a deliberate
+compatibility/versioning decision, a released upstream contract, and downstream
+migration; do not introduce a second copy into the compiler.
+
 ## Capabilities
 
 Support depends on statement shape, provider, version, compilation policy and proof inputs.

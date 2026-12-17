@@ -1,94 +1,90 @@
-# SqlCore v3.1 release compatibility and migration evidence
+# HsSqlCore.Compiler 0.3.0 — release and migration evidence
 
-**Scope:** the published **HsSqlAgent.SqlCore 3.1.0** package versus an **unpublished `develop` PR candidate**. The repository's `v3.1.0` tag points to `c077f5703f2c0c8e6446a6e6017f3d375523976b`. A passing develop PR does not publish a NuGet package, advance `main`, or claim every new capability is available in the existing 3.1.0 package.
+This document describes the 0.3.0 candidate relative to the released 0.2.0
+package (tag `v0.2.0`, commit `3e117af4e9ababc02a10f3883175182ec7be2c71`).
+The package version in source is not evidence of publication. Verify the actual
+GitHub release and NuGet feed before upgrading a downstream application.
 
-## What each API can and cannot authorize
+## SQL capabilities
 
-| Contract | Output and supported intent | Not an execution grant |
+- SQL Server target: proven ISO week, ISO/Sunday-zero weekday, one-/zero-based
+  day-of-year mappings and ISO week-year for supported SQL Server 2022+ profiles.
+- Oracle target: bounded date-valued ISO week/year, weekdays, Gregorian
+  day-of-year and quarter mappings. Source grammar remains independently gated.
+- Firebird target: ISO week-year translation within the documented date subset.
+- MySQL: native INTERSECT ALL / EXCEPT ALL with explicit 8.0.31+ profile,
+  and JSON unquoted arrow extraction for the documented constant-path subset
+  with explicit 5.7.13+ source and target profiles.
+- SQLite: conditional standalone index removal and native UPDATE/DELETE target
+  aliases with explicit 3.35+ profiles, including bounded read-only mutation CTEs.
+- PostgreSQL: preserve statement boundaries after quoted routine and DO bodies;
+  no authorization to execute arbitrary procedural SQL.
+
+For the precise grammar, version, operand and cross-dialect fences see the
+[compiler reference](README.md). The Oracle GROUPS/EXCLUDE work in open PR #61
+is not included in this candidate unless independently merged and verified.
+
+## Contract and security changes
+
+- Capability session modes/settings and validation allowed-table sets are captured
+  at construction. Rebuild the profile or context when a host policy changes;
+  never rely on mutating a previously supplied collection.
+- Conflicting case-insensitive session setting names with different values now
+  raise ArgumentException at profile construction. Missing facts remain missing.
+- SQLite and SQL Server live key proofs cannot be attached to a mismatched schema
+  snapshot. The inconsistent context is rejected earlier with ArgumentException.
+- SQLite key attestation explicitly reads main and refuses TEMP-shadowed or
+  attached-only operands; it checks the schema cookie around metadata reads.
+  This is not an instance identity guarantee. Revalidate on the execution
+  connection and preserve host transaction/approval fences.
+- Oracle NLS_SORT is now included in compile evidence. Evidence fingerprints for
+  profiles declaring this fact intentionally change. Do not reuse cached or
+  pending approval artifacts across a compiler upgrade without revalidation.
+- Legacy host DTOs and database-I/O entry points retain CLR identities for
+  compatibility. No new shared-contract package is required. See the
+  [compiler/host ADR](../../docs/architecture/compiler-host-boundary.md).
+
+## What the compiler does not authorize
+
+| API | Output | Not an execution grant |
 | --- | --- | --- |
-| `ParseScript` | Bounded syntax, source spans, statement family, batch boundaries | No semantic proof, SQL execution or privileges |
-| `AnalyzeScript` | Static catalog/transaction/session/effect hypotheses, typed dependency edges and composition findings on current develop | No live row-set, native rollback, independent approval or Host Script authorization |
-| `CompileQuery` / `TryCompileQuery` | Bounded Query compilation under provider/version, policy and function restrictions | No physical DB privileges, View/UDF expansion or authenticated MCP access |
-| `CompileDml` / `TryCompileDml` | Supported mutation into immutable compiled commands | No approval challenge or authority to issue a COMMIT |
-| `CompileDdl`, `CompileDdlBatch`, `PreviewDdl` | Explicitly supported, provider-specific schema plans and static expected diffs | No live schema proof, feature enablement or independent DDL approval |
+| ParseScript | Syntax, source spans, statement families | Semantic or live proof |
+| AnalyzeScript | Static effects, dependencies, transaction composition | Native COMMIT/ROLLBACK, physical row sets or approvals |
+| CompileQuery / TryCompileQuery | Parameterized query | Physical privileges or authenticated tool access |
+| CompileDml / TryCompileDml | Supported mutation commands | Approval challenge or COMMIT |
+| CompileDdl / CompileDdlBatch / PreviewDdl | Bounded schema plans or static diffs | Live schema freshness or DDL approval |
 
-All six dialects—PostgreSQL, MySQL, SQL Server, SQLite, Oracle and Firebird—have their own version and topology boundaries. A parsed grammar construct is **not** automatically supported in compilation or allowed by the Host.
+The compiler remains authoritative for SQL semantics. Agent owns connection
+management, live transaction fencing, authorization, approval, execution and
+audit. Analyze-only TCL, DCL, Session, Utility and Procedural statements do not
+become executable simply because the Core package is updated.
 
-The newer U2–U4 `StaticDependencyEdges`, `DmlEffectReconciliations`, `CompositionStatus` and `IsCompositionExecutionProof` evidence is **develop-only until separately released**. The last property is always `false`: static effects do not enable TCL execution. U8's Query bound named-source comparison is likewise a compiler consistency check, **not** a complete live physical ReadSet or table authorization.
+## Release gate
 
-## C# consumer examples (no DB access)
+1. Complete integrated PR CI and post-merge develop verification, including six
+   database parity, published API baselines, performance and constrained stack.
+2. Promote the reviewed develop commit to main. Verify the promoted main head.
+3. Create a stable release tag matching VersionPrefix only after the gates pass.
+   The publish job checks main ancestry, package structure and the actual
+   restored standalone package consumer on net8.0 and net10.0 before login/push.
+4. Confirm the exact version is available on NuGet and restore it independently.
+   Only then update the Agent central package reference.
 
-```csharp
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Core.Pipeline;
+This release keeps the existing assembly identity and .NET 8/.NET 10 targets.
+The published 0.1.0 and 0.2.0 API checks remain required; the candidate is not
+itself a published compatibility baseline.
 
-var provider = SqlAgentToolType.Postgres;
-var parsed = SqlCoreFacade.ParseScript("SELECT 1;", provider);
-Console.WriteLine(parsed.Statements[0].Kind); // Query
+## Agent migration and rollback
 
-var rejected = SqlCoreFacade.TryCompileQuery(
-    "DELETE FROM orders WHERE id = 7",
-    provider, provider,
-    new SqlPlanValidationContext("v3-migration-policy"),
-    new SqlExecutionPlanPolicy(10));
-Console.WriteLine(rejected.Success); // False: a mutation is not Query
-Console.WriteLine(rejected.ErrorCode); // Typed error code; do not depend on message text
-```
+Use a single downstream upgrade PR. Review the earlier contract exceptions,
+immutable policy inputs, changed evidence fingerprints and live assurance
+restrictions. Retain the native database drivers and provider metadata checks.
+Run six-database integration, DQL/DML/DDL and approval/transaction regressions,
+host package/HTTP/MCP contract tests, and verify four default read/query tools
+with DML/DDL opt-in as appropriate. Keep the deployed version pinned until
+these checks pass. Never retry an unknown transaction outcome or carry old
+approval artifacts across the upgrade without reconciliation.
 
-For a supported query, choose explicit `SqlPlanValidationContext`, `SqlExecutionPlanPolicy`, provider versions and trusted table identities. The compiler never opens a DB connection and never replaces least-privileged DB credentials.
-
-## Existing ASP.NET Core / MCP Host sample
-
-Install **`HsSqlAgent.Hosting`** rather than assuming the compiler package exposes a server or UI. The standard host is already implemented by [`backend/src/ToolBox/Program.cs`](../../ToolBox/Program.cs):
-
-```csharp
-using HsSqlAgent.Hosting;
-
-var builder = WebApplication.CreateBuilder(args);
-builder.AddHsSqlAgentStandardHost();
-
-var app = builder.Build();
-app.UseHsSqlAgentStandardHost();
-await app.RunAsync();
-```
-
-The real [`ToolBox appsettings example`](../../ToolBox/appsettings.Example.json) is the configuration reference. Supply three **independent**, randomly generated Base64-encoded 32-byte secrets via protected configuration for `SecretProtection:DatabasePasswords`, `SecretProtection:DmlPayloads` and `SecretProtection:DmlFingerprintKey`. The example values are not production secrets. The [Hosting README](../HsSqlAgent.Hosting/README.md) shows both `DmlApproval:Provider=McpElicitation` (default) and the optional `Webhook` endpoint/callback/signing configuration.
-
-The four metadata/Query MCP tools remain selected by default. DML and DDL are **not** auto-selected or entitled by an empty explicit tool-selection list. DDL has a separate opt-in feature gate and approval provider, and unknown DML/DDL COMMIT outcomes are non-retryable without physical reconciliation.
-
-For deleting an order and its details as a single unit, supply a **supported DML-only batch**, subject to exact row-set approval, through the already-existing `execute_dml_sql`:
-
-```sql
-DELETE FROM order_details WHERE order_id = 7;
-DELETE FROM orders WHERE id = 7;
-```
-
-The **Host** owns the native transaction, cancellation/lease, one-use approval, row-set recheck and COMMIT. Do **not** add caller-authored `BEGIN`, `SAVEPOINT`, or `COMMIT` to this tool. U6 explicitly decided **NO-GO** on an arbitrary executable TCL Script API; Script analysis remains Analyze-only.
-
-## Release ABI validation (U9 gate)
-
-The PR's `v3-contract-and-abi` job now requires **both**:
-
-1. The existing exact `develop` base → PR head CLR-signature, SQL classification, diagnostics and compile-output parity, using the identical benchmark harness.
-2. A **separate published-package comparison**: resolve immutable `v3.1.0` to the pinned commit, download the actual `HsSqlAgent.SqlCore` **3.1.0 NuGet package** from NuGet.org, record its SHA-256, confirm net8.0 and net10.0 assemblies are present in both packages, then compare the published package to the freshly packed candidate with Microsoft's `ApiCompat` tool. The same comparison also enforces unchanged public parameter names.
-
-This binary gate rejects incompatible published API changes even when PR base→head looks compatible. It is stronger evidence than cloning the tag and inspecting source text; it is *not* a claim of runtime compatibility for arbitrary consumers, behaviorally changed SQL, or untested dependent packages. Cross-package release checks remain owned by the separate release preflight.
-
-## Performance and code delta evidence (U9 gate)
-
-The existing U0 workflow executes a fixed six-dialect, eight-family ParseScript/Compile corpus twice on the **same runner** (exact PR base and head, identical harness, .NET 10 Release). It records p50 and p95 microseconds, mean allocated bytes per operation and output digests. The U9 report pairs corresponding cases and captures the exact SHAs; output parity remains a hard requirement.
-
-A single run with 10 warmups and 40 measured attempts is **observational**. A >5% ratio warns for inspection; it is not a reproducible regression on a shared GitHub runner. Repeat on stable hardware before using a 10% threshold for performance decisions. Do not invent token-scan counts or AST walk counts; the existing benchmark records those as not directly measured.
-
-The U9 code-delta report uses exact Git base/head commits and separates production, tests, generated migrations and documentation. LOC by itself does not prove safety or execution speed. New SQL grammar, a new Script Execution tool, new runtime abstraction, package publication and automatic release are explicitly **out of scope**.
-
-## Migration / rollback checklist
-
-1. Keep the already-published `3.1.0` package in production while reviewing any new develop-only analysis fields; do not imply the released package already has U2–U8 features.
-2. Verify both target frameworks, public CLR API and application-specific SQL syntax on the exact release candidate before upgrading.
-3. Upgrade host configuration deliberately: persist the three protected key sources, verify Admin Store migration, DML approval provider and least-privileged DB principals, and retain four default read/query tools.
-4. Treat any `outcome_unknown` as non-retryable; reconcile physical state, approval request ID and audit before a new request.
-5. If any release/security/ABI/live-database gate fails, **stop promotion**. Preserve the already-published package; never silently downgrade compiler/approval safety rules or force-merge `main`.
-
-Detailed deployment, schema support and provider-specific restrictions remain in the [documentation site](https://sql-agent.net/en/docs/) and the corresponding repository READMEs.
+Do not weaken a compiler safety check to accommodate stale host assumptions.
+A failed release gate stops promotion; it does not imply the published 0.2.0
+package has changed.

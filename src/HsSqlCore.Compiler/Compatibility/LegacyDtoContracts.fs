@@ -251,21 +251,3 @@ and CaseWhenClause() =
 and NameValuePair() =
     member val FieldName = String.Empty with get, set
     member val Value: obj | null = null with get, set
-
-type TestDbConnectionBase() =
-    member val SqlProvider = Nullable<SqlAgentToolType>() with get, set
-    member val Host: string | null = null with get, set
-    member val Port: string | null = null with get, set
-    member val Username: string | null = null with get, set
-    member val Password: string | null = null with get, set
-    member val Database: string | null = null with get, set
-    member val ExtraSettings: string | null = null with get, set
-
-type TestDbConnectionRequest() =
-    inherit TestDbConnectionBase()
-    member val DbSettingMode = 0 with get, set
-    member val DbManagementId = Nullable<int>() with get, set
-
-type TestDbConnectionVM() =
-    member val IsSuccess = false with get, set
-    member val ErrorMessage: string | null = null with get, set

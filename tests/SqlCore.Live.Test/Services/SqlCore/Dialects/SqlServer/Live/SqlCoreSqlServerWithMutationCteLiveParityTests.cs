@@ -139,6 +139,12 @@ public sealed class SqlCoreSqlServerWithMutationCteLiveParityTests
             var proof = SqlServerCteUniqueKeyAssurance.VerifyLiveForJoinedMutation(
                 db, snapshot, target, "id", source, "id");
             Assert.Equal(snapshot.Sha256, proof.SchemaSha256);
+            var changedSnapshot = new SqlSchemaSnapshot(SqlAgentToolType.MsSqlServer,
+                "different-schema-version", snapshot.Tables);
+            var context = new SqlPlanValidationContext("live-key-boundary")
+                .WithSqlServerCteUniqueKeyAssurance(proof);
+            Assert.Same(proof, context.WithSchemaSnapshot(snapshot).SqlServerCteUniqueKeyAssurance);
+            Assert.Throws<ArgumentException>(() => context.WithSchemaSnapshot(changedSnapshot));
             Assert.Equal(proof.ProofIdentity, SqlServerCteUniqueKeyAssurance.VerifyLiveForJoinedMutation(
                 db, snapshot, target, "id", source, "id").ProofIdentity);
             await using (var tx = await db.BeginTransactionAsync(token))
@@ -153,6 +159,15 @@ public sealed class SqlCoreSqlServerWithMutationCteLiveParityTests
                 Assert.False(proof.IsCurrent(db, tx));
                 await tx.RollbackAsync(token);
             }
+
+            // A composite UNIQUE index cannot be shortened into a single-key proof.
+            await Execute(db, "DROP TABLE " + source, [], token);
+            await Execute(db, "CREATE TABLE " + source +
+                " (id INT NOT NULL, extra INT NOT NULL, UNIQUE(id, extra))", [], token);
+            var rejected = Assert.Throws<InvalidOperationException>(() =>
+                SqlServerCteUniqueKeyAssurance.VerifyLiveForJoinedMutation(
+                    db, snapshot, target, "id", source, "id"));
+            Assert.Contains("complete native index ordinals", rejected.Message);
         }
         finally
         {

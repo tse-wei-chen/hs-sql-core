@@ -222,12 +222,7 @@ module internal SqlSetAllCapabilityRules =
     // character values under Set ALL. NLS_SORT=BINARY is a required
     // explicitly declared session invariant for cross-provider equivalence.
     let private hasBinarySort (profile: SqlProviderCapabilityProfile) =
-        let settings = profile.SessionSettings
-        not (isNull settings)
-        && (nonNull settings
-            |> Seq.exists (fun entry ->
-                String.Equals(entry.Key, "NLS_SORT", StringComparison.OrdinalIgnoreCase)
-                && String.Equals(entry.Value, "BINARY", StringComparison.OrdinalIgnoreCase)))
+        String.Equals(profile.GetSessionSetting("NLS_SORT"), "BINARY", StringComparison.OrdinalIgnoreCase)
 
     let private oracleProven (profile: SqlProviderCapabilityProfile | null) =
         match profile with

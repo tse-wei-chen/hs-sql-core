@@ -71,6 +71,12 @@ When the compiler cannot verify a transformation, it rejects the statement.
 
 [Dialect and API reference](https://github.com/tse-wei-chen/hs-sql-core/blob/main/src/HsSqlCore.Compiler/README.md) · [Runnable C# example](https://github.com/tse-wei-chen/hs-sql-core/tree/main/samples/PackageSmoke) · [Build and test](https://github.com/tse-wei-chen/hs-sql-core/blob/main/CONTRIBUTING.md)
 
+## Compiler and host package boundary
+
+See [the architecture decision](docs/architecture/compiler-host-boundary.md)
+for the release boundary, legacy API inventory, live-proof requirements and
+Core-first downstream upgrade sequence.
+
 ## Public API compatibility
 
 Every pull request runs NuGet-to-NuGet API compatibility checks against the
@@ -83,10 +89,23 @@ reject removed or incompatible CLR APIs, including changed public parameter
 names. Additive APIs are allowed; changing a baseline requires a deliberate
 compatibility/versioning decision, not simply updating a snapshot.
 
+Both pull-request package validation and the NuGet publication workflow restore
+the exact locally packed candidate into an isolated NuGet cache, compare the
+restored package bytes, and execute the same standalone six-dialect C# consumer
+on .NET 8 and .NET 10. Publication must pass this consumer gate before acquiring
+NuGet credentials. Agent applications should upgrade against the released
+compiler version rather than temporary project references.
+
 This gate protects published .NET consumer contracts. SQL semantic parity,
 diagnostics, execution policy and runtime behavior remain covered by separate
 test and database-parity checks; passing API compatibility does not establish
 behavioral equivalence. The check does not publish a package.
+
+## Release changes and migration
+
+See the [0.3.0 release compatibility and migration guide](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md)
+for the capability changes, safety contract differences and Core-first upgrade
+sequence. A version in source is a candidate until published on NuGet.
 
 ## Upgrading from HsSqlAgent.SqlCore
 

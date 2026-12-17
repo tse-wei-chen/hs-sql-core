@@ -16,7 +16,7 @@ module internal SqliteKeyCatalog =
         let command = connection.CreateCommand()
         // The assurance contract accepts only simple ASCII identifiers.
         // Quote independently so the catalog transport cannot interpolate SQL.
-        command.CommandText <- "PRAGMA " + name + "(\"" + table.Replace("\"", "\"\"") + "\")"
+        command.CommandText <- "PRAGMA main." + name + "(\"" + table.Replace("\"", "\"\"") + "\")"
         command
 
     let serverVersion connection =
@@ -38,5 +38,26 @@ module internal SqliteKeyCatalog =
             found <- String.Equals(reader.GetString(3), "pk", StringComparison.OrdinalIgnoreCase)
         found
 
+    // Unqualified SQLite names resolve TEMP before main. Do not mint a
+    // main-catalog proof if either operand would actually address TEMP.
+    let hasTempShadow (connection: DbConnection) target source =
+        use command = connection.CreateCommand()
+        command.CommandText <-
+            """SELECT 1 FROM temp.sqlite_master
+               WHERE type IN ('table', 'view')
+                 AND (name = @target COLLATE NOCASE OR name = @source COLLATE NOCASE)
+               LIMIT 1"""
+        let bind name (value: string) =
+            let parameter = command.CreateParameter()
+            parameter.ParameterName <- name
+            parameter.Value <- value
+            command.Parameters.Add(parameter) |> ignore
+        bind "@target" target
+        bind "@source" source
+        match command.ExecuteScalar() with
+        | null -> false
+        | :? DBNull -> false
+        | _ -> true
+
     let schemaVersion connection =
-        Convert.ToInt32(scalar connection "PRAGMA schema_version")
+        Convert.ToInt32(scalar connection "PRAGMA main.schema_version")
