@@ -139,6 +139,12 @@ public sealed class SqlCoreSqlServerWithMutationCteLiveParityTests
             var proof = SqlServerCteUniqueKeyAssurance.VerifyLiveForJoinedMutation(
                 db, snapshot, target, "id", source, "id");
             Assert.Equal(snapshot.Sha256, proof.SchemaSha256);
+            var changedSnapshot = new SqlSchemaSnapshot(SqlAgentToolType.MsSqlServer,
+                "different-schema-version", snapshot.Tables);
+            var context = new SqlPlanValidationContext("live-key-boundary")
+                .WithSqlServerCteUniqueKeyAssurance(proof);
+            Assert.Same(proof, context.WithSchemaSnapshot(snapshot).SqlServerCteUniqueKeyAssurance);
+            Assert.Throws<ArgumentException>(() => context.WithSchemaSnapshot(changedSnapshot));
             Assert.Equal(proof.ProofIdentity, SqlServerCteUniqueKeyAssurance.VerifyLiveForJoinedMutation(
                 db, snapshot, target, "id", source, "id").ProofIdentity);
             await using (var tx = await db.BeginTransactionAsync(token))

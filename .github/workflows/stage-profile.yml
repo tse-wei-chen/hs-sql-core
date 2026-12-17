@@ -3,10 +3,16 @@ name: Compiler stage allocation evidence
 on:
   pull_request:
   push:
+    branches: [develop, main]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# Feature updates are validated by pull_request, not a second push matrix.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   stage-profile:

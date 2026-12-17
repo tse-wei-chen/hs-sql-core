@@ -71,6 +71,12 @@ When the compiler cannot verify a transformation, it rejects the statement.
 
 [Dialect and API reference](https://github.com/tse-wei-chen/hs-sql-core/blob/main/src/HsSqlCore.Compiler/README.md) · [Runnable C# example](https://github.com/tse-wei-chen/hs-sql-core/tree/main/samples/PackageSmoke) · [Build and test](https://github.com/tse-wei-chen/hs-sql-core/blob/main/CONTRIBUTING.md)
 
+## Compiler and host package boundary
+
+See [the architecture decision](docs/architecture/compiler-host-boundary.md)
+for the release boundary, legacy API inventory, live-proof requirements and
+Core-first downstream upgrade sequence.
+
 ## Public API compatibility
 
 Every pull request runs NuGet-to-NuGet API compatibility checks against the

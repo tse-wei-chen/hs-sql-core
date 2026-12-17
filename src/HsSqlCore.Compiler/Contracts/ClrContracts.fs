@@ -837,9 +837,13 @@ type SqliteUpdateFromKeyAssurance private (
 
         ensureSnapshot target targetPk
         ensureSnapshot source sourcePk
+        let schemaVersion = HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.schemaVersion connection
+        if HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.hasTempShadow connection target source then
+            invalidArg "connection" "SQLite live PK assurance cannot attest a TEMP-shadowed table."
         verifyPrimaryKey target targetPk
         verifyPrimaryKey source sourcePk
-        let schemaVersion = HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.schemaVersion connection
+        if HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.schemaVersion connection <> schemaVersion then
+            invalidArg "connection" "SQLite main schema changed during live PK attestation."
         SqliteUpdateFromKeyAssurance(
             snapshot, snapshot.Sha256, target, targetPk, source, sourcePk, schemaVersion)
 
@@ -1353,6 +1357,17 @@ type SqlPlanValidationContext private (
     sqliteUpdateFromKeyAssurance: SqliteUpdateFromKeyAssurance | null,
     sqlServerCteUniqueKeyAssurance: SqlServerCteUniqueKeyAssurance | null) =
 
+    // Capture the host's policy inputs; IReadOnlySet does not imply immutability.
+    // Preserve all declared spellings for evidence and the existing case-insensitive
+    // compiler policy comparison, independently of the caller's set implementation.
+    let capturedTables : IReadOnlySet<string> | null =
+        match allowedTables with
+        | null -> null
+        | :? ImmutableHashSet<string> as values -> values :> (IReadOnlySet<string> | null)
+        | values ->
+            nonNull (ImmutableHashSet.CreateRange<string>(StringComparer.Ordinal, values))
+            :> (IReadOnlySet<string> | null)
+
     new(policyVersion: string) =
         SqlPlanValidationContext(policyVersion, null, null, null, null, null)
 
@@ -1360,7 +1375,7 @@ type SqlPlanValidationContext private (
         SqlPlanValidationContext(policyVersion, allowedTables, null, null, null, null)
 
     member _.PolicyVersion = policyVersion
-    member _.AllowedTables = allowedTables
+    member _.AllowedTables = capturedTables
     member _.DmlResultRowAssurance = dmlResultRowAssurance
     member _.SchemaSnapshot = schemaSnapshot
     member _.SqliteUpdateFromKeyAssurance = sqliteUpdateFromKeyAssurance
@@ -1368,19 +1383,35 @@ type SqlPlanValidationContext private (
 
     member _.WithDmlResultRowAssurance(assurance: DmlResultRowAssurance) =
         ArgumentNullException.ThrowIfNull(assurance)
-        SqlPlanValidationContext(policyVersion, allowedTables, assurance, schemaSnapshot,
+        SqlPlanValidationContext(policyVersion, capturedTables, assurance, schemaSnapshot,
                                  sqliteUpdateFromKeyAssurance, sqlServerCteUniqueKeyAssurance)
 
     member _.WithSchemaSnapshot(snapshot: SqlSchemaSnapshot) =
         ArgumentNullException.ThrowIfNull(snapshot)
-        SqlPlanValidationContext(policyVersion, allowedTables, dmlResultRowAssurance, snapshot,
+        match sqliteUpdateFromKeyAssurance with
+        | null -> ()
+        | proof when snapshot.Provider <> SqlAgentToolType.Sqlite
+                     || not (StringComparer.Ordinal.Equals(snapshot.Sha256, proof.SchemaSha256)) ->
+            invalidArg "snapshot" "SQLite live PK proof must match the declared schema snapshot."
+        | _ -> ()
+        match sqlServerCteUniqueKeyAssurance with
+        | null -> ()
+        | proof when snapshot.Provider <> SqlAgentToolType.MsSqlServer
+                     || not (StringComparer.Ordinal.Equals(snapshot.Sha256, proof.SchemaSha256)) ->
+            invalidArg "snapshot" "SQL Server CTE live proof must match the declared schema snapshot."
+        | _ -> ()
+        SqlPlanValidationContext(policyVersion, capturedTables, dmlResultRowAssurance, snapshot,
                                  sqliteUpdateFromKeyAssurance, sqlServerCteUniqueKeyAssurance)
 
     member _.WithSqliteUpdateFromKeyAssurance(assurance: SqliteUpdateFromKeyAssurance) =
         ArgumentNullException.ThrowIfNull(assurance)
-        if isNull schemaSnapshot then
-            invalidOp "SQLite live PK assurance requires a schema snapshot first."
-        SqlPlanValidationContext(policyVersion, allowedTables, dmlResultRowAssurance,
+        match schemaSnapshot with
+        | null -> invalidOp "SQLite live PK assurance requires a schema snapshot first."
+        | snapshot when snapshot.Provider <> SqlAgentToolType.Sqlite
+                        || not (StringComparer.Ordinal.Equals(snapshot.Sha256, assurance.SchemaSha256)) ->
+            invalidArg "assurance" "SQLite live PK proof must match the declared schema snapshot."
+        | _ -> ()
+        SqlPlanValidationContext(policyVersion, capturedTables, dmlResultRowAssurance,
                                  schemaSnapshot, assurance, sqlServerCteUniqueKeyAssurance)
 
     member _.WithSqlServerCteUniqueKeyAssurance(assurance: SqlServerCteUniqueKeyAssurance) =
@@ -1391,7 +1422,7 @@ type SqlPlanValidationContext private (
                         || not (StringComparer.Ordinal.Equals(snapshot.Sha256, assurance.SchemaSha256)) ->
             invalidArg "assurance" "SQL Server CTE live proof must match the declared schema snapshot."
         | _ -> ()
-        SqlPlanValidationContext(policyVersion, allowedTables, dmlResultRowAssurance,
+        SqlPlanValidationContext(policyVersion, capturedTables, dmlResultRowAssurance,
                                  schemaSnapshot, sqliteUpdateFromKeyAssurance, assurance)
 
 /// Compiler policy, not a claim that the physical database has no effects.
