@@ -1117,6 +1117,30 @@ module internal RewriteSchemaAnalyzer =
                 let newName = namePart ()
                 endOfStatement ()
                 Recognized(RenameColumn(table, oldName, newName))
+            elif sourceDialect = SqlAgentToolType.MySQL && word () = "RENAME" then
+                // Native RENAME COLUMN in the first MySQL 8 GA release.
+                // Mode 0 preserves table spelling; lowercase ASCII is the
+                // common proven subset for table and column identities.
+                match sourceProfile with
+                | profile when not (isNull profile) ->
+                    let profile = nonNull profile
+                    if profile.Provider <> SqlAgentToolType.MySQL
+                       || isNull profile.ServerVersion
+                       || (nonNull profile.ServerVersion).CompareTo(Version(8, 0, 11)) < 0
+                       || profile.GetSessionSetting("LOWER_CASE_TABLE_NAMES") <> "0" then raise OutsideSubset
+                | _ -> raise OutsideSubset
+                let simpleLower (name: string) =
+                    RewriteCatalogIdentifierProof.isSimpleAsciiIdentifier name
+                    && name.Length <= 64 && name = name.ToLowerInvariant()
+                if table.Parts.Count <> 1 || not (simpleLower table.Parts[0]) then raise OutsideSubset
+                expect "RENAME"
+                if not (accept "COLUMN") then raise OutsideSubset
+                let oldName = namePart ()
+                expect "TO"
+                let newName = namePart ()
+                if not (simpleLower oldName && simpleLower newName) then raise OutsideSubset
+                endOfStatement ()
+                Recognized(RenameColumn(table, oldName, newName))
             elif (sourceDialect = SqlAgentToolType.Oracle
                 || sourceDialect = SqlAgentToolType.Postgres)
                && word () = "RENAME" then

@@ -75,6 +75,26 @@ public sealed class SqlCoreMySqlRenameColumnTests
         Assert.DoesNotContain(constrained.Statements[1].Changes, c => c.Certainty == SqlCatalogKnowledge.Known);
     }
 
+    [Fact]
+    public void RemovedForeignKeyDoesNotProveResidualPhysicalIndexLineage()
+    {
+        const string sql =
+            "CREATE TABLE parent(id INT NOT NULL PRIMARY KEY);" +
+            "CREATE TABLE child(pid INT, note INT, " +
+            "CONSTRAINT fk_child FOREIGN KEY(pid) REFERENCES parent(id));" +
+            "ALTER TABLE child DROP FOREIGN KEY fk_child;" +
+            "ALTER TABLE child RENAME COLUMN pid TO parent_id;";
+        var report = Analyze(sql, Current);
+        Assert.All(report.Statements.Take(3),
+            step => Assert.Equal(SqlStatementAnalysisStatus.Analyzed, step.Status));
+        var before = report.Statements[2].CatalogAfter.Tables.Single(t => t.Name == "child");
+        Assert.Empty(before.Constraints);
+        Assert.True(report.Statements[2].CatalogAfter.IsClosedWorld);
+        var rename = report.Statements[3];
+        Assert.NotEqual(SqlStatementAnalysisStatus.Analyzed, rename.Status);
+        Assert.DoesNotContain(rename.Changes, c => c.Certainty == SqlCatalogKnowledge.Known);
+    }
+
     private static SqlProviderCapabilityProfile Profile(Version version, string? mode)
     {
         var settings = new Dictionary<string, string>();

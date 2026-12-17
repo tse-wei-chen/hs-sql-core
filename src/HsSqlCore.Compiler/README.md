@@ -46,6 +46,8 @@ SQLite 3.25+ static DDL analysis supports single unqualified `ALTER TABLE ... RE
 
 Firebird 5.0+ static DDL analysis admits native `ALTER TABLE ... ALTER [COLUMN] old TO new` with an explicit version, simple single-part canonical ASCII names, a closed known Catalog, and no unproven view/constraint dependencies. Standalone ordered index keys follow the rename. Older versions and executable DDL rename remain outside this proof.
 
+MySQL 8.0.11+ static DDL analysis admits single unqualified `ALTER TABLE ... RENAME COLUMN ... TO ...` under an explicit LOWER_CASE_TABLE_NAMES=0 profile, lowercase ASCII names, and a closed known Catalog without unproven view/key dependencies or residual implicit FK indexes. Ordered standalone index keys follow the rename. CHANGE COLUMN, other identifier modes and executable DDL rename remain outside this proof.
+
 The six dialects do not have identical support. Cross-provider compilation requires
 proven transformations. Parsing a statement does not imply compilation support.
 SQLite single-table UPDATE/DELETE target aliases require explicit AS syntax
