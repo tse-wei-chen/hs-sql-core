@@ -54,16 +54,14 @@ foreach (var provider in Enum.GetValues<SqlAgentToolType>())
         // Expected fail-closed default mutation policy.
     }
 
-    try
-    {
-        SqlCoreFacade.CompileQuery("SELECT id FROM orders", provider, provider,
-            validation, new SqlExecutionPlanPolicy());
-        throw new InvalidOperationException($"Captured table policy was bypassed for {provider}");
-    }
-    catch (UnauthorizedAccessException)
-    {
-        // The original users-only policy must remain authoritative.
-    }
+    // Use the public result contract and require the precise policy diagnostic,
+    // not just any exception or a generic failed result.
+    var denied = SqlCoreFacade.TryCompileQuery("SELECT id FROM orders", provider, provider,
+        validation, new SqlExecutionPlanPolicy());
+    Require(!denied.Success &&
+        denied.ErrorCode == "SQL_POLICY_DENIED" &&
+        denied.TypedDiagnostics.Any(d => d.Code == "SQL_POLICY_TABLE_NOT_ALLOWED"),
+        $"Captured table policy was bypassed or lost its diagnostic for {provider}");
 
     Console.WriteLine($"{provider}|{query.Command.PlanFingerprint}|{mutation.PlanFingerprint}|{invalid.TypedDiagnostics[0].Code}");
 }
