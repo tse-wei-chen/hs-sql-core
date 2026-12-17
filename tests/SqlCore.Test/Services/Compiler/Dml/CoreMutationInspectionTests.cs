@@ -9,7 +9,6 @@ public sealed class CoreMutationInspectionTests
     [Theory]
     [InlineData("INSERT INTO users (id) VALUES (1)", SqlInsertSourceKind.Values, false)]
     [InlineData("INSERT INTO users (id) SELECT id FROM source_users", SqlInsertSourceKind.Query, false)]
-    [InlineData("INSERT INTO users DEFAULT VALUES", SqlInsertSourceKind.DefaultValues, false)]
     [InlineData("INSERT INTO users (id) VALUES (1) ON CONFLICT (id) DO NOTHING", SqlInsertSourceKind.Values, true)]
     public void GetMutationFacts_InsertInputAndConflictAreIndependent(string sql, SqlInsertSourceKind input, bool conflict)
     {
@@ -23,6 +22,19 @@ public sealed class CoreMutationInspectionTests
         Assert.Equal(facts.Kind, legacy.Kind);
         Assert.Equal(facts.InsertSource, legacy.InsertSource);
         Assert.Equal(facts.HasConflict, legacy.HasConflict);
+    }
+
+    [Fact]
+    public void GetMutationFacts_DefaultValuesUsesNativeInspectionWithoutExtendingLegacyAst()
+    {
+        const string sql = "INSERT INTO users DEFAULT VALUES";
+        var facts = SqlCoreInspection.GetMutationFacts(sql, SqlAgentToolType.Postgres, null);
+
+        Assert.Equal(SqlStatementKind.Insert, facts.Kind);
+        Assert.Equal(SqlInsertSourceKind.DefaultValues, facts.InsertSource);
+        Assert.False(facts.HasConflict);
+        Assert.Throws<HsSqlAgent.SqlCore.SqlParsing.SqlParseException>(() =>
+            CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres));
     }
 
     [Theory]
