@@ -42,6 +42,8 @@ Firebird native `LATERAL` derived tables require explicit source and target Serv
 
 Firebird native NATURAL JOIN is enabled for explicit source and target Firebird 5.0+ profiles declaring DATABASE_SQL_DIALECT=3 and CLIENT_SQL_DIALECT=3. Both declared facts are included in compile evidence; hosts must attest the actual runtime. Cross-provider lowering remains fail-closed. Older Firebird versions are not yet proven by this contract.
 
+SQLite 3.25+ static DDL analysis supports single unqualified `ALTER TABLE ... RENAME COLUMN ... TO ...` with an explicit version, simple ASCII identifiers, a canonical closed known Catalog and no unproven view/constraint dependencies. Ordered standalone index keys follow the rename. This does not admit RENAME into the executable DDL compiler whitelist.
+
 The six dialects do not have identical support. Cross-provider compilation requires
 proven transformations. Parsing a statement does not imply compilation support.
 SQLite single-table UPDATE/DELETE target aliases require explicit AS syntax

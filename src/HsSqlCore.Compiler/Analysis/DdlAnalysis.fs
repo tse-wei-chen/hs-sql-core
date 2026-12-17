@@ -1415,11 +1415,10 @@ module internal DdlAnalysis =
                 | _ ->
                     dependencyUnproven "Constraint owner is not a proven known table."
         | Recognized (RenameColumn(name, oldName, newName)) ->
-            // Oracle and PostgreSQL retarget physical indexes and modeled
-            // local constraints on rename. Preserve typed dependency
-            // lineage, not just the visible column header.
+            // Preserve typed dependency lineage, not just visible headers.
             if (sourceDialect <> SqlAgentToolType.Oracle
-                && sourceDialect <> SqlAgentToolType.Postgres)
+                && sourceDialect <> SqlAgentToolType.Postgres
+                && sourceDialect <> SqlAgentToolType.Sqlite)
                || not state.IsClosedWorld
                || (state.Tables |> Seq.exists (fun item ->
                    item.Knowledge <> SqlCatalogKnowledge.Known)) then
@@ -1438,6 +1437,14 @@ module internal DdlAnalysis =
                     elif hasColumn newName then
                         fail ("ALTER TABLE " + name.DisplayName +
                               " target column " + newName + " already exists.")
+                    elif sourceDialect = SqlAgentToolType.Sqlite
+                         && (not (RewriteCatalogIdentifierProof.safeCatalog state)
+                             || owner.Constraints.Count <> 0
+                             || state.Views.Count <> 0
+                             || (state.Tables |> Seq.exists (fun table ->
+                                 table.Constraints |> Seq.exists (fun c ->
+                                     c.Kind = SqlCatalogConstraintKind.ForeignKey)))) then
+                        dependencyUnproven "SQLite column rename requires canonical simple names and no unproven constraint or view dependencies."
                     elif sourceDialect = SqlAgentToolType.Oracle
                          && not (RewriteCatalogModel.dependentViews
                                       state (Set.singleton name.Key)).IsEmpty then
@@ -1446,10 +1453,9 @@ module internal DdlAnalysis =
                         // while retargeting only directly owned source columns.
                         dependencyUnproven "Oracle View dependency invalidation after column rename is unproven."
                     else
-                        // Both providers atomically retarget modeled indexes,
-                        // keys and exact inbound/self-FK referenced columns.
-                        // Oracle's prior dependent-View invalidation guard
-                        // prevents it from inheriting PostgreSQL View proof.
+                        // The existing immutable rewrite preserves ordered
+                        // index columns. Provider-specific dependency fences
+                        // above prevent inheriting unproven view/key semantics.
                         let updated =
                             RewriteCatalogModel.renameColumnWithProvenDependents
                                 state name oldName newName
