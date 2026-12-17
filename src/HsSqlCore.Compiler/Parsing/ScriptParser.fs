@@ -68,7 +68,7 @@ module internal RewriteScriptParser =
                     let language offset =
                         RewriteStatementDispatch.word tokens (start + offset) = "LANGUAGE"
                         && (match at (offset + 1) with
-                            | Some(Identifier _) | Some(Keyword _) -> true
+                            | Some(RewriteLexer.Identifier _) | Some(RewriteLexer.Keyword _) -> true
                             | _ -> false)
                     let terminator offset =
                         match at offset with
