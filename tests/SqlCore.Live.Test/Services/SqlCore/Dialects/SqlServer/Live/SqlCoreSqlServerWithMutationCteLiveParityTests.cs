@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using HsSqlAgent.SqlCore;
 using HsSqlAgent.SqlCore.Core.Compilation;
+using HsSqlAgent.SqlCore.Core.Pipeline;
 using HsSqlAgent.SqlCore.Enums;
 using Microsoft.Data.SqlClient;
 using Xunit;
@@ -101,6 +102,62 @@ public sealed class SqlCoreSqlServerWithMutationCteLiveParityTests
         {
             foreach (var target in Enumerable.Reverse(created))
                 await Execute(db, "DROP TABLE " + target, [], token);
+        }
+    }
+
+    [Fact]
+    public async Task LiveKeyProof_RevalidatesInTransactionAndRejectsCatalogDrift()
+    {
+        var cs = Environment.GetEnvironmentVariable("TEST_SQLSERVER_CONNECTION");
+        if (string.IsNullOrWhiteSpace(cs))
+        {
+            if (string.Equals(Environment.GetEnvironmentVariable("CI"), "true",
+                    StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("SQL Server live key proof requires TEST_SQLSERVER_CONNECTION.");
+            Assert.Skip("Real SQL Server is required for live key proof.");
+        }
+
+        var token = TestContext.Current.CancellationToken;
+        var suffix = Guid.NewGuid().ToString("N")[..12];
+        var source = "dbo.hkey_" + suffix + "_s";
+        var target = "dbo.hkey_" + suffix + "_t";
+        await using var db = new SqlConnection(cs);
+        for (var retry = 0; ; retry++)
+        {
+            try { await db.OpenAsync(token); break; }
+            catch (SqlException) when (retry < 24 && !token.IsCancellationRequested)
+            { await Task.Delay(TimeSpan.FromSeconds(3), token); }
+        }
+
+        try
+        {
+            await Execute(db, "CREATE TABLE " + source + " (id INT PRIMARY KEY)", [], token);
+            await Execute(db, "CREATE TABLE " + target + " (id INT PRIMARY KEY)", [], token);
+            var snapshot = new SqlSchemaSnapshot(SqlAgentToolType.MsSqlServer, "live-key-boundary",
+                new[] { source, target }.Select(name => SqlSchemaTable.WithTypes(name,
+                    new[] { new SqlSchemaColumn("id", SqlSchemaValueKind.Numeric) })));
+            var proof = SqlServerCteUniqueKeyAssurance.VerifyLiveForJoinedMutation(
+                db, snapshot, target, "id", source, "id");
+            Assert.Equal(snapshot.Sha256, proof.SchemaSha256);
+            Assert.Equal(proof.ProofIdentity, SqlServerCteUniqueKeyAssurance.VerifyLiveForJoinedMutation(
+                db, snapshot, target, "id", source, "id").ProofIdentity);
+            await using (var tx = await db.BeginTransactionAsync(token))
+            {
+                Assert.True(proof.IsCurrent(db, tx));
+                await tx.RollbackAsync(token);
+            }
+
+            await Execute(db, "ALTER TABLE " + source + " ADD extra INT NULL", [], token);
+            await using (var tx = await db.BeginTransactionAsync(token))
+            {
+                Assert.False(proof.IsCurrent(db, tx));
+                await tx.RollbackAsync(token);
+            }
+        }
+        finally
+        {
+            await Execute(db, "DROP TABLE IF EXISTS " + target, [], token);
+            await Execute(db, "DROP TABLE IF EXISTS " + source, [], token);
         }
     }
 
