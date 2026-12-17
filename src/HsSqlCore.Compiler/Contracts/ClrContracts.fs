@@ -393,7 +393,7 @@ type SqlProviderCapabilityProfile(
         match sessionModes with
         | null -> null
         | modes ->
-            ImmutableHashSet.CreateRange<string>(StringComparer.OrdinalIgnoreCase, modes)
+            nonNull (ImmutableHashSet.CreateRange<string>(StringComparer.OrdinalIgnoreCase, modes))
             :> IReadOnlySet<string>
 
     let capturedSettings : IReadOnlyDictionary<string, string> | null =
@@ -407,7 +407,7 @@ type SqlProviderCapabilityProfile(
                     if not (StringComparer.Ordinal.Equals(existing, pair.Value)) then
                         invalidArg "sessionSettings" "Conflicting case-insensitive session setting declarations."
                 | false, _ -> builder.Add(pair.Key, pair.Value)
-            builder.ToImmutable() :> IReadOnlyDictionary<string, string>
+            nonNull (builder.ToImmutable()) :> IReadOnlyDictionary<string, string>
 
     new(provider: SqlAgentToolType) =
         SqlProviderCapabilityProfile(provider, null, Nullable(), null, null)
