@@ -753,6 +753,11 @@ module internal RewriteRenderer =
                         wrap "(MOD(MOD(TRUNC(CAST(" " AS DATE)) - DATE '1900-01-01', 7) + 7, 7) + 1)" value
                     | Oracle when part = "DOW" ->
                         wrap "MOD(MOD(TRUNC(CAST(" " AS DATE)) - DATE '1900-01-07', 7) + 7, 7)" value
+                    | Oracle when part = "DOY" ->
+                        // DDD is one-based; explicitly select the Gregorian calendar.
+                        wrap "TO_NUMBER(TO_CHAR(CAST(" " AS DATE), 'DDD', 'NLS_CALENDAR=Gregorian'))" value
+                    | Oracle when part = "YEARDAY" ->
+                        wrap "(TO_NUMBER(TO_CHAR(CAST(" " AS DATE), 'DDD', 'NLS_CALENDAR=Gregorian')) - 1)" value
                     | Oracle when part = "WEEK" ->
                         // IW is the ISO week number; the date operand is rendered once.
                         wrap "TO_NUMBER(TO_CHAR(CAST(" " AS DATE), 'IW'))" value

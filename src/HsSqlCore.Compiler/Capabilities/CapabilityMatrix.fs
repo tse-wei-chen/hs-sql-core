@@ -18,7 +18,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-17.4"
+    static member Version = "2026-12-17.5"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -635,7 +635,7 @@ type SqlCapabilityMatrix private () =
                 yield cap("temporal.date_part.iso_year","temporal",sharedIsoYearDatePart,
                     "PostgreSQL ISOYEAR is the ISO-8601 week-year, which can differ from calendar YEAR near New Year. MySQL uses YEARWEEK(date,3) DIV 100; SQLite derives the year from the week's Thursday with DATE(...,'-3 days','weekday 4') and casts STRFTIME('%Y') to integer without requiring SQLite 3.46. SQL Server 16.0+ with an explicit target profile derives the Thursday via DATEADD(day,3,DATETRUNC(iso_week,CAST(value AS DATE))); date-valued operands preserve ISO year independently of DATEFIRST. Firebird 5.0+ with an explicit target profile derives the Thursday via nonnegative day offsets from Monday 0001-01-01, integer division by seven, and DATEADD. Oracle uses EXTRACT(YEAR FROM (TRUNC(CAST(value AS DATE),'IW') + 3)) for date-valued operands independent of NLS_CALENDAR. These lowerings emit the date operand once. Missing or older SQL Server and Firebird profiles and non-PostgreSQL ISOYEAR source syntax remain rejected.")
                 yield cap("temporal.date_part.day_of_year","temporal",sharedYearDayDatePart,
-                    "PostgreSQL DOY is one-based (1..366); Firebird YEARDAY is zero-based (0..365). Firebird/PostgreSQL cross-targets use bounded SMALLINT +1/-1, while MySQL DAYOFYEAR, SQLite integer-cast STRFTIME('%j') and SQL Server DATEPART(DAYOFYEAR, CAST(value AS DATE)) preserve the source meaning (subtracting one for YEARDAY). Oracle remains rejected.")
+                    "PostgreSQL DOY is one-based (1..366); Firebird YEARDAY is zero-based (0..365). Firebird/PostgreSQL cross-targets use bounded SMALLINT +1/-1, while MySQL DAYOFYEAR, SQLite integer-cast STRFTIME('%j') and SQL Server DATEPART(DAYOFYEAR, CAST(value AS DATE)) preserve the source meaning (subtracting one for YEARDAY). Oracle uses TO_NUMBER(TO_CHAR(CAST(value AS DATE), 'DDD', 'NLS_CALENDAR=Gregorian')), subtracting one for YEARDAY. The date operand is emitted once; source grammar remains unchanged.")
                 yield cap("temporal.date_part.postgres_extended","temporal",postgresNativeDateParts,
                     "PostgreSQL-native EXTRACT includes DOW, DOY, ISODOW, ISOYEAR, WEEK, EPOCH, CENTURY, DECADE, MILLENNIUM, JULIAN, MILLISECONDS, MICROSECONDS, TIMEZONE, TIMEZONE_HOUR, and TIMEZONE_MINUTE. Firebird has separately proven WEEK, DOW, ISODOW, DOY and versioned ISOYEAR mappings; MySQL/SQLite have separate WEEK, ISODOW and ISOYEAR target mappings; this aggregate stays rejected outside PostgreSQL because other extended fields have no proven lowering.")
                 yield cap("temporal.date_arithmetic","temporal",translated,
