@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-17.8"
+    static member Version = "2026-12-17.9"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -452,6 +452,10 @@ type SqlCapabilityMatrix private () =
                 | None ->
                     rejected,
                     "Oracle LATERAL inline views require explicit target ServerVersion 12.1+; undeclared runtime versions remain fail-closed."
+            | SqlAgentToolType.Firebird ->
+                match SqlLateralDerivedTableCapabilityRules.TargetValidationError(provider, profile) with
+                | null -> supported, "Firebird 4.0+ native LATERAL with explicit source and target profiles and preceding-source correlation; cross-provider lowering remains rejected."
+                | error -> rejected, error
             | _ ->
                 rejected,
                 "SQL capability 'select.lateral_derived' has no proven native support for "

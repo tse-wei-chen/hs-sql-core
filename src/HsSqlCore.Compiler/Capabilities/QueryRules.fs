@@ -376,13 +376,14 @@ module internal SqlLateralDerivedTableCapabilityRules =
     let PostgresMinimumVersion = Version(9,3)
     let MySqlMinimumVersion = Version(8,0,14)
     let OracleMinimumVersion = Version(12,1)
+    let FirebirdMinimumVersion = Version(4,0)
 
     /// After source/target runtime proof, emission needs only a native
     /// dialect check. Never infer a runtime version from the renderer.
     let SyntaxEmissionValidationError(provider: SqlAgentToolType) : string | null =
         match provider with
         | SqlAgentToolType.Postgres | SqlAgentToolType.MySQL
-        | SqlAgentToolType.Oracle -> null
+        | SqlAgentToolType.Oracle | SqlAgentToolType.Firebird -> null
         | _ ->
             "SQL capability 'select.lateral_derived' is not supported by target provider "
             + string provider + "; LATERAL derived-table correlation remains fail-closed."
@@ -429,6 +430,11 @@ module internal SqlLateralDerivedTableCapabilityRules =
                     "SQL capability 'select.lateral_derived' requires Oracle " + side
                     + " ServerVersion 12.1+; declared version is " + version.ToString() + "."
                 | _ -> null
+        | SqlAgentToolType.Firebird ->
+            if CapabilityProfile.profileAtLeast SqlAgentToolType.Firebird profile FirebirdMinimumVersion then null
+            else
+                "SQL capability 'select.lateral_derived' requires explicit Firebird "
+                + side + " ServerVersion 4.0+."
         | _ ->
             "SQL capability 'select.lateral_derived' is not supported by " + side
             + " provider " + string provider
