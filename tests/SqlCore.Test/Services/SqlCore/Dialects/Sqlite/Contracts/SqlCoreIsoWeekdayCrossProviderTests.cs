@@ -41,6 +41,24 @@ public sealed class SqlCoreIsoWeekdayCrossProviderTests
     }
 
     [Theory]
+    [InlineData(SqlAgentToolType.Postgres, "ISODOW", "1900-01-01", "temporal.date_part.iso_weekday")]
+    [InlineData(SqlAgentToolType.Postgres, "DOW", "1900-01-07", "temporal.date_part.sunday_zero_weekday")]
+    [InlineData(SqlAgentToolType.Firebird, "WEEKDAY", "1900-01-07", "temporal.date_part.sunday_zero_weekday")]
+    public void OracleWeekdayTarget_UsesCalendarIndependentArithmetic(
+        SqlAgentToolType source, string part, string anchor, string capability)
+    {
+        var compiled = Compile("EXTRACT(" + part + " FROM DATE '1899-12-31')",
+            source, SqlAgentToolType.Oracle);
+        Assert.Contains("MOD(", compiled.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("DATE '" + anchor + "'", compiled.Sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("TO_CHAR", compiled.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(compiled.Parameters);
+        Assert.Equal(SqlCapabilityStatus.Supported,
+            Assert.Single(SqlCapabilityMatrix.ForProvider(SqlAgentToolType.Oracle).Capabilities,
+                c => c.Id == capability).Status);
+    }
+
+    [Theory]
     [InlineData("temporal.date_part.iso_weekday")]
     [InlineData("temporal.date_part.sunday_zero_weekday")]
     public void SqlServerWeekdayMatrix_MatchesTargetSupport(string capability)
