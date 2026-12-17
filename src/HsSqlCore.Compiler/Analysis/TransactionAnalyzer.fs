@@ -94,6 +94,13 @@ module internal RewriteTransactionAnalyzer =
             // the logical Catalog snapshot boundary. No physical lock proof.
             | SqlAgentToolType.Sqlite, (["BEGIN"; ("DEFERRED" | "IMMEDIATE" | "EXCLUSIVE")]
                                       | ["BEGIN"; ("DEFERRED" | "IMMEDIATE" | "EXCLUSIVE"); "TRANSACTION"]) -> Begin
+            // SQLite does not inherit the WORK or START TRANSACTION grammar.
+            | SqlAgentToolType.Sqlite, (["BEGIN"; "WORK"] | ["START"; "TRANSACTION"]
+                                      | ["COMMIT"; "WORK"] | ["ROLLBACK"; "WORK"]) -> Unsupported
+            | SqlAgentToolType.Sqlite, (["END"] | ["END"; "TRANSACTION"]) -> Commit
+            | SqlAgentToolType.Sqlite, (["ROLLBACK"; "TRANSACTION"; "TO"; _]
+                                      | ["ROLLBACK"; "TRANSACTION"; "TO"; "SAVEPOINT"; _]) ->
+                match idAt (values.Length - 1) with Some name -> RollbackTo name | _ -> Unsupported
             | _, (["BEGIN"] | ["BEGIN"; "WORK"] | ["BEGIN"; "TRANSACTION"] | ["START"; "TRANSACTION"]) -> Begin
             | _, (["COMMIT"] | ["COMMIT"; "WORK"] | ["COMMIT"; "TRANSACTION"]) -> Commit
             | _, (["ROLLBACK"] | ["ROLLBACK"; "WORK"] | ["ROLLBACK"; "TRANSACTION"]) -> Rollback

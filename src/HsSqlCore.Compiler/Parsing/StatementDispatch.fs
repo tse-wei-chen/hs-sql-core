@@ -90,6 +90,7 @@ module internal RewriteStatementDispatch =
                        && second <> "DISTRIBUTED" -> Recognized Procedural
         | "BEGIN" when sourceDialect = SqlAgentToolType.Oracle
                        || sourceDialect = SqlAgentToolType.Firebird -> Recognized Procedural
+        | "END" when sourceDialect = SqlAgentToolType.Sqlite -> Recognized Transaction
         | "BEGIN" | "START" | "COMMIT" | "ROLLBACK" | "SAVEPOINT" | "RELEASE" ->
             Recognized Transaction
         | "SAVE" when sourceDialect = SqlAgentToolType.MsSqlServer
