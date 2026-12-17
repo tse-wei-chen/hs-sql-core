@@ -33,10 +33,10 @@ module internal SqlDmlTargetAliasCapabilityRules =
         validationError provider targetProfile "target"
 
     // SQLite's RETURNING clause cannot resolve target aliases in the same
-    // manner as PostgreSQL. Joined and statement-CTE forms also require independent proof.
+    // manner as PostgreSQL. Joined forms still require independent proof.
     let CompositionValidationError(provider: SqlAgentToolType) : string | null =
         if provider = SqlAgentToolType.Sqlite then
-            "SQL capability 'dml.target_alias' with statement CTEs, RETURNING or joined mutation sources remains fail-closed for SQLite until separately proven."
+            "SQL capability 'dml.target_alias' with RETURNING or joined mutation sources remains fail-closed for SQLite until separately proven."
         else null
 
 module internal SqlDmlUpdateFromCapabilityRules =
