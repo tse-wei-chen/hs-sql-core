@@ -33,7 +33,7 @@ public sealed class CoreFirebirdNaturalJoinTests
     {
         var parsed = CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.Firebird, Current);
         foreach (var profile in new SqlProviderCapabilityProfile?[]
-                 { null, Profile("1", "3"), Profile("3", "1"), Profile("3", null) })
+                 { null, Profile("1", "3"), Profile("3", "1"), Profile("3", null), Profile("3", "3", new Version(4, 0)) })
         {
             var sourceError = Assert.Throws<SqlParseException>(() => {
                 if (profile is null) CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.Firebird);
@@ -57,11 +57,11 @@ public sealed class CoreFirebirdNaturalJoinTests
             new SqlExecutionPlanPolicy()));
     }
 
-    private static SqlProviderCapabilityProfile Profile(string database, string? client)
+    private static SqlProviderCapabilityProfile Profile(string database, string? client, Version? version = null)
     {
         var settings = new Dictionary<string, string> { ["DATABASE_SQL_DIALECT"] = database, ["irrelevant"] = "excluded" };
         if (client is not null) settings["CLIENT_SQL_DIALECT"] = client;
-        return new(SqlAgentToolType.Firebird, new Version(5, 0), new HashSet<string>(), settings);
+        return new(SqlAgentToolType.Firebird, version ?? new Version(5, 0), new HashSet<string>(), settings);
     }
 
     private static CompiledSqlCommand Compile(ParsedStatement parsed, SqlProviderCapabilityProfile? target) =>

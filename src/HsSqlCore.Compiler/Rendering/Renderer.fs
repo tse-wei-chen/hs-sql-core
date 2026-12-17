@@ -1322,7 +1322,7 @@ module internal RewriteRenderer =
                 | ApplyJoin(ApplyKind.CrossApply, _) -> "CROSS APPLY"
                 | ApplyJoin(ApplyKind.OuterApply, _) -> "OUTER APPLY"
                 | NaturalJoin(kind, _) ->
-                    match SqlNaturalJoinCapabilityRules.TargetValidationError(providerTool ctx.Provider) with
+                    match SqlNaturalJoinCapabilityRules.SyntaxEmissionValidationError(providerTool ctx.Provider) with
                     | null -> naturalJoinText kind
                     | message -> raise (SqlCompilationException(message))
                 | _ -> joinText join.Kind

@@ -40,6 +40,8 @@ Oracle native window `GROUPS` and `EXCLUDE` require explicit source and target S
 
 Firebird native `LATERAL` derived tables require explicit source and target ServerVersion 4.0+ profiles. CROSS, INNER and LEFT JOIN preserve preceding-source correlation; cross-provider lowering remains fail-closed.
 
+Firebird native NATURAL JOIN is enabled for explicit source and target Firebird 5.0+ profiles declaring DATABASE_SQL_DIALECT=3 and CLIENT_SQL_DIALECT=3. Both declared facts are included in compile evidence; hosts must attest the actual runtime. Cross-provider lowering remains fail-closed. Older Firebird versions are not yet proven by this contract.
+
 The six dialects do not have identical support. Cross-provider compilation requires
 proven transformations. Parsing a statement does not imply compilation support.
 SQLite single-table UPDATE/DELETE target aliases require explicit AS syntax

@@ -1173,9 +1173,12 @@ module internal RewriteParser =
                 raise (SqlCompilationException(sourceCapabilityMessage rejection))
 
         if acceptKeyword "NATURAL" cursor then
-            match SqlNaturalJoinCapabilityRules.SourceValidationError(sourceDialectToolType cursor.Dialect) with
-            | null -> ()
-            | message -> fail cursor.Current message
+            if cursor.Dialect = SourceDialect.Firebird then
+                requireSourceParseCapability cursor.Current cursor.SourceNaturalJoin
+            else
+                match SqlNaturalJoinCapabilityRules.SourceValidationError(sourceDialectToolType cursor.Dialect, null) with
+                | null -> ()
+                | message -> fail cursor.Current message
 
             let kind =
                 if acceptKeyword "INNER" cursor then expectKeyword "JOIN" cursor; OnJoinKind.Inner

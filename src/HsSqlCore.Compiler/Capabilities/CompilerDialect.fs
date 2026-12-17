@@ -406,6 +406,9 @@ module internal RewriteCompilerDialect =
           ApplyJoin =
             SqlApplyJoinCapabilityRules.SourceValidationError(source, sourceProfile)
             |> sourceCapabilityProof
+          NaturalJoin =
+            SqlNaturalJoinCapabilityRules.SourceValidationError(source, sourceProfile)
+            |> sourceCapabilityProof
           LateralDerivedTable =
             SqlLateralDerivedTableCapabilityRules.SourceValidationError(source, sourceProfile)
             |> sourceCapabilityProof
