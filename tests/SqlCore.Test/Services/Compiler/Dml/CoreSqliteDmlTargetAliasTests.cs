@@ -61,7 +61,6 @@ public sealed class CoreSqliteDmlTargetAliasTests
     [InlineData("UPDATE users AS u SET name = 'Alice' WHERE u.id = 1 RETURNING id")]
     [InlineData("UPDATE users AS u SET name = p.name FROM profiles p WHERE u.id = p.id")]
     [InlineData("DELETE FROM users AS u WHERE u.id = 1 RETURNING id")]
-    [InlineData("WITH picked AS (SELECT 1 AS id) DELETE FROM users AS u WHERE u.id IN (SELECT id FROM picked)")]
     public void SourceAliasCompositionWithoutProofRemainsRejected(string sql)
     {
         var error = Assert.Throws<SqlParseException>(() =>

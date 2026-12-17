@@ -348,7 +348,8 @@ module internal SqlDatePartCapabilityRules =
                 && (provider = SqlAgentToolType.MySQL
                     || provider = SqlAgentToolType.Sqlite
                     || provider = SqlAgentToolType.MsSqlServer
-                    || provider = SqlAgentToolType.Firebird))
+                    || provider = SqlAgentToolType.Firebird
+                    || provider = SqlAgentToolType.Oracle))
             // PostgreSQL DOW and Firebird WEEKDAY share Sunday-zero.
             // MySQL DAYOFWEEK is Sunday-one; SQLite '%w' yields text.
             || (part = "DOW"

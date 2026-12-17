@@ -14,8 +14,9 @@ The six dialects do not have identical support. Cross-provider compilation requi
 proven transformations. Parsing a statement does not imply compilation support.
 SQLite single-table UPDATE/DELETE target aliases require explicit AS syntax
 and independent SQLite 3.35+ source/target version profiles. Alias-qualified
-predicates preserve mutation scope; statement CTE, joined mutation and RETURNING
-alias combinations remain fail-closed until separately proven.
+predicates preserve mutation scope, including native SQLite read-only statement
+CTEs. Cross-provider statement CTEs, joined mutation and RETURNING alias
+combinations remain fail-closed.
 MySQL 8.0.31+ native `INTERSECT ALL` and `EXCEPT ALL` require an explicit
 version profile on each applicable source or target side. Duplicate and NULL
 multiplicity are covered by MySQL 8.4 live integer tests; this is not a proof
@@ -97,8 +98,12 @@ Firebird 5.0+ also requires an explicit target profile. It derives the
 ISO week's Thursday from the nonnegative day offset relative to Monday
 0001-01-01 using integer division by seven and DATEADD. The date operand
 is emitted once, and the bounded Thursday stays within the DATE range.
+Oracle targets derive the ISO year's Thursday with
+`EXTRACT(YEAR FROM (TRUNC(CAST(value AS DATE), 'IW') + 3))`,
+using Gregorian date semantics independently of NLS_CALENDAR.
 Only PostgreSQL `ISOYEAR` source syntax is admitted; missing/older SQL Server
-and Firebird profiles and Oracle ISOYEAR targets remain fail-closed.
+and Firebird profiles remain fail-closed. No BCE or timezone equivalence
+is claimed.
 Other unproven date-part mappings remain provider-specific and fail-closed.
 
 Query compilation also checks that normalization/validation has not introduced
