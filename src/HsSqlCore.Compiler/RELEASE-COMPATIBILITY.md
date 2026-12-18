@@ -1,90 +1,78 @@
-# HsSqlCore.Compiler 0.3.0 — release and migration evidence
+# HsSqlCore.Compiler 0.4.0 — candidate release and migration evidence
 
-This document describes the 0.3.0 candidate relative to the released 0.2.0
-package (tag `v0.2.0`, commit `3e117af4e9ababc02a10f3883175182ec7be2c71`).
-The package version in source is not evidence of publication. Verify the actual
-GitHub release and NuGet feed before upgrading a downstream application.
+This is the proposed next minor version, relative to the 0.3.0 release
+(tag `v0.3.0`, commit `a9b0b1cebdbf2aff2dfd676e42588d02c35773e9`).
+See the [0.3.0 migration guide](https://github.com/tse-wei-chen/hs-sql-core/blob/v0.3.0/src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md)
+for earlier contract changes. A VersionPrefix in source is not proof of publication.
+The candidate must be reconciled with the final reviewed develop head before promotion.
 
-## SQL capabilities
+## SQL capabilities since 0.3.0
 
-- SQL Server target: proven ISO week, ISO/Sunday-zero weekday, one-/zero-based
-  day-of-year mappings and ISO week-year for supported SQL Server 2022+ profiles.
-- Oracle target: bounded date-valued ISO week/year, weekdays, Gregorian
-  day-of-year and quarter mappings. Source grammar remains independently gated.
-- Firebird target: ISO week-year translation within the documented date subset.
-- MySQL: native INTERSECT ALL / EXCEPT ALL with explicit 8.0.31+ profile,
-  and JSON unquoted arrow extraction for the documented constant-path subset
-  with explicit 5.7.13+ source and target profiles.
-- SQLite: conditional standalone index removal and native UPDATE/DELETE target
-  aliases with explicit 3.35+ profiles, including bounded read-only mutation CTEs.
-- PostgreSQL: preserve statement boundaries after quoted routine and DO bodies;
-  no authorization to execute arbitrary procedural SQL.
+- Oracle: native window GROUPS and EXCLUDE for explicit source and target
+  21.0+ profiles; GROUPS requires ORDER BY peer keys. No cross-provider
+  peer-frame equivalence is asserted.
+- Firebird: native LATERAL for explicit source and target 4.0+ profiles;
+  native NATURAL JOIN for explicit 5.0+ profiles with both database and
+  client SQL dialect 3. Cross-provider lowering remains fail-closed.
+- Static column-rename analysis for SQLite 3.25+, Firebird 5.0+,
+  MySQL 8.0.11+ and SQL Server 2022+, within their documented identifier,
+  version, catalog and dependency proofs. This does not extend the
+  executable DDL whitelist.
+- SQLite: explicit BEGIN modes, END [TRANSACTION] and ROLLBACK TRANSACTION
+  TO [SAVEPOINT] aliases. Non-native WORK and START TRANSACTION variants
+  no longer establish known SQLite transaction state. No live lock,
+  commit, rollback or transaction execution authority is inferred.
 
-For the precise grammar, version, operand and cross-dialect fences see the
-[compiler reference](README.md). The Oracle GROUPS/EXCLUDE work in open PR #61
-is not included in this candidate unless independently merged and verified.
+See the [compiler reference](README.md) for exact version and proof fences.
+The open SQLite non-ASCII identifier correction (PR #81) is not claimed by
+this snapshot. Resolve that correctness issue and refresh these notes
+against the integrated candidate before stable publication.
 
-## Contract and security changes
+## Additive inspection contract
 
-- Capability session modes/settings and validation allowed-table sets are captured
-  at construction. Rebuild the profile or context when a host policy changes;
-  never rely on mutating a previously supplied collection.
-- Conflicting case-insensitive session setting names with different values now
-  raise ArgumentException at profile construction. Missing facts remain missing.
-- SQLite and SQL Server live key proofs cannot be attached to a mismatched schema
-  snapshot. The inconsistent context is rejected earlier with ArgumentException.
-- SQLite key attestation explicitly reads main and refuses TEMP-shadowed or
-  attached-only operands; it checks the schema cookie around metadata reads.
-  This is not an instance identity guarantee. Revalidate on the execution
-  connection and preserve host transaction/approval fences.
-- Oracle NLS_SORT is now included in compile evidence. Evidence fingerprints for
-  profiles declaring this fact intentionally change. Do not reuse cached or
-  pending approval artifacts across a compiler upgrade without revalidation.
-- Legacy host DTOs and database-I/O entry points retain CLR identities for
-  compatibility. No new shared-contract package is required. See the
-  [compiler/host ADR](../../docs/architecture/compiler-host-boundary.md).
+`SqlCoreInspection.GetMutationFacts` classifies the internal DML DU by
+`SqlStatementKind`, `SqlInsertSourceKind` and `HasConflict`.
+The text overload accepts an explicit source profile (or null).
+The compatibility ParsedStatement overload consumes its current Statement;
+raw SQL revalidation is not a replacement for that authoritative AST.
+DEFAULT VALUES inspection is available on the native text path without
+extending the legacy AST. Non-DML is rejected.
 
-## What the compiler does not authorize
+These facts do not imply provider support, semantic validation, a row bound,
+physical schema evidence or permission to execute. Do not move the Agent's
+native admission/approval decisions into the compiler. In the Agent migration,
+avoid invoking the text and compatibility overloads on the same statement
+just to compute the same facts. Prefer one authoritative inspection per
+routing boundary; measure any additional parse or legacy conversion before
+replacing existing hot-path guards.
 
-| API | Output | Not an execution grant |
-| --- | --- | --- |
-| ParseScript | Syntax, source spans, statement families | Semantic or live proof |
-| AnalyzeScript | Static effects, dependencies, transaction composition | Native COMMIT/ROLLBACK, physical row sets or approvals |
-| CompileQuery / TryCompileQuery | Parameterized query | Physical privileges or authenticated tool access |
-| CompileDml / TryCompileDml | Supported mutation commands | Approval challenge or COMMIT |
-| CompileDdl / CompileDdlBatch / PreviewDdl | Bounded schema plans or static diffs | Live schema freshness or DDL approval |
+## Compatibility and release gates
 
-The compiler remains authoritative for SQL semantics. Agent owns connection
-management, live transaction fencing, authorization, approval, execution and
-audit. Analyze-only TCL, DCL, Session, Utility and Procedural statements do not
-become executable simply because the Core package is updated.
-
-## Release gate
-
-1. Complete integrated PR CI and post-merge develop verification, including six
-   database parity, published API baselines, performance and constrained stack.
-2. Promote the reviewed develop commit to main. Verify the promoted main head.
-3. Create a stable release tag matching VersionPrefix only after the gates pass.
-   The publish job checks main ancestry, package structure and the actual
-   restored standalone package consumer on net8.0 and net10.0 before login/push.
-4. Confirm the exact version is available on NuGet and restore it independently.
-   Only then update the Agent central package reference.
-
-This release keeps the existing assembly identity and .NET 8/.NET 10 targets.
-The published 0.1.0 and 0.2.0 API checks remain required; the candidate is not
-itself a published compatibility baseline.
+- Preserve the published CLR assembly identity, net8.0/net10.0 targets and
+  FSharp.Core-only dependency. Retain earlier 0.1.0 and 0.2.0 ABI checks;
+  add immutable 0.3.0 tag-commit ABI/parameter-name checks.
+- Verify the exact packed consumer (including mutation inspection) on both
+  frameworks, and the existing trimmed and Native AOT paths.
+- Complete integrated PR CI and post-merge develop verification, including
+  database parity, stack safety, resource and performance evidence.
+- Reconcile release notes and resolve known correctness blockers before
+  promoting the reviewed develop commit to main. Verify the promoted head.
+- Create a stable release tag matching VersionPrefix only after all gates
+  pass. The release workflow checks main ancestry, exact package structure,
+  and restores the actual packed consumer before NuGet publication.
+- Verify the exact version on NuGet and restore independently before changing
+  the Agent package reference. Never overwrite the published 0.3.0 package.
 
 ## Agent migration and rollback
 
-Use a single downstream upgrade PR. Review the earlier contract exceptions,
-immutable policy inputs, changed evidence fingerprints and live assurance
-restrictions. Retain the native database drivers and provider metadata checks.
-Run six-database integration, DQL/DML/DDL and approval/transaction regressions,
-host package/HTTP/MCP contract tests, and verify four default read/query tools
-with DML/DDL opt-in as appropriate. Keep the deployed version pinned until
-these checks pass. Never retry an unknown transaction outcome or carry old
-approval artifacts across the upgrade without reconciliation.
+Use a single downstream upgrade PR based on the released Core version.
+Preserve the Agent's native provider checks, physical schema attestation,
+source/target table authorization, approval challenge and transaction fences.
+Run all six database integrations, DQL/DML/DDL, package and HTTP/MCP contract
+tests, with four default read/query tools and mutation tools opt-in.
+Revalidate pending approvals and evidence across a compiler upgrade;
+never automatically retry an unknown transaction outcome.
 
-Do not weaken a compiler safety check to accommodate stale host assumptions.
-A failed release gate stops promotion; it does not imply the published 0.2.0
-package has changed.
+This candidate does not add a runtime or abstractions package, change the
+legacy host DTO assembly identity or authorize caller-authored transaction
+scripts. A failed release gate stops promotion.

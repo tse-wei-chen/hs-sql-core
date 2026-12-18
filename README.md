@@ -103,7 +103,7 @@ behavioral equivalence. The check does not publish a package.
 
 ## Release changes and migration
 
-See the [0.3.0 release compatibility and migration guide](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md)
+See the [Current release compatibility and migration guide](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md)
 for the capability changes, safety contract differences and Core-first upgrade
 sequence. A version in source is a candidate until published on NuGet.
 
