@@ -46,14 +46,16 @@ module internal RewriteSchemaValidation =
         | SqlAgentToolType.Postgres when not part.WasQuoted -> part.Value.ToLowerInvariant()
         | SqlAgentToolType.Oracle | SqlAgentToolType.Firebird when not part.WasQuoted ->
             part.Value.ToUpperInvariant()
-        | SqlAgentToolType.MySQL | SqlAgentToolType.MsSqlServer | SqlAgentToolType.Sqlite ->
+        | SqlAgentToolType.Sqlite -> RewriteCatalogIdentifierProof.sqliteAsciiUpper part.Value
+        | SqlAgentToolType.MySQL | SqlAgentToolType.MsSqlServer ->
             part.Value.ToUpperInvariant()
         | _ -> part.Value
 
     let private catalogPart dialect (value: string) =
         RewriteResourceBudget.charge (max 1L (int64 value.Length))
         match dialect with
-        | SqlAgentToolType.MySQL | SqlAgentToolType.MsSqlServer | SqlAgentToolType.Sqlite ->
+        | SqlAgentToolType.Sqlite -> RewriteCatalogIdentifierProof.sqliteAsciiUpper value
+        | SqlAgentToolType.MySQL | SqlAgentToolType.MsSqlServer ->
             value.ToUpperInvariant()
         | _ -> value
 

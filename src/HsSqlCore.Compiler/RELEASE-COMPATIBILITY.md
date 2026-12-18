@@ -24,9 +24,14 @@ The candidate must be reconciled with the final reviewed develop head before pro
   commit, rollback or transaction execution authority is inferred.
 
 See the [compiler reference](README.md) for exact version and proof fences.
-The open SQLite non-ASCII identifier correction (PR #81) is not claimed by
-this snapshot. Resolve that correctness issue and refresh these notes
-against the integrated candidate before stable publication.
+SQLite static name identity now folds ASCII case only, preserving non-ASCII
+spelling across Catalog, binder, name/type validation and DML/DDL analysis
+(PR #81). Conditional DROP INDEX no longer conflates distinct Unicode names.
+Existing snapshots that lost original Unicode spelling must be rebuilt from
+trusted source DDL. This is not a claim of expanded live metadata assurance.
+PR #81 passed all ten CI workflows, with 27,610 Core unit tests and 292 SQLite
+integration tests across net8.0/net10.0, zero failures or skips. The integrated
+candidate must independently pass its own gates before promotion.
 
 ## Additive inspection contract
 

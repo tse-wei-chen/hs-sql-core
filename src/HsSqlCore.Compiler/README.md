@@ -52,6 +52,8 @@ SQL Server 2022+ static DDL analysis admits exact `EXEC[UTE] sys.sp_rename N'dbo
 
 SQLite script analysis recognizes `BEGIN DEFERRED`, `BEGIN IMMEDIATE`, and `BEGIN EXCLUSIVE` with optional `TRANSACTION`. It also recognizes native `END [TRANSACTION]` as commit and `ROLLBACK TRANSACTION TO [SAVEPOINT] name` as savepoint rollback. Non-native `BEGIN WORK`, `START TRANSACTION`, `COMMIT WORK`, and `ROLLBACK WORK` do not establish known transaction state. They share the existing logical Catalog snapshot and savepoint boundaries; this is not proof of native lock acquisition, isolation, successful execution or rollback, or permission to execute caller-authored transaction scripts.
 
+SQLite static identifier matching folds ASCII only, including delimited identifiers, and preserves non-ASCII spelling across Catalog, binder and name-validation paths. The bounded ASCII-only column-rename dependency proof is unchanged. Catalog snapshots created by earlier versions that already lost original Unicode spelling must be rebuilt from trusted source DDL; the lost identity cannot be recovered. This is not a new live metadata or execution assurance contract.
+
 The six dialects do not have identical support. Cross-provider compilation requires
 proven transformations. Parsing a statement does not imply compilation support.
 SQLite single-table UPDATE/DELETE target aliases require explicit AS syntax
