@@ -80,9 +80,10 @@ Core-first downstream upgrade sequence.
 ## Public API compatibility
 
 Every pull request runs NuGet-to-NuGet API compatibility checks against the
-immutable published **0.1.0** and **0.2.0** commits
+immutable published **0.1.0**, **0.2.0** and **0.3.0** commits
 ([`0d8084c364a7`](https://github.com/tse-wei-chen/hs-sql-core/commit/0d8084c364a7b3f33ea2e88f18cefd847506c801),
-[`3e117af4e9ab`](https://github.com/tse-wei-chen/hs-sql-core/commit/3e117af4e9ababc02a10f3883175182ec7be2c71)).
+[`3e117af4e9ab`](https://github.com/tse-wei-chen/hs-sql-core/commit/3e117af4e9ababc02a10f3883175182ec7be2c71),
+[`a9b0b1cebdbf`](https://github.com/tse-wei-chen/hs-sql-core/commit/a9b0b1cebdbf2aff2dfd676e42588d02c35773e9)).
 The CI packs each baseline and candidate for `net8.0` and `net10.0`, verifies both
 assemblies are present, and uses Microsoft's pinned **ApiCompat** tool to
 reject removed or incompatible CLR APIs, including changed public parameter
@@ -103,7 +104,7 @@ behavioral equivalence. The check does not publish a package.
 
 ## Release changes and migration
 
-See the [0.3.0 release compatibility and migration guide](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md)
+See the [Current release compatibility and migration guide](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md)
 for the capability changes, safety contract differences and Core-first upgrade
 sequence. A version in source is a candidate until published on NuGet.
 

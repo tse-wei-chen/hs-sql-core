@@ -39,6 +39,14 @@ foreach (var provider in Enum.GetValues<SqlAgentToolType>())
         && mutation.CompileEvidence is not null,
         $"Mutation evidence or typed parameter was lost for {provider}");
 
+    // Test the new API against the actual restored package, including
+    // trimming and Native AOT. Facts are structural, not a compiler verdict.
+    var facts = SqlCoreInspection.GetMutationFacts(
+        "INSERT INTO users (id) VALUES (1)", provider, null);
+    Require(facts.Kind == SqlStatementKind.Insert &&
+        facts.InsertSource == SqlInsertSourceKind.Values && !facts.HasConflict,
+        $"Mutation routing facts were lost for {provider}");
+
     var invalid = SqlCoreFacade.TryCompileQuery(
         "SELECT FROM", provider, provider, validation, new SqlExecutionPlanPolicy());
     Require(!invalid.Success && invalid.TypedDiagnostics.Count > 0,
