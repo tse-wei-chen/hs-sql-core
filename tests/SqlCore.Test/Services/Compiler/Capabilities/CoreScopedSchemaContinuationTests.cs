@@ -1,16 +1,11 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Ast;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Microsoft.FSharp.Core;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreScopedSchemaContinuationTests
 {
@@ -81,7 +76,7 @@ public sealed class CoreScopedSchemaContinuationTests
     private static object Invoke(string module, string name, params object?[] arguments)
     {
         var type = typeof(SqlCoreFacade).Assembly.GetType(
-            "HsSqlAgent.SqlCore.Rewrite." + module, throwOnError: true)!;
+            "HsSqlCore.Compiler.Rewrite." + module, throwOnError: true)!;
         var method = type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
             .Single(candidate => string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase));
         if (method.IsGenericMethodDefinition) method = method.MakeGenericMethod(typeof(object));

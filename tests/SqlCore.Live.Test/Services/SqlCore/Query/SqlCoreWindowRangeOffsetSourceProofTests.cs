@@ -1,10 +1,10 @@
 using System.Data.Common;
-using HsSqlAgent.SqlCore;
+using HsSqlCore.Compiler;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Query;
 
 /// <summary>
 /// G10/Q02: source-dialect RANGE offsets must not be accepted merely because

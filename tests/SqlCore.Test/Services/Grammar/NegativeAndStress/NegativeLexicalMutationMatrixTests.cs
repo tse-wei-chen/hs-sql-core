@@ -1,9 +1,7 @@
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
 using Xunit;
+using SqlCore.Test.Services.Grammar.Positive;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.NegativeAndStress;
 
 public sealed class NegativeLexicalMutationMatrixTests
 {

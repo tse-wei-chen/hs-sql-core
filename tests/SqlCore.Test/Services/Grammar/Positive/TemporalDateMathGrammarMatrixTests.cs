@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.Positive;
 
 public sealed class TemporalDateMathGrammarMatrixTests
 {

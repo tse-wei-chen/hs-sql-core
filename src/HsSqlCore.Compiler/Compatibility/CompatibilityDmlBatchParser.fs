@@ -1,13 +1,13 @@
-namespace HsSqlAgent.SqlCore.SqlParsing
+namespace HsSqlCore.Compiler.SqlParsing
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Core.Pipeline
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Rewrite
-open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Core.Pipeline
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Rewrite
+open HsSqlCore.Compiler.Rewrite.RewriteLexer
 
 /// CLR-friendly non-empty ordered DML batch. Statements are parsed independently by the existing
 /// closed F# parser; the batch boundary is only responsible for lexer-aware statement separation.

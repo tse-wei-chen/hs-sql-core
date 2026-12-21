@@ -1,13 +1,9 @@
 using System.Diagnostics;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Execution;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Execution;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Safety;
 
 public sealed class CoreCompilerResourceTelemetryTests
 {
@@ -188,16 +184,16 @@ public sealed class CoreCompilerResourceTelemetryTests
             if (route == "invalid")
             {
                 Assert.Throws<SqlParseException>(() =>
-                    SqlCoreFacade.CompileQuery("SELECT FROM", provider, provider, context, policy));
+                    SqlCoreFacade.CompileQuery("SELECT FROM", provider, provider, context, policy, TestContext.Current.CancellationToken));
                 Assert.DoesNotContain(stages, stage => stage.Name is "Materialization" or "Fingerprint");
                 return;
             }
 
             var command = route switch
             {
-                "query" => SqlCoreFacade.CompileQuery(sql, provider, provider, context, policy),
+                "query" => SqlCoreFacade.CompileQuery(sql, provider, provider, context, policy, TestContext.Current.CancellationToken),
                 "facts" => SqlCoreFacade.CompileQueryWithFacts(sql, provider, provider, context, policy).Command,
-                "dml" => SqlCoreFacade.CompileDml("DELETE FROM users WHERE id = 7", provider, provider, context),
+                "dml" => SqlCoreFacade.CompileDml("DELETE FROM users WHERE id = 7", provider, provider, context, TestContext.Current.CancellationToken),
                 "parsed" => CoreSqlCompiler.CreateDefault().Compile(parsed!, provider, context, policy),
                 _ => throw new ArgumentOutOfRangeException(nameof(route))
             };

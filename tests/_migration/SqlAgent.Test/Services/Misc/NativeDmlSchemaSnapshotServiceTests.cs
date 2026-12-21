@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using System.Data.Common;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.SqlParsing;
 using Microsoft.Data.Sqlite;
 using SqlAgent.Service.Core.Execution;
 using Xunit;

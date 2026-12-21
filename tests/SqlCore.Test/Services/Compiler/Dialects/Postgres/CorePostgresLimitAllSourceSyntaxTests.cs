@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dialects.Postgres;
 
 public sealed class CorePostgresLimitAllSourceSyntaxTests
 {
@@ -88,7 +88,7 @@ public sealed class CorePostgresLimitAllSourceSyntaxTests
         Assert.Equal(5, select.Offset);
     }
 
-    private static HsSqlAgent.SqlCore.Core.Compilation.CompiledSqlCommand Compile(
+    private static HsSqlCore.Compiler.Core.Compilation.CompiledSqlCommand Compile(
         ParsedStatement parsed,
         SqlAgentToolType targetProvider) =>
         CoreSqlCompiler.CreateDefault().Compile(

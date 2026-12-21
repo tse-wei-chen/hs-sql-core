@@ -1,11 +1,10 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Integration.Test.Services.SqlCore.Dialects.Sqlite.Contracts;
 
 public sealed class SqlCoreSqliteConditionalDropIndexParityTests
 {
@@ -17,7 +16,7 @@ public sealed class SqlCoreSqliteConditionalDropIndexParityTests
             "DROP INDEX IF EXISTS ix_id;" +
             "DROP INDEX IF EXISTS ix_id;" +
             "DROP INDEX IF EXISTS orders;";
-        var result = SqlCoreFacade.AnalyzeScript(sql, SqlAgentToolType.Sqlite, SqlCatalogState.KnownEmpty());
+        var result = SqlCoreFacade.AnalyzeScript(sql, SqlAgentToolType.Sqlite, SqlCatalogState.KnownEmpty(), TestContext.Current.CancellationToken);
         Assert.Empty(result.Diagnostics);
         Assert.All(result.Statements, s => Assert.Equal(SqlStatementAnalysisStatus.Analyzed, s.Status));
 

@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.ParsingAndBinding;
 
 public sealed class CoreIdentifierDialectRulesTests
 {

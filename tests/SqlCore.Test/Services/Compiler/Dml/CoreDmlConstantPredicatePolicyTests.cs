@@ -1,10 +1,6 @@
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public sealed class CoreDmlConstantPredicatePolicyTests
 {
@@ -31,7 +27,7 @@ public sealed class CoreDmlConstantPredicatePolicyTests
         {
             try
             {
-                sql = HsSqlAgent.SqlCore.SqlCoreFacade.CompileDml(
+                sql = HsSqlCore.Compiler.SqlCoreFacade.CompileDml(
                     "DELETE FROM users WHERE " + predicate, provider, provider,
                     new SqlPlanValidationContext("deep-policy-proof-v1")).Sql;
             }

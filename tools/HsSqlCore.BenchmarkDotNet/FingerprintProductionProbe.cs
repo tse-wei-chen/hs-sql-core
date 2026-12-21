@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
-using HsSqlAgent.SqlCore.Core.Execution;
+using HsSqlCore.Compiler.Core.Execution;
 
 internal static class FingerprintProductionProbe
 {

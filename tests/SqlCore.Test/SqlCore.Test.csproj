@@ -13,6 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj" />
     <None Update="SyntaxCorpus/*.json" CopyToOutputDirectory="PreserveNewest" />
-    <EmbeddedResource Include="ScriptCorpus/p6-real-world-script-acceptance.json" LogicalName="SqlAgent.Test.ScriptCorpus.p6-real-world-script-acceptance.json" />
+    <EmbeddedResource Include="ScriptCorpus/p6-real-world-script-acceptance.json" LogicalName="SqlCore.Test.ScriptCorpus.p6-real-world-script-acceptance.json" />
   </ItemGroup>
 </Project>

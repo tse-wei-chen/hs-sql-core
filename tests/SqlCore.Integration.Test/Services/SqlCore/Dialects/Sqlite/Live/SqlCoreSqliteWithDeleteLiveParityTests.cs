@@ -1,12 +1,10 @@
 using System.Collections.Immutable;
 using System.Data.Common;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Integration.Test.Services.SqlCore.Dialects.Sqlite.Live;
 
 /// <summary>
 /// Actual SQLite writes and RETURNING rows from native read-only CTE DELETE

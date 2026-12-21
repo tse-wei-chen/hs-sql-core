@@ -1,16 +1,13 @@
 using System.Data.Common;
 using System.Globalization;
 using System.Text.Json;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Microsoft.Data.Sqlite;
 using MySql.Data.MySqlClient;
 using Npgsql;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Live;
 
 /// <summary>
 /// Real transaction-bound INSERT/UPDATE/DELETE parity for all nine ordered

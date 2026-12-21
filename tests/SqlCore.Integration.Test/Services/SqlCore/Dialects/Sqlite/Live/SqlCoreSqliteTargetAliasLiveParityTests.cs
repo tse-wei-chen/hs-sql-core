@@ -1,12 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Integration.Test.Services.SqlCore.Dialects.Sqlite.Live;
 
 public sealed class SqlCoreSqliteTargetAliasLiveParityTests
 {

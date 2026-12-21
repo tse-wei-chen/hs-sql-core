@@ -1,9 +1,9 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Text.RegularExpressions
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
 
 /// Pure F# compiler model. No compatibility AST classes are allowed below this boundary.
 module internal CoreModel =

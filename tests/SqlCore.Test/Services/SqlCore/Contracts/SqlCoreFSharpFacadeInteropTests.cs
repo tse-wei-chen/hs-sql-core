@@ -1,12 +1,8 @@
 using System.Reflection;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Contracts;
 
 public sealed class SqlCoreFSharpFacadeInteropTests
 {
@@ -230,7 +226,7 @@ public sealed class SqlCoreFSharpFacadeInteropTests
             SqlAgentToolType.Postgres);
         parsed.Statement = replacement.Statement;
 
-        var facts = HsSqlAgent.SqlCore.SqlCoreInspection.GetQueryFacts(parsed);
+        var facts = HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(parsed);
 
         Assert.Contains("accounts", facts.ReferencedTables);
         Assert.DoesNotContain("users", facts.ReferencedTables);
@@ -243,18 +239,18 @@ public sealed class SqlCoreFSharpFacadeInteropTests
             "WITH recent AS (SELECT id FROM users WHERE id = 7) SELECT recent.id FROM recent";
 
         var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres);
-        var select = Assert.IsType<HsSqlAgent.SqlCore.Core.Ast.SelectStatement>(parsed.Statement);
+        var select = Assert.IsType<HsSqlCore.Compiler.Core.Ast.SelectStatement>(parsed.Statement);
         var cte = Assert.Single(select.Ctes);
-        var cteSelect = Assert.IsType<HsSqlAgent.SqlCore.Core.Ast.SelectStatement>(cte.Query);
-        var predicate = Assert.IsType<HsSqlAgent.SqlCore.Core.Ast.BinaryExpr>(cteSelect.Where);
+        var cteSelect = Assert.IsType<HsSqlCore.Compiler.Core.Ast.SelectStatement>(cte.Query);
+        var predicate = Assert.IsType<HsSqlCore.Compiler.Core.Ast.BinaryExpr>(cteSelect.Where);
 
         Assert.Equal(0, select.Span.Start);
         Assert.Equal(sql.Length, select.Span.End);
-        Assert.NotEqual(HsSqlAgent.SqlCore.Core.Ast.SourceSpan.Unknown, cte.Span);
-        Assert.NotEqual(HsSqlAgent.SqlCore.Core.Ast.SourceSpan.Unknown, cteSelect.Span);
-        Assert.NotEqual(HsSqlAgent.SqlCore.Core.Ast.SourceSpan.Unknown, predicate.Span);
-        Assert.NotEqual(HsSqlAgent.SqlCore.Core.Ast.SourceSpan.Unknown, predicate.Left.Span);
-        Assert.NotEqual(HsSqlAgent.SqlCore.Core.Ast.SourceSpan.Unknown, predicate.Right.Span);
+        Assert.NotEqual(HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown, cte.Span);
+        Assert.NotEqual(HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown, cteSelect.Span);
+        Assert.NotEqual(HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown, predicate.Span);
+        Assert.NotEqual(HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown, predicate.Left.Span);
+        Assert.NotEqual(HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown, predicate.Right.Span);
     }
 
     [Fact]
@@ -265,7 +261,7 @@ public sealed class SqlCoreFSharpFacadeInteropTests
             .GetTypes()
             .Where(type =>
                 type.FullName?.StartsWith(
-                    "HsSqlAgent.SqlCore.Rewrite.",
+                    "HsSqlCore.Compiler.Rewrite.",
                     StringComparison.Ordinal) == true)
             .SelectMany(type => type.GetFields(
                 BindingFlags.Public |
@@ -301,7 +297,7 @@ public sealed class SqlCoreFSharpFacadeInteropTests
             .GetTypes()
             .Where(type =>
                 type.FullName?.StartsWith(
-                    "HsSqlAgent.SqlCore.Rewrite.",
+                    "HsSqlCore.Compiler.Rewrite.",
                     StringComparison.Ordinal) == true)
             .Where(type => !IsCompatibilityAdapter(type))
             .SelectMany(type =>
@@ -358,14 +354,14 @@ public sealed class SqlCoreFSharpFacadeInteropTests
         var name = candidate.FullName ?? candidate.Name;
 
         if (name.StartsWith(
-                "HsSqlAgent.SqlCore.Core.Ast.",
+                "HsSqlCore.Compiler.Core.Ast.",
                 StringComparison.Ordinal))
             return true;
 
         if (name is
-            "HsSqlAgent.SqlCore.Core.Pipeline.ParsedStatement"
-            or "HsSqlAgent.SqlCore.Core.Pipeline.BoundStatement"
-            or "HsSqlAgent.SqlCore.Core.Pipeline.CanonicalStatement")
+            "HsSqlCore.Compiler.Core.Pipeline.ParsedStatement"
+            or "HsSqlCore.Compiler.Core.Pipeline.BoundStatement"
+            or "HsSqlCore.Compiler.Core.Pipeline.CanonicalStatement")
             return true;
 
         return candidate.IsGenericType

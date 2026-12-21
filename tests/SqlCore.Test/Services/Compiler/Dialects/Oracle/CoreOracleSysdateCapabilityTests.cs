@@ -1,7 +1,7 @@
-using HsSqlAgent.SqlCore;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dialects.Oracle;
 
 public sealed class CoreOracleSysdateCapabilityTests
 {

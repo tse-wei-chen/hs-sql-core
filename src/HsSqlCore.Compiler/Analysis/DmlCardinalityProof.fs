@@ -1,12 +1,12 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Core.Pipeline
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Core.Pipeline
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Rewrite.CoreModel
 
 /// Provider-local mutation cardinality and physical target proofs; never an authorization grant.
 module internal RewriteDmlCardinalityProof =

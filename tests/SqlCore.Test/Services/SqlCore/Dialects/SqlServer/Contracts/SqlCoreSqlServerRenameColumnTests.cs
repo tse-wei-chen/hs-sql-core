@@ -1,10 +1,9 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.SqlServer.Contracts;
 
 public sealed class SqlCoreSqlServerRenameColumnTests
 {
@@ -65,7 +64,7 @@ public sealed class SqlCoreSqlServerRenameColumnTests
     [Fact]
     public void UnboundArgumentRemainsALexicalRejection()
     {
-        var error = Assert.Throws<HsSqlAgent.SqlCore.SqlParsing.SqlParseException>(() =>
+        var error = Assert.Throws<HsSqlCore.Compiler.SqlParsing.SqlParseException>(() =>
             Analyze(Setup + "EXEC sys.sp_rename @objname, N'details', N'COLUMN';", Current));
         Assert.Contains("Unbound SQL parameter", error.Message);
     }

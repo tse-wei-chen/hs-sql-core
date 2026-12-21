@@ -1,9 +1,8 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Scripts;
 
 public sealed class SqlCoreScriptFrontendTests
 {

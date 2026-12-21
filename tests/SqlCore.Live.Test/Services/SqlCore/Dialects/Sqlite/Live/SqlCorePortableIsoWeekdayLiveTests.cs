@@ -1,11 +1,9 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Microsoft.Data.Sqlite;
 using MySql.Data.MySqlClient;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Dialects.Sqlite.Live;
 
 /// <summary>
 /// One physical readback per target, using the existing MySQL 8.4 CI service
@@ -87,7 +85,7 @@ public sealed class SqlCorePortableIsoWeekdayLiveTests
             .Select(i => Convert.ToInt32(reference.GetValue(i))).ToArray());
     }
 
-    private static HsSqlAgent.SqlCore.Core.Compilation.CompiledSqlCommand Compile(
+    private static HsSqlCore.Compiler.Core.Compilation.CompiledSqlCommand Compile(
         SqlAgentToolType target) =>
         SqlCoreFacade.CompileQuery(SourceSql, SqlAgentToolType.Postgres, target,
             new SqlPlanValidationContext("iso-weekday-live"),

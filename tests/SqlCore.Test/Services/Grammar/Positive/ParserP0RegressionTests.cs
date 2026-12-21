@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.Positive;
 
 public class ParserP0RegressionTests
 {
@@ -11,7 +11,7 @@ public class ParserP0RegressionTests
             "SELECT a.id, b.id FROM alpha a, beta b WHERE a.id = b.id",
             SqlAgentToolType.Postgres);
 
-        var facts = HsSqlAgent.SqlCore.SqlCoreInspection.GetQueryFacts(parsed);
+        var facts = HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(parsed);
         Assert.Contains("alpha", facts.ReferencedTables);
         Assert.Contains("beta", facts.ReferencedTables);
 
@@ -33,7 +33,7 @@ public class ParserP0RegressionTests
             "SELECT q.id FROM (SELECT a.id FROM alpha a, beta b WHERE a.id = b.id) q",
             SqlAgentToolType.Postgres);
 
-        var facts = HsSqlAgent.SqlCore.SqlCoreInspection.GetQueryFacts(parsed);
+        var facts = HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(parsed);
         Assert.Contains("alpha", facts.ReferencedTables);
         Assert.Contains("beta", facts.ReferencedTables);
         Assert.True(facts.ContainsSubquery);

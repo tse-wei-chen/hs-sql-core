@@ -1,11 +1,6 @@
-using HsSqlAgent.SqlCore.Core.Ast;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Models;
-using HsSqlAgent.SqlCore.SqlParsing;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public sealed class CoreDmlBatchTextParserTests
 {

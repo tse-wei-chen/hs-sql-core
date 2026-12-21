@@ -1,9 +1,9 @@
 
-namespace HsSqlAgent.SqlCore.Models
+namespace HsSqlCore.Compiler.Models
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Enums
+open HsSqlCore.Compiler.Enums
 
 type WindowNullTreatmentMode =
     | Unspecified = 0
@@ -173,7 +173,7 @@ and GroupHavingCondition() =
 
 and [<AbstractClass>] OrderByCondition() =
     member val Direction = SortDirection.Asc with get, set
-    member val NullOrdering = HsSqlAgent.SqlCore.Enums.NullOrdering.Default with get, set
+    member val NullOrdering = HsSqlCore.Compiler.Enums.NullOrdering.Default with get, set
 
 and FieldOrderByCondition() =
     inherit OrderByCondition()

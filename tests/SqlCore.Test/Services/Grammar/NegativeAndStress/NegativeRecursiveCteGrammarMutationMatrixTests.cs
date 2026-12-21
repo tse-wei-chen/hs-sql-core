@@ -1,11 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Models;
-using HsSqlAgent.SqlCore.SqlParsing;
 using Xunit;
+using SqlCore.Test.Services.Grammar.Positive;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.NegativeAndStress;
 
 public sealed class NegativeRecursiveCteGrammarMutationMatrixTests
 {

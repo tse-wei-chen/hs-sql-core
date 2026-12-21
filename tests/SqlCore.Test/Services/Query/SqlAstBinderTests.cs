@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Query;
 
 public class SqlAstBindingContractTests
 {
@@ -15,7 +15,7 @@ public class SqlAstBindingContractTests
         };
 
         var parsed = Parsed(definition);
-        var facts = HsSqlAgent.SqlCore.SqlCoreInspection.GetQueryFacts(parsed);
+        var facts = HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(parsed);
 
         Assert.Contains("sales.orders", facts.ReferencedTables);
         Assert.Contains(facts.Aliases, alias =>
@@ -37,7 +37,7 @@ public class SqlAstBindingContractTests
         };
 
         var error = Assert.Throws<InvalidOperationException>(() =>
-            HsSqlAgent.SqlCore.SqlCoreInspection.GetQueryFacts(Parsed(definition)));
+            HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(Parsed(definition)));
 
         Assert.Contains(
             "unknown table/alias qualifier",
@@ -67,7 +67,7 @@ public class SqlAstBindingContractTests
             SelectColumns = [new FieldSelectCondition { FieldName = "r.id" }]
         };
 
-        var facts = HsSqlAgent.SqlCore.SqlCoreInspection.GetQueryFacts(Parsed(definition));
+        var facts = HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(Parsed(definition));
 
         Assert.Contains("sales.orders", facts.ReferencedTables);
         Assert.DoesNotContain("recent", facts.ReferencedTables);
@@ -107,7 +107,7 @@ public class SqlAstBindingContractTests
         };
 
         var parsed = Parsed(definition);
-        var facts = HsSqlAgent.SqlCore.SqlCoreInspection.GetQueryFacts(parsed);
+        var facts = HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(parsed);
 
         Assert.Contains("users", facts.ReferencedTables);
         Assert.Contains("orders", facts.ReferencedTables);
@@ -152,7 +152,7 @@ public class SqlAstBindingContractTests
         };
 
         var parsed = Parsed(definition);
-        var facts = HsSqlAgent.SqlCore.SqlCoreInspection.GetQueryFacts(parsed);
+        var facts = HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(parsed);
 
         Assert.Equal(2, facts.Aliases.Count(alias => alias.Alias == "u"));
         Assert.Equal(

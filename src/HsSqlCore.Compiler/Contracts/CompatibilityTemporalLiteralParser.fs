@@ -1,10 +1,10 @@
 
-namespace HsSqlAgent.SqlCore.SqlParsing
+namespace HsSqlCore.Compiler.SqlParsing
 
 open System
 open System.Globalization
 open System.Runtime.InteropServices
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Models
 
 [<AbstractClass; Sealed>]
 type SqlTemporalLiteralParser private () =

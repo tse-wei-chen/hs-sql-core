@@ -1,8 +1,8 @@
-namespace HsSqlAgent.SqlCore.Script
+namespace HsSqlCore.Compiler.Script
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Core.Compilation
 
 /// Statement families recognized by the shared SQL script frontend.
 /// These are syntax classifications, not execution permissions or capability proofs.

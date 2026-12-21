@@ -67,16 +67,16 @@ public static class SqlSyntaxParity
         var loadContext = new SqlCoreLoadContext(assemblyPath);
         var assembly = loadContext.LoadFromAssemblyPath(assemblyPath);
 
-        var dialectType = RequiredType(assembly, "HsSqlAgent.SqlCore.Enums.SqlAgentToolType");
-        var parserType = RequiredType(assembly, "HsSqlAgent.SqlCore.SqlParsing.CoreSqlTextParser");
-        var compilerType = RequiredType(assembly, "HsSqlAgent.SqlCore.Core.Pipeline.CoreSqlCompiler");
-        var dmlCompilerType = RequiredType(assembly, "HsSqlAgent.SqlCore.Core.Pipeline.CoreDmlCompiler");
-        var validationType = RequiredType(assembly, "HsSqlAgent.SqlCore.Core.Pipeline.SqlPlanValidationContext");
-        var policyType = RequiredType(assembly, "HsSqlAgent.SqlCore.Core.Pipeline.SqlExecutionPlanPolicy");
-        var profileType = RequiredType(assembly, "HsSqlAgent.SqlCore.Models.SqlProviderCapabilityProfile");
+        var dialectType = RequiredType(assembly, "HsSqlCore.Compiler.Enums.SqlAgentToolType");
+        var parserType = RequiredType(assembly, "HsSqlCore.Compiler.SqlParsing.CoreSqlTextParser");
+        var compilerType = RequiredType(assembly, "HsSqlCore.Compiler.Core.Pipeline.CoreSqlCompiler");
+        var dmlCompilerType = RequiredType(assembly, "HsSqlCore.Compiler.Core.Pipeline.CoreDmlCompiler");
+        var validationType = RequiredType(assembly, "HsSqlCore.Compiler.Core.Pipeline.SqlPlanValidationContext");
+        var policyType = RequiredType(assembly, "HsSqlCore.Compiler.Core.Pipeline.SqlExecutionPlanPolicy");
+        var profileType = RequiredType(assembly, "HsSqlCore.Compiler.Models.SqlProviderCapabilityProfile");
         var conflictTargetAssuranceType = RequiredType(
             assembly,
-            "HsSqlAgent.SqlCore.Core.Pipeline.DmlConflictTargetAssurance");
+            "HsSqlCore.Compiler.Core.Pipeline.DmlConflictTargetAssurance");
 
         var sourceDialects = corpus.ToDictionary(
             item => item.Name,
@@ -954,7 +954,7 @@ public static class SqlSyntaxParity
     }
 
     static Type RequiredType(Assembly assembly, string name) =>
-        assembly.GetType(name, throwOnError: true)
+        assembly.GetType(name) ?? assembly.GetType(name.Replace("HsSqlCore.Compiler.", "HsSqlAgent.SqlCore.", StringComparison.Ordinal))
         ?? throw new TypeLoadException(name);
 
     static Outcome FailureOutcome(string name, string stage, Exception exception)

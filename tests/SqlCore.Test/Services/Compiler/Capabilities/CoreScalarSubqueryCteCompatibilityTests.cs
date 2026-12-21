@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public class CoreScalarSubqueryCteCompatibilityTests
 {
@@ -151,11 +151,8 @@ public class CoreScalarSubqueryCteCompatibilityTests
     [Fact]
     public void Compile_LinearScalarProjection_PreservesSourcesAliasesAndParameterOrder()
     {
-        var command = HsSqlAgent.SqlCore.SqlCoreFacade.CompileQuery(
-            "SELECT (SELECT (SELECT id FROM users WHERE id = 7) AS inner_value " +
-            "FROM users AS middle_source) AS outer_value FROM users WHERE id = 9",
-            SqlAgentToolType.Postgres, SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(0));
+        var command = HsSqlCore.Compiler.SqlCoreFacade.CompileQuery("SELECT (SELECT (SELECT id FROM users WHERE id = 7) AS inner_value " +
+            "FROM users AS middle_source) AS outer_value FROM users WHERE id = 9", SqlAgentToolType.Postgres, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(0), TestContext.Current.CancellationToken);
 
         Assert.Equal(2, command.Parameters.Length);
         Assert.Equal(7, Convert.ToInt32(command.Parameters[0].Value));

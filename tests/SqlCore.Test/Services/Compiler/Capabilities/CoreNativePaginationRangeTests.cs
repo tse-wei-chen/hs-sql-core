@@ -1,6 +1,7 @@
 using Xunit;
+using SqlCore.Test.Services.Grammar.Positive;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreNativePaginationRangeTests
 {

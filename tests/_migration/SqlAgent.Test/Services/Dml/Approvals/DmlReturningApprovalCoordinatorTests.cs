@@ -121,7 +121,7 @@ public sealed class DmlReturningApprovalCoordinatorTests
     }
 
     private static ValidatedDmlPlan CreateInsertPlan(
-        HsSqlAgent.SqlCore.Core.Compilation.CompiledSqlCommand command,
+        HsSqlCore.Compiler.Core.Compilation.CompiledSqlCommand command,
         int expectedRows)
     {
         const string policyVersion = "policy-returning-v1";

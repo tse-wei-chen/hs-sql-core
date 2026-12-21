@@ -3,7 +3,7 @@ using MySql.Data.MySqlClient;
 using Npgsql;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreCorrelatedCteSetTailNativeTests
 {

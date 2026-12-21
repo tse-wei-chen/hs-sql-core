@@ -1,11 +1,9 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Models;
+using HsSqlCore.Compiler;
 using System.Reflection;
 using System.Data.Common;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Contracts;
 
 public sealed class SqlCorePackageBoundaryTests
 {

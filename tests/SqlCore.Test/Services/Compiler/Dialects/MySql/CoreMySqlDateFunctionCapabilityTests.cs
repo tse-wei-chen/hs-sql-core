@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dialects.MySql;
 
 public sealed class CoreMySqlDateFunctionCapabilityTests
 {

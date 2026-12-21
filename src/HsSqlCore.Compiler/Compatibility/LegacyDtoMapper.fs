@@ -1,13 +1,13 @@
 
-namespace HsSqlAgent.SqlCore.Core.Mapping
+namespace HsSqlCore.Compiler.Core.Mapping
 
 open System
 open System.Collections.Generic
 open System.Collections.Immutable
-open HsSqlAgent.SqlCore.Core.Ast
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Core.Ast
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
 
 [<AbstractClass; Sealed>]
 type QueryDefinitionCoreMapper private () =
@@ -518,9 +518,9 @@ type QueryDefinitionCoreMapper private () =
                         raise (InvalidOperationException("Unsupported ORDER BY node for Core AST mapping: " + value.GetType().Name))
                 let nullOrdering =
                     match condition.NullOrdering with
-                    | HsSqlAgent.SqlCore.Enums.NullOrdering.Default -> NullOrderingKind.Default
-                    | HsSqlAgent.SqlCore.Enums.NullOrdering.First -> NullOrderingKind.First
-                    | HsSqlAgent.SqlCore.Enums.NullOrdering.Last -> NullOrderingKind.Last
+                    | HsSqlCore.Compiler.Enums.NullOrdering.Default -> NullOrderingKind.Default
+                    | HsSqlCore.Compiler.Enums.NullOrdering.First -> NullOrderingKind.First
+                    | HsSqlCore.Compiler.Enums.NullOrdering.Last -> NullOrderingKind.Last
                     | value -> raise (ArgumentOutOfRangeException("condition.NullOrdering", value, "Unknown null ordering."))
                 OrderByItem(expression, (condition.Direction = SortDirection.Desc), nullOrdering, unknown))
             |> QueryDefinitionCoreMapper.Immutable

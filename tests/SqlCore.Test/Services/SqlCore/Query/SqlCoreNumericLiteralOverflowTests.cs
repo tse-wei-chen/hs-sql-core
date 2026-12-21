@@ -1,11 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Query;
 
 /// <summary>
 /// Unsupported numeric magnitudes must fail with a typed lexical diagnostic,
@@ -114,6 +110,6 @@ public sealed class SqlCoreNumericLiteralOverflowTests
         var parsed = SqlCoreFacade.ParseScript(sql, SqlAgentToolType.Postgres,
             TestContext.Current.CancellationToken);
         var statement = Assert.Single(parsed.Statements);
-        Assert.Equal(HsSqlAgent.SqlCore.Script.SqlScriptParseStatus.Parsed, statement.Status);
+        Assert.Equal(HsSqlCore.Compiler.Script.SqlScriptParseStatus.Parsed, statement.Status);
     }
 }

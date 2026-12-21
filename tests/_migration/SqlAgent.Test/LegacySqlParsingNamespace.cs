@@ -1,4 +1,4 @@
-global using HsSqlAgent.SqlCore.Core.Execution;
+global using HsSqlCore.Compiler.Core.Execution;
 
 namespace SqlAgent.Service.Core.Analysis { }
 namespace SqlAgent.Service.Core.Ast { }

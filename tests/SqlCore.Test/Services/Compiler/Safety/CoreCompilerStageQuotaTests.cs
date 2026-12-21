@@ -1,15 +1,11 @@
 using System.Reflection;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Microsoft.FSharp.Core;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Safety;
 
 /// <summary>
 /// Exercises the actual internal F# compilation session without exporting any
@@ -21,7 +17,7 @@ public sealed class CoreCompilerStageQuotaTests
 {
     private static readonly Type BudgetModule =
         typeof(SqlCoreFacade).Assembly.GetType(
-            "HsSqlAgent.SqlCore.Rewrite.RewriteResourceBudget", throwOnError: true)!;
+            "HsSqlCore.Compiler.Rewrite.RewriteResourceBudget", throwOnError: true)!;
 
     private static MethodInfo Method(string name) =>
         BudgetModule.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)

@@ -1,15 +1,15 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Core.Pipeline
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.RewritePolicy
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Core.Pipeline
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.Rewrite.RewritePolicy
+open HsSqlCore.Compiler.Rewrite.Typestate
 
-open HsSqlAgent.SqlCore.Rewrite.RewriteCompilerDialect
+open HsSqlCore.Compiler.Rewrite.RewriteCompilerDialect
 
 /// Assemble already proven dialect inputs and execution policy for the pipeline.
 module internal CompilerOptions =

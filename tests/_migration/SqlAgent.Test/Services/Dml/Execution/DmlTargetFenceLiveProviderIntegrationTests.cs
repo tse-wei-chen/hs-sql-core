@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Data;
 using System.Data.Common;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler.Enums;
 using MySql.Data.MySqlClient;
 using Npgsql;
 using SqlAgent.Service.Core.Execution;

@@ -1,12 +1,12 @@
 
-namespace HsSqlAgent.SqlCore.Models
+namespace HsSqlCore.Compiler.Models
 
 open System
 open System.Collections.Generic
 open System.Collections.Immutable
 open System.Globalization
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Core.Compilation
 
 module internal CapabilityProfile =
     let versionAtLeast (actual: Version | null) (required: Version) =
@@ -409,10 +409,10 @@ module internal SqlNullOrderingCapabilityRules =
     let RequiresTargetRewrite(provider: SqlAgentToolType) =
         provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.MsSqlServer
 
-    let SourceValidationError(sourceDialect: SqlAgentToolType, nullOrdering: HsSqlAgent.SqlCore.Core.Ast.NullOrderingKind) : string | null =
-        if nullOrdering = HsSqlAgent.SqlCore.Core.Ast.NullOrderingKind.Default || not (RequiresTargetRewrite sourceDialect) then null
+    let SourceValidationError(sourceDialect: SqlAgentToolType, nullOrdering: HsSqlCore.Compiler.Core.Ast.NullOrderingKind) : string | null =
+        if nullOrdering = HsSqlCore.Compiler.Core.Ast.NullOrderingKind.Default || not (RequiresTargetRewrite sourceDialect) then null
         else
-            let modifier = if nullOrdering = HsSqlAgent.SqlCore.Core.Ast.NullOrderingKind.First then "NULLS FIRST" else "NULLS LAST"
+            let modifier = if nullOrdering = HsSqlCore.Compiler.Core.Ast.NullOrderingKind.First then "NULLS FIRST" else "NULLS LAST"
             "ORDER BY modifier '" + modifier + "' is not valid for declared source dialect "
             + string sourceDialect + " in the Core source capability profile."
 

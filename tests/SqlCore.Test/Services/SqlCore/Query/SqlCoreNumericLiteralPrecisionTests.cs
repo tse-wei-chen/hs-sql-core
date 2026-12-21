@@ -1,11 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Query;
 
 /// <summary>
 /// The F# AST stores decimal literals with CLR Decimal precision. A valid SQL
@@ -111,7 +107,7 @@ public sealed class SqlCoreNumericLiteralPrecisionTests
         {
             var script = SqlCoreFacade.ParseScript(
                 "SELECT " + value, provider, TestContext.Current.CancellationToken);
-            Assert.Equal(HsSqlAgent.SqlCore.Script.SqlScriptParseStatus.Parsed,
+            Assert.Equal(HsSqlCore.Compiler.Script.SqlScriptParseStatus.Parsed,
                 Assert.Single(script.Statements).Status);
         }
     }

@@ -1,11 +1,9 @@
 using System.Globalization;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Microsoft.Data.SqlClient;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Dialects.SqlServer.Live;
 
 /// <summary>SQL Server 2022 native-versus-typed APPLY on physical tables.</summary>
 public sealed class SqlCoreSqlServerApplyLiveParityTests

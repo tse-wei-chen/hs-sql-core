@@ -1,10 +1,10 @@
-using HsSqlAgent.SqlCore;
+using HsSqlCore.Compiler;
 using System.Data.Common;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Query;
 
 /// <summary>
 /// G10/Q02 EXCLUDE is frame membership, never a predicate or a ROWS/RANGE rewrite.
@@ -123,14 +123,14 @@ public sealed class SqlCoreWindowExcludeFrameTests
         Assert.Equal(0, (int)WindowFrameUnit.Rows);
         Assert.Equal(1, (int)WindowFrameUnit.Range);
         Assert.Equal(2, (int)WindowFrameUnit.Groups);
-        var frame = new HsSqlAgent.SqlCore.Core.Ast.WindowFrame(
-            HsSqlAgent.SqlCore.Core.Ast.WindowFrameUnitKind.Rows,
-            new HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundCore(
-                HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundKindCore.CurrentRow,
-                default, HsSqlAgent.SqlCore.Core.Ast.SourceSpan.Unknown),
+        var frame = new HsSqlCore.Compiler.Core.Ast.WindowFrame(
+            HsSqlCore.Compiler.Core.Ast.WindowFrameUnitKind.Rows,
+            new HsSqlCore.Compiler.Core.Ast.WindowFrameBoundCore(
+                HsSqlCore.Compiler.Core.Ast.WindowFrameBoundKindCore.CurrentRow,
+                default, HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown),
             null,
-            HsSqlAgent.SqlCore.Core.Ast.SourceSpan.Unknown);
-        Assert.Equal(HsSqlAgent.SqlCore.Core.Ast.WindowFrameExclusionKind.Unspecified,
+            HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown);
+        Assert.Equal(HsSqlCore.Compiler.Core.Ast.WindowFrameExclusionKind.Unspecified,
             frame.Exclusion);
     }
 

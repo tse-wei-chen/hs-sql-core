@@ -1,1 +1,1 @@
-global using HsSqlAgent.SqlCore.Core.Mapping;
+global using HsSqlCore.Compiler.Core.Mapping;

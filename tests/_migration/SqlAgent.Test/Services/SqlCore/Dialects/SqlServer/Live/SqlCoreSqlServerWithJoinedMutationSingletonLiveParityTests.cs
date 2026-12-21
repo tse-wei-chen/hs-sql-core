@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using System.Globalization;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Compilation;
+using HsSqlCore.Compiler.Enums;
 using HsSqlAgent.Provider.SqlServer;
 using SqlAgent.Service.Core.Execution;
 using Microsoft.Data.SqlClient;

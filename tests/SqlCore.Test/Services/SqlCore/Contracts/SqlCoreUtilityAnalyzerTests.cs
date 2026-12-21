@@ -1,11 +1,9 @@
-using System;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Contracts;
 
 /// <summary>Utility syntax and potential effects, never execution or approval.</summary>
 public sealed class SqlCoreUtilityAnalyzerTests

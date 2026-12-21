@@ -1,9 +1,6 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.MySql.Contracts;
 
 /// <summary>
 /// MySQL 8.0.14+ native LATERAL must keep the existing closed F#

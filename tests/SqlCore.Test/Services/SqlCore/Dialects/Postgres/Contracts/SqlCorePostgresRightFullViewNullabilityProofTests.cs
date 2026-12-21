@@ -1,12 +1,9 @@
-using System;
-using System.Linq;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.Postgres.Contracts;
 
 /// <summary>Bounded two-relation RIGHT and FULL JOIN View null-extension:
 /// right join null-extends only left; full join null-extends both.

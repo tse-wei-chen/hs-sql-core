@@ -1,11 +1,11 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
 open System.Collections.Immutable
-open HsSqlAgent.SqlCore.Core.Binding
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Binding
+open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 module internal RewriteInspection =
 

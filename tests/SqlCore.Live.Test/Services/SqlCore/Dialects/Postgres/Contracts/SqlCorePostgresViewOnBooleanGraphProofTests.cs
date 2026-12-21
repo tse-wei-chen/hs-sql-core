@@ -1,15 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Npgsql;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Dialects.Postgres.Contracts;
 
 /// <summary>
 /// PostgreSQL CREATE VIEW ON Boolean expression proof: typed equality
@@ -189,7 +184,7 @@ public sealed class SqlCorePostgresViewOnBooleanGraphProofTests
     [InlineData("a.id = b.id OR a.ext_id = b.ext_id)")]
     public void UnbalancedOnParenthesesAreRejectedByLexicalStage(string on)
     {
-        Assert.Throws<HsSqlAgent.SqlCore.SqlParsing.SqlParseException>(() =>
+        Assert.Throws<HsSqlCore.Compiler.SqlParsing.SqlParseException>(() =>
             Analyze(Tables + "CREATE VIEW app.v AS SELECT a.a_note " +
                 "FROM app.a a JOIN app.b b ON " + on + ";"));
     }

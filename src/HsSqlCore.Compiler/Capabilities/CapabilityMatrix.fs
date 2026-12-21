@@ -1,8 +1,8 @@
-namespace HsSqlAgent.SqlCore.Models
+namespace HsSqlCore.Compiler.Models
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Enums
+open HsSqlCore.Compiler.Enums
 
 [<AbstractClass; Sealed>]
 type SqlQuarterDatePartCapabilityRules private () =

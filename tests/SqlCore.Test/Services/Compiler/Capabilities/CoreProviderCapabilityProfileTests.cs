@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreProviderCapabilityProfileTests
 {
@@ -95,7 +95,7 @@ public sealed class CoreProviderCapabilityProfileTests
             parsed.SourceProfile = invalid;
 
         var error = Assert.Throws<ArgumentException>(() =>
-            HsSqlAgent.SqlCore.SqlCoreFacade.CompileQuery(
+            HsSqlCore.Compiler.SqlCoreFacade.CompileQuery(
                 parsed, SqlAgentToolType.Postgres,
                 new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(),
                 source ? null : invalid));
@@ -110,8 +110,7 @@ public sealed class CoreProviderCapabilityProfileTests
         parsed.SourceProfile = new SqlProviderCapabilityProfile(SqlAgentToolType.Postgres, CompatibilityLevel: -1);
 
         var error = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            HsSqlAgent.SqlCore.SqlCoreFacade.CompileDml(
-                parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1")));
+            HsSqlCore.Compiler.SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken));
         Assert.Equal("sourceProfile", error.ParamName);
     }
 

@@ -1,12 +1,10 @@
 using System.Reflection;
-using System.Threading;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
 using Microsoft.FSharp.Core;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Scripts;
 
 public sealed class SqlCoreScriptCancellationTests
 {
@@ -55,7 +53,7 @@ public sealed class SqlCoreScriptCancellationTests
     {
         using var cancellation = new CancellationTokenSource();
         var budget = typeof(SqlCoreFacade).Assembly.GetType(
-            "HsSqlAgent.SqlCore.Rewrite.RewriteResourceBudget", throwOnError: true)!;
+            "HsSqlCore.Compiler.Rewrite.RewriteResourceBudget", throwOnError: true)!;
         var scope = budget.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
             .Single(method => method.Name == "withCancellation");
         var checkpoint = budget.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)

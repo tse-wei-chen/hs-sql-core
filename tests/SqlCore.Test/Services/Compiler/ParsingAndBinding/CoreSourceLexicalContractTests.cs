@@ -1,7 +1,7 @@
-using HsSqlAgent.SqlCore;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.ParsingAndBinding;
 
 public sealed class CoreSourceLexicalContractTests
 {

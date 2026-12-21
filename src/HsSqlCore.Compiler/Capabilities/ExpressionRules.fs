@@ -1,11 +1,11 @@
-namespace HsSqlAgent.SqlCore.Models
+namespace HsSqlCore.Compiler.Models
 
 open System
 open System.Collections.Generic
 open System.Collections.Immutable
 open System.Globalization
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Core.Compilation
 
 module internal SqlWindowNullTreatmentCapabilityRules =
     let ValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null, side: string) : string | null =

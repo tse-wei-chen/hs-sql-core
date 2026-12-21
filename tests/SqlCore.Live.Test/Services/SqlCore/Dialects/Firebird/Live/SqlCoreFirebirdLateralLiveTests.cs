@@ -1,11 +1,8 @@
 using FirebirdSql.Data.FirebirdClient;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Dialects.Firebird.Live;
 
 public sealed class SqlCoreFirebirdLateralLiveTests
 {

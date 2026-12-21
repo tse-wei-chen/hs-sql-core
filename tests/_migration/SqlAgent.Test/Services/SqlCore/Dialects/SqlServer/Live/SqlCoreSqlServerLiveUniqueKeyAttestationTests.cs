@@ -1,11 +1,11 @@
 using System.Collections.Immutable;
 using System.Data.Common;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Compilation;
 using HsSqlAgent.Provider.Abstractions;
 using SqlAgent.Service.Core.Execution;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.Enums;
 using Microsoft.Data.SqlClient;
 using Moq;
 using Xunit;

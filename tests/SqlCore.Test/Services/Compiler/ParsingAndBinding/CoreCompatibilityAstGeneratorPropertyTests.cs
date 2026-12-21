@@ -1,13 +1,8 @@
 using System.Collections.Immutable;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Ast;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Models;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.ParsingAndBinding;
 
 public sealed class CoreCompatibilityAstGeneratorPropertyTests
 {

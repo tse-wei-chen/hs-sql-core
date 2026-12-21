@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Data;
 using System.Data.Common;
 using Microsoft.Data.SqlClient;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler.Enums;
 using SqlAgent.Service.Core.Execution;
 using Xunit;
 

@@ -1,4 +1,4 @@
-namespace HsSqlAgent.SqlCore.Runtime
+namespace HsSqlCore.Compiler.Runtime
 
 open System
 open System.Data.Common

@@ -1,13 +1,13 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Read-only source evidence for statically analyzed DML. Never provides a
 /// physical target table, executable mutation permission, or runtime effect

@@ -1,17 +1,17 @@
-namespace HsSqlAgent.SqlCore
+namespace HsSqlCore.Compiler
 
 open System
 open System.Collections.Generic
 open System.Threading
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Core.Pipeline
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.SqlParsing
-open HsSqlAgent.SqlCore.Rewrite
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Ddl
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Core.Pipeline
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.SqlParsing
+open HsSqlCore.Compiler.Rewrite
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Ddl
 
 type private SqlCoreTryState<'T> =
     | CapturedSuccess of 'T

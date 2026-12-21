@@ -1,7 +1,7 @@
-namespace HsSqlAgent.SqlCore.Core.Compilation
+namespace HsSqlCore.Compiler.Core.Compilation
 
 open System
-open HsSqlAgent.SqlCore.Core.Binding
+open HsSqlCore.Compiler.Core.Binding
 
 /// Immutable result for a parser-native query compilation that also exposes audit/inspection facts
 /// derived from the exact bound document consumed by the compiler pipeline.

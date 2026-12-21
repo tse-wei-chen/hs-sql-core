@@ -1,12 +1,9 @@
-using System;
-using System.Collections.Generic;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.Oracle.Contracts;
 
 /// <summary>
 /// Oracle 26 direct-join UPDATE can raise ORA-30926 on repeated target

@@ -1,10 +1,10 @@
-namespace HsSqlAgent.SqlCore.Core.Pipeline
+namespace HsSqlCore.Compiler.Core.Pipeline
 
 open System
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Rewrite
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Rewrite
 
 module private LegacyCompilerProfile =
 

@@ -1,7 +1,7 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
 
 /// The source frontend exposes only profile-aware tokenization and parsing.
 /// It never exposes script-specific lexical modes to normal SQL callers.

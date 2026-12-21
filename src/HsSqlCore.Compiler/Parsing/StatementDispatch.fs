@@ -1,13 +1,13 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
-open HsSqlAgent.SqlCore.Rewrite.RewriteSchemaAnalyzer
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.Rewrite.RewriteLexer
+open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.Rewrite.Typestate
+open HsSqlCore.Compiler.Rewrite.RewriteSchemaAnalyzer
 
 /// Single owner of lexical family candidates and typed AST family decisions.
 /// Candidates and unsupported script classifications are never execution proof.

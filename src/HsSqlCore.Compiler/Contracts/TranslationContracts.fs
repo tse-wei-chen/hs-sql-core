@@ -1,5 +1,5 @@
 
-namespace HsSqlAgent.SqlCore.SqlTranslation.Diagnostics
+namespace HsSqlCore.Compiler.SqlTranslation.Diagnostics
 
 open System.Collections.Generic
 
@@ -34,12 +34,12 @@ type SqlTranslationResult(sql: string, diagnostics: IReadOnlyList<TranslationDia
     member _.Sql = sql
     member _.Diagnostics = diagnostics
 
-namespace HsSqlAgent.SqlCore.SqlTranslation.Functions
+namespace HsSqlCore.Compiler.SqlTranslation.Functions
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.SqlTranslation.Diagnostics
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.SqlTranslation.Diagnostics
 
 type SemanticFunction =
     | StringLength = 0
@@ -200,12 +200,12 @@ type FunctionRegistry(definitions: IEnumerable<FunctionDefinition>) =
 type FunctionDefinitionLoader private () =
     static member LoadEmbedded() = FunctionCatalog.all :> IEnumerable<FunctionDefinition>
 
-namespace HsSqlAgent.SqlCore.SqlTranslation.DateFormats
+namespace HsSqlCore.Compiler.SqlTranslation.DateFormats
 
 open System
 open System.Collections.Generic
 open System.Text
-open HsSqlAgent.SqlCore.Enums
+open HsSqlCore.Compiler.Enums
 
 [<AbstractClass>]
 type DateFormatPart() = class end

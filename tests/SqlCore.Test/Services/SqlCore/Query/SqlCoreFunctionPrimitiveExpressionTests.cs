@@ -1,11 +1,9 @@
-using System;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Query;
 
 /// <summary>
 /// Narrow PostgreSQL SQL-function AST return-shape evidence.
@@ -91,7 +89,7 @@ public sealed class SqlCoreFunctionPrimitiveExpressionTests
     [Fact]
     public void SourceDialectCannotBorrowPostgreSqlFunctionExpressions()
     {
-        Assert.Throws<HsSqlAgent.SqlCore.SqlParsing.SqlParseException>(() =>
+        Assert.Throws<HsSqlCore.Compiler.SqlParsing.SqlParseException>(() =>
             SqlCoreFacade.AnalyzeScript("CREATE FUNCTION app.f(n integer) RETURNS integer LANGUAGE SQL AS $b$ SELECT n + 1; $b$;", SqlAgentToolType.MySQL, SqlCatalogState.KnownEmpty(), TestContext.Current.CancellationToken));
     }
 }

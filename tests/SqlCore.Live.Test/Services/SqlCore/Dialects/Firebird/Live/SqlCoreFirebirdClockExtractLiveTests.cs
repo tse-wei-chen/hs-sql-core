@@ -1,10 +1,8 @@
 using FirebirdSql.Data.FirebirdClient;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Dialects.Firebird.Live;
 
 /// <summary>
 /// Physical Firebird 5 proof for time-of-day extraction, including decimal seconds.

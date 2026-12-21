@@ -1,10 +1,10 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Rewrite.RewriteLexer
 
 /// Source-dialect-aware TABLE DDL grammar. All dialects share the same
 /// non-executable Catalog Delta DU, but may enter it only through their own

@@ -1,8 +1,8 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.Rewrite.CoreModel
 
 /// Shared static PostgreSQL Function primitive return-type observations.
 /// The ordinary closed Query AST and Function-only positional AST consume

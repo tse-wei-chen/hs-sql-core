@@ -1,8 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public sealed class CoreMutationInspectionTests
 {
@@ -33,7 +32,7 @@ public sealed class CoreMutationInspectionTests
         Assert.Equal(SqlStatementKind.Insert, facts.Kind);
         Assert.Equal(SqlInsertSourceKind.DefaultValues, facts.InsertSource);
         Assert.False(facts.HasConflict);
-        Assert.Throws<HsSqlAgent.SqlCore.SqlParsing.SqlParseException>(() =>
+        Assert.Throws<HsSqlCore.Compiler.SqlParsing.SqlParseException>(() =>
             CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres));
     }
 

@@ -1,12 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.SqlParsing;
-using HsSqlAgent.SqlCore.Enums;
 using MySql.Data.MySqlClient;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Dialects.MySql.Live;
 
 public sealed class SqlCoreMySqlSetAllLiveParityTests
 {

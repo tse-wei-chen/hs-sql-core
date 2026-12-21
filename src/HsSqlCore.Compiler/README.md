@@ -190,15 +190,15 @@ the proof-gap matrix and exact reopening criteria.
 | `PreviewDdl` / `TryPreviewDdl` | Inspect a static before/expected-after schema change |
 | `ParseScript` / `AnalyzeScript` | Inspect multi-statement SQL, catalog effects, dependencies, and uncertainty |
 
-Use the `SqlCoreFacade` APIs from `HsSqlAgent.SqlCore`. More advanced overloads accept typed source/target capability profiles, compilation policies, proof inputs, and cancellation tokens.
+Use the `SqlCoreFacade` APIs from `HsSqlCore.Compiler`. More advanced overloads accept typed source/target capability profiles, compilation policies, proof inputs, and cancellation tokens.
 
 ### Analyze a script without executing it
 
 ```csharp
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Enums;
+using HsSqlCore.Compiler.Script;
 
 var analysis = SqlCoreFacade.AnalyzeScript(
     "CREATE TABLE demo (id INT); SELECT id FROM demo;",
@@ -214,9 +214,9 @@ Console.WriteLine(analysis.EffectCoverage);
 ### Compile a DDL plan, not a database change
 
 ```csharp
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Ddl;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Ddl;
+using HsSqlCore.Compiler.Enums;
 
 var options = new DdlCompilationOptions(
     SqlAgentToolType.Postgres,

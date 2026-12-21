@@ -1,10 +1,10 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Ddl
-open HsSqlAgent.SqlCore.Enums
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Ddl
+open HsSqlCore.Compiler.Enums
 
 /// Read-only G2 projection: consume ONLY the typed G1 plan plus a caller-supplied
 /// Virtual Catalog. Never query DB, replay DDL, infer physical identity, or

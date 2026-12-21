@@ -38,12 +38,12 @@ jobs:
           dotnet build src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/parity/candidate"
       - name: Compare all inherited syntax floors and negative diagnostics
         run: dotnet run -c Release -f net10.0 --no-build --project tools/HsSqlAgent.TestGovernance -- syntax-parity suite artifacts/parity/original/HsSqlAgent.SqlCore.dll artifacts/parity/candidate/HsSqlAgent.SqlCore.dll artifacts/syntax-parity
-      - name: Compare exported CLR signatures against the extraction source
+      - name: Compare exported CLR signatures after the compiler namespace migration
         run: |
           set -euo pipefail
           dotnet run -c Release --project original-agent/backend/tools/HsSqlAgent.SqlCore.Benchmarks -- --v3-abi --output "$GITHUB_WORKSPACE/artifacts/parity/original-abi.json"
           dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks -- --v3-abi --output "$GITHUB_WORKSPACE/artifacts/parity/candidate-abi.json"
-          jq -r '.signatures[]' artifacts/parity/original-abi.json | LC_ALL=C sort -u > artifacts/parity/original-signatures.txt
+          jq -r '.signatures[] | gsub("HsSqlAgent[.]SqlCore[.]"; "HsSqlCore.Compiler.")' artifacts/parity/original-abi.json | LC_ALL=C sort -u > artifacts/parity/original-signatures.txt
           jq -r '.signatures[]' artifacts/parity/candidate-abi.json | LC_ALL=C sort -u > artifacts/parity/candidate-signatures.txt
           comm -23 artifacts/parity/original-signatures.txt artifacts/parity/candidate-signatures.txt | tee artifacts/parity/missing-signatures.txt
           test ! -s artifacts/parity/missing-signatures.txt

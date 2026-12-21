@@ -1,35 +1,35 @@
 
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
 open System.Collections.Immutable
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.SqlParsing
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.SqlParsing
+open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Projection from the closed F# parser DU to the temporary CLR compatibility AST.
 /// Compiler stages never consume this projection for parser-native SQL; it exists only for
 /// approval/audit callers that still inspect statement shape.
 module internal ClrAstProjection =
 
-    let private unknown = HsSqlAgent.SqlCore.Core.Ast.SourceSpan.Unknown
+    let private unknown = HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown
 
-    let private spanOf (span: Span) : HsSqlAgent.SqlCore.Core.Ast.SourceSpan =
+    let private spanOf (span: Span) : HsSqlCore.Compiler.Core.Ast.SourceSpan =
         { Start = span.Start
           End = if span.Start < 0 then -1 else span.Start + max 0 span.Length }
 
     let private partOf (part: IdentifierPart) =
-        HsSqlAgent.SqlCore.Core.Ast.IdentifierPart(
+        HsSqlCore.Compiler.Core.Ast.IdentifierPart(
             part.Value,
             part.WasQuoted,
             spanOf part.Span,
             part.PreserveSpelling)
 
     let private identifierOf identifier =
-        HsSqlAgent.SqlCore.Core.Ast.SqlIdentifier(
+        HsSqlCore.Compiler.Core.Ast.SqlIdentifier(
             identifier
             |> Identifier.parts
             |> List.map partOf
@@ -38,12 +38,12 @@ module internal ClrAstProjection =
 
     let private identifierFromText (value: string) =
         value.Split('.', StringSplitOptions.RemoveEmptyEntries)
-        |> Seq.map (fun part -> HsSqlAgent.SqlCore.Core.Ast.IdentifierPart(part, false, unknown))
+        |> Seq.map (fun part -> HsSqlCore.Compiler.Core.Ast.IdentifierPart(part, false, unknown))
         |> ImmutableArray.CreateRange
-        |> fun parts -> HsSqlAgent.SqlCore.Core.Ast.SqlIdentifier(parts, unknown)
+        |> fun parts -> HsSqlCore.Compiler.Core.Ast.SqlIdentifier(parts, unknown)
 
     let private functionIdentifierOf functionName =
-        HsSqlAgent.SqlCore.Core.Ast.SqlIdentifier(
+        HsSqlCore.Compiler.Core.Ast.SqlIdentifier(
             functionName
             |> FunctionName.parts
             |> List.map partOf
@@ -87,60 +87,60 @@ module internal ClrAstProjection =
         | BinaryOperator.Or -> "OR"
 
     let private nullOrdering = function
-        | NullOrdering.Default -> HsSqlAgent.SqlCore.Core.Ast.NullOrderingKind.Default
-        | NullOrdering.NullsFirst -> HsSqlAgent.SqlCore.Core.Ast.NullOrderingKind.First
-        | NullOrdering.NullsLast -> HsSqlAgent.SqlCore.Core.Ast.NullOrderingKind.Last
+        | NullOrdering.Default -> HsSqlCore.Compiler.Core.Ast.NullOrderingKind.Default
+        | NullOrdering.NullsFirst -> HsSqlCore.Compiler.Core.Ast.NullOrderingKind.First
+        | NullOrdering.NullsLast -> HsSqlCore.Compiler.Core.Ast.NullOrderingKind.Last
 
     let private aggregateOrderSyntax = function
-        | AggregateOrderSyntax.NoAggregateOrder -> HsSqlAgent.SqlCore.Core.Ast.AggregateOrderSyntaxKind.None
-        | AggregateOrderSyntax.InlineAggregateOrder -> HsSqlAgent.SqlCore.Core.Ast.AggregateOrderSyntaxKind.Inline
-        | AggregateOrderSyntax.WithinGroupAggregateOrder -> HsSqlAgent.SqlCore.Core.Ast.AggregateOrderSyntaxKind.WithinGroup
+        | AggregateOrderSyntax.NoAggregateOrder -> HsSqlCore.Compiler.Core.Ast.AggregateOrderSyntaxKind.None
+        | AggregateOrderSyntax.InlineAggregateOrder -> HsSqlCore.Compiler.Core.Ast.AggregateOrderSyntaxKind.Inline
+        | AggregateOrderSyntax.WithinGroupAggregateOrder -> HsSqlCore.Compiler.Core.Ast.AggregateOrderSyntaxKind.WithinGroup
 
     let private frameBound = function
         | WindowFrameBound.UnboundedPreceding ->
-            HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundCore(
-                HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundKindCore.UnboundedPreceding,
+            HsSqlCore.Compiler.Core.Ast.WindowFrameBoundCore(
+                HsSqlCore.Compiler.Core.Ast.WindowFrameBoundKindCore.UnboundedPreceding,
                 Nullable(),
                 unknown)
         | WindowFrameBound.Preceding offset ->
-            HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundCore(
-                HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundKindCore.Preceding,
+            HsSqlCore.Compiler.Core.Ast.WindowFrameBoundCore(
+                HsSqlCore.Compiler.Core.Ast.WindowFrameBoundKindCore.Preceding,
                 Nullable(FrameOffset.value offset),
                 unknown)
         | WindowFrameBound.CurrentRow ->
-            HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundCore(
-                HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundKindCore.CurrentRow,
+            HsSqlCore.Compiler.Core.Ast.WindowFrameBoundCore(
+                HsSqlCore.Compiler.Core.Ast.WindowFrameBoundKindCore.CurrentRow,
                 Nullable(),
                 unknown)
         | WindowFrameBound.Following offset ->
-            HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundCore(
-                HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundKindCore.Following,
+            HsSqlCore.Compiler.Core.Ast.WindowFrameBoundCore(
+                HsSqlCore.Compiler.Core.Ast.WindowFrameBoundKindCore.Following,
                 Nullable(FrameOffset.value offset),
                 unknown)
         | WindowFrameBound.UnboundedFollowing ->
-            HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundCore(
-                HsSqlAgent.SqlCore.Core.Ast.WindowFrameBoundKindCore.UnboundedFollowing,
+            HsSqlCore.Compiler.Core.Ast.WindowFrameBoundCore(
+                HsSqlCore.Compiler.Core.Ast.WindowFrameBoundKindCore.UnboundedFollowing,
                 Nullable(),
                 unknown)
 
     /// Per-projection identity maps; no ambient/global cache or recursive
     /// CLR traversal is needed to build the public compatibility AST.
     let private createProjection () =
-        let expressions = Dictionary<Expr, HsSqlAgent.SqlCore.Core.Ast.SqlExpr>(HashIdentity.Reference)
-        let queries = Dictionary<Query, HsSqlAgent.SqlCore.Core.Ast.SqlStatement>(HashIdentity.Reference)
-        let rec exprOf expression : HsSqlAgent.SqlCore.Core.Ast.SqlExpr =
+        let expressions = Dictionary<Expr, HsSqlCore.Compiler.Core.Ast.SqlExpr>(HashIdentity.Reference)
+        let queries = Dictionary<Query, HsSqlCore.Compiler.Core.Ast.SqlStatement>(HashIdentity.Reference)
+        let rec exprOf expression : HsSqlCore.Compiler.Core.Ast.SqlExpr =
             match expressions.TryGetValue expression with
             | true, value -> value
             | _ ->
                 prepare (RewriteAstTraversal.ExprNode expression)
                 expressions.[expression]
 
-        and exprOfCore expression : HsSqlAgent.SqlCore.Core.Ast.SqlExpr =
+        and exprOfCore expression : HsSqlCore.Compiler.Core.Ast.SqlExpr =
             let expressionSpan = expression |> Expr.span |> spanOf
             match Expr.unspan expression with
             | Expr.Column identifier
             | Expr.BoundColumn(identifier, _) ->
-                HsSqlAgent.SqlCore.Core.Ast.ColumnExpr(identifierOf identifier, expressionSpan)
+                HsSqlCore.Compiler.Core.Ast.ColumnExpr(identifierOf identifier, expressionSpan)
 
             | Expr.Wildcard qualifier ->
                 let parts =
@@ -148,29 +148,29 @@ module internal ClrAstProjection =
                     | None -> []
                     | Some value -> value |> Identifier.parts |> List.map partOf
                 let parts =
-                    parts @ [ HsSqlAgent.SqlCore.Core.Ast.IdentifierPart("*", false, expressionSpan) ]
+                    parts @ [ HsSqlCore.Compiler.Core.Ast.IdentifierPart("*", false, expressionSpan) ]
                     |> ImmutableArray.CreateRange
-                HsSqlAgent.SqlCore.Core.Ast.ColumnExpr(
-                    HsSqlAgent.SqlCore.Core.Ast.SqlIdentifier(parts, expressionSpan),
+                HsSqlCore.Compiler.Core.Ast.ColumnExpr(
+                    HsSqlCore.Compiler.Core.Ast.SqlIdentifier(parts, expressionSpan),
                     expressionSpan)
 
             | Expr.OrderOrdinal ordinal ->
-                HsSqlAgent.SqlCore.Core.Ast.LiteralExpr(
-                    HsSqlAgent.SqlCore.Core.Ast.OrderByOrdinalValue(PositiveRowCount.value ordinal),
+                HsSqlCore.Compiler.Core.Ast.LiteralExpr(
+                    HsSqlCore.Compiler.Core.Ast.OrderByOrdinalValue(PositiveRowCount.value ordinal),
                     expressionSpan)
 
             | Expr.Literal value ->
-                HsSqlAgent.SqlCore.Core.Ast.LiteralExpr(scalarValue value, expressionSpan)
+                HsSqlCore.Compiler.Core.Ast.LiteralExpr(scalarValue value, expressionSpan)
 
             | Expr.Interval literal ->
-                HsSqlAgent.SqlCore.Core.Ast.IntervalExpr(IntervalLiteral.value literal, expressionSpan)
+                HsSqlCore.Compiler.Core.Ast.IntervalExpr(IntervalLiteral.value literal, expressionSpan)
 
             | Expr.DateAdd(unit, amount, value) ->
-                HsSqlAgent.SqlCore.Core.Ast.FunctionCallExpr(
+                HsSqlCore.Compiler.Core.Ast.FunctionCallExpr(
                     identifierFromText "CORE_DATE_ADD",
-                    [ HsSqlAgent.SqlCore.Core.Ast.LiteralExpr(
+                    [ HsSqlCore.Compiler.Core.Ast.LiteralExpr(
                           SqlDateMathUnit.Keyword unit,
-                          expressionSpan) :> HsSqlAgent.SqlCore.Core.Ast.SqlExpr
+                          expressionSpan) :> HsSqlCore.Compiler.Core.Ast.SqlExpr
                       exprOf amount
                       exprOf value ]
                     |> ImmutableArray.CreateRange,
@@ -178,11 +178,11 @@ module internal ClrAstProjection =
                     expressionSpan)
 
             | Expr.DateDiff(unit, startValue, finishValue) ->
-                HsSqlAgent.SqlCore.Core.Ast.FunctionCallExpr(
+                HsSqlCore.Compiler.Core.Ast.FunctionCallExpr(
                     identifierFromText "CORE_DATE_DIFF",
-                    [ HsSqlAgent.SqlCore.Core.Ast.LiteralExpr(
+                    [ HsSqlCore.Compiler.Core.Ast.LiteralExpr(
                           SqlDateMathUnit.Keyword unit,
-                          expressionSpan) :> HsSqlAgent.SqlCore.Core.Ast.SqlExpr
+                          expressionSpan) :> HsSqlCore.Compiler.Core.Ast.SqlExpr
                       exprOf startValue
                       exprOf finishValue ]
                     |> ImmutableArray.CreateRange,
@@ -195,10 +195,10 @@ module internal ClrAstProjection =
                     | UnaryOperator.Not -> "NOT"
                     | UnaryOperator.Negate -> "-"
                     | UnaryOperator.Positive -> "+"
-                HsSqlAgent.SqlCore.Core.Ast.UnaryExpr(text, exprOf operand, expressionSpan)
+                HsSqlCore.Compiler.Core.Ast.UnaryExpr(text, exprOf operand, expressionSpan)
 
             | Expr.Binary(operator, left, right) ->
-                HsSqlAgent.SqlCore.Core.Ast.BinaryExpr(
+                HsSqlCore.Compiler.Core.Ast.BinaryExpr(
                     exprOf left,
                     binaryOperator operator,
                     exprOf right,
@@ -211,27 +211,27 @@ module internal ClrAstProjection =
                     |> Option.map (LikeEscape.value >> string)
                     |> Option.defaultValue (Unchecked.defaultof<_>)
                 let like =
-                    HsSqlAgent.SqlCore.Core.Ast.BinaryExpr(
+                    HsSqlCore.Compiler.Core.Ast.BinaryExpr(
                         exprOf value,
                         op,
                         exprOf pattern,
                         expressionSpan,
-                        escapeText) :> HsSqlAgent.SqlCore.Core.Ast.SqlExpr
+                        escapeText) :> HsSqlCore.Compiler.Core.Ast.SqlExpr
                 if negated then
-                    HsSqlAgent.SqlCore.Core.Ast.UnaryExpr("NOT", like, expressionSpan)
-                    :> HsSqlAgent.SqlCore.Core.Ast.SqlExpr
+                    HsSqlCore.Compiler.Core.Ast.UnaryExpr("NOT", like, expressionSpan)
+                    :> HsSqlCore.Compiler.Core.Ast.SqlExpr
                 else
                     like
 
             | Expr.RawRegexCall(arguments, distinct) ->
-                HsSqlAgent.SqlCore.Core.Ast.FunctionCallExpr(
+                HsSqlCore.Compiler.Core.Ast.FunctionCallExpr(
                     identifierFromText "REGEXP_LIKE",
                     arguments |> List.map exprOf |> ImmutableArray.CreateRange,
                     distinct,
                     expressionSpan)
 
             | Expr.RegexMatch(value, pattern) ->
-                HsSqlAgent.SqlCore.Core.Ast.RegexExpr(
+                HsSqlCore.Compiler.Core.Ast.RegexExpr(
                     exprOf value,
                     exprOf pattern,
                     expressionSpan)
@@ -240,18 +240,18 @@ module internal ClrAstProjection =
                 let selectorKind, propertyKey, arrayIndex =
                     match selector with
                     | PostgresJsonProperty key ->
-                        HsSqlAgent.SqlCore.Core.Ast.PostgresJsonSelectorKind.Property,
+                        HsSqlCore.Compiler.Core.Ast.PostgresJsonSelectorKind.Property,
                         (key : string | null),
                         Nullable<int>()
                     | PostgresJsonArrayIndex index ->
-                        HsSqlAgent.SqlCore.Core.Ast.PostgresJsonSelectorKind.ArrayIndex,
+                        HsSqlCore.Compiler.Core.Ast.PostgresJsonSelectorKind.ArrayIndex,
                         (null : string | null),
                         Nullable<int>(index)
                 let result =
                     match resultKind with
-                    | JsonResult -> HsSqlAgent.SqlCore.Core.Ast.JsonExtractionResultKind.Json
-                    | TextResult -> HsSqlAgent.SqlCore.Core.Ast.JsonExtractionResultKind.Text
-                HsSqlAgent.SqlCore.Core.Ast.PostgresJsonAccessExpr(
+                    | JsonResult -> HsSqlCore.Compiler.Core.Ast.JsonExtractionResultKind.Json
+                    | TextResult -> HsSqlCore.Compiler.Core.Ast.JsonExtractionResultKind.Text
+                HsSqlCore.Compiler.Core.Ast.PostgresJsonAccessExpr(
                     exprOf value,
                     selectorKind,
                     propertyKey,
@@ -261,7 +261,7 @@ module internal ClrAstProjection =
 
             | Expr.FunctionCall call ->
                 let result =
-                    HsSqlAgent.SqlCore.Core.Ast.FunctionCallExpr(
+                    HsSqlCore.Compiler.Core.Ast.FunctionCallExpr(
                         functionIdentifierOf call.Name,
                         call.Arguments |> List.map exprOf |> ImmutableArray.CreateRange,
                         call.IsDistinct,
@@ -272,16 +272,16 @@ module internal ClrAstProjection =
                 result
 
             | Expr.FilteredAggregate(value, predicate) ->
-                HsSqlAgent.SqlCore.Core.Ast.FilterExpr(exprOf value, exprOf predicate, expressionSpan)
+                HsSqlCore.Compiler.Core.Ast.FilterExpr(exprOf value, exprOf predicate, expressionSpan)
 
             | Expr.Windowed(value, window) ->
-                HsSqlAgent.SqlCore.Core.Ast.WindowedExpr(exprOf value, windowOf window, expressionSpan)
+                HsSqlCore.Compiler.Core.Ast.WindowedExpr(exprOf value, windowOf window, expressionSpan)
 
             | Expr.Cast(value, typeName) ->
-                HsSqlAgent.SqlCore.Core.Ast.CastExpr(exprOf value, CastType.value typeName, expressionSpan)
+                HsSqlCore.Compiler.Core.Ast.CastExpr(exprOf value, CastType.value typeName, expressionSpan)
 
             | Expr.Extract(field, value) ->
-                HsSqlAgent.SqlCore.Core.Ast.ExtractExpr(ExtractField.value field, exprOf value, expressionSpan)
+                HsSqlCore.Compiler.Core.Ast.ExtractExpr(ExtractField.value field, exprOf value, expressionSpan)
 
             | Expr.SimpleCase(input, branches, fallback) ->
                 let inputExpr = exprOf input
@@ -290,24 +290,24 @@ module internal ClrAstProjection =
                     |> NonEmpty.toList
                     |> List.map (fun branch ->
                         let condition =
-                            HsSqlAgent.SqlCore.Core.Ast.BinaryExpr(
+                            HsSqlCore.Compiler.Core.Ast.BinaryExpr(
                                 inputExpr,
                                 "=",
                                 exprOf branch.Match,
                                 expressionSpan)
-                        HsSqlAgent.SqlCore.Core.Ast.CaseBranch(condition, exprOf branch.Result))
+                        HsSqlCore.Compiler.Core.Ast.CaseBranch(condition, exprOf branch.Result))
                     |> ImmutableArray.CreateRange
-                HsSqlAgent.SqlCore.Core.Ast.SimpleCaseExpr(
+                HsSqlCore.Compiler.Core.Ast.SimpleCaseExpr(
                     mapped,
                     fallback |> Option.map exprOf |> Option.defaultValue (Unchecked.defaultof<_>),
                     expressionSpan)
 
             | Expr.SearchedCase(branches, fallback) ->
-                HsSqlAgent.SqlCore.Core.Ast.CaseExpr(
+                HsSqlCore.Compiler.Core.Ast.CaseExpr(
                     branches
                     |> NonEmpty.toList
                     |> List.map (fun branch ->
-                        HsSqlAgent.SqlCore.Core.Ast.CaseBranch(
+                        HsSqlCore.Compiler.Core.Ast.CaseBranch(
                             exprOf branch.Condition,
                             exprOf branch.Result))
                     |> ImmutableArray.CreateRange,
@@ -315,21 +315,21 @@ module internal ClrAstProjection =
                     expressionSpan)
 
             | Expr.InList(value, items, negated) ->
-                HsSqlAgent.SqlCore.Core.Ast.InExpr(
+                HsSqlCore.Compiler.Core.Ast.InExpr(
                     exprOf value,
                     items |> NonEmpty.toList |> List.map exprOf |> ImmutableArray.CreateRange,
                     negated,
                     expressionSpan)
 
             | Expr.InSubquery(value, query, negated) ->
-                HsSqlAgent.SqlCore.Core.Ast.BinaryExpr(
+                HsSqlCore.Compiler.Core.Ast.BinaryExpr(
                     exprOf value,
                     (if negated then "NOT IN" else "IN"),
-                    HsSqlAgent.SqlCore.Core.Ast.SubqueryExpr(queryOf query, expressionSpan),
+                    HsSqlCore.Compiler.Core.Ast.SubqueryExpr(queryOf query, expressionSpan),
                     expressionSpan)
 
             | Expr.Between(value, lower, upper, negated) ->
-                HsSqlAgent.SqlCore.Core.Ast.BetweenExpr(
+                HsSqlCore.Compiler.Core.Ast.BetweenExpr(
                     exprOf value,
                     exprOf lower,
                     exprOf upper,
@@ -337,19 +337,19 @@ module internal ClrAstProjection =
                     expressionSpan)
 
             | Expr.IsNull(value, negated) ->
-                HsSqlAgent.SqlCore.Core.Ast.IsNullExpr(exprOf value, negated, expressionSpan)
+                HsSqlCore.Compiler.Core.Ast.IsNullExpr(exprOf value, negated, expressionSpan)
 
             | Expr.ScalarSubquery query ->
-                HsSqlAgent.SqlCore.Core.Ast.SubqueryExpr(queryOf query, expressionSpan)
+                HsSqlCore.Compiler.Core.Ast.SubqueryExpr(queryOf query, expressionSpan)
 
             | Expr.Exists(query, negated) ->
-                HsSqlAgent.SqlCore.Core.Ast.ExistsExpr(queryOf query, negated, expressionSpan)
+                HsSqlCore.Compiler.Core.Ast.ExistsExpr(queryOf query, negated, expressionSpan)
 
             | Expr.Spanned _ ->
                 invalidOp "Expr.unspan returned a spanned expression."
 
         and orderByOf (order: OrderBy) =
-            HsSqlAgent.SqlCore.Core.Ast.OrderByItem(
+            HsSqlCore.Compiler.Core.Ast.OrderByItem(
                 exprOf order.Expression,
                 order.Descending,
                 nullOrdering order.NullOrdering,
@@ -361,49 +361,49 @@ module internal ClrAstProjection =
                 |> Option.map (fun value ->
                     let unit =
                         match value.Unit with
-                        | WindowFrameUnit.Rows -> HsSqlAgent.SqlCore.Core.Ast.WindowFrameUnitKind.Rows
-                        | WindowFrameUnit.Range -> HsSqlAgent.SqlCore.Core.Ast.WindowFrameUnitKind.Range
-                        | WindowFrameUnit.Groups -> HsSqlAgent.SqlCore.Core.Ast.WindowFrameUnitKind.Groups
+                        | WindowFrameUnit.Rows -> HsSqlCore.Compiler.Core.Ast.WindowFrameUnitKind.Rows
+                        | WindowFrameUnit.Range -> HsSqlCore.Compiler.Core.Ast.WindowFrameUnitKind.Range
+                        | WindowFrameUnit.Groups -> HsSqlCore.Compiler.Core.Ast.WindowFrameUnitKind.Groups
                     let exclusion =
                         match value.Exclusion with
-                        | None -> HsSqlAgent.SqlCore.Core.Ast.WindowFrameExclusionKind.Unspecified
-                        | Some WindowFrameExclusion.ExcludeCurrentRow -> HsSqlAgent.SqlCore.Core.Ast.WindowFrameExclusionKind.CurrentRow
-                        | Some WindowFrameExclusion.ExcludeGroup -> HsSqlAgent.SqlCore.Core.Ast.WindowFrameExclusionKind.Group
-                        | Some WindowFrameExclusion.ExcludeTies -> HsSqlAgent.SqlCore.Core.Ast.WindowFrameExclusionKind.Ties
-                        | Some WindowFrameExclusion.ExcludeNoOthers -> HsSqlAgent.SqlCore.Core.Ast.WindowFrameExclusionKind.NoOthers
+                        | None -> HsSqlCore.Compiler.Core.Ast.WindowFrameExclusionKind.Unspecified
+                        | Some WindowFrameExclusion.ExcludeCurrentRow -> HsSqlCore.Compiler.Core.Ast.WindowFrameExclusionKind.CurrentRow
+                        | Some WindowFrameExclusion.ExcludeGroup -> HsSqlCore.Compiler.Core.Ast.WindowFrameExclusionKind.Group
+                        | Some WindowFrameExclusion.ExcludeTies -> HsSqlCore.Compiler.Core.Ast.WindowFrameExclusionKind.Ties
+                        | Some WindowFrameExclusion.ExcludeNoOthers -> HsSqlCore.Compiler.Core.Ast.WindowFrameExclusionKind.NoOthers
                     let start = frameBound value.Start
                     let finish = value.End |> Option.map frameBound |> Option.defaultValue (Unchecked.defaultof<_>)
-                    HsSqlAgent.SqlCore.Core.Ast.WindowFrame(unit, start, finish, exclusion, unknown))
+                    HsSqlCore.Compiler.Core.Ast.WindowFrame(unit, start, finish, exclusion, unknown))
                 |> Option.defaultValue (Unchecked.defaultof<_>)
             let result =
-                HsSqlAgent.SqlCore.Core.Ast.WindowSpec(
+                HsSqlCore.Compiler.Core.Ast.WindowSpec(
                     window.PartitionBy |> List.map exprOf |> ImmutableArray.CreateRange,
                     window.OrderBy |> List.map orderByOf |> ImmutableArray.CreateRange,
                     frame,
                     unknown)
             result.NullTreatment <-
                 match window.NullTreatment with
-                | WindowNullTreatment.DefaultNullTreatment -> HsSqlAgent.SqlCore.Core.Ast.WindowNullTreatmentKind.Unspecified
-                | WindowNullTreatment.IgnoreNulls -> HsSqlAgent.SqlCore.Core.Ast.WindowNullTreatmentKind.IgnoreNulls
-                | WindowNullTreatment.RespectNulls -> HsSqlAgent.SqlCore.Core.Ast.WindowNullTreatmentKind.RespectNulls
+                | WindowNullTreatment.DefaultNullTreatment -> HsSqlCore.Compiler.Core.Ast.WindowNullTreatmentKind.Unspecified
+                | WindowNullTreatment.IgnoreNulls -> HsSqlCore.Compiler.Core.Ast.WindowNullTreatmentKind.IgnoreNulls
+                | WindowNullTreatment.RespectNulls -> HsSqlCore.Compiler.Core.Ast.WindowNullTreatmentKind.RespectNulls
             result
 
-        and tableSourceOf source : HsSqlAgent.SqlCore.Core.Ast.TableSource =
+        and tableSourceOf source : HsSqlCore.Compiler.Core.Ast.TableSource =
             match source with
             | TableSource.NamedTable(identifier, alias)
             | TableSource.CteTable(identifier, alias) ->
-                HsSqlAgent.SqlCore.Core.Ast.NamedTableSource(
+                HsSqlCore.Compiler.Core.Ast.NamedTableSource(
                     identifierOf identifier,
                     alias |> Option.map partOf |> Option.defaultValue (Unchecked.defaultof<_>),
                     unknown)
             | TableSource.DerivedTable(query, alias) ->
-                HsSqlAgent.SqlCore.Core.Ast.DerivedTableSource(
+                HsSqlCore.Compiler.Core.Ast.DerivedTableSource(
                     queryOf query,
                     partOf alias,
                     unknown)
             | TableSource.LateralDerivedTable(query, alias) ->
                 let result =
-                    HsSqlAgent.SqlCore.Core.Ast.DerivedTableSource(
+                    HsSqlCore.Compiler.Core.Ast.DerivedTableSource(
                         queryOf query,
                         partOf alias,
                         unknown)
@@ -413,7 +413,7 @@ module internal ClrAstProjection =
         and joinOf join =
             match join with
             | Join.ApplyJoin(kind, source) ->
-                HsSqlAgent.SqlCore.Core.Ast.JoinSource(
+                HsSqlCore.Compiler.Core.Ast.JoinSource(
                     (match kind with
                      | ApplyKind.CrossApply -> "CROSS APPLY"
                      | ApplyKind.OuterApply -> "OUTER APPLY"),
@@ -421,7 +421,7 @@ module internal ClrAstProjection =
                     Unchecked.defaultof<_>,
                     unknown)
             | Join.CrossJoin source ->
-                HsSqlAgent.SqlCore.Core.Ast.JoinSource(
+                HsSqlCore.Compiler.Core.Ast.JoinSource(
                     "CROSS",
                     tableSourceOf source,
                     Unchecked.defaultof<_>,
@@ -434,7 +434,7 @@ module internal ClrAstProjection =
                     | OnJoinKind.Right -> "RIGHT"
                     | OnJoinKind.Full -> "FULL"
                 let result =
-                    HsSqlAgent.SqlCore.Core.Ast.JoinSource(
+                    HsSqlCore.Compiler.Core.Ast.JoinSource(
                         text,
                         tableSourceOf source,
                         Unchecked.defaultof<_>,
@@ -448,7 +448,7 @@ module internal ClrAstProjection =
                     | OnJoinKind.Left -> "LEFT"
                     | OnJoinKind.Right -> "RIGHT"
                     | OnJoinKind.Full -> "FULL"
-                HsSqlAgent.SqlCore.Core.Ast.JoinSource(
+                HsSqlCore.Compiler.Core.Ast.JoinSource(
                     text,
                     tableSourceOf source,
                     exprOf predicate,
@@ -461,7 +461,7 @@ module internal ClrAstProjection =
                     | OnJoinKind.Right -> "RIGHT"
                     | OnJoinKind.Full -> "FULL"
                 let result =
-                    HsSqlAgent.SqlCore.Core.Ast.JoinSource(
+                    HsSqlCore.Compiler.Core.Ast.JoinSource(
                         text,
                         tableSourceOf source,
                         Unchecked.defaultof<_>,
@@ -470,27 +470,27 @@ module internal ClrAstProjection =
                     columns
                     |> NonEmpty.toList
                     |> List.map (fun column ->
-                        HsSqlAgent.SqlCore.Core.Ast.SqlIdentifier(
+                        HsSqlCore.Compiler.Core.Ast.SqlIdentifier(
                             ImmutableArray.Create(partOf column),
                             unknown))
                     |> ImmutableArray.CreateRange
                 result
 
         and selectItemOf (item: SelectItem) =
-            HsSqlAgent.SqlCore.Core.Ast.SelectItem(
+            HsSqlCore.Compiler.Core.Ast.SelectItem(
                 exprOf item.Expression,
                 item.Alias |> Option.map partOf |> Option.defaultValue (Unchecked.defaultof<_>),
                 unknown)
 
         and cteOf (cte: Cte) =
             let result =
-                HsSqlAgent.SqlCore.Core.Ast.CteDefinition(
-                    HsSqlAgent.SqlCore.Core.Ast.SqlIdentifier(
+                HsSqlCore.Compiler.Core.Ast.CteDefinition(
+                    HsSqlCore.Compiler.Core.Ast.SqlIdentifier(
                         ImmutableArray.Create(partOf cte.Name),
                         unknown),
                     cte.ColumnAliases
                     |> List.map (fun alias ->
-                        HsSqlAgent.SqlCore.Core.Ast.SqlIdentifier(
+                        HsSqlCore.Compiler.Core.Ast.SqlIdentifier(
                             ImmutableArray.Create(partOf alias),
                             unknown))
                     |> ImmutableArray.CreateRange,
@@ -501,7 +501,7 @@ module internal ClrAstProjection =
 
         and selectOf (select: Select) orderBy limit offset fetchPercent fetchWithTies selectSpan =
             let result =
-                HsSqlAgent.SqlCore.Core.Ast.SelectStatement(
+                HsSqlCore.Compiler.Core.Ast.SelectStatement(
                     select.Ctes |> List.map cteOf |> ImmutableArray.CreateRange,
                     select.Distinct,
                     select.Projection |> List.map selectItemOf |> ImmutableArray.CreateRange,
@@ -517,7 +517,7 @@ module internal ClrAstProjection =
             result.DistinctOn <-
                 select.DistinctOn
                 |> Option.map (List.map exprOf >> ImmutableArray.CreateRange)
-                |> Option.defaultValue ImmutableArray<HsSqlAgent.SqlCore.Core.Ast.SqlExpr>.Empty
+                |> Option.defaultValue ImmutableArray<HsSqlCore.Compiler.Core.Ast.SqlExpr>.Empty
             result.FetchPercent <-
                 fetchPercent
                 |> Option.map (NonNegativePercentage.value >> Nullable)
@@ -526,34 +526,34 @@ module internal ClrAstProjection =
             result
 
         and setOperator = function
-            | SetOperator.Union -> HsSqlAgent.SqlCore.Core.Ast.SetOperationKind.Union
-            | SetOperator.UnionAll -> HsSqlAgent.SqlCore.Core.Ast.SetOperationKind.UnionAll
-            | SetOperator.Intersect -> HsSqlAgent.SqlCore.Core.Ast.SetOperationKind.Intersect
-            | SetOperator.IntersectAll -> HsSqlAgent.SqlCore.Core.Ast.SetOperationKind.IntersectAll
-            | SetOperator.Except -> HsSqlAgent.SqlCore.Core.Ast.SetOperationKind.Except
-            | SetOperator.ExceptAll -> HsSqlAgent.SqlCore.Core.Ast.SetOperationKind.ExceptAll
+            | SetOperator.Union -> HsSqlCore.Compiler.Core.Ast.SetOperationKind.Union
+            | SetOperator.UnionAll -> HsSqlCore.Compiler.Core.Ast.SetOperationKind.UnionAll
+            | SetOperator.Intersect -> HsSqlCore.Compiler.Core.Ast.SetOperationKind.Intersect
+            | SetOperator.IntersectAll -> HsSqlCore.Compiler.Core.Ast.SetOperationKind.IntersectAll
+            | SetOperator.Except -> HsSqlCore.Compiler.Core.Ast.SetOperationKind.Except
+            | SetOperator.ExceptAll -> HsSqlCore.Compiler.Core.Ast.SetOperationKind.ExceptAll
 
-        and queryOf (query: Query) : HsSqlAgent.SqlCore.Core.Ast.SqlStatement =
+        and queryOf (query: Query) : HsSqlCore.Compiler.Core.Ast.SqlStatement =
             match queries.TryGetValue query with
             | true, value -> value
             | _ ->
                 prepare (RewriteAstTraversal.QueryNode query)
                 queries.[query]
 
-        and queryOfCore (current: Query) : HsSqlAgent.SqlCore.Core.Ast.SqlStatement =
+        and queryOfCore (current: Query) : HsSqlCore.Compiler.Core.Ast.SqlStatement =
             match current.SetOperations with
             | [] ->
                 selectOf current.Head current.OrderBy current.Limit current.Offset
                     current.FetchPercent current.FetchWithTies (spanOf current.Span)
-                :> HsSqlAgent.SqlCore.Core.Ast.SqlStatement
+                :> HsSqlCore.Compiler.Core.Ast.SqlStatement
             | operations ->
                 let head = selectOf current.Head [] None None None false (spanOf current.Head.Span)
                 let result =
-                    HsSqlAgent.SqlCore.Core.Ast.QueryStatement(
+                    HsSqlCore.Compiler.Core.Ast.QueryStatement(
                         head,
                         operations
                         |> List.map (fun branch ->
-                            HsSqlAgent.SqlCore.Core.Ast.SetOperation(
+                            HsSqlCore.Compiler.Core.Ast.SetOperation(
                                 setOperator branch.Operator, queryOf branch.Query, unknown))
                         |> ImmutableArray.CreateRange,
                         current.OrderBy |> List.map orderByOf |> ImmutableArray.CreateRange,
@@ -565,7 +565,7 @@ module internal ClrAstProjection =
                     |> Option.map (NonNegativePercentage.value >> Nullable)
                     |> Option.defaultValue (Nullable())
                 result.FetchWithTies <- current.FetchWithTies
-                result :> HsSqlAgent.SqlCore.Core.Ast.SqlStatement
+                result :> HsSqlCore.Compiler.Core.Ast.SqlStatement
 
         and prepare root =
             // A reverse preorder is a child-before-parent topological order for
@@ -584,24 +584,24 @@ module internal ClrAstProjection =
                 | RewriteAstTraversal.QueryNode query when not (queries.ContainsKey query) ->
                     queries.[query] <- queryOfCore query
                 | _ -> ()
-        let returningOf item : HsSqlAgent.SqlCore.Core.Ast.DmlReturningItem =
+        let returningOf item : HsSqlCore.Compiler.Core.Ast.DmlReturningItem =
             match item with
             | ReturningItem.ReturningColumn(identifier, None) ->
-                HsSqlAgent.SqlCore.Core.Ast.DmlReturningColumnItem(identifierOf identifier, unknown)
+                HsSqlCore.Compiler.Core.Ast.DmlReturningColumnItem(identifierOf identifier, unknown)
             | ReturningItem.ReturningWildcard None ->
-                HsSqlAgent.SqlCore.Core.Ast.DmlReturningWildcardItem(unknown)
+                HsSqlCore.Compiler.Core.Ast.DmlReturningWildcardItem(unknown)
             | ReturningItem.ReturningColumn(identifier, alias) ->
-                HsSqlAgent.SqlCore.Core.Ast.DmlReturningExpressionItem(
-                    HsSqlAgent.SqlCore.Core.Ast.ColumnExpr(identifierOf identifier, unknown),
+                HsSqlCore.Compiler.Core.Ast.DmlReturningExpressionItem(
+                    HsSqlCore.Compiler.Core.Ast.ColumnExpr(identifierOf identifier, unknown),
                     alias |> Option.map partOf |> Option.defaultValue (Unchecked.defaultof<_>),
                     unknown)
             | ReturningItem.ReturningWildcard alias ->
-                HsSqlAgent.SqlCore.Core.Ast.DmlReturningExpressionItem(
+                HsSqlCore.Compiler.Core.Ast.DmlReturningExpressionItem(
                     exprOf (Expr.Wildcard None),
                     alias |> Option.map partOf |> Option.defaultValue (Unchecked.defaultof<_>),
                     unknown)
             | ReturningItem.ReturningExpression(expression, alias) ->
-                HsSqlAgent.SqlCore.Core.Ast.DmlReturningExpressionItem(
+                HsSqlCore.Compiler.Core.Ast.DmlReturningExpressionItem(
                     exprOf expression,
                     alias |> Option.map partOf |> Option.defaultValue (Unchecked.defaultof<_>),
                     unknown)
@@ -610,10 +610,10 @@ module internal ClrAstProjection =
             let action, assignments =
                 match conflict.Action with
                 | InsertConflictAction.DoNothing ->
-                    HsSqlAgent.SqlCore.Core.Ast.InsertConflictActionKind.DoNothing,
-                    ImmutableArray<HsSqlAgent.SqlCore.Core.Ast.InsertConflictAssignment>.Empty
+                    HsSqlCore.Compiler.Core.Ast.InsertConflictActionKind.DoNothing,
+                    ImmutableArray<HsSqlCore.Compiler.Core.Ast.InsertConflictAssignment>.Empty
                 | InsertConflictAction.UpdateProposedValues values ->
-                    HsSqlAgent.SqlCore.Core.Ast.InsertConflictActionKind.UpdateProposedValues,
+                    HsSqlCore.Compiler.Core.Ast.InsertConflictActionKind.UpdateProposedValues,
                     (values
                      |> NonEmpty.toList
                      |> List.map (fun assignment ->
@@ -623,7 +623,7 @@ module internal ClrAstProjection =
                             |> Option.map identifierOf
                             |> Option.defaultValue (Unchecked.defaultof<_>)
                         let result =
-                            HsSqlAgent.SqlCore.Core.Ast.InsertConflictAssignment(
+                            HsSqlCore.Compiler.Core.Ast.InsertConflictAssignment(
                                 identifierOf assignment.Target,
                                 proposed,
                                 unknown)
@@ -631,10 +631,10 @@ module internal ClrAstProjection =
                             result.Value <- assignment.Value |> ConflictValue.toExpression |> exprOf
                         result)
                      |> ImmutableArray.CreateRange)
-            HsSqlAgent.SqlCore.Core.Ast.InsertConflictClause(
+            HsSqlCore.Compiler.Core.Ast.InsertConflictClause(
                 conflict.TargetColumns
                 |> Option.map (NonEmpty.toList >> List.map identifierOf >> ImmutableArray.CreateRange)
-                |> Option.defaultValue ImmutableArray<HsSqlAgent.SqlCore.Core.Ast.SqlIdentifier>.Empty,
+                |> Option.defaultValue ImmutableArray<HsSqlCore.Compiler.Core.Ast.SqlIdentifier>.Empty,
                 action,
                 assignments,
                 unknown)
@@ -647,30 +647,30 @@ module internal ClrAstProjection =
                 let source =
                     match insert.Input with
                     | InsertInput.Values rows ->
-                        HsSqlAgent.SqlCore.Core.Ast.InsertValuesSource(
+                        HsSqlCore.Compiler.Core.Ast.InsertValuesSource(
                             rows
                             |> NonEmpty.toList
                             |> List.map (fun row ->
                                 row |> NonEmpty.toList |> List.map exprOf |> ImmutableArray.CreateRange)
                             |> ImmutableArray.CreateRange,
                             unknown)
-                        :> HsSqlAgent.SqlCore.Core.Ast.InsertSource
+                        :> HsSqlCore.Compiler.Core.Ast.InsertSource
                     | InsertInput.QuerySource query ->
-                        HsSqlAgent.SqlCore.Core.Ast.InsertQuerySource(queryOf query, unknown)
-                        :> HsSqlAgent.SqlCore.Core.Ast.InsertSource
+                        HsSqlCore.Compiler.Core.Ast.InsertQuerySource(queryOf query, unknown)
+                        :> HsSqlCore.Compiler.Core.Ast.InsertSource
                     | InsertInput.DefaultValues ->
                         raise (SqlParseException(
                             "INSERT DEFAULT VALUES is parsed by the F# core but is not exposed through the temporary legacy AST compatibility surface."))
 
                 let result =
-                    HsSqlAgent.SqlCore.Core.Ast.InsertStatement(
-                        HsSqlAgent.SqlCore.Core.Ast.NamedTableSource(
+                    HsSqlCore.Compiler.Core.Ast.InsertStatement(
+                        HsSqlCore.Compiler.Core.Ast.NamedTableSource(
                             identifierOf insert.Target,
                             null,
                             unknown),
                         insert.Columns
                         |> List.map (fun column ->
-                            HsSqlAgent.SqlCore.Core.Ast.SqlIdentifier(
+                            HsSqlCore.Compiler.Core.Ast.SqlIdentifier(
                                 ImmutableArray.Create(partOf column),
                                 unknown))
                         |> ImmutableArray.CreateRange,
@@ -678,18 +678,18 @@ module internal ClrAstProjection =
                         statementSpan)
                 result.Conflict <- insert.Conflict |> Option.map conflictOf |> Option.defaultValue (Unchecked.defaultof<_>)
                 result.Returning <- insert.Returning |> List.map returningOf |> ImmutableArray.CreateRange
-                result :> HsSqlAgent.SqlCore.Core.Ast.SqlStatement
+                result :> HsSqlCore.Compiler.Core.Ast.SqlStatement
 
             | Statement.UpdateStatement update ->
                 let result =
-                    HsSqlAgent.SqlCore.Core.Ast.UpdateStatement(
-                        HsSqlAgent.SqlCore.Core.Ast.NamedTableSource(
+                    HsSqlCore.Compiler.Core.Ast.UpdateStatement(
+                        HsSqlCore.Compiler.Core.Ast.NamedTableSource(
                             identifierOf update.Target,
                             update.TargetAlias |> Option.map partOf |> Option.defaultValue (Unchecked.defaultof<_>),
                             unknown),
                         update.Assignments
                         |> List.map (fun assignment ->
-                            HsSqlAgent.SqlCore.Core.Ast.Assignment(
+                            HsSqlCore.Compiler.Core.Ast.Assignment(
                                 identifierOf assignment.Target,
                                 exprOf assignment.Value,
                                 unknown))
@@ -699,30 +699,30 @@ module internal ClrAstProjection =
                 result.Ctes <- update.Ctes |> List.map cteOf |> ImmutableArray.CreateRange
                 let fromSources = update.From |> List.map tableSourceOf
                 result.FromSources <- fromSources |> ImmutableArray.CreateRange
-                if fromSources |> List.forall (fun source -> source :? HsSqlAgent.SqlCore.Core.Ast.NamedTableSource) then
+                if fromSources |> List.forall (fun source -> source :? HsSqlCore.Compiler.Core.Ast.NamedTableSource) then
                     result.From <-
                         fromSources
-                        |> List.map (fun source -> source :?> HsSqlAgent.SqlCore.Core.Ast.NamedTableSource)
+                        |> List.map (fun source -> source :?> HsSqlCore.Compiler.Core.Ast.NamedTableSource)
                         |> ImmutableArray.CreateRange
                 result.Returning <- update.Returning |> List.map returningOf |> ImmutableArray.CreateRange
-                result :> HsSqlAgent.SqlCore.Core.Ast.SqlStatement
+                result :> HsSqlCore.Compiler.Core.Ast.SqlStatement
 
             | Statement.MergeStatement merge ->
                 let matched =
                     merge.Matched
                     |> Option.map (function
                         | MergeDelete ->
-                            HsSqlAgent.SqlCore.Core.Ast.MergeMatchedClause(
-                                HsSqlAgent.SqlCore.Core.Ast.MergeMatchedActionKind.Delete,
-                                ImmutableArray<HsSqlAgent.SqlCore.Core.Ast.Assignment>.Empty,
+                            HsSqlCore.Compiler.Core.Ast.MergeMatchedClause(
+                                HsSqlCore.Compiler.Core.Ast.MergeMatchedActionKind.Delete,
+                                ImmutableArray<HsSqlCore.Compiler.Core.Ast.Assignment>.Empty,
                                 unknown)
                         | MergeUpdate assignments ->
-                            HsSqlAgent.SqlCore.Core.Ast.MergeMatchedClause(
-                                HsSqlAgent.SqlCore.Core.Ast.MergeMatchedActionKind.Update,
+                            HsSqlCore.Compiler.Core.Ast.MergeMatchedClause(
+                                HsSqlCore.Compiler.Core.Ast.MergeMatchedActionKind.Update,
                                 assignments
                                 |> NonEmpty.toList
                                 |> List.map (fun assignment ->
-                                    HsSqlAgent.SqlCore.Core.Ast.Assignment(
+                                    HsSqlCore.Compiler.Core.Ast.Assignment(
                                         identifierOf assignment.Target,
                                         exprOf assignment.Value,
                                         unknown))
@@ -732,13 +732,13 @@ module internal ClrAstProjection =
                 let notMatched =
                     merge.NotMatched
                     |> Option.map (fun insert ->
-                        HsSqlAgent.SqlCore.Core.Ast.MergeInsertClause(
+                        HsSqlCore.Compiler.Core.Ast.MergeInsertClause(
                             insert.InsertColumns |> NonEmpty.toList |> List.map identifierOf |> ImmutableArray.CreateRange,
                             insert.InsertValues |> NonEmpty.toList |> List.map exprOf |> ImmutableArray.CreateRange,
                             unknown))
                     |> Option.defaultValue (Unchecked.defaultof<_>)
-                HsSqlAgent.SqlCore.Core.Ast.MergeStatement(
-                    HsSqlAgent.SqlCore.Core.Ast.NamedTableSource(
+                HsSqlCore.Compiler.Core.Ast.MergeStatement(
+                    HsSqlCore.Compiler.Core.Ast.NamedTableSource(
                         identifierOf merge.Target,
                         partOf merge.TargetAlias,
                         unknown),
@@ -746,7 +746,7 @@ module internal ClrAstProjection =
                     merge.Source.SourceColumns
                     |> NonEmpty.toList
                     |> List.map (fun column ->
-                        HsSqlAgent.SqlCore.Core.Ast.SqlIdentifier(
+                        HsSqlCore.Compiler.Core.Ast.SqlIdentifier(
                             ImmutableArray.Create(partOf column),
                             unknown))
                     |> ImmutableArray.CreateRange,
@@ -755,12 +755,12 @@ module internal ClrAstProjection =
                     matched,
                     notMatched,
                     statementSpan)
-                :> HsSqlAgent.SqlCore.Core.Ast.SqlStatement
+                :> HsSqlCore.Compiler.Core.Ast.SqlStatement
 
             | Statement.DeleteStatement delete ->
                 let result =
-                    HsSqlAgent.SqlCore.Core.Ast.DeleteStatement(
-                        HsSqlAgent.SqlCore.Core.Ast.NamedTableSource(
+                    HsSqlCore.Compiler.Core.Ast.DeleteStatement(
+                        HsSqlCore.Compiler.Core.Ast.NamedTableSource(
                             identifierOf delete.Target,
                             delete.TargetAlias |> Option.map partOf |> Option.defaultValue (Unchecked.defaultof<_>),
                             unknown),
@@ -769,13 +769,13 @@ module internal ClrAstProjection =
                 result.Ctes <- delete.Ctes |> List.map cteOf |> ImmutableArray.CreateRange
                 let usingSources = delete.Using |> List.map tableSourceOf
                 result.UsingSources <- usingSources |> ImmutableArray.CreateRange
-                if usingSources |> List.forall (fun source -> source :? HsSqlAgent.SqlCore.Core.Ast.NamedTableSource) then
+                if usingSources |> List.forall (fun source -> source :? HsSqlCore.Compiler.Core.Ast.NamedTableSource) then
                     result.Using <-
                         usingSources
-                        |> List.map (fun source -> source :?> HsSqlAgent.SqlCore.Core.Ast.NamedTableSource)
+                        |> List.map (fun source -> source :?> HsSqlCore.Compiler.Core.Ast.NamedTableSource)
                         |> ImmutableArray.CreateRange
                 result.Returning <- delete.Returning |> List.map returningOf |> ImmutableArray.CreateRange
-                result :> HsSqlAgent.SqlCore.Core.Ast.SqlStatement
+                result :> HsSqlCore.Compiler.Core.Ast.SqlStatement
 
 
         statementOf
@@ -785,8 +785,8 @@ module internal ClrAstProjection =
         let statement = (createProjection ()) (spanOf document.Span) document.Statement
         // Preserve the full statement source span at the public boundary.
         match statement with
-        | :? HsSqlAgent.SqlCore.Core.Ast.SelectStatement as select ->
-            select :> HsSqlAgent.SqlCore.Core.Ast.SqlStatement
+        | :? HsSqlCore.Compiler.Core.Ast.SelectStatement as select ->
+            select :> HsSqlCore.Compiler.Core.Ast.SqlStatement
         | value -> value
 
     let kind (parsed: ParsedSql) =

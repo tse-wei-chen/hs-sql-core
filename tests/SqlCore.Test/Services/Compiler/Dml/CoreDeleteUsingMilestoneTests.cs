@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public class CoreDeleteUsingMilestoneTests
 {
@@ -24,7 +24,7 @@ public class CoreDeleteUsingMilestoneTests
             "DELETE FROM inventory USING warehouse WHERE inventory.id = warehouse.inventory_id",
             SqlAgentToolType.Postgres);
 
-        var facts = HsSqlAgent.SqlCore.SqlCoreInspection.GetQueryFacts(parsed);
+        var facts = HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(parsed);
 
         Assert.Contains(facts.ReferencedTables, table => table.Equals("inventory", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(facts.ReferencedTables, table => table.Equals("warehouse", StringComparison.OrdinalIgnoreCase));

@@ -1,9 +1,9 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
 
 /// A caller-declared *single* PostgreSQL search path. This is a static premise,
 /// not server attestation and not an authorization grant. The full PostgreSQL

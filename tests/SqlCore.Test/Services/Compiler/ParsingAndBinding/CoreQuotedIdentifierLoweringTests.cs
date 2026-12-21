@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.ParsingAndBinding;
 
 public sealed class CoreQuotedIdentifierLoweringTests
 {
@@ -257,7 +257,7 @@ public sealed class CoreQuotedIdentifierLoweringTests
             StringComparison.OrdinalIgnoreCase);
     }
 
-    private static HsSqlAgent.SqlCore.Core.Compilation.CompiledSqlCommand Compile(
+    private static HsSqlCore.Compiler.Core.Compilation.CompiledSqlCommand Compile(
         string sql,
         SqlAgentToolType provider) =>
         CoreSqlCompiler.CreateDefault().Compile(

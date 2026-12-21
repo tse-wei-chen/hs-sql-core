@@ -1,11 +1,9 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Microsoft.Data.Sqlite;
 using MySql.Data.MySqlClient;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Dialects.Sqlite.Live;
 
 /// <summary>
 /// Reuses the MySQL 8.4 CI service and in-memory SQLite. Compare native
@@ -89,7 +87,7 @@ public sealed class SqlCorePortableDayOfYearLiveTests
         Assert.False(await reader.ReadAsync(token));
     }
 
-    private static HsSqlAgent.SqlCore.Core.Compilation.CompiledSqlCommand Compile(
+    private static HsSqlCore.Compiler.Core.Compilation.CompiledSqlCommand Compile(
         SqlAgentToolType target) =>
         SqlCoreFacade.CompileQuery(SourceSql, SqlAgentToolType.Postgres, target,
             new SqlPlanValidationContext("portable-day-of-year-live"),

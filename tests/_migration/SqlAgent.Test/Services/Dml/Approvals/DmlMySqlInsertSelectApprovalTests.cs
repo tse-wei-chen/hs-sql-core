@@ -1,6 +1,6 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.SqlParsing;
 using MySql.Data.MySqlClient;
 using SqlAgent.Service.Core.Execution;
 using Xunit;
@@ -163,7 +163,7 @@ public sealed class DmlMySqlInsertSelectApprovalTests
             "INSERT INTO app.target (name) SELECT name FROM app.source " +
             "WHERE id = 1 AND name = 'Carol' AND id = 1 AND name = 'Carol' AND id = 1",
             SqlAgentToolType.MySQL);
-        var insert = Assert.IsType<HsSqlAgent.SqlCore.Core.Ast.InsertStatement>(parsed.Statement);
+        var insert = Assert.IsType<HsSqlCore.Compiler.Core.Ast.InsertStatement>(parsed.Statement);
         var rejection = Assert.Throws<NotSupportedException>(
             () => NativeInsertSelectSafety.RequireShape(
                 insert, SqlAgentToolType.MySQL, SqlAgentToolType.MySQL, maxAffectedRows: 2));

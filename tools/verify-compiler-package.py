@@ -46,7 +46,7 @@ def verify_facade_docs(doc, tfm):
     members = doc.findall("members/member")
     for owner, methods in expected.items():
         for name, minimum in methods.items():
-            prefix = f"M:HsSqlAgent.SqlCore.{owner}.{name}("
+            prefix = f"M:HsSqlCore.Compiler.{owner}.{name}("
             overloads = [item for item in members
                          if item.get("name", "").startswith(prefix)]
             require(len(overloads) >= minimum,

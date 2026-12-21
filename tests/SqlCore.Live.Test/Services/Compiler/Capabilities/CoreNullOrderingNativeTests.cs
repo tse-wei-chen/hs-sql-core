@@ -2,7 +2,7 @@ using System.Data.Common;
 using MySql.Data.MySqlClient;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreNullOrderingNativeTests
 {

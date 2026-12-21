@@ -1,12 +1,9 @@
-using System;
-using System.Linq;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.Postgres.Contracts;
 
 /// <summary>
 /// A WHERE expression used by a PostgreSQL View can depend on columns
@@ -180,7 +177,7 @@ public sealed class SqlCorePostgresViewWherePredicateProofTests
     {
         // The lexer reports malformed grouping before Script analysis and
         // must not be misclassified as a supported or silently partial View.
-        Assert.Throws<HsSqlAgent.SqlCore.SqlParsing.SqlParseException>(() =>
+        Assert.Throws<HsSqlCore.Compiler.SqlParsing.SqlParseException>(() =>
             Analyze(Tables +
                 "CREATE VIEW app.v AS SELECT id FROM app.orders WHERE (qty = 1;"));
     }

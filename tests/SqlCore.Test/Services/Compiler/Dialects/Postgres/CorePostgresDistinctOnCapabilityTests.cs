@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dialects.Postgres;
 
 public sealed class CorePostgresDistinctOnCapabilityTests
 {
@@ -79,7 +79,7 @@ public sealed class CorePostgresDistinctOnCapabilityTests
     [Fact]
     public void Inspection_DistinctOnExpression_TraversesNestedSubquery()
     {
-        var facts = HsSqlAgent.SqlCore.SqlCoreInspection.GetQueryFacts(
+        var facts = HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(
             "SELECT DISTINCT ON ((SELECT MAX(id) FROM archived_orders)) id FROM orders",
             SqlAgentToolType.Postgres);
 

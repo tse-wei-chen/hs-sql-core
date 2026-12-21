@@ -1,14 +1,10 @@
 using System.Collections.Immutable;
 using System.Data;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Models;
+using HsSqlCore.Compiler;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Integration.Test.Services.SqlCore.Dialects.Sqlite.Live;
 
 /// <summary>
 /// Host-minted SQLite metadata (not bare static analysis) can admit precisely

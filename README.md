@@ -23,10 +23,10 @@ The result keeps the value `1` in the parameter collection, separate from the SQ
 ```csharp
 using System;
 using System.Collections.Generic;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Compilation;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.Enums;
 
 var validation = new SqlPlanValidationContext(
     "user-lookup",
@@ -109,7 +109,7 @@ sequence. A version in source is a candidate until published on NuGet.
 
 ## Upgrading from HsSqlAgent.SqlCore
 
-Replace the old package reference with `HsSqlCore.Compiler`. Keep your existing
-`HsSqlAgent.SqlCore` imports. Both packages provide the same assembly, so reference only one.
+Replace the old package reference with `HsSqlCore.Compiler`. Change the prefix of all
+`HsSqlAgent.SqlCore` imports to `HsSqlCore.Compiler` and rebuild your application. Both packages provide the same assembly, so reference only one.
 
 Licensed under [Apache 2.0](https://github.com/tse-wei-chen/hs-sql-core/blob/main/LICENSE).

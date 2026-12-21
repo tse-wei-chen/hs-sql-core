@@ -1,13 +1,6 @@
-using System;
-using System.Collections.Generic;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.Oracle.Contracts;
 
 /// <summary>
 /// Oracle 19c uses MINUS, not EXCEPT. Oracle 21c introduced EXCEPT;

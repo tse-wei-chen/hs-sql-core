@@ -1,12 +1,12 @@
-namespace HsSqlAgent.SqlCore.Ddl
+namespace HsSqlCore.Compiler.Ddl
 
 open System
 open System.Collections.Generic
 open System.Threading
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
 
 /// This is compilation policy, NOT a database privilege, human approval, or
 /// a proven physical schema state. Cross-provider DDL is deliberately closed.

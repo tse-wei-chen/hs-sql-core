@@ -1,10 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Contracts;
 
 /// <summary>
 /// Regression contracts for the domain-specific policy/typestate split.
@@ -67,7 +64,7 @@ public sealed class SqlCoreSeparatedPipelineTests
     public void MutationPipeline_ExplicitFullTablePermissionRemainsEffective()
     {
         var command = CoreDmlCompiler.CreateDefault().Compile(
-            HsSqlAgent.SqlCore.SqlParsing.CoreSqlTextParser.ParseDml(
+            HsSqlCore.Compiler.SqlParsing.CoreSqlTextParser.ParseDml(
                 "UPDATE users SET name = 'Ada'",
                 SqlAgentToolType.Postgres),
             SqlAgentToolType.Postgres,

@@ -1,6 +1,6 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Single decoder for typed capability rejection provenance.
 /// A source proof reaching a target path (or the inverse) is a compiler invariant violation,

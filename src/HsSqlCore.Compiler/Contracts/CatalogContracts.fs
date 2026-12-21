@@ -1,8 +1,8 @@
-namespace HsSqlAgent.SqlCore.Catalog
+namespace HsSqlCore.Compiler.Catalog
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Core.Compilation
 
 /// Closed-world absence is provable only when the caller explicitly supplies
 /// a known-empty initial Catalog; unknown is the safe public default.

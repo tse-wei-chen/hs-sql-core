@@ -1,7 +1,7 @@
 using HsSqlAgent.Provider.SqlServer;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.SqlParsing;
 using Microsoft.Data.SqlClient;
 using SqlAgent.Service.Core.Execution;
 using Xunit;
@@ -303,11 +303,11 @@ public sealed class DmlSqlServerInsertSelectApprovalTests
         try
         {
             var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.MsSqlServer);
-            var insert = Assert.IsType<HsSqlAgent.SqlCore.Core.Ast.InsertStatement>(parsed.Statement);
+            var insert = Assert.IsType<HsSqlCore.Compiler.Core.Ast.InsertStatement>(parsed.Statement);
             Assert.ThrowsAny<Exception>(() => NativeInsertSelectSafety.RequireShape(
                 insert, SqlAgentToolType.MsSqlServer, SqlAgentToolType.MsSqlServer, 2));
         }
-        catch (HsSqlAgent.SqlCore.Core.Compilation.SqlCompilationException)
+        catch (HsSqlCore.Compiler.Core.Compilation.SqlCompilationException)
         {
             // An F# source-grammar rejection is also a fail-closed outcome.
         }
@@ -686,11 +686,11 @@ public sealed class DmlSqlServerInsertSelectApprovalTests
         try
         {
             var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.MsSqlServer);
-            var insert = Assert.IsType<HsSqlAgent.SqlCore.Core.Ast.InsertStatement>(parsed.Statement);
+            var insert = Assert.IsType<HsSqlCore.Compiler.Core.Ast.InsertStatement>(parsed.Statement);
             Assert.ThrowsAny<Exception>(() => NativeInsertSelectSafety.RequireShape(
                 insert, SqlAgentToolType.MsSqlServer, SqlAgentToolType.MsSqlServer, 2));
         }
-        catch (HsSqlAgent.SqlCore.Core.Compilation.SqlCompilationException)
+        catch (HsSqlCore.Compiler.Core.Compilation.SqlCompilationException)
         {
             // A stricter F# syntax rejection is also fail-closed.
         }

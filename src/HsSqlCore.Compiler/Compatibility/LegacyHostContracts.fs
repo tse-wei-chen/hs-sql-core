@@ -1,7 +1,7 @@
-namespace HsSqlAgent.SqlCore.Models
+namespace HsSqlCore.Compiler.Models
 
 open System
-open HsSqlAgent.SqlCore.Enums
+open HsSqlCore.Compiler.Enums
 
 // Published host/management DTOs retained for ABI and source compatibility.
 // These are not inputs to the SQL semantic compiler. The host owns their use.
@@ -62,14 +62,14 @@ type TestDbConnectionVM() =
     member val IsSuccess = false with get, set
     member val ErrorMessage: string | null = null with get, set
 
-namespace HsSqlAgent.SqlCore.Core.Pipeline
+namespace HsSqlCore.Compiler.Core.Pipeline
 
 open System
 open System.Collections.Generic
 open System.Data.Common
 open System.Threading
 open System.Threading.Tasks
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Core.Compilation
 
 // Legacy host execution contract. The compiler emits commands; it does not
 // implement this interface or execute them.

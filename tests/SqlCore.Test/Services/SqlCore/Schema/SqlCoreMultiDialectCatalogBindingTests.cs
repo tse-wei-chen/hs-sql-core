@@ -1,10 +1,9 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Schema;
 
 public sealed class SqlCoreMultiDialectCatalogBindingTests
 {
@@ -151,7 +150,7 @@ public sealed class SqlCoreMultiDialectCatalogBindingTests
                 ? $"CREATE TABLE dbo.t_{index:000}(id INT);"
                 : $"CREATE TABLE t_{index:000}(id INTEGER);"));
         var profile = dialect == SqlAgentToolType.MsSqlServer
-            ? new HsSqlAgent.SqlCore.Models.SqlProviderCapabilityProfile(
+            ? new HsSqlCore.Compiler.Models.SqlProviderCapabilityProfile(
                 dialect, new Version(16, 0), default, null,
                 new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 { ["CATALOG_COLLATION"] = "Latin1_General_100_CI_AS" })

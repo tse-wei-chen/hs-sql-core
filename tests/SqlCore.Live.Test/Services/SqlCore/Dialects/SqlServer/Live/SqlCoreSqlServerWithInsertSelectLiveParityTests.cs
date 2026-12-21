@@ -1,13 +1,10 @@
 using System.Collections.Immutable;
 using System.Globalization;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Models;
+using HsSqlCore.Compiler;
 using Microsoft.Data.SqlClient;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Dialects.SqlServer.Live;
 
 /// <summary>
 /// Native SQL Server 2022 top-level WITH INSERT SELECT versus closed F#

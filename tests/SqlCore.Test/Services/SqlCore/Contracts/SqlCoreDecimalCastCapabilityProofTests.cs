@@ -1,11 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Contracts;
 
 /// <summary>
 /// Closed SQL Decimal(p,s) types must respect source and target dialect
@@ -150,10 +146,10 @@ public sealed class SqlCoreDecimalCastCapabilityProofTests
         var result = SqlCoreFacade.ParseScript(sql, SqlAgentToolType.MsSqlServer,
             TestContext.Current.CancellationToken);
         Assert.Equal(2, result.Statements.Count);
-        Assert.Equal(HsSqlAgent.SqlCore.Script.SqlScriptParseStatus.Invalid,
+        Assert.Equal(HsSqlCore.Compiler.Script.SqlScriptParseStatus.Invalid,
             result.Statements[0].Status);
         Assert.Equal("SQL_SOURCE_TYPE_REJECTED", result.Statements[0].Diagnostic?.Code);
-        Assert.Equal(HsSqlAgent.SqlCore.Script.SqlScriptParseStatus.Parsed,
+        Assert.Equal(HsSqlCore.Compiler.Script.SqlScriptParseStatus.Parsed,
             result.Statements[1].Status);
     }
 

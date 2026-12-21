@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Query;
 
 public class QueryFactsBinderTests
 {
@@ -110,6 +110,6 @@ public class QueryFactsBinderTests
         var parsed = new ParsedStatement(
             QueryDefinitionCoreMapper.Map(definition),
             SqlAgentToolType.Postgres);
-        return HsSqlAgent.SqlCore.SqlCoreInspection.GetQueryFacts(parsed);
+        return HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(parsed);
     }
 }

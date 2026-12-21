@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dialects.SqlServer;
 
 public sealed class CoreSqlServerBooleanSourceSyntaxTests
 {

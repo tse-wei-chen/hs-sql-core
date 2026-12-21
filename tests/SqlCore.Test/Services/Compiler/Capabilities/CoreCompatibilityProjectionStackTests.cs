@@ -1,13 +1,9 @@
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Ast;
-using HsSqlAgent.SqlCore.Core.Compilation;
+using HsSqlCore.Compiler;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreCompatibilityProjectionStackTests
 {
@@ -68,7 +64,7 @@ public sealed class CoreCompatibilityProjectionStackTests
     private static object ConvertBack(SqlStatement statement)
     {
         var adapter = typeof(SqlCoreFacade).Assembly.GetType(
-            "HsSqlAgent.SqlCore.Rewrite.ClrAstImport", throwOnError: true)!;
+            "HsSqlCore.Compiler.Rewrite.ClrAstImport", throwOnError: true)!;
         try
         {
             return adapter.GetMethod("toParsed", BindingFlags.Public | BindingFlags.NonPublic |

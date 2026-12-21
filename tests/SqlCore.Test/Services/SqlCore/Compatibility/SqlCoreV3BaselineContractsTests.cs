@@ -1,14 +1,10 @@
 using System.Reflection;
-using System.Threading;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Ddl;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Ddl;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services.SqlCore.Compatibility;
+namespace SqlCore.Test.Services.SqlCore.Compatibility;
 
 /// <summary>
 /// U0: this is a snapshot of current ParseScript behaviour, not a promise that
@@ -50,7 +46,7 @@ public sealed class SqlCoreV3BaselineContractsTests
         SqlAgentToolType dialect, SqlScriptStatementKind kind,
         string sql, SqlScriptParseStatus expectedStatus)
     {
-        var result = SqlCoreFacade.ParseScript(sql, dialect);
+        var result = SqlCoreFacade.ParseScript(sql, dialect, TestContext.Current.CancellationToken);
         var statement = Assert.Single(result.Statements);
         Assert.Equal(1, result.BatchCount);
         Assert.Equal(0, statement.BatchIndex);
@@ -86,7 +82,7 @@ public sealed class SqlCoreV3BaselineContractsTests
             ("UPDATE users SET WHERE id = 1", SqlScriptStatementKind.Mutation)
         })
         {
-            var result = SqlCoreFacade.ParseScript(sql, dialect);
+            var result = SqlCoreFacade.ParseScript(sql, dialect, TestContext.Current.CancellationToken);
             var statement = Assert.Single(result.Statements);
             Assert.Equal(kind, statement.Kind);
             Assert.Equal(SqlScriptParseStatus.Invalid, statement.Status);
@@ -97,7 +93,7 @@ public sealed class SqlCoreV3BaselineContractsTests
             Assert.Single(result.Diagnostics);
         }
 
-        var unknown = Assert.Single(SqlCoreFacade.ParseScript("MYSTERY 1", dialect).Statements);
+        var unknown = Assert.Single(SqlCoreFacade.ParseScript("MYSTERY 1", dialect, TestContext.Current.CancellationToken).Statements);
         Assert.Equal(SqlScriptStatementKind.Unknown, unknown.Kind);
         Assert.Equal(SqlScriptParseStatus.Unsupported, unknown.Status);
     }
@@ -111,13 +107,12 @@ public sealed class SqlCoreV3BaselineContractsTests
     {
         var context = new SqlPlanValidationContext("sqlcore-v3-u0");
         var policy = new SqlExecutionPlanPolicy();
-        var query = SqlCoreFacade.TryCompileQuery("SELECT 1", dialect, dialect, context, policy);
+        var query = SqlCoreFacade.TryCompileQuery("SELECT 1", dialect, dialect, context, policy, TestContext.Current.CancellationToken);
         Assert.True(query.Success);
         Assert.NotNull(query.Value);
         Assert.False(string.IsNullOrWhiteSpace(query.Value.PlanFingerprint));
 
-        var mutation = SqlCoreFacade.TryCompileDml(
-            "DELETE FROM users WHERE id = 1", dialect, dialect, context);
+        var mutation = SqlCoreFacade.TryCompileDml("DELETE FROM users WHERE id = 1", dialect, dialect, context, TestContext.Current.CancellationToken);
         Assert.True(mutation.Success);
         Assert.NotNull(mutation.Value);
 
@@ -128,22 +123,18 @@ public sealed class SqlCoreV3BaselineContractsTests
         Assert.True(ddl.Success);
         Assert.NotNull(ddl.Value);
 
-        var invalidQuery = SqlCoreFacade.TryCompileQuery(
-            "SELECT FROM", dialect, dialect, context, policy);
+        var invalidQuery = SqlCoreFacade.TryCompileQuery("SELECT FROM", dialect, dialect, context, policy, TestContext.Current.CancellationToken);
         Assert.False(invalidQuery.Success);
         Assert.Null(invalidQuery.Value);
         Assert.NotEmpty(invalidQuery.TypedDiagnostics);
 
-        var invalidDml = SqlCoreFacade.TryCompileDml(
-            "UPDATE users SET WHERE id = 1", dialect, dialect, context);
+        var invalidDml = SqlCoreFacade.TryCompileDml("UPDATE users SET WHERE id = 1", dialect, dialect, context, TestContext.Current.CancellationToken);
         Assert.False(invalidDml.Success);
         Assert.Null(invalidDml.Value);
         Assert.NotEmpty(invalidDml.TypedDiagnostics);
 
-        Assert.False(SqlCoreFacade.TryCompileQuery(
-            "DELETE FROM users WHERE id = 1", dialect, dialect, context, policy).Success);
-        Assert.False(SqlCoreFacade.TryCompileDml(
-            "SELECT 1", dialect, dialect, context).Success);
+        Assert.False(SqlCoreFacade.TryCompileQuery("DELETE FROM users WHERE id = 1", dialect, dialect, context, policy, TestContext.Current.CancellationToken).Success);
+        Assert.False(SqlCoreFacade.TryCompileDml("SELECT 1", dialect, dialect, context, TestContext.Current.CancellationToken).Success);
         Assert.False(SqlCoreFacade.TryCompileDdl(
             "GRANT SELECT ON users TO analyst",
             new DdlCompilationOptions(dialect, dialect)).Success);
@@ -153,7 +144,7 @@ public sealed class SqlCoreV3BaselineContractsTests
     public void SqlServerGo_PreservesPhysicalBatchIndicesAndExactSourceSpans()
     {
         const string sql = "-- leading\nSELECT 1\nGO /* batch */\n SELECT 2;\nGO -- next\nSELECT 3";
-        var parsed = SqlCoreFacade.ParseScript(sql, SqlAgentToolType.MsSqlServer);
+        var parsed = SqlCoreFacade.ParseScript(sql, SqlAgentToolType.MsSqlServer, TestContext.Current.CancellationToken);
         Assert.Equal(3, parsed.BatchCount);
         Assert.Equal(3, parsed.Statements.Count);
         Assert.Equal(new[] { 0, 1, 2 }, parsed.Statements.Select(s => s.BatchIndex));
@@ -171,7 +162,7 @@ public sealed class SqlCoreV3BaselineContractsTests
     public void GoIsNotAnExecutableStatementInOtherDialects(SqlAgentToolType dialect)
     {
         if (dialect == SqlAgentToolType.MsSqlServer) return;
-        var result = SqlCoreFacade.ParseScript("SELECT 1\nGO\nSELECT 2", dialect);
+        var result = SqlCoreFacade.ParseScript("SELECT 1\nGO\nSELECT 2", dialect, TestContext.Current.CancellationToken);
         Assert.Equal(1, result.BatchCount);
         Assert.DoesNotContain(result.Statements, s => s.BatchIndex != 0);
         Assert.DoesNotContain(result.Statements, s => s.Status == SqlScriptParseStatus.Parsed);

@@ -1,8 +1,8 @@
 using System.Data;
 using HsSqlAgent.Provider.Sqlite;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.SqlParsing;
 using Microsoft.Data.Sqlite;
 using SqlAgent.Service.Core.Execution;
 using Xunit;
@@ -85,11 +85,11 @@ public sealed class DmlSqliteInsertSelectApprovalTests
             try
             {
                 var parsed = CoreSqlTextParser.ParseDml(sql, provider);
-                var statement = Assert.IsType<HsSqlAgent.SqlCore.Core.Ast.InsertStatement>(parsed.Statement);
+                var statement = Assert.IsType<HsSqlCore.Compiler.Core.Ast.InsertStatement>(parsed.Statement);
                 Assert.ThrowsAny<Exception>(() => NativeInsertSelectSafety.RequireShape(
                     statement, provider, provider, maxAffectedRows: 2));
             }
-            catch (HsSqlAgent.SqlCore.Core.Compilation.SqlCompilationException)
+            catch (HsSqlCore.Compiler.Core.Compilation.SqlCompilationException)
             {
                 // Source dialect rejection is also an acceptable fail-closed outcome.
             }
@@ -253,11 +253,11 @@ public sealed class DmlSqliteInsertSelectApprovalTests
             try
             {
                 var parsed = CoreSqlTextParser.ParseDml(sql, dialect);
-                var insert = Assert.IsType<HsSqlAgent.SqlCore.Core.Ast.InsertStatement>(parsed.Statement);
+                var insert = Assert.IsType<HsSqlCore.Compiler.Core.Ast.InsertStatement>(parsed.Statement);
                 Assert.ThrowsAny<Exception>(() => NativeInsertSelectSafety.RequireShape(
                     insert, dialect, dialect, maxAffectedRows: 2));
             }
-            catch (HsSqlAgent.SqlCore.Core.Compilation.SqlCompilationException)
+            catch (HsSqlCore.Compiler.Core.Compilation.SqlCompilationException)
             {
                 // Native F# parser rejection also denies access to executable Host approval.
             }
@@ -294,7 +294,7 @@ public sealed class DmlSqliteInsertSelectApprovalTests
         var sql = "INSERT INTO main.users (name) SELECT name FROM main.users " +
             "WHERE id = 1 AND name = 'Alice' AND id = 1 AND name = 'Alice' AND id = 1";
         var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Sqlite);
-        var insert = Assert.IsType<HsSqlAgent.SqlCore.Core.Ast.InsertStatement>(parsed.Statement);
+        var insert = Assert.IsType<HsSqlCore.Compiler.Core.Ast.InsertStatement>(parsed.Statement);
         var rejection = Assert.Throws<NotSupportedException>(
             () => NativeInsertSelectSafety.RequireShape(
                 insert, SqlAgentToolType.Sqlite, SqlAgentToolType.Sqlite, maxAffectedRows: 2));
@@ -313,7 +313,7 @@ public sealed class DmlSqliteInsertSelectApprovalTests
         var sql = $"INSERT INTO {schema}.users (name) SELECT name FROM {schema}.source_users " +
             "WHERE id = 1 AND name = 'Carol' AND tenant_id = 7 AND batch_id = 3";
         var parsed = CoreSqlTextParser.ParseDml(sql, provider);
-        var insert = Assert.IsType<HsSqlAgent.SqlCore.Core.Ast.InsertStatement>(parsed.Statement);
+        var insert = Assert.IsType<HsSqlCore.Compiler.Core.Ast.InsertStatement>(parsed.Statement);
         var shape = NativeInsertSelectSafety.RequireShape(insert, provider, provider, maxAffectedRows: 2);
         Assert.Equal(schema + ".source_users", shape.PhysicalSource);
         Assert.Equal("name", Assert.Single(shape.OutputColumns));

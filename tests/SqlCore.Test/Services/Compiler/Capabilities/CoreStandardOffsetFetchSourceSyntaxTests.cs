@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreStandardOffsetFetchSourceSyntaxTests
 {
@@ -187,7 +187,7 @@ public sealed class CoreStandardOffsetFetchSourceSyntaxTests
         Assert.Equal(5, select.Offset);
     }
 
-    private static HsSqlAgent.SqlCore.Core.Compilation.CompiledSqlCommand Compile(
+    private static HsSqlCore.Compiler.Core.Compilation.CompiledSqlCommand Compile(
         ParsedStatement parsed,
         SqlAgentToolType targetProvider) =>
         CoreSqlCompiler.CreateDefault().Compile(

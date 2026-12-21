@@ -1,13 +1,13 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Architecture;
 
 public sealed class CompilerBoundaryTests
 {
     [Fact]
     public void Compiler_KeepsRewriteImplementationInternal()
     {
-        const string implementation = "HsSqlAgent.SqlCore.Rewrite";
+        const string implementation = "HsSqlCore.Compiler.Rewrite";
         Assert.DoesNotContain(typeof(CoreSqlCompiler).Assembly.GetExportedTypes(),
             type => type.Namespace == implementation ||
                     type.Namespace?.StartsWith(implementation + ".", StringComparison.Ordinal) == true);

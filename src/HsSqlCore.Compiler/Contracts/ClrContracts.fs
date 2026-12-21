@@ -1,5 +1,5 @@
 
-namespace HsSqlAgent.SqlCore.Enums
+namespace HsSqlCore.Compiler.Enums
 
 type SqlAgentToolType =
     | Sqlite = 0
@@ -72,13 +72,13 @@ type WindowFrameBoundKind =
     | Following = 3
     | UnboundedFollowing = 4
 
-namespace HsSqlAgent.SqlCore.Core.Compilation
+namespace HsSqlCore.Compiler.Core.Compilation
 
 open System
 open System.Data
 open System.Data.Common
 open System.Collections.Immutable
-open HsSqlAgent.SqlCore.Enums
+open HsSqlCore.Compiler.Enums
 
 type SqlStatementKind =
     | Query = 0
@@ -371,10 +371,10 @@ type SqlCompilationException(message: string, innerException: Exception | null, 
     member _.Diagnostic = diagnostic
     member _.CompileEvidence = SqlCompileEvidence.TryGetFromException(this)
 
-namespace HsSqlAgent.SqlCore.SqlParsing
+namespace HsSqlCore.Compiler.SqlParsing
 
 open System
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Core.Compilation
 
 type SqlParseException(message: string, innerException: Exception | null, diagnostic: SqlDiagnostic | null) as this =
     inherit Exception(message, innerException)
@@ -384,14 +384,14 @@ type SqlParseException(message: string, innerException: Exception | null, diagno
     member _.Diagnostic = diagnostic
     member _.CompileEvidence = SqlCompileEvidence.TryGetFromException(this)
 
-namespace HsSqlAgent.SqlCore.Models
+namespace HsSqlCore.Compiler.Models
 
 open System
 open System.Collections.Generic
 open System.Collections.Immutable
 open System.Data
 open System.Data.Common
-open HsSqlAgent.SqlCore.Enums
+open HsSqlCore.Compiler.Enums
 
 [<Sealed>]
 type SqlProviderCapabilityProfile(
@@ -534,7 +534,7 @@ type ProviderSqlCapabilities(matrixVersion: string, provider: SqlAgentToolType, 
     member _.Provider = provider
     member _.Capabilities = capabilities
 
-namespace HsSqlAgent.SqlCore.Core.Pipeline
+namespace HsSqlCore.Compiler.Core.Pipeline
 
 open System
 open System.Collections.Generic
@@ -545,8 +545,8 @@ open System.Security.Cryptography
 open System.Text
 open System.Threading
 open System.Threading.Tasks
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Core.Compilation
 
 [<Sealed>]
 type DmlCompilationPolicy(
@@ -831,13 +831,13 @@ type SqliteUpdateFromKeyAssurance private (
                     invalidArg "snapshot" "Live SQLite INTEGER PK must have a matching Numeric schema column."
             | _ -> invalidArg "snapshot" "Live SQLite PK table must exist exactly once in snapshot."
 
-        let version = HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.serverVersion connection
+        let version = HsSqlCore.Compiler.Runtime.SqliteKeyCatalog.serverVersion connection
         if String.IsNullOrWhiteSpace(version)
            || Version.Parse(nonNull version).CompareTo(Version(3, 33, 0)) < 0 then
             invalidArg "connection" "SQLite 3.33+ is required for UPDATE FROM."
 
         let verifyPrimaryKey table key =
-            let columns = HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.primaryKeyColumns connection table
+            let columns = HsSqlCore.Compiler.Runtime.SqliteKeyCatalog.primaryKeyColumns connection table
             match columns with
             | [| (1, name, declaredType) |]
                 when String.Equals(name, key, StringComparison.OrdinalIgnoreCase)
@@ -847,17 +847,17 @@ type SqliteUpdateFromKeyAssurance private (
             // A rowid alias has no separate PK index. An ordinary indexed
             // PRIMARY KEY (including INTEGER PRIMARY KEY DESC / WITHOUT
             // ROWID) does not meet this contract.
-            if HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.hasPrimaryKeyIndex connection table then
+            if HsSqlCore.Compiler.Runtime.SqliteKeyCatalog.hasPrimaryKeyIndex connection table then
                 invalidArg "connection" "SQLite PK assurance needs a rowid-alias INTEGER PRIMARY KEY."
 
         ensureSnapshot target targetPk
         ensureSnapshot source sourcePk
-        let schemaVersion = HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.schemaVersion connection
-        if HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.hasTempShadow connection target source then
+        let schemaVersion = HsSqlCore.Compiler.Runtime.SqliteKeyCatalog.schemaVersion connection
+        if HsSqlCore.Compiler.Runtime.SqliteKeyCatalog.hasTempShadow connection target source then
             invalidArg "connection" "SQLite live PK assurance cannot attest a TEMP-shadowed table."
         verifyPrimaryKey target targetPk
         verifyPrimaryKey source sourcePk
-        if HsSqlAgent.SqlCore.Runtime.SqliteKeyCatalog.schemaVersion connection <> schemaVersion then
+        if HsSqlCore.Compiler.Runtime.SqliteKeyCatalog.schemaVersion connection <> schemaVersion then
             invalidArg "connection" "SQLite main schema changed during live PK attestation."
         SqliteUpdateFromKeyAssurance(
             snapshot, snapshot.Sha256, target, targetPk, source, sourcePk, schemaVersion)
@@ -1105,31 +1105,31 @@ type SqlServerCteUniqueKeyAssurance private (
             // Lock in canonical order to avoid reversed source/target order.
             for tableName in [targetTable; sourceTable] |> List.sort do
                 let schema, table = SqlServerCteUniqueKeyAssurance.Parts "tableName" tableName
-                HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.pinTable connection tx schema table
+                HsSqlCore.Compiler.Runtime.SqlServerKeyCatalog.pinTable connection tx schema table
         let databaseId, databaseName, serverInstanceName, databaseGuid =
-            HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.databaseIdentity connection tx
+            HsSqlCore.Compiler.Runtime.SqlServerKeyCatalog.databaseIdentity connection tx
         use digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256)
         let readMetadata tableName =
             let schema, table = SqlServerCteUniqueKeyAssurance.Parts "tableName" tableName
-            HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.metadata connection tx tableName schema table digest
+            HsSqlCore.Compiler.Runtime.SqlServerKeyCatalog.metadata connection tx tableName schema table digest
         let sourceId = readMetadata sourceTable
         let targetId = readMetadata targetTable
         // Physical target comparison must have EXACTLY the source ordinal's
         // SQL key kind and decimal precision/scale. Virtual Numeric cannot mint it.
-        let kind (column: HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.KeyColumn) =
+        let kind (column: HsSqlCore.Compiler.Runtime.SqlServerKeyCatalog.KeyColumn) =
             SqlServerExactKeyKind.fromPhysical column.PhysicalType column.Precision
                 column.Scale column.MaxLength column.Collation
         let targetKinds =
             targetKeys
             |> Array.map (fun key ->
-                let column = HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.targetColumn connection tx targetId key
+                let column = HsSqlCore.Compiler.Runtime.SqlServerKeyCatalog.targetColumn connection tx targetId key
                 if not (StringComparer.Ordinal.Equals(column.Name, key))
                    || column.Computed || (targetKeys.Length > 1 && column.Nullable) then
                     invalidOp "SQL Server target key is not an exact noncomputed physical operand."
                 match kind column with
                 | Some value -> value
                 | None -> invalidOp "SQL Server target key must use exact built-in numeric, UUID or attested Latin1 General text equality.")
-        let rows = HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.uniqueIndexKeys connection tx sourceId
+        let rows = HsSqlCore.Compiler.Runtime.SqlServerKeyCatalog.uniqueIndexKeys connection tx sourceId
         let matching =
             rows
             |> Seq.groupBy (fun row -> row.IndexId)
@@ -1140,7 +1140,7 @@ type SqlServerCteUniqueKeyAssurance private (
                     keys |> Array.map (fun row -> if row.Builtin then kind row.Column else None)
                 if keys.Length = sourceKeys.Length
                    && (kinds |> Array.forall Option.isSome)
-                   && Array.forall2 (fun (row: HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.UniqueIndexKey) key ->
+                   && Array.forall2 (fun (row: HsSqlCore.Compiler.Runtime.SqlServerKeyCatalog.UniqueIndexKey) key ->
                        row.Ordinal > 0 && row.Builtin && StringComparer.Ordinal.Equals(row.Column.Name, key)
                        && not row.Column.Computed) keys sourceKeys
                    && (targetKinds.Length = 0
@@ -1159,7 +1159,7 @@ type SqlServerCteUniqueKeyAssurance private (
             if hasNullableKey then
                 if targetKeys.Length = 0 then
                     invalidOp "Nullable SQL Server source uniqueness needs an exact target equality proof."
-                let sessionOptions = HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.sessionOptions connection tx
+                let sessionOptions = HsSqlCore.Compiler.Runtime.SqlServerKeyCatalog.sessionOptions connection tx
                 if (sessionOptions &&& 32) <> 32 then
                     invalidOp "Nullable UNIQUE source key requires ANSI_NULLS ON on the live session."
                 NullableKeysOrdinaryAnsiEquality
@@ -1338,7 +1338,7 @@ type SqlServerCteUniqueKeyAssurance private (
                                      |> List.distinct |> List.sort do
                         let schema, table =
                             SqlServerCteUniqueKeyAssurance.Parts "tableName" tableName
-                        HsSqlAgent.SqlCore.Runtime.SqlServerKeyCatalog.pinTable connection transaction schema table
+                        HsSqlCore.Compiler.Runtime.SqlServerKeyCatalog.pinTable connection transaction schema table
                 | None -> ()
                 let (dbId, liveServer, liveName, liveGuid, sourceId, targetId, indexId, indexName, digest, sourceKinds, targetKinds, nullSemantics) =
                     SqlServerCteUniqueKeyAssurance.Attest(

@@ -1,21 +1,21 @@
 
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
 open System.Collections.Immutable
 open System.Security.Cryptography
 open System.Text
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Core.Execution
-open HsSqlAgent.SqlCore.Core.Pipeline
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.SqlParsing
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.RewritePolicy
-open HsSqlAgent.SqlCore.Rewrite.RewriteRenderer
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Core.Execution
+open HsSqlCore.Compiler.Core.Pipeline
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.SqlParsing
+open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.Rewrite.RewritePolicy
+open HsSqlCore.Compiler.Rewrite.RewriteRenderer
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// CLR boundary adapter. SQL text crosses into the closed F# DU exactly once here.
 module internal CompilerFacadeAdapter =
@@ -431,14 +431,14 @@ module internal CompilerFacadeAdapter =
         command
 
 
-    let private legacyKind (statement: HsSqlAgent.SqlCore.Core.Ast.SqlStatement) =
+    let private legacyKind (statement: HsSqlCore.Compiler.Core.Ast.SqlStatement) =
         match statement with
-        | :? HsSqlAgent.SqlCore.Core.Ast.SelectStatement
-        | :? HsSqlAgent.SqlCore.Core.Ast.QueryStatement -> SqlStatementKind.Query
-        | :? HsSqlAgent.SqlCore.Core.Ast.InsertStatement -> SqlStatementKind.Insert
-        | :? HsSqlAgent.SqlCore.Core.Ast.UpdateStatement -> SqlStatementKind.Update
-        | :? HsSqlAgent.SqlCore.Core.Ast.DeleteStatement -> SqlStatementKind.Delete
-        | :? HsSqlAgent.SqlCore.Core.Ast.MergeStatement -> SqlStatementKind.Merge
+        | :? HsSqlCore.Compiler.Core.Ast.SelectStatement
+        | :? HsSqlCore.Compiler.Core.Ast.QueryStatement -> SqlStatementKind.Query
+        | :? HsSqlCore.Compiler.Core.Ast.InsertStatement -> SqlStatementKind.Insert
+        | :? HsSqlCore.Compiler.Core.Ast.UpdateStatement -> SqlStatementKind.Update
+        | :? HsSqlCore.Compiler.Core.Ast.DeleteStatement -> SqlStatementKind.Delete
+        | :? HsSqlCore.Compiler.Core.Ast.MergeStatement -> SqlStatementKind.Merge
         | value -> raise (SqlCompilationException("Unsupported legacy statement '" + value.GetType().Name + "'."))
 
     let private parsedSourceSemantics (parsed: ParsedStatement) =

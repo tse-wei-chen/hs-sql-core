@@ -1,9 +1,9 @@
 
-namespace HsSqlAgent.SqlCore.Core.Ast
+namespace HsSqlCore.Compiler.Core.Ast
 
 open System
 open System.Collections.Immutable
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Core.Compilation
 
 [<Struct>]
 type SourceSpan =
@@ -523,10 +523,10 @@ type DmlReturningProjection private () =
             if wildcard && columns.Length <> 1 then raise (SqlCompilationException("RETURNING * cannot be mixed with explicit RETURNING columns in the portable Core contract."))
             builder.ToImmutable()
 
-namespace HsSqlAgent.SqlCore.Core.Binding
+namespace HsSqlCore.Compiler.Core.Binding
 
 open System.Collections.Immutable
-open HsSqlAgent.SqlCore.Core.Ast
+open HsSqlCore.Compiler.Core.Ast
 
 [<Sealed>]
 type TableSymbol(name: string, alias: string, isDerived: bool, isCte: bool, span: SourceSpan) =
@@ -557,12 +557,12 @@ type QueryFacts(referencedTables: ImmutableHashSet<string>, aliases: ImmutableAr
     member _.ContainsSubquery = containsSubquery
     member _.ContainsCte = containsCte
 
-namespace HsSqlAgent.SqlCore.Core.Pipeline
+namespace HsSqlCore.Compiler.Core.Pipeline
 
-open HsSqlAgent.SqlCore.Core.Ast
-open HsSqlAgent.SqlCore.Core.Binding
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Core.Ast
+open HsSqlCore.Compiler.Core.Binding
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
 
 [<Sealed>]
 type ParsedStatement(statement: SqlStatement, sourceDialect: SqlAgentToolType, enforceSourceDialectSyntax: bool, sourceProfile: SqlProviderCapabilityProfile | null) =

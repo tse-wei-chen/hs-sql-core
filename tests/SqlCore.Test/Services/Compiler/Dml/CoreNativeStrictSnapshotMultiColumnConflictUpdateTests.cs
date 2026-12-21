@@ -1,7 +1,6 @@
-using HsSqlAgent.SqlCore.Core.Pipeline;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 /// <summary>
 /// F# Strict Snapshot proves only the bounded source column shape. It does

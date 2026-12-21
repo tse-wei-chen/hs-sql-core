@@ -1,9 +1,6 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.Oracle.Contracts;
 
 /// <summary>
 /// Oracle Database 12.1+ LATERAL inline views reuse the closed F#

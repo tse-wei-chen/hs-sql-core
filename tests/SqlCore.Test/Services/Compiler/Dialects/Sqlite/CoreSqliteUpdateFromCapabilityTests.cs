@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dialects.Sqlite;
 
 public sealed class CoreSqliteUpdateFromCapabilityTests
 {

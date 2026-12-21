@@ -1,4 +1,4 @@
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.Positive;
 
 internal sealed record GrammarVariant<T>(
     string Name,
@@ -48,14 +48,14 @@ internal static class SyntaxGrammarMatrix
     }
 
     public static (int? Limit, int? Offset) CanonicalPaging(
-        HsSqlAgent.SqlCore.Core.Ast.SqlStatement statement,
+        HsSqlCore.Compiler.Core.Ast.SqlStatement statement,
         string caseName) =>
         statement switch
         {
-            HsSqlAgent.SqlCore.Core.Ast.SelectStatement select => (
+            HsSqlCore.Compiler.Core.Ast.SelectStatement select => (
                 select.Limit.HasValue ? select.Limit.Value : null,
                 select.Offset.HasValue ? select.Offset.Value : null),
-            HsSqlAgent.SqlCore.Core.Ast.QueryStatement query => (
+            HsSqlCore.Compiler.Core.Ast.QueryStatement query => (
                 query.Limit.HasValue ? query.Limit.Value : null,
                 query.Offset.HasValue ? query.Offset.Value : null),
             _ => throw new Xunit.Sdk.XunitException(

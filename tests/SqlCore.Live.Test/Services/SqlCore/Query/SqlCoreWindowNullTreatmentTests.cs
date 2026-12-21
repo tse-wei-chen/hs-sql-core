@@ -1,12 +1,9 @@
 using System.Data.Common;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
 using Microsoft.Data.SqlClient;
 using Oracle.ManagedDataAccess.Client;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Query;
 
 /// <summary>
 /// G10/Q02: native LAG/LEAD IGNORE/RESPECT NULLS. These modifiers
@@ -195,15 +192,15 @@ public sealed class SqlCoreWindowNullTreatmentTests
     [Fact]
     public void PublicLegacyWindowSpecConstructor_RemainsBinaryCompatible()
     {
-        var window = new HsSqlAgent.SqlCore.Core.Ast.WindowSpec(
-            System.Collections.Immutable.ImmutableArray<HsSqlAgent.SqlCore.Core.Ast.SqlExpr>.Empty,
-            System.Collections.Immutable.ImmutableArray<HsSqlAgent.SqlCore.Core.Ast.OrderByItem>.Empty,
+        var window = new HsSqlCore.Compiler.Core.Ast.WindowSpec(
+            System.Collections.Immutable.ImmutableArray<HsSqlCore.Compiler.Core.Ast.SqlExpr>.Empty,
+            System.Collections.Immutable.ImmutableArray<HsSqlCore.Compiler.Core.Ast.OrderByItem>.Empty,
             null,
-            HsSqlAgent.SqlCore.Core.Ast.SourceSpan.Unknown);
-        Assert.Equal(HsSqlAgent.SqlCore.Core.Ast.WindowNullTreatmentKind.Unspecified,
+            HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown);
+        Assert.Equal(HsSqlCore.Compiler.Core.Ast.WindowNullTreatmentKind.Unspecified,
             window.NullTreatment);
-        window.NullTreatment = HsSqlAgent.SqlCore.Core.Ast.WindowNullTreatmentKind.IgnoreNulls;
-        Assert.Equal(HsSqlAgent.SqlCore.Core.Ast.WindowNullTreatmentKind.IgnoreNulls,
+        window.NullTreatment = HsSqlCore.Compiler.Core.Ast.WindowNullTreatmentKind.IgnoreNulls;
+        Assert.Equal(HsSqlCore.Compiler.Core.Ast.WindowNullTreatmentKind.IgnoreNulls,
             window.NullTreatment);
     }
 

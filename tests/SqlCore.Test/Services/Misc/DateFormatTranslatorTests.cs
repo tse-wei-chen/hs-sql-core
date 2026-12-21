@@ -1,8 +1,6 @@
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlTranslation.DateFormats;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Misc;
 
 public sealed class DateFormatTranslatorTests
 {
