@@ -55,14 +55,13 @@ jobs:
   public-api-compatibility:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # 0.4.0 intentionally moves public types. Freeze the first renamed API
-    # independently of the PR base until the 0.4.0 release commit is available.
+    # Pin the 0.4.0 document API independently of the PR base.
     env:
-      API_BASELINE: ab147953c478f823d0bb70a49960327d73e72a9b
+      API_BASELINE: a7eab23ffae89ab4f930b7b33de51912ec221547
     steps:
       - uses: actions/checkout@v4
 
-      - name: Checkout immutable 0.4.0 namespace API baseline
+      - name: Checkout immutable 0.4.0 document API baseline
         uses: actions/checkout@v4
         with:
           ref: ${{ env.API_BASELINE }}
@@ -94,5 +93,4 @@ jobs:
           dotnet tool install Microsoft.DotNet.ApiCompat.Tool --version 10.0.100 --tool-path "$RUNNER_TEMP/sqlcore-api-tools"
           "$RUNNER_TEMP/sqlcore-api-tools/apicompat" package "${candidate_packages[0]}" \
             --baseline-package "${baseline_packages[0]}" \
-            --suppression-file docs/api-removals-0.4.0.xml \
             --enable-rule-cannot-change-parameter-name

@@ -90,10 +90,9 @@ the namespace prefix `HsSqlAgent.SqlCore` with `HsSqlCore.Compiler` and
 rebuild all consumers, including plugins. The assembly file remains
 `HsSqlAgent.SqlCore.dll`.
 
-CI compares both target frameworks against the [first renamed API](https://github.com/tse-wei-chen/hs-sql-core/commit/ab147953c478f823d0bb70a49960327d73e72a9b).
-The [0.4.0 removals](docs/api-removals-0.4.0.xml) are explicitly listed for
-each framework. ApiCompat rejects further incompatible changes, including public parameter
-renames. This baseline is a development commit, not a published package.
+CI compares both target frameworks against the [0.4.0 document API](https://github.com/tse-wei-chen/hs-sql-core/commit/a7eab23ffae89ab4f930b7b33de51912ec221547).
+ApiCompat checks for breaking changes, including public parameter renames,
+without a suppression list. The baseline is a development commit.
 
 Both pull-request package validation and the NuGet publication workflow restore
 the exact locally packed candidate into an isolated NuGet cache, compare the

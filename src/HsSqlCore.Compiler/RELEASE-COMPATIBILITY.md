@@ -5,8 +5,6 @@
 In addition to the namespace change, the release removes 143 public types
 and 13 members. The [compiler migration guide](README.md#compiler-api-migration)
 covers the instance compilers, builder DTOs, CLR syntax, temporal values, mapper and result constructors.
-The [removal list](../../docs/api-removals-0.4.0.xml) records each change
-once per framework against the first renamed API.
 
 Core 0.4.0 removes the nine [legacy host contracts](README.md#contract-ownership-and-migration).
 Move those responsibilities into the host before upgrading. A namespace
@@ -73,9 +71,8 @@ authorization, approval and transaction fencing.
 
 - Preserve the published CLR assembly identity, net8.0/net10.0 targets and
   FSharp.Core-only dependency. Check both frameworks and public parameter
-  names against the first renamed API (`ab147953`) with only the enumerated
-  removals allowed. After publication, pin the immutable 0.4.0 release
-  commit and retire the transitional removal list from the comparison.
+  names against the 0.4.0 document API (`a7eab23f`). After publication,
+  pin the immutable 0.4.0 release commit.
 
 - Verify the exact packed consumer (including mutation inspection) on both
   frameworks, and the existing trimmed and Native AOT paths.
