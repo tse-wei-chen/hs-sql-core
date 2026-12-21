@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Capabilities;
@@ -68,8 +69,8 @@ public sealed class CoreNestedCteCapabilityContractTests
     private static CompiledSqlCommand Compile(
         string sql,
         SqlAgentToolType targetProvider) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres),
             targetProvider,
             new SqlPlanValidationContext("nested-cte-contract-v1"),
             new SqlExecutionPlanPolicy());

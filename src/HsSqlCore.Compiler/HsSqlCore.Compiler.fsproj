@@ -9,7 +9,7 @@
     <TargetFrameworks Condition="'$(LibraryFrameworks)'!=''">$(LibraryFrameworks)</TargetFrameworks>
     <Nullable>enable</Nullable>
     <!-- Enforce F# nullness without promoting unrelated SDK/package warnings. -->
-    <WarningsAsErrors>$(WarningsAsErrors);3261</WarningsAsErrors>
+    <WarningsAsErrors>$(WarningsAsErrors);3261;3262</WarningsAsErrors>
     <AssemblyName>HsSqlAgent.SqlCore</AssemblyName>
     <!-- Keep the source baseline's assembly identity when changing package ID/version. -->
     <AssemblyVersion>3.2.0.0</AssemblyVersion>
@@ -35,6 +35,7 @@
     <RepositoryUrl>https://github.com/tse-wei-chen/hs-sql-core.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>Breaking changes in 0.4.0: use the HsSqlCore.Compiler namespace and SqlCoreFacade. Host contracts, query builder DTOs, QueryDefinitionCoreMapper, instance compilers and public TryResult constructors have been removed. Rebuild all consumers.</PackageReleaseNotes>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
@@ -45,12 +46,7 @@
     <Compile Include="Contracts/ScriptContracts.fs" />
     <Compile Include="Contracts/CatalogContracts.fs" />
     <Compile Include="Contracts/AnalysisContracts.fs" />
-    <Compile Include="Contracts/CompatibilityTemporalLiteralParser.fs" />
-    <Compile Include="Compatibility/LegacyHostContracts.fs" />
-    <Compile Include="Compatibility/LegacyDtoContracts.fs" />
-    <Compile Include="Compatibility/CompatibilityAstTypes.fs" />
     <Compile Include="Contracts/QueryCompilationContracts.fs" />
-    <Compile Include="Compatibility/LegacyDtoMapper.fs" />
     <Compile Include="Contracts/CapabilityContracts.fs" />
     <Compile Include="Capabilities/DmlRules.fs" />
     <Compile Include="Capabilities/QueryRules.fs" />
@@ -64,6 +60,7 @@
     <Compile Include="Contracts/TranslationContracts.fs" />
     <Compile Include="Contracts/RuntimeContracts.fs" />
     <Compile Include="Core/CoreModel.fs" />
+    <Compile Include="Parsing/SqlTemporalLiteralParser.fs" />
     <Compile Include="Core/ScalarTypeEvidence.fs" />
     <Compile Include="Core/Typestate.fs" />
     <Compile Include="Core/ResourceBudget.fs" />
@@ -74,7 +71,6 @@
     <Compile Include="Core/StackSafety.fs" />
     <Compile Include="Core/AstTraversal.fs" />
     <Compile Include="Capabilities/CapabilityProvenance.fs" />
-    <Compile Include="Compatibility/LegacyAstAdapter.fs" />
     <Compile Include="Parsing/Lexer.fs" />
     <Compile Include="Parsing/CastTypes.fs" />
     <Compile Include="Parsing/SourceDialect.fs" />
@@ -91,7 +87,6 @@
     <Compile Include="Capabilities/CapabilityValidation.fs" />
     <Compile Include="Capabilities/PlanCapabilityValidation.fs" />
     <Compile Include="Validation/StructuralValidation.fs" />
-    <Compile Include="Compatibility/CompatibilityAstAdapter.fs" />
     <Compile Include="Binding/Binder.fs" />
     <Compile Include="Analysis/QueryAnalyzer.fs" />
     <Compile Include="Analysis/MutationAnalyzer.fs" />
@@ -134,12 +129,11 @@
     <Compile Include="Analysis/DdlViewAnalysis.fs" />
     <Compile Include="Analysis/DdlAnalysis.fs" />
     <Compile Include="Analysis/ScriptAnalyzer.fs" />
-    <Compile Include="Api/FacadeAdapter.fs" />
+    <Compile Include="Api/SqlDocument.fs" />
+    <Compile Include="Api/SqlMutationBatch.fs" />
+    <Compile Include="Api/DocumentCompilation.fs" />
     <Compile Include="Api/InspectionFacade.fs" />
-    <Compile Include="Compatibility/CompatibilityParserFacade.fs" />
-    <Compile Include="Compatibility/CompatibilityDmlBatchParser.fs" />
     <Compile Include="Api/Facade.fs" />
-    <Compile Include="Compatibility/LegacyCompilerFacade.fs" />
   </ItemGroup>
 
   <ItemGroup>

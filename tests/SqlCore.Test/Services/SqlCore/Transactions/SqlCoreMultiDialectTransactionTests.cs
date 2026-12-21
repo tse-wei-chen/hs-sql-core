@@ -13,6 +13,14 @@ public sealed class SqlCoreMultiDialectTransactionTests
 
     [Theory]
     [InlineData(SqlAgentToolType.Postgres, "BEGIN; COMMIT;")]
+    [InlineData(SqlAgentToolType.Postgres, "BEGIN; END;")]
+    [InlineData(SqlAgentToolType.Postgres, "BEGIN; END WORK;")]
+    [InlineData(SqlAgentToolType.Postgres, "BEGIN; END TRANSACTION;")]
+    [InlineData(SqlAgentToolType.Postgres, "BEGIN; ABORT;")]
+    [InlineData(SqlAgentToolType.Postgres, "BEGIN; ABORT WORK;")]
+    [InlineData(SqlAgentToolType.Postgres, "BEGIN; ABORT TRANSACTION;")]
+    [InlineData(SqlAgentToolType.MsSqlServer, "BEGIN TRAN; COMMIT WORK;")]
+    [InlineData(SqlAgentToolType.MsSqlServer, "BEGIN TRAN; ROLLBACK WORK;")]
     [InlineData(SqlAgentToolType.MySQL, "START TRANSACTION; COMMIT;")]
     [InlineData(SqlAgentToolType.MySQL, "BEGIN; ROLLBACK;")]
     [InlineData(SqlAgentToolType.Sqlite, "BEGIN; COMMIT;")]
@@ -62,6 +70,18 @@ public sealed class SqlCoreMultiDialectTransactionTests
         Assert.Single(Assert.Single(result.FinalCatalog.Tables).Columns);
         Assert.Single(result.Statements[4].Changes);
         Assert.Equal(SqlCatalogKnowledge.Known, result.Statements[4].Changes[0].Certainty);
+    }
+
+    [Theory]
+    [InlineData("END WORK", true)]
+    [InlineData("ABORT TRANSACTION", false)]
+    public void PostgresAliasesCommitOrRestoreTheCatalog(string control, bool committed)
+    {
+        var report = Analyze($"BEGIN; CREATE TABLE items(id INTEGER); {control};", SqlAgentToolType.Postgres);
+        Assert.Empty(report.Diagnostics);
+        Assert.True(report.FinalCatalog.IsClosedWorld);
+        Assert.Equal(committed, report.FinalCatalog.Tables.Any());
+        Assert.Equal(SqlTransactionState.Outside, report.FinalTransaction);
     }
 
     [Fact]
@@ -170,12 +190,22 @@ public sealed class SqlCoreMultiDialectTransactionTests
     [InlineData(SqlAgentToolType.Sqlite, "SAVEPOINT \"quoted\"")]
     [InlineData(SqlAgentToolType.MySQL, "START TRANSACTION READ ONLY")]
     [InlineData(SqlAgentToolType.MySQL, "COMMIT AND CHAIN")]
+    [InlineData(SqlAgentToolType.MySQL, "BEGIN TRANSACTION")]
+    [InlineData(SqlAgentToolType.MySQL, "COMMIT TRANSACTION")]
+    [InlineData(SqlAgentToolType.MySQL, "ROLLBACK TRANSACTION")]
+    [InlineData(SqlAgentToolType.MySQL, "RELEASE marker")]
+    [InlineData(SqlAgentToolType.Postgres, "ABORT AND CHAIN")]
+    [InlineData(SqlAgentToolType.Postgres, "END AND CHAIN")]
     [InlineData(SqlAgentToolType.MsSqlServer, "BEGIN DISTRIBUTED TRANSACTION")]
     [InlineData(SqlAgentToolType.MsSqlServer, "SAVE TRAN marker WITH MARK")]
     public void UnsupportedTransactionVariantsRemainFailClosed(SqlAgentToolType dialect, string sql)
     {
         var result = Analyze(sql, dialect);
-        Assert.Equal(SqlStatementAnalysisStatus.Unsupported, Assert.Single(result.Statements).Status);
+        var statement = Assert.Single(result.Statements);
+        Assert.Equal(SqlStatementAnalysisStatus.Unsupported, statement.Status);
+        Assert.True(statement.Effects.HasFlag(SqlEffectKind.UnknownEffects));
+        Assert.True(statement.TransactionProvenance.PotentialEffects.HasFlag(SqlEffectKind.UnknownEffects));
+        Assert.Equal(SqlTransactionState.Unknown, result.FinalTransaction);
         Assert.False(result.FinalCatalog.IsClosedWorld);
     }
 

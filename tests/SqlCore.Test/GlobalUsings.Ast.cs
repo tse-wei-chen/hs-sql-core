@@ -1,1 +1,1 @@
-global using HsSqlCore.Compiler.Core.Ast;
+global using S = HsSqlCore.Compiler.SqlSyntax;

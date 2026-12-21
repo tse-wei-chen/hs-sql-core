@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using MySql.Data.MySqlClient;
 using Xunit;
 
@@ -35,9 +36,9 @@ public sealed class SqlCoreMySqlSetAllLiveParityTests
             Assert.Equal(expected, await Snapshot(db, sql, [], token));
             foreach (var source in new[] { SqlAgentToolType.MySQL, SqlAgentToolType.Postgres })
             {
-                var parsed = CoreSqlTextParser.ParseQuery(sql, source,
+                var parsed = SqlDocument.ParseQuery(sql, source,
                     source == SqlAgentToolType.MySQL ? profile : null);
-                var compiled = CoreSqlCompiler.CreateDefault().Compile(parsed, SqlAgentToolType.MySQL,
+                var compiled = SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.MySQL,
                     new SqlPlanValidationContext("mysql-set-all-live"), new SqlExecutionPlanPolicy(0), profile);
                 Assert.Equal(expected, await Snapshot(db, compiled.Sql, compiled.Parameters, token));
             }

@@ -38,7 +38,7 @@ type internal SqlCurrentTemporalKind =
     | Time = 1
     | Timestamp = 2
 
-type internal SqlDateMathUnit =
+type SqlDateMathUnit =
     | Day
     | Week
     | Month
@@ -409,10 +409,10 @@ module internal SqlNullOrderingCapabilityRules =
     let RequiresTargetRewrite(provider: SqlAgentToolType) =
         provider = SqlAgentToolType.MySQL || provider = SqlAgentToolType.MsSqlServer
 
-    let SourceValidationError(sourceDialect: SqlAgentToolType, nullOrdering: HsSqlCore.Compiler.Core.Ast.NullOrderingKind) : string | null =
-        if nullOrdering = HsSqlCore.Compiler.Core.Ast.NullOrderingKind.Default || not (RequiresTargetRewrite sourceDialect) then null
+    let SourceValidationError(sourceDialect: SqlAgentToolType, first: bool) : string | null =
+        if not (RequiresTargetRewrite sourceDialect) then null
         else
-            let modifier = if nullOrdering = HsSqlCore.Compiler.Core.Ast.NullOrderingKind.First then "NULLS FIRST" else "NULLS LAST"
+            let modifier = if first then "NULLS FIRST" else "NULLS LAST"
             "ORDER BY modifier '" + modifier + "' is not valid for declared source dialect "
             + string sourceDialect + " in the Core source capability profile."
 

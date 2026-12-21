@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Dialects.Sqlite;
@@ -11,42 +12,38 @@ public sealed class CoreSqliteUpdateFromCapabilityTests
     public void Parse_SqliteUpdateFrom_RequiresSourceVersion333()
     {
         var missing = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseDml(Sql, SqlAgentToolType.Sqlite));
+            SqlDocument.ParseDml(Sql, SqlAgentToolType.Sqlite));
         Assert.Contains("3.33", missing.Message, StringComparison.OrdinalIgnoreCase);
 
         var oldProfile = new SqlProviderCapabilityProfile(
             SqlAgentToolType.Sqlite,
             ServerVersion: new Version(3, 32));
         var old = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseDml(Sql, SqlAgentToolType.Sqlite, oldProfile));
+            SqlDocument.ParseDml(Sql, SqlAgentToolType.Sqlite, oldProfile));
         Assert.Contains("3.33", old.Message, StringComparison.OrdinalIgnoreCase);
 
         var profile = Profile(new Version(3, 33));
-        var parsed = CoreSqlTextParser.ParseDml(Sql, SqlAgentToolType.Sqlite, profile);
-        var update = Assert.IsType<UpdateStatement>(parsed.Statement);
-        Assert.Single(update.FromSources);
+        var parsed = SqlDocument.ParseDml(Sql, SqlAgentToolType.Sqlite, profile);
+        var update = Assert.IsType<S.Statement.UpdateStatement>(parsed.Syntax).Item;
+        Assert.Single(update.From);
     }
 
     [Fact]
     public void Compile_SqliteUpdateFrom_RequiresTargetVersion333()
     {
         var sourceProfile = Profile(new Version(3, 33));
-        var parsed = CoreSqlTextParser.ParseDml(Sql, SqlAgentToolType.Sqlite, sourceProfile);
-        var compiler = CoreDmlCompiler.CreateDefault();
+        var parsed = SqlDocument.ParseDml(Sql, SqlAgentToolType.Sqlite, sourceProfile);
 
         var missing = Assert.Throws<SqlCompilationException>(() =>
-            compiler.Compile(
-                parsed,
-                SqlAgentToolType.Sqlite,
-                new SqlPlanValidationContext("sqlite-update-from-target-v1")));
+            SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Sqlite, new SqlPlanValidationContext("sqlite-update-from-target-v1"), TestContext.Current.CancellationToken));
         Assert.Contains("3.33", missing.Message, StringComparison.OrdinalIgnoreCase);
 
         var old = Assert.Throws<SqlCompilationException>(() =>
-            compiler.Compile(
+            SqlCoreFacade.CompileDml(
                 parsed,
                 SqlAgentToolType.Sqlite,
                 new SqlPlanValidationContext("sqlite-update-from-target-v1"),
-                targetProfile: Profile(new Version(3, 32))));
+                targetProfile: Profile(new Version(3, 32)), policy: null, conflictTargetAssurance: null));
         Assert.Contains("3.33", old.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -54,13 +51,13 @@ public sealed class CoreSqliteUpdateFromCapabilityTests
     public void Compile_SqliteUpdateFrom_333_RendersNativeClause()
     {
         var profile = Profile(new Version(3, 33));
-        var parsed = CoreSqlTextParser.ParseDml(Sql, SqlAgentToolType.Sqlite, profile);
+        var parsed = SqlDocument.ParseDml(Sql, SqlAgentToolType.Sqlite, profile);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
+        var command = SqlCoreFacade.CompileDml(
             parsed,
             SqlAgentToolType.Sqlite,
             new SqlPlanValidationContext("sqlite-update-from-v1"),
-            targetProfile: profile);
+            targetProfile: profile, policy: null, conflictTargetAssurance: null);
 
         Assert.Contains("UPDATE", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(" FROM ", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -75,13 +72,10 @@ public sealed class CoreSqliteUpdateFromCapabilityTests
         SqlAgentToolType targetProvider)
     {
         var profile = Profile(new Version(3, 33));
-        var parsed = CoreSqlTextParser.ParseDml(Sql, SqlAgentToolType.Sqlite, profile);
+        var parsed = SqlDocument.ParseDml(Sql, SqlAgentToolType.Sqlite, profile);
 
         var error = Assert.Throws<SqlCompilationException>(() =>
-            CoreDmlCompiler.CreateDefault().Compile(
-                parsed,
-                targetProvider,
-                new SqlPlanValidationContext("sqlite-update-from-cross-v1")));
+            SqlCoreFacade.CompileDml(parsed, targetProvider, new SqlPlanValidationContext("sqlite-update-from-cross-v1"), TestContext.Current.CancellationToken));
 
         Assert.Contains("dml.update.from", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("native-only", error.Message, StringComparison.OrdinalIgnoreCase);

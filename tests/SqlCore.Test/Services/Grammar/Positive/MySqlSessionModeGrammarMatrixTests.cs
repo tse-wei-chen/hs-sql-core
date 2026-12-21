@@ -187,7 +187,7 @@ public sealed class MySqlSessionModeGrammarMatrixTests
         string expectedTablesCsv)
     {
         var profile = MySqlProfile(mode);
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             sql,
             SqlAgentToolType.MySQL,
             profile);
@@ -212,17 +212,17 @@ public sealed class MySqlSessionModeGrammarMatrixTests
         string expectedTablesCsv)
     {
         var profile = MySqlProfile(mode);
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             sql,
             SqlAgentToolType.MySQL,
             profile);
 
         AssertTables(name, parsed, expectedTablesCsv);
 
-        var quotedSelect = NativeSelect(parsed.Statement, context);
-        var column = Assert.IsType<ColumnExpr>(
-            Assert.Single(quotedSelect.Select).Expression);
-        var part = Assert.Single(column.Name.Parts);
+        var quotedSelect = NativeSelect(parsed.Syntax, context);
+        var column = Assert.IsType<S.Expr.Column>(
+            Assert.Single(quotedSelect.Head.Projection).Expression.Unwrapped);
+        var part = Assert.Single(column.Item.Parts);
         Assert.Equal(expectedValue, part.Value);
         Assert.True(part.WasQuoted, name);
 
@@ -266,7 +266,7 @@ public sealed class MySqlSessionModeGrammarMatrixTests
 
     private static void AssertTables(
         string name,
-        ParsedStatement parsed,
+        SqlDocument parsed,
         string expectedTablesCsv)
     {
         var expectedTables = expectedTablesCsv.Split(
@@ -288,16 +288,16 @@ public sealed class MySqlSessionModeGrammarMatrixTests
         Assert.False(string.IsNullOrWhiteSpace(name));
     }
 
-    private static SelectStatement NativeSelect(
-        SqlStatement statement,
+    private static S.Query NativeSelect(
+        S.Statement statement,
         string context)
     {
-        var root = Assert.IsType<SelectStatement>(statement);
+        var root = Assert.IsType<S.Statement.QueryStatement>(statement).Item;
         if (context != "cte-body")
             return root;
 
-        var cte = Assert.Single(root.Ctes);
-        return Assert.IsType<SelectStatement>(cte.Query);
+        var cte = Assert.Single(root.Head.Ctes);
+        return cte.Query;
     }
 
     private static CompiledSqlCommand Compile(

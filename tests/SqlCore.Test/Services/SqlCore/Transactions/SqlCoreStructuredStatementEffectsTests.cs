@@ -120,7 +120,7 @@ public sealed class SqlCoreStructuredStatementEffectsTests
     [InlineData(SqlAgentToolType.Sqlite)]
     [InlineData(SqlAgentToolType.Oracle)]
     [InlineData(SqlAgentToolType.Firebird)]
-    public void ScriptAnalysis_UsesParsedStatementWithoutRedundantCatalogParse(SqlAgentToolType dialect)
+    public void ScriptAnalysis_UsesSqlDocumentWithoutRedundantCatalogParse(SqlAgentToolType dialect)
     {
         // The existing Source parser runs once for each visible Query/Mutation;
         // strict Catalog proof and Effects must reuse its typed statement.

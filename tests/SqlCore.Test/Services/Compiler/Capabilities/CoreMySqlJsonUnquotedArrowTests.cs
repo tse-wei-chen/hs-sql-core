@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Capabilities;
@@ -12,8 +13,8 @@ public sealed class CoreMySqlJsonUnquotedArrowTests
     public void NativeTextExtractionPreservesUnquoting()
     {
         var profile = Profile(13);
-        var parsed = CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.MySQL, profile);
-        var compiled = CoreSqlCompiler.CreateDefault().Compile(parsed, SqlAgentToolType.MySQL,
+        var parsed = SqlDocument.ParseQuery(Sql, SqlAgentToolType.MySQL, profile);
+        var compiled = SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.MySQL,
             new SqlPlanValidationContext("mysql-json-text"), new SqlExecutionPlanPolicy(),
             targetProfile: profile);
         Assert.Contains("JSON_UNQUOTE(", compiled.Sql, StringComparison.OrdinalIgnoreCase);
@@ -23,11 +24,11 @@ public sealed class CoreMySqlJsonUnquotedArrowTests
     [Fact]
     public void UnquotedArrowRequiresIndependentTargetVersion()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.MySQL, Profile(13));
+        var parsed = SqlDocument.ParseQuery(Sql, SqlAgentToolType.MySQL, Profile(13));
         foreach (var target in new SqlProviderCapabilityProfile?[] { null, Profile(12) })
         {
             var error = Assert.Throws<SqlCompilationException>(() =>
-                CoreSqlCompiler.CreateDefault().Compile(parsed, SqlAgentToolType.MySQL,
+                SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.MySQL,
                     new SqlPlanValidationContext("mysql-json-text-target-version"),
                     new SqlExecutionPlanPolicy(), targetProfile: target));
             Assert.Contains("json.operator.mysql_unquoted_arrow", error.Message);
@@ -38,15 +39,14 @@ public sealed class CoreMySqlJsonUnquotedArrowTests
     public void UnquotedArrowRequiresItsOwnSourceVersion()
     {
         Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.MySQL, Profile(12)));
+            SqlDocument.ParseQuery(Sql, SqlAgentToolType.MySQL, Profile(12)));
     }
 
     [Fact]
     public void UnquotedArrowCannotBorrowPostgresTextSemantics()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.MySQL, Profile(13));
+        var parsed = SqlDocument.ParseQuery(Sql, SqlAgentToolType.MySQL, Profile(13));
         Assert.Throws<SqlCompilationException>(() =>
-            CoreSqlCompiler.CreateDefault().Compile(parsed, SqlAgentToolType.Postgres,
-                new SqlPlanValidationContext("mysql-json-text-cross-target"), new SqlExecutionPlanPolicy()));
+            SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("mysql-json-text-cross-target"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken));
     }
 }

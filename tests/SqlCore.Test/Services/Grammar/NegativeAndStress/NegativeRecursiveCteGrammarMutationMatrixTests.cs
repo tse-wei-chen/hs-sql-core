@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 using SqlCore.Test.Services.Grammar.Positive;
 
@@ -235,12 +236,12 @@ public sealed class NegativeRecursiveCteGrammarMutationMatrixTests
         ProviderVariant provider,
         string sql)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             sql,
             provider.Dialect,
             provider.Profile);
 
-        return CoreSqlCompiler.CreateDefault().Compile(
+        return SqlCoreFacade.CompileQuery(
             parsed,
             provider.Dialect,
             new SqlPlanValidationContext(

@@ -10,8 +10,8 @@ public sealed class SqlCoreMySqlSetAllCapabilityTests
 
     private static CompiledSqlCommand Compile(string op, SqlAgentToolType source,
         SqlProviderCapabilityProfile? sourceProfile, SqlProviderCapabilityProfile? targetProfile) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery("SELECT id FROM alpha " + op + " SELECT id FROM beta", source, sourceProfile),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery("SELECT id FROM alpha " + op + " SELECT id FROM beta", source, sourceProfile),
             SqlAgentToolType.MySQL, new SqlPlanValidationContext("mysql-set-all"),
             new SqlExecutionPlanPolicy(0), targetProfile);
 

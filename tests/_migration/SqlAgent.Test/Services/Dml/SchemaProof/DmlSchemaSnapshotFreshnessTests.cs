@@ -215,7 +215,7 @@ public sealed class DmlSchemaSnapshotFreshnessTests
         var snapshot = new SqlSchemaSnapshot(SqlAgentToolType.Sqlite, "live-schema-v1",
             [new SqlSchemaTable("users", ["id", "name"])]);
         var context = new SqlPlanValidationContext(PolicyVersion).WithSchemaSnapshot(snapshot);
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             $"INSERT INTO users (id, name) VALUES ({id}, '{name}')", SqlAgentToolType.Sqlite);
         var compiled = CoreDmlCompiler.CreateDefault().Compile(
             parsed, SqlAgentToolType.Sqlite, context);

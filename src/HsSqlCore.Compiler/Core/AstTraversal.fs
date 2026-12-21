@@ -1,7 +1,7 @@
 namespace HsSqlCore.Compiler.Rewrite
 
 open System.Collections.Generic
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 
 /// Explicit, depth-independent (of the CLR call stack) pre-order traversal
 /// of scalar expression trees. The logical SQL AST stays a closed DU.

@@ -99,10 +99,13 @@ public sealed class CoreScopedSchemaContinuationTests
     private static object Stage(string name, SqlDiagnosticStage stage, Func<object> action) => Invoke(
         "RewriteResourceBudget", "withStage", name, stage, new Function(action));
 
+    private static object Native(SqlDocument parsed) => typeof(SqlDocument)
+        .GetProperty("Parsed", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(parsed)!;
+
     private static object Bind(string sql, SqlAgentToolType provider)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, provider);
-        var native = Invoke("ClrAstImport", "toParsed", parsed.Statement);
+        var parsed = SqlDocument.ParseQuery(sql, provider);
+        var native = Native(parsed);
         return Invoke("RewriteBinder", "bind", provider, native);
     }
 
@@ -265,16 +268,10 @@ public sealed class CoreScopedSchemaContinuationTests
     public void SameQueryObject_InDifferentOuterScopes_DoesNotReuseProofs(
         SqlAgentToolType provider, bool typed)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT (SELECT d.id) + 1 AS value FROM users AS d UNION ALL " +
             "SELECT (SELECT d.id) + 1 AS value FROM other AS d", provider);
-        var root = Assert.IsType<QueryStatement>(parsed.Statement);
-        var first = Assert.IsType<BinaryExpr>(root.Head.Select[0].Expression);
-        var child = Assert.IsType<SubqueryExpr>(first.Left);
-        var second = Assert.IsType<SelectStatement>(root.SetOperations[0].Query);
-        second.Select[0].Expression = new BinaryExpr(new SubqueryExpr(child.Query, SourceSpan.Unknown),
-            "+", new LiteralExpr(1, SourceSpan.Unknown), SourceSpan.Unknown);
-        var native = Invoke("ClrAstImport", "toParsed", root);
+        var native = Native(parsed);
         var bound = Invoke("RewriteBinder", "bind", provider, native);
         string Name(string value) => provider is SqlAgentToolType.Oracle or SqlAgentToolType.Firebird
             ? value.ToUpperInvariant() : value;

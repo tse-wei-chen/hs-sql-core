@@ -457,14 +457,14 @@ public sealed class CoreSchemaSnapshotBindingTests
         Assert.NotEmpty(compiled.Sql);
         Assert.NotEmpty(compiled.Parameters);
 
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT u.id FROM users u WHERE u.id = 7", dialect);
         var fromParsed = CoreSqlFacadeCompileParsed(parsed, dialect, context);
         Assert.NotEmpty(fromParsed.Sql);
     }
 
     private static CompiledSqlCommand CoreSqlFacadeCompileParsed(
-        ParsedStatement parsed, SqlAgentToolType dialect, SqlPlanValidationContext context) =>
+        SqlDocument parsed, SqlAgentToolType dialect, SqlPlanValidationContext context) =>
         SqlCoreFacade.CompileQuery(parsed, dialect, context, new SqlExecutionPlanPolicy(10));
 
     [Theory]

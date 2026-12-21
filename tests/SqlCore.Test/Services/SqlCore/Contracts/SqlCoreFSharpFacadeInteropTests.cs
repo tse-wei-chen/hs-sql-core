@@ -25,7 +25,7 @@ public sealed class SqlCoreFSharpFacadeInteropTests
     [Theory]
     [InlineData("-- audit comment\nSELECT id FROM users WHERE id = 1")]
     [InlineData("/* audit comment */ SELECT id FROM users WHERE id = 1")]
-    public void Facade_QueryTextPipeline_DerivesKindFromParsedStatement(string sql)
+    public void Facade_QueryTextPipeline_DerivesKindFromSqlDocument(string sql)
     {
         var validation = new SqlPlanValidationContext(
             "fsharp-comment-prefix-v2",
@@ -38,7 +38,7 @@ public sealed class SqlCoreFSharpFacadeInteropTests
     }
 
     [Fact]
-    public void Facade_DmlTextPipeline_DerivesKindFromParsedStatementAfterComment()
+    public void Facade_DmlTextPipeline_DerivesKindFromSqlDocumentAfterComment()
     {
         var validation = new SqlPlanValidationContext(
             "fsharp-comment-prefix-dml-v2",
@@ -103,30 +103,9 @@ public sealed class SqlCoreFSharpFacadeInteropTests
     }
 
     [Fact]
-    public void SqlCoreTryResult_PublicLegacyConstructorsPreserveSuppliedFailureValue()
+    public void OnlyTheCompilerCanConstructTryResults()
     {
-        var diagnostics = Array.Empty<string>();
-        var typedDiagnostics = Array.Empty<SqlDiagnostic>();
-
-        var fiveArgument = new SqlCoreTryResult<string>(
-            false,
-            "legacy-five",
-            "LEGACY",
-            "legacy message",
-            diagnostics);
-
-        var sixArgument = new SqlCoreTryResult<string>(
-            false,
-            "legacy-six",
-            "LEGACY",
-            "legacy message",
-            diagnostics,
-            typedDiagnostics);
-
-        Assert.Equal("legacy-five", fiveArgument.Value);
-        Assert.Equal("legacy-six", sixArgument.Value);
-        Assert.Equal("LEGACY", fiveArgument.ErrorCode);
-        Assert.Equal("LEGACY", sixArgument.ErrorCode);
+        Assert.Empty(typeof(SqlCoreTryResult<string>).GetConstructors());
     }
 
     [Fact]
@@ -199,32 +178,32 @@ public sealed class SqlCoreFSharpFacadeInteropTests
     }
 
     [Fact]
-    public void LegacyParsedStatement_CompilationUsesCurrentStatement_NotOriginalRawSql()
+    public void SqlDocument_CompilationUsesCurrentStatement_NotOriginalRawSql()
     {
-        var parsed = CoreSqlTextParser.ParseQuery("SELECT 1", SqlAgentToolType.Postgres);
-        var replacement = CoreSqlTextParser.ParseQuery("SELECT 2", SqlAgentToolType.Postgres);
-        parsed.Statement = replacement.Statement;
+        var parsed = SqlDocument.ParseQuery("SELECT 1", SqlAgentToolType.Postgres);
+        var replacement = SqlDocument.ParseQuery("SELECT 2", SqlAgentToolType.Postgres);
+        Assert.NotSame(parsed.Syntax, replacement.Syntax);
+        Assert.False(typeof(SqlDocument).GetProperty(nameof(SqlDocument.Syntax))!.CanWrite);
+        parsed = replacement;
 
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("fsharp-parsed-statement-contract-v1"),
-            new SqlExecutionPlanPolicy());
+        var command = SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("fsharp-parsed-statement-contract-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
         Assert.Contains(command.Parameters, parameter => Equals(parameter.Value, 2));
         Assert.DoesNotContain(command.Parameters, parameter => Equals(parameter.Value, 1));
     }
 
     [Fact]
-    public void LegacyParsedStatement_InspectionUsesCurrentStatement_NotOriginalRawSql()
+    public void SqlDocument_InspectionUsesCurrentStatement_NotOriginalRawSql()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT id FROM users",
             SqlAgentToolType.Postgres);
-        var replacement = CoreSqlTextParser.ParseQuery(
+        var replacement = SqlDocument.ParseQuery(
             "SELECT id FROM accounts",
             SqlAgentToolType.Postgres);
-        parsed.Statement = replacement.Statement;
+        Assert.NotSame(parsed.Syntax, replacement.Syntax);
+        Assert.False(typeof(SqlDocument).GetProperty(nameof(SqlDocument.Syntax))!.CanWrite);
+        parsed = replacement;
 
         var facts = HsSqlCore.Compiler.SqlCoreInspection.GetQueryFacts(parsed);
 
@@ -233,30 +212,31 @@ public sealed class SqlCoreFSharpFacadeInteropTests
     }
 
     [Fact]
-    public void Parser_CompatibilityProjection_PreservesNestedSourceSpans()
+    public void Parser_NativeDocument_PreservesNestedSourceSpans()
     {
         const string sql =
             "WITH recent AS (SELECT id FROM users WHERE id = 7) SELECT recent.id FROM recent";
 
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres);
-        var select = Assert.IsType<HsSqlCore.Compiler.Core.Ast.SelectStatement>(parsed.Statement);
-        var cte = Assert.Single(select.Ctes);
-        var cteSelect = Assert.IsType<HsSqlCore.Compiler.Core.Ast.SelectStatement>(cte.Query);
-        var predicate = Assert.IsType<HsSqlCore.Compiler.Core.Ast.BinaryExpr>(cteSelect.Where);
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
+        var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
+        var cte = Assert.Single(select.Head.Ctes);
+        var cteSelect = cte.Query;
+        var predicate = Assert.IsType<S.Expr.Binary>(cteSelect.Head.Where.Value.Unwrapped);
 
         Assert.Equal(0, select.Span.Start);
         Assert.Equal(sql.Length, select.Span.End);
-        Assert.NotEqual(HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown, cte.Span);
-        Assert.NotEqual(HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown, cteSelect.Span);
-        Assert.NotEqual(HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown, predicate.Span);
-        Assert.NotEqual(HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown, predicate.Left.Span);
-        Assert.NotEqual(HsSqlCore.Compiler.Core.Ast.SourceSpan.Unknown, predicate.Right.Span);
+        Assert.NotEqual(S.SpanModule.unknown, cte.Span);
+        Assert.NotEqual(S.SpanModule.unknown, cteSelect.Span);
+        Assert.NotEqual(S.SpanModule.unknown, Assert.IsType<S.Expr.Spanned>(cteSelect.Head.Where.Value).Item1);
+        Assert.NotEqual(S.SpanModule.unknown, Assert.IsType<S.Expr.Spanned>(predicate.Item2).Item1);
+        Assert.NotEqual(S.SpanModule.unknown, Assert.IsType<S.Expr.Spanned>(predicate.Item3).Item1);
     }
 
     [Fact]
     public void RewriteCore_SourceSpans_DoNotUseObjectIdentitySideChannels()
     {
         var assembly = typeof(SqlCoreFacade).Assembly;
+        Assert.DoesNotContain(assembly.GetTypes(), IsCompatibilityCompilerType);
         var offenders = assembly
             .GetTypes()
             .Where(type =>
@@ -290,7 +270,7 @@ public sealed class SqlCoreFSharpFacadeInteropTests
     }
 
     [Fact]
-    public void RewriteCore_DoesNotDependOnCompatibilityAstOutsideExplicitAdapters()
+    public void RewriteCore_RejectsRetiredStatementContracts()
     {
         var assembly = typeof(SqlCoreFacade).Assembly;
         var offenders = assembly
@@ -299,7 +279,6 @@ public sealed class SqlCoreFSharpFacadeInteropTests
                 type.FullName?.StartsWith(
                     "HsSqlCore.Compiler.Rewrite.",
                     StringComparison.Ordinal) == true)
-            .Where(type => !IsCompatibilityAdapter(type))
             .SelectMany(type =>
                 ReferencedSignatureTypes(type)
                     .Where(IsCompatibilityCompilerType)
@@ -313,10 +292,10 @@ public sealed class SqlCoreFSharpFacadeInteropTests
     }
 
     [Fact]
-    public void Facade_PublicApi_DoesNotExposeFSharpImplementationTypes()
+    public void Facade_ContractsOutsideNativeSyntaxRemainClrFriendly()
     {
         var assembly = typeof(SqlCoreFacade).Assembly;
-        foreach (var type in assembly.GetExportedTypes())
+        foreach (var type in assembly.GetExportedTypes().Where(t => t != typeof(S) && !t.FullName!.StartsWith(typeof(S).FullName + "+", StringComparison.Ordinal)))
         {
             AssertClrFriendly(type.BaseType);
 
@@ -338,14 +317,6 @@ public sealed class SqlCoreFSharpFacadeInteropTests
                     AssertClrFriendly(parameter.ParameterType);
             }
         }
-    }
-
-    private static bool IsCompatibilityAdapter(Type type)
-    {
-        var name = type.FullName ?? type.Name;
-        return name.Contains("ClrAstImport", StringComparison.Ordinal)
-            || name.Contains("ClrAstProjection", StringComparison.Ordinal)
-            || name.Contains("CompilerFacadeAdapter", StringComparison.Ordinal);
     }
 
     private static bool IsCompatibilityCompilerType(Type type)

@@ -466,7 +466,7 @@ public sealed class SqlCoreSqlServerLiveUniqueKeyAttestationTests
             var mutation = cte + (update
                 ? "UPDATE dbo.[" + target + "] SET label = 'changed' FROM picked WHERE dbo." + target + ".id = picked." + output
                 : "DELETE FROM dbo.[" + target + "] FROM picked WHERE dbo." + target + ".id = picked." + output);
-            var parsed = CoreSqlTextParser.ParseDml(mutation, SqlAgentToolType.MsSqlServer, profile);
+            var parsed = SqlDocument.ParseDml(mutation, SqlAgentToolType.MsSqlServer, profile);
             Assert.Throws<SqlCompilationException>(() =>
                 SqlCoreFacade.CompileDml(
                     parsed, SqlAgentToolType.MsSqlServer,
@@ -624,7 +624,7 @@ public sealed class SqlCoreSqlServerLiveUniqueKeyAttestationTests
             // version profile, not on its unsafe CTE lineage.
             var error = Record.Exception(() =>
             {
-                var parsed = CoreSqlTextParser.ParseDml(
+                var parsed = SqlDocument.ParseDml(
                     sql, SqlAgentToolType.MsSqlServer, profile);
                 SqlCoreFacade.CompileDml(
                     parsed, SqlAgentToolType.MsSqlServer, context,
@@ -648,7 +648,7 @@ public sealed class SqlCoreSqlServerLiveUniqueKeyAttestationTests
                 ]);
             var autoError = await Record.ExceptionAsync(async () =>
             {
-                var parsedForAuto = CoreSqlTextParser.ParseDml(
+                var parsedForAuto = SqlDocument.ParseDml(
                     sql, SqlAgentToolType.MsSqlServer, profile);
                 await new DmlPlanFactory(metadata.Object)
                     .CreateWithMetadataConnectionAsync(
@@ -919,7 +919,7 @@ public sealed class SqlCoreSqlServerLiveUniqueKeyAttestationTests
                   + " WHERE dbo." + target + ".id = " + cteName + "." + finalKey);
             var profile = new SqlProviderCapabilityProfile(
                 SqlAgentToolType.MsSqlServer, new Version(16, 0));
-            var parsed = CoreSqlTextParser.ParseDml(
+            var parsed = SqlDocument.ParseDml(
                 sql, SqlAgentToolType.MsSqlServer, profile);
             var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 { "dbo." + target, "dbo." + source };
@@ -1039,7 +1039,7 @@ public sealed class SqlCoreSqlServerLiveUniqueKeyAttestationTests
                 ]);
             var error = await Record.ExceptionAsync(async () =>
             {
-                var parsed = CoreSqlTextParser.ParseDml(
+                var parsed = SqlDocument.ParseDml(
                     sql, SqlAgentToolType.MsSqlServer, profile);
                 await new DmlPlanFactory(metadata.Object)
                     .CreateWithMetadataConnectionAsync(

@@ -224,11 +224,11 @@ public sealed class SqlServerGrammarMatrixTests
         int? expectedOffset,
         string expectedTablesCsv)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             sql,
             SqlAgentToolType.MsSqlServer);
         var (actualLimit, actualOffset) =
-            SyntaxGrammarMatrix.CanonicalPaging(parsed.Statement, name);
+            SyntaxGrammarMatrix.CanonicalPaging(parsed.Syntax, name);
         Assert.Equal(expectedLimit, actualLimit);
         Assert.Equal(expectedOffset, actualOffset);
 

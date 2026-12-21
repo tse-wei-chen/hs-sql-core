@@ -1,6 +1,6 @@
 # ADR: Compiler/host boundary and upstream release
 
-Status: accepted for the next compatible Core release.
+Status: accepted for the breaking Core 0.4.0 release.
 
 ## Decision
 
@@ -23,30 +23,23 @@ Validation contexts capture the allowed-table set and reject mismatched attached
 proof/snapshot combinations. Null/empty table policies retain their existing
 unrestricted behavior: the host must supply authorization when required.
 
-## Why not split a package in this release?
+## Removed host contracts
 
-The legacy host DTOs are retained in Compatibility/LegacyHostContracts.fs to
-keep the published CLR names and assembly identity. Primary compiler APIs do
-not consume these DTOs. A new shared package solely for them adds a release
-dependency without a compiler use case. A runtime assembly referencing the
-compiler for CompiledSqlCommand cannot also be referenced by the compiler to
-forward those existing types without introducing a dependency cycle. Moving the
-live factories out today would either break public ABI or require a new trusted
-proof construction boundary; caller-provided metadata alone is not that boundary.
-
-Do not introduce a new abstractions or runtime package until a concrete independent
-consumer and compatible migration justify it. A future breaking version may move
-host DTOs to their actual owner and redesign live attestation together with
-downstream migration. Until then, the package is driver-free, not entirely free
-of legacy ADO.NET entry points. The public I/O signature allowlist and NuGet
-dependency/API checks enforce this bounded compatibility debt.
+Core 0.4.0 removes the nine [host contracts](../../src/HsSqlCore.Compiler/README.md#contract-ownership-and-migration).
+No forwarding assembly or replacement runtime package is provided.
+Hosts own connection settings, connection tests, provider metadata mapping,
+execution policy, result collection and command execution. The two live
+assurance factories above are the only public database I/O entry points.
 
 ## Structural mutation inspection
 
 `SqlCoreInspection.GetMutationFacts` exposes the closed DML statement kind,
 INSERT input form (VALUES, query or DEFAULT VALUES) and presence of a conflict
-clause as immutable CLR facts. The text entry point works on the internal F#
-AST; the existing ParsedStatement entry point is a one-way import seam.
+clause as immutable CLR facts. Both text and document entry points use the same native F# syntax.
+`SqlDocument.ParseQuery` and `SqlDocument.ParseDml` preserve source dialect and
+profile. Compilation accepts validated documents or SQL. A caller cannot
+replace the statement, supply a mutable tree, or relabel the source dialect.
+Derived documents use exact metadata identifiers and carry no stale SQL.
 These are routing facts only. They do not establish source-row cardinality,
 physical uniqueness, native support, authorization or permission to execute.
 The Agent must still apply its bounded admission rules, physical schema

@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Capabilities;
@@ -10,9 +11,9 @@ public sealed class CoreFirebirdNaturalJoinTests
     [Fact]
     public void ExplicitDialect3PreservesNativeJoinAndEvidence()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.Firebird, Current);
-        var join = Assert.Single(Assert.IsType<SelectStatement>(parsed.Statement).Joins);
-        Assert.True(join.IsNatural);
+        var parsed = SqlDocument.ParseQuery(Sql, SqlAgentToolType.Firebird, Current);
+        var join = Assert.Single(Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item.Head.Joins);
+        Assert.True(join.IsNaturalJoin);
         var command = Compile(parsed, Current);
         Assert.Contains("NATURAL LEFT JOIN", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(SqlCapabilityStatus.Supported, Capability(Current).Status);
@@ -28,13 +29,13 @@ public sealed class CoreFirebirdNaturalJoinTests
     [Fact]
     public void MissingOrLegacyDialectFactsFailClosedOnEitherSide()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.Firebird, Current);
+        var parsed = SqlDocument.ParseQuery(Sql, SqlAgentToolType.Firebird, Current);
         foreach (var profile in new SqlProviderCapabilityProfile?[]
                  { null, Profile("1", "3"), Profile("3", "1"), Profile("3", null), Profile("3", "3", new Version(4, 0)) })
         {
             var sourceError = Assert.Throws<SqlParseException>(() => {
-                if (profile is null) CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.Firebird);
-                else CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.Firebird, profile);
+                if (profile is null) SqlDocument.ParseQuery(Sql, SqlAgentToolType.Firebird);
+                else SqlDocument.ParseQuery(Sql, SqlAgentToolType.Firebird, profile);
             });
             Assert.Contains("join.natural", sourceError.Message);
             var targetError = Assert.Throws<SqlCompilationException>(() => Compile(parsed, profile));
@@ -46,12 +47,10 @@ public sealed class CoreFirebirdNaturalJoinTests
     [Fact]
     public void CrossProviderNativeNaturalJoinRemainsDenied()
     {
-        var firebird = CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.Firebird, Current);
-        var postgres = CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.Postgres);
+        var firebird = SqlDocument.ParseQuery(Sql, SqlAgentToolType.Firebird, Current);
+        var postgres = SqlDocument.ParseQuery(Sql, SqlAgentToolType.Postgres);
         Assert.Throws<SqlCompilationException>(() => Compile(postgres, Current));
-        Assert.Throws<SqlCompilationException>(() => CoreSqlCompiler.CreateDefault().Compile(
-            firebird, SqlAgentToolType.Postgres, new SqlPlanValidationContext("natural-cross"),
-            new SqlExecutionPlanPolicy()));
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(firebird, SqlAgentToolType.Postgres, new SqlPlanValidationContext("natural-cross"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken));
     }
 
     private static SqlProviderCapabilityProfile Profile(string database, string? client, Version? version = null)
@@ -61,8 +60,8 @@ public sealed class CoreFirebirdNaturalJoinTests
         return new(SqlAgentToolType.Firebird, version ?? new Version(5, 0), new HashSet<string>(), settings);
     }
 
-    private static CompiledSqlCommand Compile(ParsedStatement parsed, SqlProviderCapabilityProfile? target) =>
-        CoreSqlCompiler.CreateDefault().Compile(parsed, SqlAgentToolType.Firebird,
+    private static CompiledSqlCommand Compile(SqlDocument parsed, SqlProviderCapabilityProfile? target) =>
+        SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Firebird,
             new SqlPlanValidationContext("firebird-natural-dialect3"), new SqlExecutionPlanPolicy(), target);
 
     private static SqlCapability Capability(SqlProviderCapabilityProfile? profile) =>

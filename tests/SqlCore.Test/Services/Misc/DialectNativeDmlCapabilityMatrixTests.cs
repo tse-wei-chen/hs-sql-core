@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Misc;
@@ -439,7 +440,7 @@ public sealed class DialectNativeDmlCapabilityMatrixTests
             : new SqlProviderCapabilityProfile(
                 targetDialect,
                 ServerVersion: targetVersion);
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             sql,
             sourceDialect,
             sourceProfile);
@@ -456,12 +457,12 @@ public sealed class DialectNativeDmlCapabilityMatrixTests
                     Operation(expectedKind)));
         }
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
+        var command = SqlCoreFacade.CompileDml(
             parsed,
             targetDialect,
             validationContext,
             targetProfile: targetProfile,
-            conflictTargetAssurance: assurance);
+            conflictTargetAssurance: assurance, policy: null);
 
         Assert.Equal(expectedKind, command.Kind);
         Assert.Equal(returnsRows, command.ReturnsRows);

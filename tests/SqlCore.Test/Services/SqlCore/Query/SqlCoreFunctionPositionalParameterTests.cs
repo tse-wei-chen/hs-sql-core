@@ -99,7 +99,7 @@ public sealed class SqlCoreFunctionPositionalParameterTests
     public void OrdinaryQueryParserStillRejectsPostgreSqlPositionalSyntax()
     {
         Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery("SELECT $1", SqlAgentToolType.Postgres));
+            SqlDocument.ParseQuery("SELECT $1", SqlAgentToolType.Postgres));
     }
 
     [Fact]

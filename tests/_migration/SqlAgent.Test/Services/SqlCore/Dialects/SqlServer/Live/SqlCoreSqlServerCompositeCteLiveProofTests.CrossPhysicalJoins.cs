@@ -212,7 +212,7 @@ public sealed partial class SqlCoreSqlServerCompositeCteLiveProofTests
                     ? " AND " + cte + ".a = j.j1 AND " + cte + ".b = j.j2"
                       + " AND j.extra = 5"
                     : "");
-            var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.MsSqlServer, profile);
+            var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.MsSqlServer, profile);
             var compiled = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.MsSqlServer,
                 context, new DmlCompilationPolicy(), profile, null);
             Assert.StartsWith("WITH ", compiled.Sql, StringComparison.OrdinalIgnoreCase);
@@ -239,7 +239,7 @@ public sealed partial class SqlCoreSqlServerCompositeCteLiveProofTests
                 {
                     Assert.NotEqual(sql, invalid);
                     Assert.ThrowsAny<Exception>(() => SqlCoreFacade.CompileDml(
-                        CoreSqlTextParser.ParseDml(invalid, SqlAgentToolType.MsSqlServer, profile),
+                        SqlDocument.ParseDml(invalid, SqlAgentToolType.MsSqlServer, profile),
                         SqlAgentToolType.MsSqlServer, context,
                         new DmlCompilationPolicy(), profile, null));
                 }
@@ -255,7 +255,7 @@ public sealed partial class SqlCoreSqlServerCompositeCteLiveProofTests
                 sql.Replace("j.j2", "CAST(j.j2 AS BIGINT)", StringComparison.Ordinal)
             })
                     Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileDml(
-                        CoreSqlTextParser.ParseDml(invalid, SqlAgentToolType.MsSqlServer, profile),
+                        SqlDocument.ParseDml(invalid, SqlAgentToolType.MsSqlServer, profile),
                         SqlAgentToolType.MsSqlServer, context,
                         new DmlCompilationPolicy(), profile, null));
 

@@ -6,7 +6,7 @@ open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Models
 open HsSqlCore.Compiler.SqlParsing
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.RewriteLexer
 open HsSqlCore.Compiler.Rewrite.Typestate
 

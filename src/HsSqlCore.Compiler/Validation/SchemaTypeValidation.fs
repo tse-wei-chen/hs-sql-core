@@ -5,7 +5,7 @@ open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.Core.Pipeline
 open HsSqlCore.Compiler.Catalog
 open HsSqlCore.Compiler.Enums
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Type-family validation is opt-in and deliberately conservative.
@@ -534,7 +534,20 @@ module internal RewriteSchemaTypeValidation =
                 evaluate value |> ignore
                 window.PartitionBy |> List.iter (fun item -> evaluate item |> ignore)
                 window.OrderBy |> List.iter (fun item -> evaluate item.Expression |> ignore)
-                None
+                // Only built-in ranking functions with a known numeric family.
+                // Do not infer arbitrary schema-qualified or quoted user functions.
+                match Expr.unspan value with
+                | FunctionCall call when call.Arguments.IsEmpty && call.AggregateOrderBy.IsEmpty ->
+                    let ranking (part: IdentifierPart) =
+                        not part.WasQuoted &&
+                        match part.Value.ToUpperInvariant() with
+                        | "ROW_NUMBER" | "RANK" | "DENSE_RANK" -> true
+                        | _ -> false
+                    match catalog.Dialect, FunctionName.parts call.Name with
+                    | SqlAgentToolType.MsSqlServer, [name] when ranking name && not window.OrderBy.IsEmpty ->
+                        Some SqlSchemaValueKind.Numeric
+                    | _ -> None
+                | _ -> None
             | SimpleCase(value, branches, fallback) ->
                 evaluate value |> ignore
                 branches |> NonEmpty.iter (fun item ->

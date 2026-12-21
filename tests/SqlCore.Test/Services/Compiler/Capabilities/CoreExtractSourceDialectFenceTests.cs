@@ -60,7 +60,7 @@ public sealed class CoreExtractSourceDialectFenceTests
     }
 
     private static object Parse(SqlAgentToolType source, string field) =>
-        CoreSqlTextParser.ParseQuery(
+        SqlDocument.ParseQuery(
             "SELECT EXTRACT(" + field + " FROM event_time) AS part_value FROM events",
             source);
 }

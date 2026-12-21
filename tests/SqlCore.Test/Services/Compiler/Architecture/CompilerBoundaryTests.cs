@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Architecture;
@@ -8,7 +9,7 @@ public sealed class CompilerBoundaryTests
     public void Compiler_KeepsRewriteImplementationInternal()
     {
         const string implementation = "HsSqlCore.Compiler.Rewrite";
-        Assert.DoesNotContain(typeof(CoreSqlCompiler).Assembly.GetExportedTypes(),
+        Assert.DoesNotContain(typeof(SqlCoreFacade).Assembly.GetExportedTypes(),
             type => type.Namespace == implementation ||
                     type.Namespace?.StartsWith(implementation + ".", StringComparison.Ordinal) == true);
     }
@@ -23,7 +24,7 @@ public sealed class CompilerBoundaryTests
             "Oracle.ManagedDataAccess", "FirebirdSql.Data.FirebirdClient"
         ];
 
-        Assert.DoesNotContain(typeof(CoreSqlCompiler).Assembly.GetReferencedAssemblies(),
+        Assert.DoesNotContain(typeof(SqlCoreFacade).Assembly.GetReferencedAssemblies(),
             reference => drivers.Contains(reference.Name, StringComparer.OrdinalIgnoreCase));
     }
 }

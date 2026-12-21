@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.SqlCore.Dialects.Firebird.Contracts;
@@ -16,9 +17,9 @@ public sealed class SqlCoreFirebirdLateral40Tests
     {
         var sql = "SELECT u.ID, q.ID FROM USERS u " + join +
             " (SELECT v.ID FROM EVENTS v WHERE v.USER_ID = u.ID) q" + tail;
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Firebird, Current);
-        var select = Assert.IsType<SelectStatement>(parsed.Statement);
-        Assert.True(Assert.IsType<DerivedTableSource>(Assert.Single(select.Joins).Source).IsLateral);
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Firebird, Current);
+        var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
+        Assert.IsType<S.TableSource.LateralDerivedTable>(Assert.Single(select.Head.Joins).Source);
         Assert.Contains(join, Compile(parsed, Current).Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(SqlCapabilityStatus.Supported, Capability(Current).Status);
     }
@@ -26,12 +27,12 @@ public sealed class SqlCoreFirebirdLateral40Tests
     [Fact]
     public void MissingOrOldSourceAndTargetRemainDenied()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(Cross, SqlAgentToolType.Firebird, Current);
+        var parsed = SqlDocument.ParseQuery(Cross, SqlAgentToolType.Firebird, Current);
         foreach (var profile in new SqlProviderCapabilityProfile?[] { null, Older })
         {
             var sourceError = Assert.Throws<SqlParseException>(() => {
-                if (profile is null) CoreSqlTextParser.ParseQuery(Cross, SqlAgentToolType.Firebird);
-                else CoreSqlTextParser.ParseQuery(Cross, SqlAgentToolType.Firebird, profile);
+                if (profile is null) SqlDocument.ParseQuery(Cross, SqlAgentToolType.Firebird);
+                else SqlDocument.ParseQuery(Cross, SqlAgentToolType.Firebird, profile);
             });
             Assert.Contains("select.lateral_derived", sourceError.Message);
             var targetError = Assert.Throws<SqlCompilationException>(() => Compile(parsed, profile));
@@ -43,8 +44,8 @@ public sealed class SqlCoreFirebirdLateral40Tests
     [Fact]
     public void CrossProviderLateralRemainsDenied()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(Cross, SqlAgentToolType.Firebird, Current);
-        var error = Assert.Throws<SqlCompilationException>(() => CoreSqlCompiler.CreateDefault().Compile(
+        var parsed = SqlDocument.ParseQuery(Cross, SqlAgentToolType.Firebird, Current);
+        var error = Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(
             parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("firebird-lateral-cross"),
             new SqlExecutionPlanPolicy(), new SqlProviderCapabilityProfile(SqlAgentToolType.Postgres, new Version(16, 0))));
         Assert.Contains("lateral", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -53,13 +54,13 @@ public sealed class SqlCoreFirebirdLateral40Tests
     [Fact]
     public void OrdinaryDerivedSourceCannotCapturePrecedingAlias()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(Cross.Replace(" LATERAL", ""), SqlAgentToolType.Firebird, Current);
+        var parsed = SqlDocument.ParseQuery(Cross.Replace(" LATERAL", ""), SqlAgentToolType.Firebird, Current);
         var error = Assert.Throws<InvalidOperationException>(() => Compile(parsed, Current));
         Assert.Contains("unknown table/alias qualifier", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static CompiledSqlCommand Compile(ParsedStatement parsed, SqlProviderCapabilityProfile? target) =>
-        CoreSqlCompiler.CreateDefault().Compile(parsed, SqlAgentToolType.Firebird,
+    private static CompiledSqlCommand Compile(SqlDocument parsed, SqlProviderCapabilityProfile? target) =>
+        SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Firebird,
             new SqlPlanValidationContext("firebird-lateral-40"), new SqlExecutionPlanPolicy(), target);
 
     private static SqlCapability Capability(SqlProviderCapabilityProfile? profile) =>

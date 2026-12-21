@@ -2,36 +2,36 @@ using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Dml;
 
-public sealed class CoreDmlBatchTextParserTests
+public sealed class SqlMutationBatchTests
 {
     [Fact]
     public void ParseDmlBatch_TwoDeletes_PreservesOrder()
     {
-        var batch = CoreDmlBatchTextParser.ParseDmlBatch(
+        var batch = SqlMutationBatch.Parse(
             "DELETE FROM order_details WHERE order_id = 7; DELETE FROM orders WHERE id = 7;",
             SqlAgentToolType.Postgres);
 
         Assert.Equal(2, batch.Count);
-        Assert.IsType<DeleteStatement>(batch.Statements[0].Statement);
-        Assert.IsType<DeleteStatement>(batch.Statements[1].Statement);
+        Assert.IsType<S.Statement.DeleteStatement>(batch.Statements[0].Syntax);
+        Assert.IsType<S.Statement.DeleteStatement>(batch.Statements[1].Syntax);
     }
 
     [Fact]
     public void ParseDmlBatch_SemicolonInsideLiteral_DoesNotSplitStatement()
     {
-        var batch = CoreDmlBatchTextParser.ParseDmlBatch(
+        var batch = SqlMutationBatch.Parse(
             "UPDATE notes SET body = 'hello;world' WHERE id = 1; DELETE FROM notes WHERE id = 2",
             SqlAgentToolType.Postgres);
 
         Assert.Equal(2, batch.Count);
-        Assert.IsType<UpdateStatement>(batch.Statements[0].Statement);
-        Assert.IsType<DeleteStatement>(batch.Statements[1].Statement);
+        Assert.IsType<S.Statement.UpdateStatement>(batch.Statements[0].Syntax);
+        Assert.IsType<S.Statement.DeleteStatement>(batch.Statements[1].Syntax);
     }
 
     [Fact]
     public void ParseDmlBatch_SemicolonInsideComments_DoesNotCreateEmptyStatement()
     {
-        var batch = CoreDmlBatchTextParser.ParseDmlBatch(
+        var batch = SqlMutationBatch.Parse(
             "UPDATE users SET active = false WHERE id = 1 /* ; ignored */; -- ; ignored\nDELETE FROM users WHERE id = 2",
             SqlAgentToolType.Postgres);
 
@@ -47,7 +47,7 @@ public sealed class CoreDmlBatchTextParserTests
         if (!declared)
         {
             var error = Assert.Throws<SqlParseException>(() =>
-                CoreDmlBatchTextParser.ParseDmlBatch(sql, SqlAgentToolType.MySQL));
+                SqlMutationBatch.Parse(sql, SqlAgentToolType.MySQL));
             Assert.Contains("ANSI_QUOTES", error.Message, StringComparison.OrdinalIgnoreCase);
             return;
         }
@@ -55,10 +55,10 @@ public sealed class CoreDmlBatchTextParserTests
         var profile = new SqlProviderCapabilityProfile(
             SqlAgentToolType.MySQL, ServerVersion: new Version(8, 4),
             SessionModes: new HashSet<string> { "ANSI_QUOTES" });
-        var batch = CoreDmlBatchTextParser.ParseDmlBatch(sql, SqlAgentToolType.MySQL, profile);
+        var batch = SqlMutationBatch.Parse(sql, SqlAgentToolType.MySQL, profile);
         Assert.Equal(2, batch.Count);
-        Assert.IsType<UpdateStatement>(batch.Statements[0].Statement);
-        Assert.IsType<DeleteStatement>(batch.Statements[1].Statement);
+        Assert.IsType<S.Statement.UpdateStatement>(batch.Statements[0].Syntax);
+        Assert.IsType<S.Statement.DeleteStatement>(batch.Statements[1].Syntax);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class CoreDmlBatchTextParserTests
     {
         var profile = new SqlProviderCapabilityProfile(SqlAgentToolType.Oracle);
         var error = Assert.Throws<ArgumentException>(() =>
-            CoreDmlBatchTextParser.ParseDmlBatch("DELETE FROM \"users\" WHERE id = 7", SqlAgentToolType.MySQL, profile));
+            SqlMutationBatch.Parse("DELETE FROM \"users\" WHERE id = 7", SqlAgentToolType.MySQL, profile));
         Assert.Equal("sourceProfile", error.ParamName);
         Assert.Contains("parser source dialect is MySQL", error.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -75,7 +75,7 @@ public sealed class CoreDmlBatchTextParserTests
     public void ParseDmlBatch_MixedSelect_FailsClosed()
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreDmlBatchTextParser.ParseDmlBatch(
+            SqlMutationBatch.Parse(
                 "DELETE FROM users WHERE id = 1; SELECT * FROM users",
                 SqlAgentToolType.Postgres));
 
@@ -86,7 +86,7 @@ public sealed class CoreDmlBatchTextParserTests
     public void ParseDmlBatch_TransactionControl_FailsClosed()
     {
         Assert.Throws<SqlParseException>(() =>
-            CoreDmlBatchTextParser.ParseDmlBatch(
+            SqlMutationBatch.Parse(
                 "BEGIN; DELETE FROM users WHERE id = 1; COMMIT",
                 SqlAgentToolType.Postgres));
     }
@@ -95,7 +95,7 @@ public sealed class CoreDmlBatchTextParserTests
     public void ParseDmlBatch_ConsecutiveTerminators_RejectsEmptyStatement()
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreDmlBatchTextParser.ParseDmlBatch(
+            SqlMutationBatch.Parse(
                 "DELETE FROM users WHERE id = 1;;DELETE FROM users WHERE id = 2",
                 SqlAgentToolType.Postgres));
 

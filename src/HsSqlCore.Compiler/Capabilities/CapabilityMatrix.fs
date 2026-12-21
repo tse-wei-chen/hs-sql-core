@@ -602,7 +602,7 @@ type SqlCapabilityMatrix private () =
                     else
                         "Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.")
                 yield cap("expression.cast","expression",translated,
-                    "Standard CAST input is parsed into the closed algebraic SqlType model before normalization. Source spelling is retained only for same-provider preservation and compatibility projection; cross-provider lowering is selected from typed semantics. Provider-native types carry explicit source-provider identity and fail closed at TargetCapability when no equivalent target type is proven. Raw PostgreSQL :: cast spelling remains source-dialect gated and is accepted only when the declared source dialect is PostgreSQL.")
+                    "Standard CAST input is parsed into the closed algebraic SqlType model before normalization. Source spelling is retained for same-provider rendering. Cross-provider lowering uses typed semantics. Provider-native types carry explicit source-provider identity and fail closed at TargetCapability when no equivalent target type is proven. Raw PostgreSQL :: cast spelling remains source-dialect gated and is accepted only when the declared source dialect is PostgreSQL.")
                 yield cap("expression.interval","expression",(if provider=SqlAgentToolType.Postgres then supported else rejected),
                     if provider=SqlAgentToolType.Postgres then
                         "PostgreSQL interval semantics are supported natively. Core canonicalizes INTERVAL 'literal' and emits the decoded interval value as a bound parameter cast to interval, so runtime data is kept out of target SQL text. Raw Core SQL accepts this PostgreSQL-style source literal only when the declared source dialect is PostgreSQL; structured Core input is independent of the raw source-syntax gate."
@@ -720,7 +720,7 @@ type SqlCapabilityMatrix private () =
                     | SqlAgentToolType.Sqlite ->
                         "SQLite UPDATE/DELETE target aliases use explicit AS and require a proven 3.35+ profile. Single-table mutation alias scope is preserved, including native read-only statement CTEs. Cross-provider statement CTEs, RETURNING and joined mutation alias combinations remain fail-closed."
                     | SqlAgentToolType.Postgres ->
-                        "PostgreSQL UPDATE/DELETE target aliases are represented structurally, preserved across the CLR compatibility AST, participate in binder qualifier resolution, hide the original target name, and render natively. The proven alias-hides-target contract can cross-lower with Firebird."
+                        "PostgreSQL UPDATE/DELETE target aliases are preserved in the parsed document. They participate in binder qualifier resolution, hide the original target name, and render natively. The proven alias-hides-target contract can cross-lower with Firebird."
                     | SqlAgentToolType.Firebird ->
                         "Firebird UPDATE/DELETE target aliases are represented structurally and render with native AS alias syntax. Firebird requires the alias to replace the original target qualifier, matching the closed binder contract used for PostgreSQL; PostgreSQL and Firebird target aliases can therefore cross-lower within this proven intersection."
                     | _ ->

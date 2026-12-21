@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Safety;
@@ -5,55 +6,28 @@ namespace SqlCore.Test.Services.Compiler.Safety;
 public class CoreCompilerBoundaryTests
 {
     [Fact]
-    public void MapAndCompile_LegacyPredicateSpelling_DoesNotMutateTransportDto()
+    public void Compile_PreservesParsedPredicate()
     {
-        var select = new FieldSelectCondition { FieldName = "id" };
-        var predicate = new BasicWhereCondition
-        {
-            FieldName = "deleted_at",
-            Operator = "ISNULL",
-            Value = null
-        };
-        var definition = new QueryDefinition
-        {
-            TableName = "users",
-            SelectColumns = [select],
-            WhereColumnsAndValues = [predicate]
-        };
+        const string sql = "SELECT id FROM users WHERE deleted_at IS NULL";
 
-        var parsed = new ParsedStatement(
-            QueryDefinitionCoreMapper.Map(definition),
-            SqlAgentToolType.Postgres);
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("policy-v1"),
-            new SqlExecutionPlanPolicy());
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
+        var syntax = parsed.Syntax;
+        var command = SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
-        Assert.Equal("ISNULL", predicate.Operator);
-        Assert.Same(select, definition.SelectColumns![0]);
+        Assert.Equal(sql, parsed.SourceText);
+        Assert.Same(syntax, parsed.Syntax);
         Assert.Contains("IS NULL", command.Sql, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public void Compile_ParsedStatement_IsTheTypedCompilerEntryPoint()
+    public void Compile_SqlDocument_IsTheTypedCompilerEntryPoint()
     {
-        var definition = new QueryDefinition
-        {
-            TableName = "users",
-            SelectColumns = [new FieldSelectCondition { FieldName = "id" }]
-        };
-        var parsed = new ParsedStatement(
-            QueryDefinitionCoreMapper.Map(definition),
-            SqlAgentToolType.Postgres);
+        const string sql = "SELECT id FROM users";
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
 
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext(
+        var command = SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext(
                 "policy-v1",
-                new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "users" }),
-            new SqlExecutionPlanPolicy(10));
+                new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "users" }), new SqlExecutionPlanPolicy(10), TestContext.Current.CancellationToken);
 
         Assert.Contains("users", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.False(string.IsNullOrWhiteSpace(command.PlanFingerprint));

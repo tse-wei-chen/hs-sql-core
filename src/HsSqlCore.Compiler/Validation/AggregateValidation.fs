@@ -8,7 +8,7 @@ open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Models
 open HsSqlCore.Compiler.SqlTranslation.DateFormats
 open HsSqlCore.Compiler.SqlTranslation.Functions
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.Typestate
 
 module internal AggregateValidation =

@@ -7,22 +7,81 @@ schema/compile evidence and parameterized command output. Connection creation,
 credentials, native metadata reads, execution timeouts and authorization remain
 host responsibilities.
 
-The following previously published host contracts are retained under
-`Compatibility/LegacyHostContracts.fs` with unchanged CLR names and signatures:
+Core 0.4.0 removes the following host contracts.
 
 | Legacy surface | Logical owner |
 | --- | --- |
 | `BuildDbConnectionModelBase`, `BuildDbConnectionModel` | Host connection configuration |
 | `TestDbConnectionBase`, `TestDbConnectionRequest`, `TestDbConnectionVM` | Host connection management |
 | `ColumnInfo` | Host/provider metadata DTO |
-| `SqlExecutionPolicy` | Legacy host policy DTO; compiler uses typed compilation policies |
+| `SqlExecutionPolicy` | Host runtime limits and typed compilation policies |
 | `QueryExecutionResult`, `ISqlCommandExecutor` | Host query execution |
 
-These are not new compiler extension points. This is a source ownership boundary,
-not a type/assembly migration. Existing consumers keep their imports and
-behavior. Removing or moving these published types requires a deliberate
-compatibility/versioning decision, a released upstream contract, and downstream
-migration; do not introduce a second copy into the compiler.
+No type forwarders are provided. Define the required contracts in the host
+before upgrading. Use `SqlExecutionPlanPolicy` for query compilation and
+enforce runtime limits at the point of execution.
+
+## Compiler API migration
+
+Use `SqlCoreFacade.CompileQuery` and `SqlCoreFacade.CompileDml` directly.
+When migrating a parsed DML call with a profile or key assurance, pass
+the policy, target profile and conflict target assurance explicitly.
+Supply null for any missing optional input. Invalid provider arguments
+raise argument exceptions before compilation.
+
+Replace `QueryDefinition`, `DmlDefinition`, condition DTOs, mutable CLR
+statements and the mapper with SQL. Parse once with `SqlDocument.ParseQuery`
+or `SqlDocument.ParseDml` and use the same document for inspection and
+compilation. `SqlMutationBatch.Parse` returns a sequence of validated documents.
+Use `SqlSyntax` for read-only structural inspection. Native syntax exposes
+F# discriminated unions, options and immutable lists. No public compiler
+entry point accepts a caller-built syntax tree.
+
+`WithMutationTarget` takes exact metadata name parts. `SelectMutationRows`,
+`SelectByIntegerKey` and `SelectInsertSource` derive queries for the host
+to compile under its validation policy. Each operation returns a new document
+without source text. Perform source-token checks on the original document.
+Temporal parsing returns `DateOnly`, `TimeOnly` or a `SqlSyntax.ScalarValue`
+timestamp case. Bind explicit local and offset values distinctly.
+
+Obtain `SqlCoreTryResult<T>` from the facade's Try methods. Applications
+can no longer construct a contradictory result with a failure and a value.
+
+## Inspecting static evidence
+
+- SQL Server ranking windows with ORDER BY expose a numeric type family
+  for ROW_NUMBER, RANK and DENSE_RANK. Quoted or qualified functions are
+  excluded from this inference.
+- `SqlCoreInspection.GetMutationFacts` exposes `MatchSourceCount` and
+  `MatchEqualities` for UPDATE FROM, DELETE USING and MERGE. The pairs
+  preserve operand order for qualified column comparisons under AND.
+  OR branches are excluded. Repeated pairs, aliases and same-table
+  comparisons remain possible. Verify complete keys and physical identity
+  separately before relying on uniqueness.
+- `catalog.GetDependents(table.QualifiedName)` returns direct view, index,
+  constraint and incoming foreign key dependencies. For a foreign key the
+  columns belong to the referenced relation. Use the catalog's structured
+  identity, including schema parts. Partial catalogs can omit dependencies.
+- Script analysis recognizes PostgreSQL END and ABORT with optional WORK
+  or TRANSACTION and SQL Server COMMIT WORK and ROLLBACK WORK. MySQL
+  BEGIN/COMMIT/ROLLBACK TRANSACTION and RELEASE without SAVEPOINT retain
+  unknown effects. No execution privileges follow from these facts.
+
+## Reproducing the capability ledger
+
+Run this command from the repository root.
+
+```shell
+dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks -- --capability-ledger docs/capabilities.jsonl
+```
+
+Review changes by provider and ID. Each declared capability records the
+default status and a server-version-only probe. A null profiled detail
+means the explanation is unchanged. IDs beginning with `analysis.` record
+SQL, ordered statement results, diagnostics and final state from a known
+empty catalog with no server profile. These probes use the static compiler.
+Live parity and execution permissions require independent evidence.
+CI regenerates the ledger and fails on drift.
 
 ## Capabilities
 

@@ -3,7 +3,7 @@ namespace HsSqlCore.Compiler.Rewrite
 open System
 open HsSqlCore.Compiler.Core.Pipeline
 open HsSqlCore.Compiler.Core.Compilation
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.Typestate
 
 module internal RewritePolicy =

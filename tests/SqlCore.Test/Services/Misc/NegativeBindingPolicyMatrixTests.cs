@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 using SqlCore.Test.Services.Grammar.Positive;
 
@@ -232,8 +233,8 @@ public sealed class NegativeBindingPolicyMatrixTests
         string sql,
         SqlAgentToolType dialect,
         SqlExecutionPlanPolicy policy) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(
                 sql,
                 dialect),
             dialect,

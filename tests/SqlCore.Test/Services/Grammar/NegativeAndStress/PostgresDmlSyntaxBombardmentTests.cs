@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Grammar.NegativeAndStress;
@@ -209,12 +210,9 @@ public sealed class PostgresDmlSyntaxBombardmentTests
     public void DuplicateAliasBindingPostgresDml_IsRejectedWithBindingDiagnostic(
         string name, string sql, string expectedDiagnostic)
     {
-        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
+        var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres);
         var error = Assert.Throws<InvalidOperationException>(() =>
-            CoreDmlCompiler.CreateDefault().Compile(
-                parsed,
-                SqlAgentToolType.Postgres,
-                new SqlPlanValidationContext("postgres-dml-syntax-bombardment-v1")));
+            SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("postgres-dml-syntax-bombardment-v1"), TestContext.Current.CancellationToken));
 
         Assert.Contains(expectedDiagnostic, error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.NotNull(error.Data["HsSqlAgent.SqlCore.Diagnostic"]);
@@ -296,21 +294,21 @@ public sealed class PostgresDmlSyntaxBombardmentTests
     [Fact]
     public void ExplicitTimestampTimezoneIntent_PreservesLegacyAssignmentTypes()
     {
-        var withZone = CoreSqlTextParser.ParseDml(
+        var withZone = SqlDocument.ParseDml(
             "UPDATE events SET occurred_at = TIMESTAMP WITH TIME ZONE '2026-08-21T09:30:00+08:00' WHERE id = 1",
             SqlAgentToolType.Postgres);
-        var withoutZone = CoreSqlTextParser.ParseDml(
+        var withoutZone = SqlDocument.ParseDml(
             "UPDATE events SET occurred_at = TIMESTAMP WITHOUT TIME ZONE '2026-08-21 09:30:00' WHERE id = 1",
             SqlAgentToolType.Postgres);
 
-        var withZoneUpdate = Assert.IsType<UpdateStatement>(withZone.Statement);
-        var withoutZoneUpdate = Assert.IsType<UpdateStatement>(withoutZone.Statement);
+        var withZoneUpdate = Assert.IsType<S.Statement.UpdateStatement>(withZone.Syntax).Item;
+        var withoutZoneUpdate = Assert.IsType<S.Statement.UpdateStatement>(withoutZone.Syntax).Item;
 
-        var offset = Assert.IsType<LiteralExpr>(Assert.Single(withZoneUpdate.Assignments).Value);
-        var local = Assert.IsType<LiteralExpr>(Assert.Single(withoutZoneUpdate.Assignments).Value);
+        var offset = Assert.IsType<S.Expr.Literal>(Assert.Single(withZoneUpdate.Assignments).Value.Unwrapped);
+        var local = Assert.IsType<S.Expr.Literal>(Assert.Single(withoutZoneUpdate.Assignments).Value.Unwrapped);
 
-        Assert.IsType<SqlOffsetDateTimeValue>(offset.Value);
-        Assert.IsType<SqlLocalDateTimeValue>(local.Value);
+        Assert.IsType<S.ScalarValue.OffsetDateTime>(offset.Item);
+        Assert.IsType<S.ScalarValue.LocalDateTime>(local.Item);
     }
 
     [Theory]
@@ -321,12 +319,9 @@ public sealed class PostgresDmlSyntaxBombardmentTests
         string expectedSqlFragment,
         bool returnsRows)
     {
-        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
+        var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("postgres-dml-syntax-bombardment-v1"));
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("postgres-dml-syntax-bombardment-v1"), TestContext.Current.CancellationToken);
 
         Assert.Contains(expectedSqlFragment, command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(returnsRows, command.ReturnsRows);
@@ -345,10 +340,10 @@ public sealed class PostgresDmlSyntaxBombardmentTests
     [MemberData(nameof(ParserOnlySupportedPostgresDml))]
     public void ParserOnlySupportedPostgresDml_RemainsAccepted(string name, string sql)
     {
-        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
+        var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres);
 
-        Assert.NotNull(parsed.Statement);
-        Assert.False(string.IsNullOrWhiteSpace(parsed.RawSql), name);
+        Assert.NotNull(parsed.Syntax);
+        Assert.False(string.IsNullOrWhiteSpace(parsed.SourceText), name);
     }
 
     [Theory]
@@ -358,14 +353,11 @@ public sealed class PostgresDmlSyntaxBombardmentTests
         string sql,
         string expectedDiagnostic)
     {
-        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
-        Assert.NotNull(parsed.Statement);
+        var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres);
+        Assert.NotNull(parsed.Syntax);
 
         var error = Assert.Throws<SqlCompilationException>(() =>
-            CoreDmlCompiler.CreateDefault().Compile(
-                parsed,
-                SqlAgentToolType.Postgres,
-                new SqlPlanValidationContext("postgres-dml-syntax-bombardment-v1")));
+            SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("postgres-dml-syntax-bombardment-v1"), TestContext.Current.CancellationToken));
 
         Assert.Contains(expectedDiagnostic, error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(string.IsNullOrWhiteSpace(name));
@@ -374,15 +366,12 @@ public sealed class PostgresDmlSyntaxBombardmentTests
     [Fact]
     public void ReturningUnknownQualifier_FailsClosedDuringBinding()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "UPDATE users SET name = 'Alice' WHERE id = 1 RETURNING missing.id",
             SqlAgentToolType.Postgres);
 
         var error = Assert.Throws<SqlCompilationException>(() =>
-            CoreDmlCompiler.CreateDefault().Compile(
-                parsed,
-                SqlAgentToolType.Postgres,
-                new SqlPlanValidationContext("postgres-dml-syntax-bombardment-v1")));
+            SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("postgres-dml-syntax-bombardment-v1"), TestContext.Current.CancellationToken));
 
         Assert.Contains("unknown table/alias qualifier", error.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -397,7 +386,7 @@ public sealed class PostgresDmlSyntaxBombardmentTests
         Assert.False(string.IsNullOrWhiteSpace(name));
 
         var error = Assert.Throws<SqlParseException>(
-            () => CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres));
+            () => SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres));
 
         Assert.Contains(expectedDiagnostic, error.Message, StringComparison.OrdinalIgnoreCase);
     }

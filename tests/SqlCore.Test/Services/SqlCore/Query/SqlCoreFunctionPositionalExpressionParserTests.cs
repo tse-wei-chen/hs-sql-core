@@ -101,7 +101,7 @@ public sealed class SqlCoreFunctionPositionalExpressionParserTests
     public void OtherCallersRetainStrictPositionalLexer()
     {
         Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery("SELECT CAST($1 AS INTEGER)", SqlAgentToolType.Postgres));
+            SqlDocument.ParseQuery("SELECT CAST($1 AS INTEGER)", SqlAgentToolType.Postgres));
         Assert.Throws<SqlParseException>(() =>
             SqlCoreFacade.AnalyzeScript("CREATE FUNCTION app.f(a integer) RETURNS integer LANGUAGE SQL AS $q$ SELECT ($1); $q$;", SqlAgentToolType.MySQL, SqlCatalogState.KnownEmpty(), TestContext.Current.CancellationToken));
     }

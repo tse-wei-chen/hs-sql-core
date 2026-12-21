@@ -3,7 +3,7 @@ namespace HsSqlCore.Compiler.Rewrite
 open System
 open HsSqlCore.Compiler.Core.Pipeline
 open HsSqlCore.Compiler.Script
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 
 /// Internal type-evidence boundary shared by schema-family validation and
 /// PostgreSQL Function exact primitive inference. None of these variants

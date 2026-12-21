@@ -155,9 +155,9 @@ public sealed class OracleGrammarMatrixTests
         int? expectedOffset,
         string expectedTablesCsv)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Oracle);
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Oracle);
         var (actualLimit, actualOffset) =
-            SyntaxGrammarMatrix.CanonicalPaging(parsed.Statement, name);
+            SyntaxGrammarMatrix.CanonicalPaging(parsed.Syntax, name);
         Assert.Equal(expectedLimit, actualLimit);
         Assert.Equal(expectedOffset, actualOffset);
 

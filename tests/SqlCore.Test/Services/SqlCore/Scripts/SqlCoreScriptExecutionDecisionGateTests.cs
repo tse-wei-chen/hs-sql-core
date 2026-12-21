@@ -20,13 +20,13 @@ public sealed class SqlCoreScriptExecutionDecisionGateTests
     [Fact]
     public void HostOwnedTwoStatementDmlBatch_StillAcceptsOnlyMutationStatements()
     {
-        var batch = CoreDmlBatchTextParser.ParseDmlBatch(
+        var batch = SqlMutationBatch.Parse(
             "DELETE FROM users WHERE id = 1; DELETE FROM users WHERE id = 2",
             SqlAgentToolType.Postgres);
 
         Assert.Equal(2, batch.Count);
         Assert.All(batch.Statements, item =>
-            Assert.IsType<DeleteStatement>(item.Statement));
+            Assert.IsType<S.Statement.DeleteStatement>(item.Syntax));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class SqlCoreScriptExecutionDecisionGateTests
         Assert.False(report.IsCompositionExecutionProof);
 
         Assert.Throws<SqlParseException>(() =>
-            CoreDmlBatchTextParser.ParseDmlBatch(sql, SqlAgentToolType.Postgres));
+            SqlMutationBatch.Parse(sql, SqlAgentToolType.Postgres));
     }
 
     [Fact]
@@ -65,6 +65,6 @@ public sealed class SqlCoreScriptExecutionDecisionGateTests
         Assert.False(report.IsCompositionExecutionProof);
 
         Assert.Throws<SqlParseException>(() =>
-            CoreDmlBatchTextParser.ParseDmlBatch(sql, SqlAgentToolType.Postgres));
+            SqlMutationBatch.Parse(sql, SqlAgentToolType.Postgres));
     }
 }

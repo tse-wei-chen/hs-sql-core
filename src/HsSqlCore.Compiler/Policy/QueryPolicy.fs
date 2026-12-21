@@ -2,7 +2,7 @@ namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open HsSqlCore.Compiler.Enums
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.RewritePolicy
 
 /// Query-only row-limit policy: cannot receive a Mutation AST as a valid query.

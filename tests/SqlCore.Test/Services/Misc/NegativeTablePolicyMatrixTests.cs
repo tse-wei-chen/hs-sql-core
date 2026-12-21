@@ -217,8 +217,8 @@ public sealed class NegativeTablePolicyMatrixTests
             allowedTables,
             StringComparer.OrdinalIgnoreCase);
 
-        return CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(
+        return SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(
                 sql,
                 dialect),
             dialect,

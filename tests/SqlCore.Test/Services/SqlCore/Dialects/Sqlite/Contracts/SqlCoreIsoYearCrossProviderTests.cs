@@ -37,7 +37,7 @@ public sealed class SqlCoreIsoYearCrossProviderTests
     public void NonPostgresIsoYearSource_RejectsAtParse(SqlAgentToolType source)
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(
+            SqlDocument.ParseQuery(
                 "SELECT EXTRACT(ISOYEAR FROM order_date) FROM orders", source));
         Assert.Contains("ISOYEAR", error.Message, StringComparison.OrdinalIgnoreCase);
     }

@@ -9,68 +9,10 @@ type SqlAgentToolType =
     | Oracle = 4
     | Firebird = 5
 
-type ArithmeticOperator =
-    | Add = 0
-    | Subtract = 1
-    | Multiply = 2
-    | Divide = 3
-    | Modulo = 4
-    | Concat = 5
-    | Equal = 6
-    | NotEqual = 7
-    | GreaterThan = 8
-    | LessThan = 9
-    | GreaterThanOrEqual = 10
-    | LessThanOrEqual = 11
-    | And = 12
-    | Or = 13
-
-type CombineType =
-    | Union = 0
-    | UnionAll = 1
-    | Intersect = 2
-    | Except = 3
-
 type DmlOperation =
     | Insert = 0
     | Update = 1
     | Delete = 2
-
-type JoinType =
-    | Inner = 0
-    | Left = 1
-    | Right = 2
-    | Full = 3
-    | Cross = 4
-
-type NullOrdering =
-    | Default = 0
-    | First = 1
-    | Last = 2
-
-type SortDirection =
-    | Asc = 0
-    | Desc = 1
-    | Random = 2
-
-type WindowFrameUnit =
-    | Rows = 0
-    | Range = 1
-    | Groups = 2
-
-type WindowFrameExclusionMode =
-    | Unspecified = 0
-    | CurrentRow = 1
-    | Group = 2
-    | Ties = 3
-    | NoOthers = 4
-
-type WindowFrameBoundKind =
-    | UnboundedPreceding = 0
-    | Preceding = 1
-    | CurrentRow = 2
-    | Following = 3
-    | UnboundedFollowing = 4
 
 namespace HsSqlCore.Compiler.Core.Compilation
 
@@ -98,10 +40,22 @@ type SqlInsertSourceKind =
 /// Immutable, parser-derived DML routing facts. No physical schema, cardinality,
 /// provider support, authorization or approval is implied.
 [<Sealed>]
-type SqlMutationFacts internal (kind: SqlStatementKind, insertSource: SqlInsertSourceKind, hasConflict: bool) =
+type SqlMutationFacts internal (kind: SqlStatementKind, insertSource: SqlInsertSourceKind, hasConflict: bool,
+                                sourceCount: int, equalities: ImmutableArray<SqlColumnEquality>) =
     member _.Kind = kind
     member _.InsertSource = insertSource
     member _.HasConflict = hasConflict
+    /// Number of FROM/USING inputs for UPDATE, DELETE or MERGE.
+    member _.MatchSourceCount = sourceCount
+    /// Qualified column equalities under mandatory AND branches, in SQL order.
+    /// These pairs do not establish uniqueness or physical key membership.
+    member _.MatchEqualities = equalities
+
+and [<Sealed>] SqlColumnEquality internal (leftOwner: string, leftColumn: string, rightOwner: string, rightColumn: string) =
+    member _.LeftQualifier = leftOwner
+    member _.LeftColumn = leftColumn
+    member _.RightQualifier = rightOwner
+    member _.RightColumn = rightColumn
 
 type SqlDiagnosticStage =
     | Lexical = 0
@@ -408,7 +362,7 @@ type SqlProviderCapabilityProfile(
         match sessionModes with
         | null -> null
         | modes ->
-            nonNull (ImmutableHashSet.CreateRange<string>(StringComparer.OrdinalIgnoreCase, modes))
+            ImmutableHashSet.CreateRange<string>(StringComparer.OrdinalIgnoreCase, modes)
             :> (IReadOnlySet<string> | null)
 
     let capturedSettings : IReadOnlyDictionary<string, string> | null =
@@ -487,34 +441,6 @@ type internal SqlProviderCapabilityProfileRules private () =
         | value when value.CompatibilityLevel.HasValue && value.CompatibilityLevel.Value < 0 ->
             SqlProviderCapabilityProfileValidationIssue.NegativeCompatibilityLevel
         | _ -> SqlProviderCapabilityProfileValidationIssue.None
-
-[<AbstractClass>]
-type SqlTemporalValue() = class end
-
-[<Sealed>]
-type SqlDateValue() =
-    inherit SqlTemporalValue()
-    member val Value = DateOnly.MinValue with get, set
-    new(value: DateOnly) as this = SqlDateValue() then this.Value <- value
-
-[<Sealed>]
-type SqlTimeValue() =
-    inherit SqlTemporalValue()
-    member val Value = TimeOnly.MinValue with get, set
-    new(value: TimeOnly) as this = SqlTimeValue() then this.Value <- value
-
-[<Sealed>]
-type SqlLocalDateTimeValue() =
-    inherit SqlTemporalValue()
-    member val Value = DateTime.MinValue with get, set
-    new(value: DateTime) as this = SqlLocalDateTimeValue() then
-        this.Value <- DateTime.SpecifyKind(value, DateTimeKind.Unspecified)
-
-[<Sealed>]
-type SqlOffsetDateTimeValue() =
-    inherit SqlTemporalValue()
-    member val Value = DateTimeOffset.MinValue with get, set
-    new(value: DateTimeOffset) as this = SqlOffsetDateTimeValue() then this.Value <- value
 
 type SqlCapabilityStatus =
     | Supported = 0
@@ -1380,7 +1306,7 @@ type SqlPlanValidationContext private (
         | null -> null
         | :? ImmutableHashSet<string> as values -> values :> (IReadOnlySet<string> | null)
         | values ->
-            nonNull (ImmutableHashSet.CreateRange<string>(StringComparer.Ordinal, values))
+            ImmutableHashSet.CreateRange<string>(StringComparer.Ordinal, values)
             :> (IReadOnlySet<string> | null)
 
     new(policyVersion: string) =

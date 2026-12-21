@@ -16,12 +16,6 @@ open HsSqlCore.Compiler.Ddl
 type private SqlCoreTryState<'T> =
     | CapturedSuccess of 'T
     | CapturedFailure of errorCode: string * errorMessage: string * typedDiagnostics: IReadOnlyList<SqlDiagnostic>
-    | LegacyState of
-        success: bool *
-        value: 'T *
-        errorCode: string *
-        errorMessage: string *
-        typedDiagnostics: IReadOnlyList<SqlDiagnostic>
 
 [<Sealed>]
 type SqlCoreTryResult<'T> private (
@@ -31,37 +25,6 @@ type SqlCoreTryResult<'T> private (
 
     static let noTypedDiagnostics : IReadOnlyList<SqlDiagnostic> =
         Array.Empty<SqlDiagnostic>() :> IReadOnlyList<SqlDiagnostic>
-
-    new(
-        success: bool,
-        value: 'T,
-        errorCode: string,
-        errorMessage: string,
-        diagnostics: IReadOnlyList<string>,
-        typedDiagnostics: IReadOnlyList<SqlDiagnostic>) =
-        SqlCoreTryResult<'T>(
-            LegacyState(
-                success,
-                value,
-                errorCode,
-                errorMessage,
-                typedDiagnostics),
-            diagnostics,
-            null)
-
-    new(
-        success: bool,
-        value: 'T,
-        errorCode: string,
-        errorMessage: string,
-        diagnostics: IReadOnlyList<string>) =
-        SqlCoreTryResult<'T>(
-            success,
-            value,
-            errorCode,
-            errorMessage,
-            diagnostics,
-            noTypedDiagnostics)
 
     static member internal CapturedSuccess(
         value: 'T,
@@ -90,25 +53,21 @@ type SqlCoreTryResult<'T> private (
         match state with
         | CapturedSuccess _ -> true
         | CapturedFailure _ -> false
-        | LegacyState(success, _, _, _, _) -> success
 
     member _.Value =
         match state with
         | CapturedSuccess value -> value
         | CapturedFailure _ -> Unchecked.defaultof<'T>
-        | LegacyState(_, value, _, _, _) -> value
 
     member _.ErrorCode =
         match state with
         | CapturedSuccess _ -> null
         | CapturedFailure(errorCode, _, _) -> errorCode
-        | LegacyState(_, _, errorCode, _, _) -> errorCode
 
     member _.ErrorMessage =
         match state with
         | CapturedSuccess _ -> null
         | CapturedFailure(_, errorMessage, _) -> errorMessage
-        | LegacyState(_, _, _, errorMessage, _) -> errorMessage
 
     member _.Diagnostics = diagnostics
     member _.CompileEvidence = compileEvidence
@@ -117,7 +76,6 @@ type SqlCoreTryResult<'T> private (
         match state with
         | CapturedSuccess _ -> noTypedDiagnostics
         | CapturedFailure(_, _, typedDiagnostics) -> typedDiagnostics
-        | LegacyState(_, _, _, _, typedDiagnostics) -> typedDiagnostics
 
 module private FacadeResult =
     let private noDiagnostics : IReadOnlyList<string> =
@@ -243,7 +201,7 @@ module private FacadeCompile =
         | value -> invalidOp ("Unsupported capability profile validation issue '" + string value + "'.")
 
     let queryText sql sourceDialect targetProvider (sourceProfile: SqlProviderCapabilityProfile | null) (targetProfile: SqlProviderCapabilityProfile | null) validationContext executionPolicy =
-        CompilerFacadeAdapter.compileQueryValidated
+        DocumentCompilation.compileQueryValidated
             sql
             sourceDialect
             targetProvider
@@ -253,11 +211,11 @@ module private FacadeCompile =
             executionPolicy
 
     let queryTextWithFacts sql sourceDialect targetProvider (sourceProfile: SqlProviderCapabilityProfile | null) (targetProfile: SqlProviderCapabilityProfile | null) validationContext executionPolicy =
-        CompilerFacadeAdapter.compileQueryWithFactsValidated
+        DocumentCompilation.compileQueryWithFactsValidated
             sql sourceDialect targetProvider sourceProfile targetProfile validationContext executionPolicy
 
     let dmlText sql sourceDialect targetProvider (sourceProfile: SqlProviderCapabilityProfile | null) (targetProfile: SqlProviderCapabilityProfile | null) validationContext policy conflictTargetAssurance =
-        CompilerFacadeAdapter.compileDmlValidated
+        DocumentCompilation.compileDmlValidated
             sql
             sourceDialect
             targetProvider
@@ -268,7 +226,7 @@ module private FacadeCompile =
             conflictTargetAssurance
 
     let queryParsed parsed targetProvider (targetProfile: SqlProviderCapabilityProfile | null) validationContext executionPolicy =
-        CompilerFacadeAdapter.compileQueryParsedValidated
+        DocumentCompilation.compileQueryParsedValidated
             parsed
             targetProvider
             targetProfile
@@ -276,7 +234,7 @@ module private FacadeCompile =
             executionPolicy
 
     let dmlParsed parsed targetProvider (targetProfile: SqlProviderCapabilityProfile | null) validationContext policy conflictTargetAssurance =
-        CompilerFacadeAdapter.compileDmlParsedValidated
+        DocumentCompilation.compileDmlParsedValidated
             parsed
             targetProvider
             targetProfile
@@ -285,8 +243,7 @@ module private FacadeCompile =
             conflictTargetAssurance
 
 /// CLR-friendly compiler facade. SQL text enters the closed F# DU + typestate pipeline directly.
-/// Historical ParsedStatement overloads are a one-way compatibility seam: the CLR AST is converted
-/// immediately to the same closed DU and cannot bypass binding, validation, policy, or rendering.
+/// Document overloads reuse the native parse and run all policy and binding checks.
 [<AbstractClass; Sealed>]
 type SqlCoreFacade private () =
 
@@ -551,22 +508,22 @@ type SqlCoreFacade private () =
         initialCatalog: SqlCatalogState) : SqlCoreTryResult<DdlSchemaPreview> =
         FacadeResult.capture (fun () -> SqlCoreFacade.PreviewDdl(sql, options, initialCatalog))
 
-    /// <summary>Compile a compatibility parsed query to a validated, parameterized target-dialect command.</summary>
-    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <summary>Compile a parsed query to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The parsed statement. The source dialect and profile are captured during parsing.</param>
     /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
     /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
     /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
     /// <returns>The compiled query with parameters, fingerprint and compile evidence.</returns>
     /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQuery(
-        parsed: ParsedStatement,
+        parsed: SqlDocument,
         targetProvider: SqlAgentToolType,
         validationContext: SqlPlanValidationContext,
         executionPolicy: SqlExecutionPlanPolicy) : CompiledSqlCommand =
         SqlCoreFacade.CompileQuery(parsed, targetProvider, validationContext, executionPolicy, null)
 
-    /// <summary>Compile a compatibility parsed query to a validated, parameterized target-dialect command.</summary>
-    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <summary>Compile a parsed query to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The parsed statement. The source dialect and profile are captured during parsing.</param>
     /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
     /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
     /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
@@ -574,7 +531,7 @@ type SqlCoreFacade private () =
     /// <returns>The compiled query with parameters, fingerprint and compile evidence.</returns>
     /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQuery(
-        parsed: ParsedStatement,
+        parsed: SqlDocument,
         targetProvider: SqlAgentToolType,
         validationContext: SqlPlanValidationContext,
         executionPolicy: SqlExecutionPlanPolicy,
@@ -590,20 +547,20 @@ type SqlCoreFacade private () =
         | profile -> FacadeCompile.validateProfile targetProvider "targetProfile" profile
         FacadeCompile.queryParsed parsed targetProvider targetProfile validationContext executionPolicy
 
-    /// <summary>Compile a compatibility parsed mutation to a validated, parameterized target-dialect command.</summary>
-    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <summary>Compile a parsed mutation to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The parsed statement. The source dialect and profile are captured during parsing.</param>
     /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
     /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
     /// <returns>The compiled mutation with parameters, fingerprint and compile evidence.</returns>
     /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileDml(
-        parsed: ParsedStatement,
+        parsed: SqlDocument,
         targetProvider: SqlAgentToolType,
         validationContext: SqlPlanValidationContext) : CompiledSqlCommand =
         SqlCoreFacade.CompileDml(parsed, targetProvider, validationContext, null, null, null)
 
-    /// <summary>Compile a compatibility parsed mutation to a validated, parameterized target-dialect command.</summary>
-    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <summary>Compile a parsed mutation to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The parsed statement. The source dialect and profile are captured during parsing.</param>
     /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
     /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
     /// <param name="policy">The DML compiler policy controlling mutation safety. Null uses the applicable default or absence of evidence.</param>
@@ -612,7 +569,7 @@ type SqlCoreFacade private () =
     /// <returns>The compiled mutation with parameters, fingerprint and compile evidence.</returns>
     /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileDml(
-        parsed: ParsedStatement,
+        parsed: SqlDocument,
         targetProvider: SqlAgentToolType,
         validationContext: SqlPlanValidationContext,
         policy: DmlCompilationPolicy | null,
@@ -903,8 +860,8 @@ type SqlCoreFacade private () =
             SqlCoreFacade.CompileDml(
                 sql, sourceDialect, targetProvider, validationContext))
 
-    /// <summary>Compile a compatibility parsed query to a validated, parameterized target-dialect command.</summary>
-    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <summary>Compile a parsed query to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The parsed statement. The source dialect and profile are captured during parsing.</param>
     /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
     /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
     /// <param name="executionPolicy">The query execution-plan policy, including any configured row cap.</param>
@@ -912,7 +869,7 @@ type SqlCoreFacade private () =
     /// <returns>The compiled query with parameters, fingerprint and compile evidence.</returns>
     /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileQuery(
-        parsed: ParsedStatement,
+        parsed: SqlDocument,
         targetProvider: SqlAgentToolType,
         validationContext: SqlPlanValidationContext,
         executionPolicy: SqlExecutionPlanPolicy,
@@ -921,15 +878,15 @@ type SqlCoreFacade private () =
             SqlCoreFacade.CompileQuery(
                 parsed, targetProvider, validationContext, executionPolicy))
 
-    /// <summary>Compile a compatibility parsed mutation to a validated, parameterized target-dialect command.</summary>
-    /// <param name="parsed">The compatibility parsed statement. Its current statement is the authoritative input; source SQL may be revalidated when required.</param>
+    /// <summary>Compile a parsed mutation to a validated, parameterized target-dialect command.</summary>
+    /// <param name="parsed">The parsed statement. The source dialect and profile are captured during parsing.</param>
     /// <param name="targetProvider">The provider whose SQL dialect the compiler targets.</param>
     /// <param name="validationContext">The compiler validation context, including policy version and any supplied table or schema constraints.</param>
     /// <param name="cancellationToken">A token for cooperative cancellation of this synchronous operation.</param>
     /// <returns>The compiled mutation with parameters, fingerprint and compile evidence.</returns>
     /// <remarks>Compilation does not execute the command or grant host or database authorization.</remarks>
     static member CompileDml(
-        parsed: ParsedStatement,
+        parsed: SqlDocument,
         targetProvider: SqlAgentToolType,
         validationContext: SqlPlanValidationContext,
         cancellationToken: CancellationToken) : CompiledSqlCommand =

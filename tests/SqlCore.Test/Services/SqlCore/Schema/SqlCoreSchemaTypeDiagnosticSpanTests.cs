@@ -46,7 +46,7 @@ public sealed class SqlCoreSchemaTypeDiagnosticSpanTests
         Assert.Equal(SqlDiagnosticStage.SemanticValidation, ex.Diagnostic.Stage);
         Assert.Equal(SqlDiagnosticCategory.Semantic, ex.Diagnostic.Category);
         var span = Assert.IsType<SqlDiagnosticSpan>(ex.Diagnostic.Span);
-        Assert.True(span.Length > 0, "Type diagnostic must have a positive SourceSpan.");
+        Assert.True(span.Length > 0, "Type diagnostic must have a positive S.Span.");
         Assert.InRange(span.Start, 0, sql.Length - 1);
         Assert.True(span.End <= sql.Length);
         Assert.Contains(expression, sql.Substring(span.Start, span.Length), StringComparison.OrdinalIgnoreCase);

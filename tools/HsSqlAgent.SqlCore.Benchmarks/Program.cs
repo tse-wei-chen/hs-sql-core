@@ -12,6 +12,11 @@ using HsSqlCore.Compiler.Models;
 using Microsoft.FSharp.Core;
 using System.Reflection;
 
+if (args is ["--capability-ledger", var ledgerPath])
+{
+    CapabilityLedger.Write(ledgerPath);
+    return;
+}
 if (SqlCoreV3Baseline.TryRun(args)) return;
 if (SqlCoreCapabilityStackProbe.TryRun(args)) return;
 if (SqlCoreDepthProbe.TryRun(args)) return;

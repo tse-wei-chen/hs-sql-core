@@ -44,7 +44,7 @@ public sealed class CoreDmlMySqlAssuredUpsertNativeTests
                 $"INSERT INTO `{table}` (id, name, email) VALUES (1, 'before', 'before@example.com')",
                 TestContext.Current.CancellationToken);
 
-            var parsed = CoreSqlTextParser.ParseDml(
+            var parsed = SqlDocument.ParseDml(
                 $"INSERT INTO {table} (id, name, email) VALUES (1, 'after', 'after@example.com') " +
                 "ON CONFLICT (id) DO UPDATE SET name = excluded.name, email = excluded.email",
                 SqlAgentToolType.Postgres);

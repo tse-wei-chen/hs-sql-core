@@ -108,7 +108,7 @@ public sealed partial class SqlCoreSqlServerCompositeCteLiveProofTests
             var sql = prefix + (update
                 ? "UPDATE dbo.[" + dst + "] SET label = 'changed' FROM " + alias
                 : "DELETE FROM dbo.[" + dst + "] FROM " + alias) + where;
-            var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.MsSqlServer, profile);
+            var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.MsSqlServer, profile);
             Assert.StartsWith("WITH ", SqlCoreFacade.CompileDml(parsed,
                 SqlAgentToolType.MsSqlServer, context, new DmlCompilationPolicy(),
                 profile, null).Sql, StringComparison.OrdinalIgnoreCase);
@@ -122,7 +122,7 @@ public sealed partial class SqlCoreSqlServerCompositeCteLiveProofTests
                     alias + ".b)", StringComparison.Ordinal)
             })
                 Assert.ThrowsAny<Exception>(() => SqlCoreFacade.CompileDml(
-                    CoreSqlTextParser.ParseDml(rejected,
+                    SqlDocument.ParseDml(rejected,
                         SqlAgentToolType.MsSqlServer, profile),
                     SqlAgentToolType.MsSqlServer, context,
                     new DmlCompilationPolicy(), profile, null));

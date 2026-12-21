@@ -56,7 +56,7 @@ public sealed class SqlCoreDayOfYearCrossProviderTests
     public void NonPostgresDoySourceSyntax_RemainsRejectedAtParse(SqlAgentToolType source)
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(
+            SqlDocument.ParseQuery(
                 "SELECT EXTRACT(DOY FROM event_date) FROM events", source));
         Assert.Contains("DOY", error.Message, StringComparison.OrdinalIgnoreCase);
     }

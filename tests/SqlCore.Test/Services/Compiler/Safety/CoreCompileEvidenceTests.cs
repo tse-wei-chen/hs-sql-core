@@ -144,12 +144,12 @@ public sealed class CoreCompileEvidenceTests
     [Fact]
     public void MergeCompile_RecordsExplicitConflictTargetAssurance()
     {
-        var parsed = CoreSqlTextParser.ParseDml(MergeSql, SqlAgentToolType.MsSqlServer);
-        var command = CoreDmlCompiler.CreateDefault().Compile(
+        var parsed = SqlDocument.ParseDml(MergeSql, SqlAgentToolType.MsSqlServer);
+        var command = SqlCoreFacade.CompileDml(
             parsed,
             SqlAgentToolType.MsSqlServer,
             new SqlPlanValidationContext("compile-evidence-merge-v1"),
-            conflictTargetAssurance: DmlConflictTargetAssurance.FromPrimaryKey(["id"]));
+            conflictTargetAssurance: DmlConflictTargetAssurance.FromPrimaryKey(["id"]), policy: null, targetProfile: null);
 
         var evidence = Assert.IsType<SqlCompileEvidence>(command.CompileEvidence);
         var assurance = Assert.Single(
@@ -165,17 +165,14 @@ public sealed class CoreCompileEvidenceTests
     [Fact]
     public void SqlServerOutputCompile_RecordsResultRowAssurance()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "UPDATE users SET name = 'Ada' OUTPUT INSERTED.id WHERE id = 1",
             SqlAgentToolType.MsSqlServer);
         var validation = new SqlPlanValidationContext("compile-evidence-output-v1")
             .WithDmlResultRowAssurance(
                 DmlResultRowAssurance.NoEnabledTriggers("users", DmlOperation.Update));
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.MsSqlServer,
-            validation);
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.MsSqlServer, validation, TestContext.Current.CancellationToken);
 
         var evidence = Assert.IsType<SqlCompileEvidence>(command.CompileEvidence);
         var assurance = Assert.Single(

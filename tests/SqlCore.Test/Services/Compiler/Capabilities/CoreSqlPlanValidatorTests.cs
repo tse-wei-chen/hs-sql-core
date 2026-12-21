@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Capabilities;
@@ -7,17 +8,13 @@ public class CoreSqlPlanValidatorTests
     [Fact]
     public void Compile_Whitelist_AllowsReferencedTable()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT id FROM sales.orders",
             SqlAgentToolType.Postgres);
 
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext(
+        var command = SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext(
                 "policy-v1",
-                new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "sales.orders" }),
-            new SqlExecutionPlanPolicy());
+                new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "sales.orders" }), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
         Assert.Equal(SqlStatementKind.Query, command.Kind);
         Assert.Contains("sales", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -27,18 +24,14 @@ public class CoreSqlPlanValidatorTests
     [Fact]
     public void Compile_Whitelist_RejectsPhysicalTableOutsideWhitelist()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT id FROM sales.orders",
             SqlAgentToolType.Postgres);
 
         var ex = Assert.Throws<UnauthorizedAccessException>(() =>
-            CoreSqlCompiler.CreateDefault().Compile(
-                parsed,
-                SqlAgentToolType.Postgres,
-                new SqlPlanValidationContext(
+            SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext(
                     "policy-v1",
-                    new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "crm.customers" }),
-                new SqlExecutionPlanPolicy()));
+                    new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "crm.customers" }), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken));
 
         Assert.Contains("sales.orders", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -52,15 +45,11 @@ public class CoreSqlPlanValidatorTests
     [InlineData(SqlAgentToolType.Firebird)]
     public void Compile_CteColumnAliases_LowerThroughProjectionAliases(SqlAgentToolType provider)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "WITH recent(id) AS (SELECT order_id FROM orders) SELECT id FROM recent",
             provider);
 
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            parsed,
-            provider,
-            new SqlPlanValidationContext("policy-v1"),
-            new SqlExecutionPlanPolicy());
+        var command = SqlCoreFacade.CompileQuery(parsed, provider, new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
         Assert.Contains("WITH", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("recent", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -74,14 +63,10 @@ public class CoreSqlPlanValidatorTests
         string sql,
         string expectedMessage)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres);
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
 
         var ex = Assert.Throws<SqlCompilationException>(() =>
-            CoreSqlCompiler.CreateDefault().Compile(
-                parsed,
-                SqlAgentToolType.Postgres,
-                new SqlPlanValidationContext("policy-v1"),
-                new SqlExecutionPlanPolicy()));
+            SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken));
 
         Assert.Contains(expectedMessage, ex.Message, StringComparison.OrdinalIgnoreCase);
     }

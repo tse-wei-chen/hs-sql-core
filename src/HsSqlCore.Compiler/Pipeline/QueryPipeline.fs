@@ -1,6 +1,6 @@
 namespace HsSqlCore.Compiler.Rewrite
 
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.RewritePolicy
 
 /// Domain-owned typestates: Query and Mutation authorization cannot be interchanged.

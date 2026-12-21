@@ -281,7 +281,7 @@ public sealed class CompilerDeterminismPropertyTests
                 new SqlExecutionPlanPolicy(100)));
         }
 
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             item.Sql,
             item.Source,
             item.SourceProfile);

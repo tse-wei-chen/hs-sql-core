@@ -167,14 +167,14 @@ public sealed class NegativeLexicalMutationMatrixTests
         string expectedSpanMarker,
         bool exactSpan)
     {
-        var baseline = CoreSqlTextParser.ParseQuery(
+        var baseline = SqlDocument.ParseQuery(
             baselineSql,
             dialect);
 
-        Assert.NotNull(baseline.Statement);
+        Assert.NotNull(baseline.Syntax);
 
         var error = Record.Exception(
-            () => CoreSqlTextParser.ParseQuery(
+            () => SqlDocument.ParseQuery(
                 mutatedSql,
                 dialect));
 

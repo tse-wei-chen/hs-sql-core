@@ -45,7 +45,7 @@ public sealed class SqlCoreIsoWeekCrossProviderTests
         SqlAgentToolType source, string expectedDiagnostic)
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(
+            SqlDocument.ParseQuery(
                 "SELECT EXTRACT(WEEK FROM order_date) FROM orders", source));
         Assert.Contains(expectedDiagnostic, error.Message, StringComparison.OrdinalIgnoreCase);
     }

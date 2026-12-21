@@ -9,7 +9,7 @@ Namespaces and access modifiers define the API surface.
 | Task | Entry points |
 | --- | --- |
 | Trace a public call | [Api/Facade.fs](Api/Facade.fs), then [Pipeline/Pipeline.fs](Pipeline/Pipeline.fs) |
-| Change an exposed type or legacy mapping | Contracts and Compatibility |
+| Change an exposed type or document operation | Contracts, Core and Api |
 | Change tokenization, grammar or statement classification | Parsing |
 | Inspect shared AST types and stage transitions | [Core/CoreModel.fs](Core/CoreModel.fs) and [Core/Typestate.fs](Core/Typestate.fs) |
 | Resolve schema objects and names | Catalog and Binding |

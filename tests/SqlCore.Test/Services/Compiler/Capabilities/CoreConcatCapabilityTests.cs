@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Capabilities;
@@ -18,13 +19,9 @@ public sealed class CoreConcatCapabilityTests
         var capability = Assert.Single(
             SqlCapabilityMatrix.ForProvider(targetProvider).Capabilities,
             item => item.Id == "expression.concat");
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(
+        var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(
                 "SELECT first_name || last_name FROM users",
-                SqlAgentToolType.Postgres),
-            targetProvider,
-            new SqlPlanValidationContext("concat-contract-v1"),
-            new SqlExecutionPlanPolicy());
+                SqlAgentToolType.Postgres), targetProvider, new SqlPlanValidationContext("concat-contract-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedStatus, capability.Status);
         Assert.Contains(expectedSql, command.Sql, StringComparison.OrdinalIgnoreCase);

@@ -6,7 +6,7 @@ open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.Core.Pipeline
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Models
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 
 /// Provider-local mutation cardinality and physical target proofs; never an authorization grant.
 module internal RewriteDmlCardinalityProof =

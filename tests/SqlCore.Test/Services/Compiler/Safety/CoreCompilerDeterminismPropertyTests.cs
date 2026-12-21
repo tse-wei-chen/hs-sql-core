@@ -42,7 +42,7 @@ public sealed class CoreCompilerDeterminismPropertyTests
                     validation,
                     policy), label + " text-second");
 
-                var parsed = CoreSqlTextParser.ParseQuery(sql, provider);
+                var parsed = SqlDocument.ParseQuery(sql, provider);
                 var parsedFirst = RequireCommand(SqlCoreFacade.CompileQuery(
                     parsed,
                     provider,
@@ -54,7 +54,7 @@ public sealed class CoreCompilerDeterminismPropertyTests
                     validation,
                     policy), label + " parsed-second");
 
-                var freshParsed = CoreSqlTextParser.ParseQuery(sql, provider);
+                var freshParsed = SqlDocument.ParseQuery(sql, provider);
                 var freshParsedCommand = RequireCommand(SqlCoreFacade.CompileQuery(
                     freshParsed,
                     provider,
@@ -93,7 +93,7 @@ public sealed class CoreCompilerDeterminismPropertyTests
                         provider,
                         validation), label + " text-second");
 
-                    var parsed = CoreSqlTextParser.ParseDml(sql, provider);
+                    var parsed = SqlDocument.ParseDml(sql, provider);
                     var parsedFirst = RequireCommand(SqlCoreFacade.CompileDml(
                         parsed,
                         provider,
@@ -103,7 +103,7 @@ public sealed class CoreCompilerDeterminismPropertyTests
                         provider,
                         validation), label + " parsed-second");
 
-                    var freshParsed = CoreSqlTextParser.ParseDml(sql, provider);
+                    var freshParsed = SqlDocument.ParseDml(sql, provider);
                     var freshParsedCommand = RequireCommand(SqlCoreFacade.CompileDml(
                         freshParsed,
                         provider,

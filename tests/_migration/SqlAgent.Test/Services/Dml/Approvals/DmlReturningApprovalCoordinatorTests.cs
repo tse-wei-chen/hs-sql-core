@@ -25,7 +25,7 @@ public sealed class DmlReturningApprovalCoordinatorTests
             var profile = new SqlProviderCapabilityProfile(
                 SqlAgentToolType.Sqlite,
                 ServerVersion: new Version(3, 35));
-            var parsed = CoreSqlTextParser.ParseDml(
+            var parsed = SqlDocument.ParseDml(
                 "INSERT INTO users (id, name) VALUES (1, 'Alice'), (2, 'Bob') RETURNING id, name",
                 SqlAgentToolType.Sqlite,
                 profile);
@@ -82,7 +82,7 @@ public sealed class DmlReturningApprovalCoordinatorTests
             var profile = new SqlProviderCapabilityProfile(
                 SqlAgentToolType.Sqlite,
                 ServerVersion: new Version(3, 35));
-            var parsed = CoreSqlTextParser.ParseDml(
+            var parsed = SqlDocument.ParseDml(
                 "INSERT INTO users (id, name) VALUES (1, 'Alice') RETURNING id",
                 SqlAgentToolType.Sqlite,
                 profile);

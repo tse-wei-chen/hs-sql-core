@@ -3,7 +3,7 @@ namespace HsSqlCore.Compiler.Rewrite
 open HsSqlCore.Compiler.Catalog
 open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.Enums
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open System
 open HsSqlCore.Compiler.Rewrite.Typestate
 

@@ -6,7 +6,7 @@ open HsSqlCore.Compiler.Catalog
 open HsSqlCore.Compiler.Script
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Models
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Read-only source evidence for statically analyzed DML. Never provides a

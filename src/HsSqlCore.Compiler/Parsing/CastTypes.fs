@@ -5,7 +5,7 @@ open System.Globalization
 open System.Text.RegularExpressions
 open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.Enums
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 
 module internal RewriteCastTypes =
 

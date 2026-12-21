@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Dml;
@@ -18,9 +19,8 @@ public sealed class CoreNativeStrictSnapshotMultiColumnConflictUpdateTests
     {
         var columns = Values.Take(count).ToArray();
         var sql = BuildSql(columns);
-        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
-        var compiled = CoreDmlCompiler.CreateDefault().Compile(
-            parsed, SqlAgentToolType.Postgres, Context(columns));
+        var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres);
+        var compiled = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, Context(columns), TestContext.Current.CancellationToken);
 
         Assert.Equal(SqlStatementKind.Insert, compiled.Kind);
         Assert.Contains("DO UPDATE SET", compiled.Sql, StringComparison.OrdinalIgnoreCase);
@@ -43,9 +43,8 @@ public sealed class CoreNativeStrictSnapshotMultiColumnConflictUpdateTests
         var sql = "INSERT INTO users (id,name,amount) VALUES (7," +
             nameValue + "," + integerValue + ") ON CONFLICT (id) " +
             "DO UPDATE SET amount=excluded.amount, name=excluded.name";
-        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
-        var compiled = CoreDmlCompiler.CreateDefault().Compile(
-            parsed, SqlAgentToolType.Postgres, Context(["name", "amount"]));
+        var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres);
+        var compiled = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, Context(["name", "amount"]), TestContext.Current.CancellationToken);
         Assert.Equal(SqlStatementKind.Insert, compiled.Kind);
         Assert.Contains("DO UPDATE SET", compiled.Sql, StringComparison.OrdinalIgnoreCase);
     }
@@ -57,9 +56,8 @@ public sealed class CoreNativeStrictSnapshotMultiColumnConflictUpdateTests
     public void PostgresStrictSnapshot_ReturnsOnlyDirectApprovedColumns(string returning)
     {
         var sql = BuildSql(["name", "city"]) + " " + returning;
-        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
-        var compiled = CoreDmlCompiler.CreateDefault().Compile(parsed,
-            SqlAgentToolType.Postgres, Context(["name", "city"]));
+        var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres);
+        var compiled = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, Context(["name", "city"]), TestContext.Current.CancellationToken);
         Assert.Equal(SqlStatementKind.Insert, compiled.Kind);
         Assert.True(compiled.ReturnsRows);
         Assert.Contains("RETURNING", compiled.Sql, StringComparison.OrdinalIgnoreCase);
@@ -78,9 +76,8 @@ public sealed class CoreNativeStrictSnapshotMultiColumnConflictUpdateTests
         var sql = BuildSql(["name", "city"]) + " " + returning;
         Assert.ThrowsAny<Exception>(() =>
         {
-            var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
-            CoreDmlCompiler.CreateDefault().Compile(parsed,
-                SqlAgentToolType.Postgres, Context(["name", "city"]));
+            var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres);
+            SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, Context(["name", "city"]), TestContext.Current.CancellationToken);
         });
     }
 
@@ -89,10 +86,9 @@ public sealed class CoreNativeStrictSnapshotMultiColumnConflictUpdateTests
     public void PostgresStrictSnapshot_ExcessiveUpdateColumnCount_RemainsFailClosed(int count)
     {
         var columns = Values.Take(count).ToArray();
-        var parsed = CoreSqlTextParser.ParseDml(BuildSql(columns), SqlAgentToolType.Postgres);
+        var parsed = SqlDocument.ParseDml(BuildSql(columns), SqlAgentToolType.Postgres);
         Assert.Throws<SqlCompilationException>(() =>
-            CoreDmlCompiler.CreateDefault().Compile(parsed,
-                SqlAgentToolType.Postgres, Context(columns)));
+            SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, Context(columns), TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -104,10 +100,9 @@ public sealed class CoreNativeStrictSnapshotMultiColumnConflictUpdateTests
     {
         var sql = "INSERT INTO users (id,name,city) VALUES (7,'n','c') " +
             "ON CONFLICT (id) DO UPDATE SET " + assignments;
-        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres);
+        var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres);
         Assert.Throws<SqlCompilationException>(() =>
-            CoreDmlCompiler.CreateDefault().Compile(parsed,
-                SqlAgentToolType.Postgres, Context(["name", "city"])));
+            SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, Context(["name", "city"]), TestContext.Current.CancellationToken));
     }
 
     private static string BuildSql(string[] columns) =>

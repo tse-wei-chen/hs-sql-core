@@ -387,7 +387,7 @@ public sealed class CoreSchemaSnapshotTypeValidationTests
 
         Assert.NotEmpty(SqlCoreFacade.CompileDml("INSERT INTO users (id, name) VALUES (7, 'Alice')", dialect, dialect, context, TestContext.Current.CancellationToken).Sql);
 
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT id FROM users WHERE id = 7", dialect);
         Assert.NotEmpty(SqlCoreFacade.CompileQuery(parsed, dialect, context, new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken).Sql);
     }
@@ -447,7 +447,7 @@ public sealed class CoreSchemaSnapshotTypeValidationTests
     public void NameOnlySchema_StillAcceptsPreviouslyUnprovenTypeCoercions()
     {
         var sql = "SELECT id FROM users WHERE id = 'bad'";
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres);
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
         var command = SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Postgres, Context(SqlAgentToolType.Postgres, typed: false), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
         Assert.NotEmpty(command.Sql);
     }

@@ -5,7 +5,7 @@ open System.Text
 open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Models
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.RenderSupport
 
 /// Provider-specific leaf emission: identifiers, literal bindings and

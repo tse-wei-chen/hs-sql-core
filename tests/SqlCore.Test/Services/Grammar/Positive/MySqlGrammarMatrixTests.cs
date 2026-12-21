@@ -225,7 +225,7 @@ public sealed class MySqlGrammarMatrixTests
         string? tailRenderedMarker,
         string expectedTablesCsv)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             sql,
             SqlAgentToolType.MySQL);
         var facts = SqlCoreInspection.GetQueryFacts(parsed);

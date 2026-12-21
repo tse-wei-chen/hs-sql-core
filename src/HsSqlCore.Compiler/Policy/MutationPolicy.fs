@@ -1,7 +1,7 @@
 namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.RewritePolicy
 
 /// Mutation-only policy: no query plan can enter this authorization boundary.

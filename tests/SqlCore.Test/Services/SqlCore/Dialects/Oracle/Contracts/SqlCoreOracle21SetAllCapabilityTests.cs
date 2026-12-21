@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.SqlCore.Dialects.Oracle.Contracts;
@@ -24,8 +25,8 @@ public sealed class SqlCoreOracle21SetAllCapabilityTests
         SqlProviderCapabilityProfile? sourceProfile = null,
         SqlProviderCapabilityProfile? targetProfile = null)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, source, sourceProfile);
-        return CoreSqlCompiler.CreateDefault().Compile(parsed, target,
+        var parsed = SqlDocument.ParseQuery(sql, source, sourceProfile);
+        return SqlCoreFacade.CompileQuery(parsed, target,
             new SqlPlanValidationContext("oracle21-set-all-v1"),
             new SqlExecutionPlanPolicy(), targetProfile);
     }
@@ -93,7 +94,7 @@ public sealed class SqlCoreOracle21SetAllCapabilityTests
         })
         {
             var error = Assert.ThrowsAny<Exception>(() =>
-                CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Oracle,
+                SqlDocument.ParseQuery(sql, SqlAgentToolType.Oracle,
                     major is null ? null : Oracle(major.Value)));
             Assert.Contains("21", error.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -125,7 +126,7 @@ public sealed class SqlCoreOracle21SetAllCapabilityTests
     {
         var profile = Oracle(21, sort);
         Assert.ThrowsAny<Exception>(() =>
-            CoreSqlTextParser.ParseQuery("SELECT x FROM a MINUS ALL SELECT x FROM b",
+            SqlDocument.ParseQuery("SELECT x FROM a MINUS ALL SELECT x FROM b",
                 SqlAgentToolType.Oracle, profile));
         Assert.Throws<SqlCompilationException>(() =>
             Compile("SELECT x FROM a EXCEPT ALL SELECT x FROM b",
@@ -202,7 +203,7 @@ public sealed class SqlCoreOracle21SetAllCapabilityTests
     {
         var p = Oracle(21);
         Assert.ThrowsAny<Exception>(() =>
-            CoreSqlTextParser.ParseQuery(
+            SqlDocument.ParseQuery(
                 "SELECT 1 MINUS ALL SELECT 2", SqlAgentToolType.Oracle));
         Assert.Throws<SqlCompilationException>(() =>
             Compile("SELECT 1 INTERSECT ALL SELECT 2",

@@ -153,9 +153,9 @@ public sealed class FirebirdGrammarMatrixTests
         int? expectedOffset,
         string expectedTablesCsv)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Firebird);
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Firebird);
         var (actualLimit, actualOffset) =
-            SyntaxGrammarMatrix.CanonicalPaging(parsed.Statement, name);
+            SyntaxGrammarMatrix.CanonicalPaging(parsed.Syntax, name);
         Assert.Equal(expectedLimit, actualLimit);
         Assert.Equal(expectedOffset, actualOffset);
 

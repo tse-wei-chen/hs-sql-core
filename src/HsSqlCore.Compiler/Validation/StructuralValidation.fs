@@ -4,7 +4,7 @@ open System
 open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Models
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Structural target-plan validation that is independent of semantic function/type rules.

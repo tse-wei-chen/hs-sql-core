@@ -7,7 +7,7 @@ open HsSqlCore.Compiler.Catalog
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Models
 open HsSqlCore.Compiler.Script
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Non-executable, conservative static effect descriptions. A parsed AST is

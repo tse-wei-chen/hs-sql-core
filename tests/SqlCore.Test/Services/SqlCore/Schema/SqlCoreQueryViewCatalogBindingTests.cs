@@ -12,6 +12,36 @@ namespace SqlCore.Test.Services.SqlCore.Schema;
 /// </summary>
 public sealed class SqlCoreQueryViewCatalogBindingTests
 {
+    [Fact]
+    public void IncomingDependenciesSeparateLocalAndForeignColumns()
+    {
+        var result = Analyze(
+            "CREATE TABLE users(id INTEGER PRIMARY KEY, label TEXT);" +
+            "CREATE TABLE orders(uid INTEGER, CONSTRAINT fk_users FOREIGN KEY(uid) REFERENCES users(id));");
+        Assert.Empty(result.Diagnostics);
+        var catalog = result.FinalCatalog;
+        var users = Assert.Single(catalog.Tables, t => t.Name == "users");
+        var edges = catalog.GetDependents(users.QualifiedName);
+        Assert.Equal(2, edges.Count);
+        Assert.Contains(edges, e => e.Kind == SqlCatalogDependencyKind.ConstraintColumns && e.Columns.Single() == "id");
+        Assert.Contains(edges, e => e.Kind == SqlCatalogDependencyKind.ForeignKeyTarget &&
+            e.Owner.DisplayName == "orders" && e.Columns.Single() == "id");
+    }
+
+    [Fact]
+    public void IndexAndViewDependOnTheSamePhysicalColumn()
+    {
+        var result = Analyze("CREATE TABLE app.users(label TEXT);" +
+            "CREATE INDEX ix_label ON app.users(label);" +
+            "CREATE VIEW app.names AS SELECT label FROM app.users;");
+        Assert.Empty(result.Diagnostics);
+        var catalog = result.FinalCatalog;
+        var edges = catalog.GetDependents(Assert.Single(catalog.Tables).QualifiedName);
+        Assert.Equal(2, edges.Count);
+        Assert.Contains(edges, e => e.Kind == SqlCatalogDependencyKind.IndexColumns && e.ObjectName == "ix_label");
+        Assert.Contains(edges, e => e.Kind == SqlCatalogDependencyKind.ViewSource && e.Columns.Single() == "label");
+    }
+
     private const string Setup =
         "CREATE TABLE app.orders(id INTEGER NOT NULL, label TEXT, amount INTEGER);" +
         "CREATE VIEW app.v_orders (external_id, external_label, total) " +

@@ -5,7 +5,7 @@ open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.Models
 open HsSqlCore.Compiler.Script
 open HsSqlCore.Compiler.Rewrite.RewriteLexer
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.Typestate
 open HsSqlCore.Compiler.Rewrite.RewriteSchemaAnalyzer
 
@@ -90,6 +90,7 @@ module internal RewriteStatementDispatch =
                        && second <> "DISTRIBUTED" -> Recognized Procedural
         | "BEGIN" when sourceDialect = SqlAgentToolType.Oracle
                        || sourceDialect = SqlAgentToolType.Firebird -> Recognized Procedural
+        | "END" | "ABORT" when sourceDialect = SqlAgentToolType.Postgres -> Recognized Transaction
         | "END" when sourceDialect = SqlAgentToolType.Sqlite -> Recognized Transaction
         | "BEGIN" | "START" | "COMMIT" | "ROLLBACK" | "SAVEPOINT" | "RELEASE" ->
             Recognized Transaction

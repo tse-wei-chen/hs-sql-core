@@ -6,7 +6,7 @@ open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.Core.Pipeline
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Models
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Compose provider rules into dialect/profile proofs without pipeline or API dependencies.
@@ -58,12 +58,12 @@ module internal RewriteCompilerDialect =
         { NullsFirst =
             SqlNullOrderingCapabilityRules.SourceValidationError(
                 source,
-                HsSqlCore.Compiler.Core.Ast.NullOrderingKind.First)
+                true)
             |> sourceCapabilityProof
           NullsLast =
             SqlNullOrderingCapabilityRules.SourceValidationError(
                 source,
-                HsSqlCore.Compiler.Core.Ast.NullOrderingKind.Last)
+                false)
             |> sourceCapabilityProof }
 
     let targetNullOrdering target =

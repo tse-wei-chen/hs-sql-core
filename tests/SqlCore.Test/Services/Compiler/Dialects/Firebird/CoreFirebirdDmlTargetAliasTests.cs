@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Dialects.Firebird;
@@ -11,12 +12,9 @@ public sealed class CoreFirebirdDmlTargetAliasTests
         string sql,
         SqlStatementKind expectedKind)
     {
-        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Firebird);
+        var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Firebird);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Firebird,
-            new SqlPlanValidationContext("firebird-target-alias-v1"));
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Firebird, new SqlPlanValidationContext("firebird-target-alias-v1"), TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedKind, command.Kind);
         Assert.Contains(" AS ", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -28,14 +26,11 @@ public sealed class CoreFirebirdDmlTargetAliasTests
     {
         var error = Assert.ThrowsAny<Exception>(() =>
         {
-            var parsed = CoreSqlTextParser.ParseDml(
+            var parsed = SqlDocument.ParseDml(
                 "UPDATE users AS u SET name = 'Alice' WHERE users.id = 1",
                 SqlAgentToolType.Firebird);
 
-            CoreDmlCompiler.CreateDefault().Compile(
-                parsed,
-                SqlAgentToolType.Firebird,
-                new SqlPlanValidationContext("firebird-target-alias-scope-v1"));
+            SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Firebird, new SqlPlanValidationContext("firebird-target-alias-scope-v1"), TestContext.Current.CancellationToken);
         });
 
         Assert.Contains("users", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -45,14 +40,11 @@ public sealed class CoreFirebirdDmlTargetAliasTests
     [Fact]
     public void Postgres_TargetAlias_CrossLowersToFirebird()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "UPDATE users AS u SET name = 'Alice' WHERE u.id = 1",
             SqlAgentToolType.Postgres);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Firebird,
-            new SqlPlanValidationContext("postgres-firebird-target-alias-v1"));
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Firebird, new SqlPlanValidationContext("postgres-firebird-target-alias-v1"), TestContext.Current.CancellationToken);
 
         Assert.Contains("UPDATE", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(" AS ", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -61,14 +53,11 @@ public sealed class CoreFirebirdDmlTargetAliasTests
     [Fact]
     public void Firebird_TargetAlias_CrossLowersToPostgres()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "DELETE FROM users AS u WHERE u.id = 1",
             SqlAgentToolType.Firebird);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("firebird-postgres-target-alias-v1"));
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("firebird-postgres-target-alias-v1"), TestContext.Current.CancellationToken);
 
         Assert.Contains("DELETE FROM", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(" AS ", command.Sql, StringComparison.OrdinalIgnoreCase);

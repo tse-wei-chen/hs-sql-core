@@ -9,65 +9,26 @@ public class SqlCoreNullabilityContractTests
     private static readonly NullabilityInfoContext Nullability = new();
 
     [Fact]
-    public void ConnectionDtos_PreserveV11010OptionalConnectionFields()
+    public void Document_OptionalSourceProfile_IsNullable()
     {
-        foreach (var propertyName in new[]
-                 {
-                     nameof(BuildDbConnectionModelBase.Host),
-                     nameof(BuildDbConnectionModelBase.Port),
-                     nameof(BuildDbConnectionModelBase.Username),
-                     nameof(BuildDbConnectionModelBase.Password),
-                     nameof(BuildDbConnectionModelBase.Database),
-                     nameof(BuildDbConnectionModelBase.ExtraSettings)
-                 })
+        var profile = typeof(SqlDocument).GetProperty(nameof(SqlDocument.SourceProfile))!;
+        Assert.Equal(NullabilityState.Nullable, Nullability.Create(profile).ReadState);
+        Assert.False(profile.CanWrite);
+    }
+
+    [Fact]
+    public void ParsedSyntax_RequiredMembersAreNonNullable()
+    {
+        foreach (var property in new[]
         {
-            var property = typeof(BuildDbConnectionModelBase).GetProperty(propertyName)!;
-            Assert.Equal(NullabilityState.Nullable, Nullability.Create(property).WriteState);
+            typeof(SqlDocument).GetProperty(nameof(SqlDocument.Syntax))!,
+            typeof(S.SelectItem).GetProperty(nameof(S.SelectItem.Expression))!,
+            typeof(S.Identifier).GetProperty(nameof(S.Identifier.Parts))!
+        })
+        {
+            Assert.Equal(NullabilityState.NotNull, Nullability.Create(property).ReadState);
+            Assert.False(property.CanWrite);
         }
-
-        var provider = typeof(BuildDbConnectionModel).GetProperty(nameof(BuildDbConnectionModel.Provider))!;
-        Assert.Equal(NullabilityState.NotNull, Nullability.Create(provider).WriteState);
-    }
-
-    [Fact]
-    public void LegacyDtoOptionalMembers_PreserveV11010NullableMetadata()
-    {
-        AssertNullableProperty<QueryDefinition>(nameof(QueryDefinition.FromQuery));
-        AssertNullableProperty<QueryDefinition>(nameof(QueryDefinition.Alias));
-        AssertNullableProperty<QueryDefinition>(nameof(QueryDefinition.SelectColumns));
-        AssertNullableProperty<DmlDefinition>(nameof(DmlDefinition.WhereConditions));
-        AssertNullableProperty<DmlDefinition>(nameof(DmlDefinition.ConfirmToken));
-        AssertNullableProperty<SelectCondition>(nameof(SelectCondition.Alias));
-        AssertNullableProperty<FunctionSelectCondition>(nameof(FunctionSelectCondition.Arguments));
-        AssertNullableProperty<FunctionSelectCondition>(nameof(FunctionSelectCondition.Window));
-        AssertNullableProperty<ExpressionWhereCondition>(nameof(ExpressionWhereCondition.RightExpression));
-        AssertNullableProperty<SubQueryWhereCondition>(nameof(SubQueryWhereCondition.FieldName));
-        AssertNullableProperty<WindowFrameDefinition>(nameof(WindowFrameDefinition.End));
-        AssertNullableProperty<JoinCondition>(nameof(JoinCondition.SubQuery));
-        AssertNullableProperty<JoinCondition>(nameof(JoinCondition.Alias));
-        AssertNullableProperty<NameValuePair>(nameof(NameValuePair.Value));
-        AssertNullableProperty<TestDbConnectionVM>(nameof(TestDbConnectionVM.ErrorMessage));
-    }
-
-    [Fact]
-    public void CompatibilityAst_DoesNotMakeEveryExpressionOrIdentifierNullable()
-    {
-        var identifierCtor = typeof(SqlIdentifier)
-            .GetConstructors()
-            .Single(c => c.GetParameters().Length == 2);
-        var parts = Nullability.Create(identifierCtor.GetParameters()[0]);
-        Assert.Equal(NullabilityState.NotNull, parts.ReadState);
-        Assert.Equal(NullabilityState.NotNull, Assert.Single(parts.GenericTypeArguments).ReadState);
-
-        var selectCtor = typeof(SelectStatement).GetConstructors().Single();
-        var parameters = selectCtor.GetParameters();
-        Assert.Equal(NullabilityState.Nullable, Nullability.Create(parameters.Single(p => p.Name == "fromSource")).ReadState);
-        Assert.Equal(NullabilityState.Nullable, Nullability.Create(parameters.Single(p => p.Name == "whereExpr")).ReadState);
-        Assert.Equal(NullabilityState.Nullable, Nullability.Create(parameters.Single(p => p.Name == "having")).ReadState);
-
-        var groupBy = Nullability.Create(parameters.Single(p => p.Name == "groupBy"));
-        Assert.Equal(NullabilityState.NotNull, groupBy.ReadState);
-        Assert.Equal(NullabilityState.NotNull, Assert.Single(groupBy.GenericTypeArguments).ReadState);
     }
 
     [Fact]
@@ -75,13 +36,6 @@ public class SqlCoreNullabilityContractTests
     {
         var parameterValue = typeof(SqlParameterValue).GetProperty(nameof(SqlParameterValue.Value))!;
         Assert.Equal(NullabilityState.Nullable, Nullability.Create(parameterValue).ReadState);
-
-        var rows = typeof(QueryExecutionResult).GetProperty(nameof(QueryExecutionResult.Rows))!;
-        var rowsInfo = Nullability.Create(rows);
-        Assert.Equal(NullabilityState.NotNull, rowsInfo.ReadState);
-        var dictionary = Assert.Single(rowsInfo.GenericTypeArguments);
-        Assert.Equal(NullabilityState.NotNull, dictionary.ReadState);
-        Assert.Equal(NullabilityState.Nullable, dictionary.GenericTypeArguments[1].ReadState);
 
         var compile = typeof(SqlCoreFacade)
             .GetMethods(BindingFlags.Public | BindingFlags.Static)
@@ -101,13 +55,5 @@ public class SqlCoreNullabilityContractTests
         var tryReturn = Nullability.Create(tryCompile.ReturnParameter);
         Assert.Equal(NullabilityState.NotNull, tryReturn.ReadState);
         Assert.Equal(NullabilityState.NotNull, Assert.Single(tryReturn.GenericTypeArguments).ReadState);
-    }
-
-    private static void AssertNullableProperty<T>(string propertyName)
-    {
-        var property = typeof(T).GetProperty(propertyName)!;
-        var info = Nullability.Create(property);
-        Assert.Equal(NullabilityState.Nullable, info.ReadState);
-        Assert.Equal(NullabilityState.Nullable, info.WriteState);
     }
 }

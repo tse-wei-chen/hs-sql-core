@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.ParsingAndBinding;
@@ -65,8 +66,8 @@ public sealed class CoreIdentifierDialectRulesTests
     private static CompiledSqlCommand Compile(
         string sql,
         SqlAgentToolType provider) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, provider),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, provider),
             provider,
             new SqlPlanValidationContext("policy-v1"),
             new SqlExecutionPlanPolicy());

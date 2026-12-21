@@ -1,7 +1,7 @@
 namespace HsSqlCore.Compiler.Rewrite
 
 open HsSqlCore.Compiler.Enums
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.RenderSupport
 
 /// Non-recursive provider leaf emission. Keep scalar conversion and

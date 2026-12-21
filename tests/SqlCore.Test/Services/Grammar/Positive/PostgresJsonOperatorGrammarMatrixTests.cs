@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Grammar.Positive;
@@ -99,18 +100,15 @@ public sealed class PostgresJsonOperatorGrammarMatrixTests
     [Fact]
     public void Parse_PostgresJsonArrow_PreservesDedicatedCompatibilityNode()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT payload->>'user' AS name FROM events",
             SqlAgentToolType.Postgres);
 
-        var select = Assert.IsType<SelectStatement>(parsed.Statement);
-        var json = Assert.IsType<PostgresJsonAccessExpr>(
-            Assert.Single(select.Select).Expression);
-
-        Assert.Equal(PostgresJsonSelectorKind.Property, json.SelectorKind);
-        Assert.Equal(JsonExtractionResultKind.Text, json.ResultKind);
-        Assert.Equal("user", json.PropertyKey);
-        Assert.False(json.ArrayIndex.HasValue);
+        var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
+        var json = Assert.IsType<S.Expr.PostgresJsonAccess>(
+            Assert.Single(select.Head.Projection).Expression.Unwrapped);
+        Assert.Equal(S.JsonExtractionResult.TextResult, json.result);
+        Assert.Equal("user", Assert.IsType<S.PostgresJsonSelector.PostgresJsonProperty>(json.selector).Item);
     }
 
     [Theory]
@@ -120,7 +118,7 @@ public sealed class PostgresJsonOperatorGrammarMatrixTests
         string sql)
     {
         var command = Compile(
-            CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres),
+            SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres),
             SqlAgentToolType.Postgres);
 
         Assert.False(string.IsNullOrWhiteSpace(command.Sql), name);
@@ -136,7 +134,7 @@ public sealed class PostgresJsonOperatorGrammarMatrixTests
         SqlAgentToolType target,
         string sql)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres);
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
 
         var error = Assert.Throws<SqlCompilationException>(() =>
             Compile(parsed, target));
@@ -154,7 +152,7 @@ public sealed class PostgresJsonOperatorGrammarMatrixTests
         string sql)
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(sql, source));
+            SqlDocument.ParseQuery(sql, source));
 
         var diagnostic = Assert.IsType<SqlDiagnostic>(error.Diagnostic);
         Assert.Equal("SQL_SOURCE_DIALECT_SYNTAX", diagnostic.Code);
@@ -171,7 +169,7 @@ public sealed class PostgresJsonOperatorGrammarMatrixTests
         string sql)
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(
+            SqlDocument.ParseQuery(
                 sql,
                 SqlAgentToolType.Postgres,
                 new SqlProviderCapabilityProfile(
@@ -197,9 +195,9 @@ public sealed class PostgresJsonOperatorGrammarMatrixTests
         };
 
     private static CompiledSqlCommand Compile(
-        ParsedStatement parsed,
+        SqlDocument parsed,
         SqlAgentToolType target) =>
-        CoreSqlCompiler.CreateDefault().Compile(
+        SqlCoreFacade.CompileQuery(
             parsed,
             target,
             new SqlPlanValidationContext("postgres-json-operator-v1"),

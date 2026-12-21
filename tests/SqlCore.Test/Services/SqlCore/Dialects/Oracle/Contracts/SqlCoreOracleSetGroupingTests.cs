@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.SqlCore.Dialects.Oracle.Contracts;
@@ -11,8 +12,8 @@ namespace SqlCore.Test.Services.SqlCore.Dialects.Oracle.Contracts;
 public sealed class SqlCoreOracleSetGroupingTests
 {
     private static CompiledSqlCommand Compile(string sql, SqlAgentToolType target) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Oracle,
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, SqlAgentToolType.Oracle,
                 new SqlProviderCapabilityProfile(SqlAgentToolType.Oracle, new Version(21, 0))),
             target,
             new SqlPlanValidationContext("oracle-set-grouping-v1"),
@@ -79,7 +80,7 @@ public sealed class SqlCoreOracleSetGroupingTests
     public void NonOracleSourceMinusStillRejected(SqlAgentToolType provider)
     {
         Assert.ThrowsAny<Exception>(() =>
-            CoreSqlTextParser.ParseQuery(
+            SqlDocument.ParseQuery(
                 "SELECT 1 INTERSECT SELECT 2 MINUS SELECT 3", provider));
     }
 

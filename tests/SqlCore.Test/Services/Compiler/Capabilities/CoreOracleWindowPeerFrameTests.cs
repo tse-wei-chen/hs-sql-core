@@ -52,7 +52,7 @@ public sealed class CoreOracleWindowPeerFrameTests
     [Fact]
     public void OraclePeerFrameCannotCrossProvidersEvenWithVersionProof()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             Query("GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW"), SqlAgentToolType.Postgres);
         Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(
             parsed, SqlAgentToolType.Oracle, new SqlPlanValidationContext("oracle-peer-cross"),
@@ -63,8 +63,8 @@ public sealed class CoreOracleWindowPeerFrameTests
         SqlProviderCapabilityProfile? target)
     {
         var parsed = source is null
-            ? CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Oracle)
-            : CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Oracle, source);
+            ? SqlDocument.ParseQuery(sql, SqlAgentToolType.Oracle)
+            : SqlDocument.ParseQuery(sql, SqlAgentToolType.Oracle, source);
         return SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Oracle,
             new SqlPlanValidationContext("oracle-peer-frame"), new SqlExecutionPlanPolicy(0), target);
     }

@@ -12,13 +12,13 @@ open HsSqlCore.Compiler.Core.Pipeline
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Models
 open HsSqlCore.Compiler.SqlParsing
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.RewritePolicy
 open HsSqlCore.Compiler.Rewrite.RewriteRenderer
 open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// CLR boundary adapter. SQL text crosses into the closed F# DU exactly once here.
-module internal CompilerFacadeAdapter =
+module internal DocumentCompilation =
 
     let private structuralFingerprint (document: Document) =
         document
@@ -351,7 +351,7 @@ module internal CompilerFacadeAdapter =
                             liveKeyAssurance
                             sqlServerLiveProof)
                         sql
-                buildTranslatedCommand evidenceContext target policyVersion schemaSnapshot (ClrAstProjection.kind parsed) rendered)
+                buildTranslatedCommand evidenceContext target policyVersion schemaSnapshot (SqlDocument.Classify parsed) rendered)
         with ex ->
             attachRejectedEvidence evidenceContext ex
             reraise()
@@ -387,7 +387,7 @@ module internal CompilerFacadeAdapter =
                         (CompilerOptions.compileOptions source (RewriteCompilerDialect.sourceSemantics source sourceProfile) target sourceProfile targetProfile null null queryExecutionPolicy allowed validationContext.SchemaSnapshot null null)
                         sql
                 let command =
-                    buildTranslatedCommand evidenceContext target validationContext.PolicyVersion validationContext.SchemaSnapshot (ClrAstProjection.kind parsed) rendered
+                    buildTranslatedCommand evidenceContext target validationContext.PolicyVersion validationContext.SchemaSnapshot (SqlDocument.Classify parsed) rendered
                 if command.Kind <> SqlStatementKind.Query then
                     let error = ArgumentException("CompileQuery requires a SELECT statement.", "sql")
                     attachReclassifiedEvidence command SqlCompileDecisionBoundary.InputValidation "SQL_API_STATEMENT_KIND_MISMATCH" error
@@ -431,22 +431,6 @@ module internal CompilerFacadeAdapter =
         command
 
 
-    let private legacyKind (statement: HsSqlCore.Compiler.Core.Ast.SqlStatement) =
-        match statement with
-        | :? HsSqlCore.Compiler.Core.Ast.SelectStatement
-        | :? HsSqlCore.Compiler.Core.Ast.QueryStatement -> SqlStatementKind.Query
-        | :? HsSqlCore.Compiler.Core.Ast.InsertStatement -> SqlStatementKind.Insert
-        | :? HsSqlCore.Compiler.Core.Ast.UpdateStatement -> SqlStatementKind.Update
-        | :? HsSqlCore.Compiler.Core.Ast.DeleteStatement -> SqlStatementKind.Delete
-        | :? HsSqlCore.Compiler.Core.Ast.MergeStatement -> SqlStatementKind.Merge
-        | value -> raise (SqlCompilationException("Unsupported legacy statement '" + value.GetType().Name + "'."))
-
-    let private parsedSourceSemantics (parsed: ParsedStatement) =
-        if parsed.EnforceSourceDialectSyntax then
-            RewriteCompilerDialect.sourceSemantics parsed.SourceDialect parsed.SourceProfile
-        else
-            SourceDialectConfig.SourceSemantics.defaultValue
-
     let private runParsed intent options parsed =
         try RewritePipeline.compileParsedFor intent options parsed
         with
@@ -455,7 +439,7 @@ module internal CompilerFacadeAdapter =
         | :? InvalidOperationException as ex when compilationErrorMessage ex.Message ->
             raise (compilationExceptionFrom ex)
 
-    let private compileParsed intent (parsed: ParsedStatement) target (targetProfile: SqlProviderCapabilityProfile | null) (conflictTargetAssurance: DmlConflictTargetAssurance | null) (resultRowAssurance: DmlResultRowAssurance | null) policyVersion policy allowed schemaSnapshot liveKeyAssurance sqlServerLiveProof =
+    let private compileParsed intent (parsed: SqlDocument) target (targetProfile: SqlProviderCapabilityProfile | null) (conflictTargetAssurance: DmlConflictTargetAssurance | null) (resultRowAssurance: DmlResultRowAssurance | null) policyVersion policy allowed schemaSnapshot liveKeyAssurance sqlServerLiveProof =
         let source = parsed.SourceDialect
         let evidenceContext =
             compileEvidenceContext
@@ -471,24 +455,12 @@ module internal CompilerFacadeAdapter =
                 schemaSnapshot
         try
             RewriteResourceBudget.withCompilation (fun () ->
-                if parsed.EnforceSourceDialectSyntax then
-                    match parsed.RawSql with
-                    | null -> ()
-                    | rawSql when String.IsNullOrWhiteSpace(rawSql) -> ()
-                    | rawSql ->
-                        // Validate declared source syntax without treating
-                        // RawSql as the executable AST source of truth.
-                        RewriteResourceBudget.withStage "Parsing" SqlDiagnosticStage.Parse (fun () ->
-                            SourceFrontend.parseSourceValidated rawSql source parsed.SourceProfile)
-                        |> ignore
-                let rewritten =
-                    RewriteResourceBudget.withStage "LegacyConversion" SqlDiagnosticStage.Binding (fun () ->
-                        ClrAstImport.toParsed parsed.Statement)
+                let rewritten = parsed.Parsed
                 let rendered =
                     runParsed intent
                         (CompilerOptions.compileOptions
                             source
-                            (parsedSourceSemantics parsed)
+                            (RewriteCompilerDialect.sourceSemantics source parsed.SourceProfile)
                             target
                             parsed.SourceProfile
                             targetProfile
@@ -500,12 +472,12 @@ module internal CompilerFacadeAdapter =
                             liveKeyAssurance
                             sqlServerLiveProof)
                         rewritten
-                buildTranslatedCommand evidenceContext target policyVersion schemaSnapshot (legacyKind parsed.Statement) rendered)
+                buildTranslatedCommand evidenceContext target policyVersion schemaSnapshot parsed.Kind rendered)
         with ex ->
             attachRejectedEvidence evidenceContext ex
             reraise()
 
-    let compileQueryParsedValidated (parsed: ParsedStatement) target (targetProfile: SqlProviderCapabilityProfile | null) (validationContext: SqlPlanValidationContext) (executionPolicy: SqlExecutionPlanPolicy) =
+    let compileQueryParsedValidated (parsed: SqlDocument) target (targetProfile: SqlProviderCapabilityProfile | null) (validationContext: SqlPlanValidationContext) (executionPolicy: SqlExecutionPlanPolicy) =
         ArgumentNullException.ThrowIfNull(parsed)
         ArgumentNullException.ThrowIfNull(validationContext)
         ArgumentNullException.ThrowIfNull(executionPolicy)
@@ -534,7 +506,7 @@ module internal CompilerFacadeAdapter =
             raise error
         command
 
-    let compileDmlParsedValidated (parsed: ParsedStatement) target (targetProfile: SqlProviderCapabilityProfile | null) (validationContext: SqlPlanValidationContext) (policy: DmlCompilationPolicy | null) (conflictTargetAssurance: DmlConflictTargetAssurance | null) =
+    let compileDmlParsedValidated (parsed: SqlDocument) target (targetProfile: SqlProviderCapabilityProfile | null) (validationContext: SqlPlanValidationContext) (policy: DmlCompilationPolicy | null) (conflictTargetAssurance: DmlConflictTargetAssurance | null) =
         ArgumentNullException.ThrowIfNull(parsed)
         ArgumentNullException.ThrowIfNull(validationContext)
         ArgumentException.ThrowIfNullOrWhiteSpace(validationContext.PolicyVersion)

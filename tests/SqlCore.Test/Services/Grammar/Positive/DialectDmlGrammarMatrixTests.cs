@@ -71,20 +71,20 @@ public sealed class DialectDmlGrammarMatrixTests
         string allowedTablesCsv,
         object? expectedParameter)
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             sql,
             dialect);
 
         switch (expectedKind)
         {
             case SqlStatementKind.Insert:
-                Assert.IsType<InsertStatement>(parsed.Statement);
+                Assert.IsType<S.Statement.InsertStatement>(parsed.Syntax);
                 break;
             case SqlStatementKind.Update:
-                Assert.IsType<UpdateStatement>(parsed.Statement);
+                Assert.IsType<S.Statement.UpdateStatement>(parsed.Syntax);
                 break;
             case SqlStatementKind.Delete:
-                Assert.IsType<DeleteStatement>(parsed.Statement);
+                Assert.IsType<S.Statement.DeleteStatement>(parsed.Syntax);
                 break;
             default:
                 throw new Xunit.Sdk.XunitException(

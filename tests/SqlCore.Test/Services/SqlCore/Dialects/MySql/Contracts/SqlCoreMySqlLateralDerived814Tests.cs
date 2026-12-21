@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.SqlCore.Dialects.MySql.Contracts;
@@ -24,11 +25,11 @@ public sealed class SqlCoreMySqlLateralDerived814Tests
     [InlineData(LeftJoin, "LEFT JOIN LATERAL")]
     public void MySql814CorrelatedJoinIsTypedAndRenderedNatively(string sql, string clause)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.MySQL, Profile(8, 0, 14));
-        var selection = Assert.IsType<SelectStatement>(parsed.Statement);
-        Assert.True(Assert.IsType<DerivedTableSource>(Assert.Single(selection.Joins).Source).IsLateral);
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.MySQL, Profile(8, 0, 14));
+        var selection = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
+        Assert.IsType<S.TableSource.LateralDerivedTable>(Assert.Single(selection.Head.Joins).Source);
         var command = Compile(parsed, Profile(8, 0, 14));
-        Assert.Equal(SqlStatementKind.Select, command.Kind);
+        Assert.Equal(SqlStatementKind.Query, command.Kind);
         Assert.Contains(clause, command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(" ORDER BY ", command.Sql, StringComparison.OrdinalIgnoreCase);
     }
@@ -40,7 +41,7 @@ public sealed class SqlCoreMySqlLateralDerived814Tests
     public void OlderMySqlCannotParseLateral(int major, int minor, int patch)
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(CrossJoin, SqlAgentToolType.MySQL, Profile(major, minor, patch)));
+            SqlDocument.ParseQuery(CrossJoin, SqlAgentToolType.MySQL, Profile(major, minor, patch)));
         Assert.Contains("select.lateral_derived", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("8.0.14", error.Message, StringComparison.Ordinal);
         Assert.Contains("source", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -49,7 +50,7 @@ public sealed class SqlCoreMySqlLateralDerived814Tests
     [Fact]
     public void MySql814SourceCannotCompileToOldMySqlTarget()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(CrossJoin, SqlAgentToolType.MySQL, Profile(8, 0, 14));
+        var parsed = SqlDocument.ParseQuery(CrossJoin, SqlAgentToolType.MySQL, Profile(8, 0, 14));
         var error = Assert.Throws<SqlCompilationException>(() => Compile(parsed, Profile(8, 0, 13)));
         Assert.Contains("select.lateral_derived", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("target", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -59,7 +60,7 @@ public sealed class SqlCoreMySqlLateralDerived814Tests
     public void MySqlMissingProfileCannotClaimLateralSupport()
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(CrossJoin, SqlAgentToolType.MySQL));
+            SqlDocument.ParseQuery(CrossJoin, SqlAgentToolType.MySQL));
         Assert.Contains("select.lateral_derived", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -70,13 +71,13 @@ public sealed class SqlCoreMySqlLateralDerived814Tests
     [InlineData(SqlAgentToolType.Firebird)]
     public void UnprovenSourceDialectsRemainRejected(SqlAgentToolType source)
     {
-        Assert.Throws<SqlParseException>(() => CoreSqlTextParser.ParseQuery(CrossJoin, source));
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery(CrossJoin, source));
     }
 
     [Fact]
     public void CrossProviderLateralStillFailsClosed()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(CrossJoin, SqlAgentToolType.MySQL, Profile(8, 0, 14));
+        var parsed = SqlDocument.ParseQuery(CrossJoin, SqlAgentToolType.MySQL, Profile(8, 0, 14));
         var error = Assert.Throws<SqlCompilationException>(() =>
             Compile(parsed, new SqlProviderCapabilityProfile(SqlAgentToolType.Postgres, new Version(16, 0)),
                 SqlAgentToolType.Postgres));
@@ -93,7 +94,7 @@ public sealed class SqlCoreMySqlLateralDerived814Tests
         // validation (SqlCompilationException); RIGHT JOIN LATERAL is
         // rejected by the lateral grammar (SqlParseException).
         var error = Record.Exception(() =>
-            CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.MySQL, Profile(8, 0, 14)));
+            SqlDocument.ParseQuery(sql, SqlAgentToolType.MySQL, Profile(8, 0, 14)));
         Assert.NotNull(error);
         Assert.True(error is SqlParseException or SqlCompilationException, error.ToString());
     }
@@ -102,7 +103,7 @@ public sealed class SqlCoreMySqlLateralDerived814Tests
     public void NonLateralDerivedTableCannotCorrelateWithPreviousSource()
     {
         const string sql = "SELECT u.id, q.id FROM users u CROSS JOIN (SELECT u.id AS id) q";
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.MySQL, Profile(8, 0, 14));
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.MySQL, Profile(8, 0, 14));
         var error = Assert.Throws<InvalidOperationException>(() => Compile(parsed, Profile(8, 0, 14)));
         Assert.Contains("unknown table/alias qualifier", error.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -117,9 +118,9 @@ public sealed class SqlCoreMySqlLateralDerived814Tests
         Assert.Equal(SqlCapabilityStatus.Rejected, Capability(SqlAgentToolType.Sqlite, null).Status);
     }
 
-    private static CompiledSqlCommand Compile(ParsedStatement parsed,
+    private static CompiledSqlCommand Compile(SqlDocument parsed,
         SqlProviderCapabilityProfile profile, SqlAgentToolType target = SqlAgentToolType.MySQL) =>
-        CoreSqlCompiler.CreateDefault().Compile(parsed, target,
+        SqlCoreFacade.CompileQuery(parsed, target,
             new SqlPlanValidationContext("mysql-lateral-814"),
             new SqlExecutionPlanPolicy(), profile);
 

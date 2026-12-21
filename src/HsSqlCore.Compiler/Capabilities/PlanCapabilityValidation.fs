@@ -5,7 +5,7 @@ open System.Collections.Generic
 open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Models
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Capability proofs that operate on an already canonical closed F# document.

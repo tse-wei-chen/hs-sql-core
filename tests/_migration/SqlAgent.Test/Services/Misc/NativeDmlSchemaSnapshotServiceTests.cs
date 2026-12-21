@@ -252,7 +252,7 @@ public sealed class NativeDmlSchemaSnapshotServiceTests
     {
         await using var connection = new SqliteConnection(connectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "INSERT INTO main.users (id, name) VALUES (1, 'Alice')", SqlAgentToolType.Sqlite);
         return await native.CaptureAsync(
             connection, SqlAgentToolType.Sqlite, parsed, TestContext.Current.CancellationToken)
@@ -262,7 +262,7 @@ public sealed class NativeDmlSchemaSnapshotServiceTests
     private static async Task<ValidatedDmlPlan> CreatePlanAsync(
         NativeDmlSchemaSnapshotService native, string connectionString, long id)
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             $"INSERT INTO main.users (id, name) VALUES ({id}, 'Alice')", SqlAgentToolType.Sqlite);
         await using var connection = new SqliteConnection(connectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);

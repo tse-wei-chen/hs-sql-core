@@ -4,7 +4,7 @@ namespace HsSqlCore.Compiler.SqlParsing
 open System
 open System.Globalization
 open System.Runtime.InteropServices
-open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.SqlSyntax
 
 [<AbstractClass; Sealed>]
 type SqlTemporalLiteralParser private () =
@@ -27,7 +27,7 @@ type SqlTemporalLiteralParser private () =
            "yyyy-MM-dd'T'HH:mm:sszzz"
            "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz" |]
 
-    static member TryParseDate(value: string, [<Out>] date: byref<SqlDateValue>) =
+    static member TryParseDate(value: string, [<Out>] date: byref<DateOnly>) =
         let mutable parsed = DateOnly.MinValue
         if DateOnly.TryParseExact(
             value,
@@ -35,13 +35,13 @@ type SqlTemporalLiteralParser private () =
             CultureInfo.InvariantCulture,
             DateTimeStyles.None,
             &parsed) then
-            date <- SqlDateValue(parsed)
+            date <- parsed
             true
         else
-            date <- Unchecked.defaultof<SqlDateValue>
+            date <- Unchecked.defaultof<DateOnly>
             false
 
-    static member TryParseTime(value: string, [<Out>] time: byref<SqlTimeValue>) =
+    static member TryParseTime(value: string, [<Out>] time: byref<TimeOnly>) =
         let mutable parsed = TimeOnly.MinValue
         if TimeOnly.TryParseExact(
             value,
@@ -49,10 +49,10 @@ type SqlTemporalLiteralParser private () =
             CultureInfo.InvariantCulture,
             DateTimeStyles.None,
             &parsed) then
-            time <- SqlTimeValue(parsed)
+            time <- parsed
             true
         else
-            time <- Unchecked.defaultof<SqlTimeValue>
+            time <- Unchecked.defaultof<TimeOnly>
             false
 
     static member private HasExplicitOffset(value: string) =
@@ -62,7 +62,7 @@ type SqlTemporalLiteralParser private () =
             separator >= 0
             && (value.LastIndexOf('+') > separator || value.LastIndexOf('-') > separator)
 
-    static member TryParseTimestamp(value: string, [<Out>] timestamp: byref<SqlTemporalValue>) =
+    static member TryParseTimestamp(value: string, [<Out>] timestamp: byref<ScalarValue>) =
         let mutable local = DateTime.MinValue
         let mutable offset = DateTimeOffset.MinValue
 
@@ -74,9 +74,8 @@ type SqlTemporalLiteralParser private () =
                 DateTimeStyles.None,
                 &local) then
             timestamp <-
-                SqlOffsetDateTimeValue(
+                ScalarValue.OffsetDateTime(
                     DateTimeOffset(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), TimeSpan.Zero))
-                :> SqlTemporalValue
             true
         elif SqlTemporalLiteralParser.HasExplicitOffset(value)
              && DateTimeOffset.TryParseExact(
@@ -85,7 +84,7 @@ type SqlTemporalLiteralParser private () =
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.None,
                 &offset) then
-            timestamp <- SqlOffsetDateTimeValue(offset) :> SqlTemporalValue
+            timestamp <- ScalarValue.OffsetDateTime(offset)
             true
         elif DateTime.TryParseExact(
                 value,
@@ -93,8 +92,8 @@ type SqlTemporalLiteralParser private () =
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.None,
                 &local) then
-            timestamp <- SqlLocalDateTimeValue(local) :> SqlTemporalValue
+            timestamp <- ScalarValue.LocalDateTime(local)
             true
         else
-            timestamp <- Unchecked.defaultof<SqlTemporalValue>
+            timestamp <- ScalarValue.Null
             false

@@ -34,7 +34,7 @@ public sealed class SqlCoreSundayZeroWeekdayContractTests
     public void NonPostgresDOWSource_DoesNotBorrowPostgresGrammar(SqlAgentToolType source)
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(
+            SqlDocument.ParseQuery(
                 "SELECT EXTRACT(DOW FROM order_date) FROM orders", source));
         Assert.Contains("DOW", error.Message, StringComparison.OrdinalIgnoreCase);
     }

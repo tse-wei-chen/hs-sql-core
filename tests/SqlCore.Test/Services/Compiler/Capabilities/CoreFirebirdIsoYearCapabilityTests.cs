@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Capabilities;
@@ -37,8 +38,8 @@ public sealed class CoreFirebirdIsoYearCapabilityTests
             item => item.Id == "temporal.date_part.iso_year").Status;
 
     private static CompiledSqlCommand Compile(SqlProviderCapabilityProfile? profile) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(Sql, SqlAgentToolType.Postgres),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(Sql, SqlAgentToolType.Postgres),
             SqlAgentToolType.Firebird, new SqlPlanValidationContext("firebird-iso-year"),
             new SqlExecutionPlanPolicy(), targetProfile: profile);
 }

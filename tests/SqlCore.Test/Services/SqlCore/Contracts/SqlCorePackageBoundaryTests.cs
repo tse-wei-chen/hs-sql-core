@@ -11,11 +11,11 @@ public sealed class SqlCorePackageBoundaryTests
     public void CompilerSurface_IsOwnedByFSharpSqlCoreAssembly()
     {
         var coreAssembly = typeof(SqlCoreFacade).Assembly;
-        var contractsAssembly = typeof(CoreSqlTextParser).Assembly;
+        var contractsAssembly = typeof(SqlDocument).Assembly;
 
         Assert.Equal("HsSqlAgent.SqlCore", coreAssembly.GetName().Name);
-        Assert.Same(coreAssembly, typeof(CoreSqlCompiler).Assembly);
-        Assert.Same(coreAssembly, typeof(CoreDmlCompiler).Assembly);
+        Assert.Null(coreAssembly.GetType("HsSqlCore.Compiler.Core.Pipeline.CoreSqlCompiler"));
+        Assert.Null(coreAssembly.GetType("HsSqlCore.Compiler.Core.Pipeline.CoreDmlCompiler"));
 
         Assert.Same(coreAssembly, contractsAssembly);
         Assert.Same(coreAssembly, typeof(SqlCapabilityMatrix).Assembly);
@@ -23,29 +23,25 @@ public sealed class SqlCorePackageBoundaryTests
 
     }
 
-    [Fact]
-    public void PrimaryCompilerApis_DoNotExposeLegacyHostContracts()
+    [Theory]
+    [InlineData("BuildDbConnectionModelBase")]
+    [InlineData("BuildDbConnectionModel")]
+    [InlineData("TestDbConnectionBase")]
+    [InlineData("TestDbConnectionRequest")]
+    [InlineData("TestDbConnectionVM")]
+    [InlineData("ColumnInfo")]
+    [InlineData("SqlExecutionPolicy")]
+    [InlineData("QueryExecutionResult")]
+    [InlineData("ISqlCommandExecutor")]
+    public void RemovedHostContractsAreAbsentInEveryNamespace(string name)
     {
-        var hostTypes = new HashSet<Type>
-        {
-            typeof(BuildDbConnectionModelBase), typeof(BuildDbConnectionModel),
-            typeof(TestDbConnectionBase), typeof(TestDbConnectionRequest), typeof(TestDbConnectionVM),
-            typeof(ColumnInfo), typeof(SqlExecutionPolicy),
-            typeof(QueryExecutionResult), typeof(ISqlCommandExecutor)
-        };
-        foreach (var api in new[] { typeof(SqlCoreFacade), typeof(CoreSqlCompiler), typeof(CoreDmlCompiler), typeof(CoreSqlTextParser) })
-        {
-            foreach (var method in api.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
-            {
-                Assert.DoesNotContain(method.ReturnType, hostTypes);
-                foreach (var parameter in method.GetParameters())
-                    Assert.DoesNotContain(parameter.ParameterType, hostTypes);
-            }
-        }
+        var assembly = typeof(SqlCoreFacade).Assembly;
+        Assert.DoesNotContain(assembly.GetTypes(), type => type.Name == name);
+        Assert.DoesNotContain(assembly.GetForwardedTypes(), type => type.Name == name);
     }
 
     [Fact]
-    public void PublicDatabaseIoBoundary_IsLimitedToPublishedHostCompatibilityAndLiveProofs()
+    public void PublicDatabaseIoBoundary_IsLimitedToLiveProofs()
     {
         var assembly = typeof(SqlCoreFacade).Assembly;
         var owners = assembly.GetExportedTypes()
@@ -57,7 +53,6 @@ public sealed class SqlCorePackageBoundaryTests
             .ToHashSet();
         Assert.True(owners.SetEquals(new[]
         {
-            typeof(ISqlCommandExecutor),
             typeof(SqliteUpdateFromKeyAssurance),
             typeof(SqlServerCteUniqueKeyAssurance)
         }), string.Join(", ", owners.Select(type => type.FullName)));
@@ -79,7 +74,7 @@ public sealed class SqlCorePackageBoundaryTests
             "FirebirdSql.Data.FirebirdClient"
         };
 
-        foreach (var assembly in new[] { typeof(SqlCoreFacade).Assembly, typeof(CoreSqlTextParser).Assembly })
+        foreach (var assembly in new[] { typeof(SqlCoreFacade).Assembly, typeof(SqlDocument).Assembly })
         {
             var references = assembly
                 .GetReferencedAssemblies()

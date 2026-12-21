@@ -195,7 +195,7 @@ public sealed class PostgresGrammarMatrixTests
         string? tailRenderedFragment,
         string expectedTablesCsv)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             sql,
             SqlAgentToolType.Postgres);
         var facts = SqlCoreInspection.GetQueryFacts(parsed);

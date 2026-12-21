@@ -288,8 +288,8 @@ public sealed class DmlPredicateGrammarMatrixTests
         string predicateRenderedMarker,
         bool referencesAuditTable)
     {
-        var parsed = CoreSqlTextParser.ParseDml(sql, dialect);
-        Assert.IsType<UpdateStatement>(parsed.Statement);
+        var parsed = SqlDocument.ParseDml(sql, dialect);
+        Assert.IsType<S.Statement.UpdateStatement>(parsed.Syntax);
 
         var command = Compile(
             sql,
@@ -334,8 +334,8 @@ public sealed class DmlPredicateGrammarMatrixTests
         string predicateRenderedMarker,
         bool referencesAuditTable)
     {
-        var parsed = CoreSqlTextParser.ParseDml(sql, dialect);
-        Assert.IsType<DeleteStatement>(parsed.Statement);
+        var parsed = SqlDocument.ParseDml(sql, dialect);
+        Assert.IsType<S.Statement.DeleteStatement>(parsed.Syntax);
 
         var command = Compile(
             sql,
@@ -367,9 +367,9 @@ public sealed class DmlPredicateGrammarMatrixTests
         string predicateRenderedMarker,
         bool referencesAuditTable)
     {
-        var parsed = CoreSqlTextParser.ParseDml(sql, dialect);
-        var insert = Assert.IsType<InsertStatement>(parsed.Statement);
-        Assert.IsType<InsertQuerySource>(insert.Source);
+        var parsed = SqlDocument.ParseDml(sql, dialect);
+        var insert = Assert.IsType<S.Statement.InsertStatement>(parsed.Syntax).Item;
+        Assert.IsType<S.InsertInput.QuerySource>(insert.Input);
 
         var command = Compile(
             sql,

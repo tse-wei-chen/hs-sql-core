@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.ParsingAndBinding;
@@ -92,11 +93,11 @@ public sealed class CoreQuotedIdentifierLoweringTests
     [Fact]
     public void QuotedCanonicalLookingFunction_PreservesIdentity_AndStaysOnNativePath()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT \"CORE_DATE_ADD\"(1, 2, 3)",
             SqlAgentToolType.Postgres);
-        var select = Assert.IsType<SelectStatement>(parsed.Statement);
-        var function = Assert.IsType<FunctionCallExpr>(Assert.Single(select.Select).Expression);
+        var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
+        var function = Assert.IsType<S.Expr.FunctionCall>(Assert.Single(select.Head.Projection).Expression.Unwrapped).Item;
 
         var part = Assert.Single(function.Name.Parts);
         Assert.Equal("CORE_DATE_ADD", part.Value);
@@ -135,17 +136,16 @@ public sealed class CoreQuotedIdentifierLoweringTests
     [Fact]
     public void QualifiedFunction_ParsesStructurally_AndPreservesNativePostgresIdentity()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT custom.fn(id) FROM users",
             SqlAgentToolType.Postgres);
-        var select = parsed.Statement switch
+        var select = parsed.Syntax switch
         {
-            SelectStatement value => value,
-            QueryStatement value => value.Head,
+            S.Statement.QueryStatement value => value.Item,
             _ => throw new Xunit.Sdk.XunitException(
-                $"Expected SELECT/query AST, got {parsed.Statement.GetType().Name}.")
+                $"Expected SELECT/query AST, got {parsed.Syntax.GetType().Name}.")
         };
-        var function = Assert.IsType<FunctionCallExpr>(Assert.Single(select.Select).Expression);
+        var function = Assert.IsType<S.Expr.FunctionCall>(Assert.Single(select.Head.Projection).Expression.Unwrapped).Item;
 
         Assert.Equal(2, function.Name.Parts.Length);
         Assert.Equal("custom", function.Name.Parts[0].Value);
@@ -172,35 +172,11 @@ public sealed class CoreQuotedIdentifierLoweringTests
     }
 
     [Fact]
-    public void Compile_StructuredDtoOraclePhysicalNamesFoldButOutputAliasStaysExact()
+    public void Compile_DocumentOraclePhysicalNamesFoldButOutputAliasStaysExact()
     {
-        var statement = QueryDefinitionCoreMapper.Map(new QueryDefinition
-        {
-            TableName = "MixedTable",
-            Alias = "t",
-            SelectColumns =
-            [
-                new FieldSelectCondition
-                {
-                    FieldName = "t.MixedColumn",
-                    Alias = "result_name"
-                }
-            ],
-            OrderByColumns =
-            [
-                new FieldOrderByCondition
-                {
-                    FieldName = "RESULT_NAME",
-                    Direction = SortDirection.Asc
-                }
-            ]
-        });
+        const string sql = "SELECT t.MixedColumn AS \"result_name\" FROM MixedTable t ORDER BY \"result_name\" ASC";
 
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            new ParsedStatement(statement, SqlAgentToolType.Oracle),
-            SqlAgentToolType.Oracle,
-            new SqlPlanValidationContext("policy-v1"),
-            new SqlExecutionPlanPolicy());
+        var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(sql, SqlAgentToolType.Oracle), SqlAgentToolType.Oracle, new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
         Assert.Contains("FROM \"MIXEDTABLE\" \"T\"", command.Sql, StringComparison.Ordinal);
         Assert.DoesNotContain("\"MIXEDTABLE\" AS \"T\"", command.Sql, StringComparison.Ordinal);
@@ -209,35 +185,11 @@ public sealed class CoreQuotedIdentifierLoweringTests
     }
 
     [Fact]
-    public void Compile_StructuredDtoPostgresPhysicalNamesFoldButOutputAliasStaysExact()
+    public void Compile_DocumentPostgresPhysicalNamesFoldButOutputAliasStaysExact()
     {
-        var statement = QueryDefinitionCoreMapper.Map(new QueryDefinition
-        {
-            TableName = "Users",
-            Alias = "U",
-            SelectColumns =
-            [
-                new FieldSelectCondition
-                {
-                    FieldName = "U.Name",
-                    Alias = "DisplayName"
-                }
-            ],
-            OrderByColumns =
-            [
-                new FieldOrderByCondition
-                {
-                    FieldName = "displayname",
-                    Direction = SortDirection.Asc
-                }
-            ]
-        });
+        const string sql = "SELECT U.Name AS \"DisplayName\" FROM Users U ORDER BY \"DisplayName\" ASC";
 
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            new ParsedStatement(statement, SqlAgentToolType.Postgres),
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("policy-v1"),
-            new SqlExecutionPlanPolicy());
+        var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres), SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
         Assert.Contains("FROM \"users\" AS \"u\"", command.Sql, StringComparison.Ordinal);
         Assert.Contains("\"u\".\"name\" AS \"DisplayName\"", command.Sql, StringComparison.Ordinal);
@@ -260,8 +212,8 @@ public sealed class CoreQuotedIdentifierLoweringTests
     private static HsSqlCore.Compiler.Core.Compilation.CompiledSqlCommand Compile(
         string sql,
         SqlAgentToolType provider) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, provider),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, provider),
             provider,
             new SqlPlanValidationContext("policy-v1"),
             new SqlExecutionPlanPolicy());

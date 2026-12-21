@@ -5,11 +5,11 @@ open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.Core.Pipeline
 open HsSqlCore.Compiler.Catalog
 open HsSqlCore.Compiler.Enums
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Optional metadata-backed name checking on the already bound closed AST.
-/// It never queries a database or falls back to the compatibility AST.
+/// Validation uses only the supplied schema snapshot.
 module internal RewriteSchemaValidation =
 
     type private Catalog =

@@ -82,6 +82,12 @@ module internal RewriteTransactionAnalyzer =
             | SqlAgentToolType.Oracle, (["COMMIT"] | ["COMMIT"; "WORK"]) -> Commit
             | SqlAgentToolType.Oracle, (["ROLLBACK"] | ["ROLLBACK"; "WORK"]) -> Rollback
             | SqlAgentToolType.Oracle, _ -> Unsupported
+            | SqlAgentToolType.Postgres, (["END"] | ["END"; ("WORK" | "TRANSACTION")]) -> Commit
+            | SqlAgentToolType.Postgres, (["ABORT"] | ["ABORT"; ("WORK" | "TRANSACTION")]) -> Rollback
+            | SqlAgentToolType.MySQL, [("BEGIN" | "COMMIT" | "ROLLBACK"); "TRANSACTION"] -> Unsupported
+            | SqlAgentToolType.MySQL, ["RELEASE"; _] -> Unsupported
+            | SqlAgentToolType.MsSqlServer, ["COMMIT"; "WORK"] -> Commit
+            | SqlAgentToolType.MsSqlServer, ["ROLLBACK"; "WORK"] -> Rollback
             | SqlAgentToolType.MsSqlServer, (["BEGIN"; "TRAN"] | ["BEGIN"; "TRANSACTION"]) -> Begin
             | SqlAgentToolType.MsSqlServer, (["COMMIT"; "TRAN"] | ["COMMIT"; "TRANSACTION"] | ["COMMIT"]) -> Commit
             | SqlAgentToolType.MsSqlServer, (["ROLLBACK"; "TRAN"] | ["ROLLBACK"; "TRANSACTION"] | ["ROLLBACK"]) -> Rollback

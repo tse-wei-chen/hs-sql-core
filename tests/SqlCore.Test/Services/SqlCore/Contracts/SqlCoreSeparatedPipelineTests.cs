@@ -63,13 +63,13 @@ public sealed class SqlCoreSeparatedPipelineTests
     [Fact]
     public void MutationPipeline_ExplicitFullTablePermissionRemainsEffective()
     {
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            HsSqlCore.Compiler.SqlParsing.CoreSqlTextParser.ParseDml(
+        var command = SqlCoreFacade.CompileDml(
+            HsSqlCore.Compiler.SqlParsing.SqlDocument.ParseDml(
                 "UPDATE users SET name = 'Ada'",
                 SqlAgentToolType.Postgres),
             SqlAgentToolType.Postgres,
             new SqlPlanValidationContext("separated-pipeline-full-table-v1"),
-            new DmlCompilationPolicy(false, true, true, false));
+            policy: new DmlCompilationPolicy(false, true, true, false), targetProfile: null, conflictTargetAssurance: null);
 
         Assert.Equal(SqlStatementKind.Update, command.Kind);
     }

@@ -8,7 +8,7 @@ open HsSqlCore.Compiler.Models
 open HsSqlCore.Compiler.Script
 open HsSqlCore.Compiler.SqlParsing
 open HsSqlCore.Compiler.Rewrite.RewriteLexer
-open HsSqlCore.Compiler.Rewrite.CoreModel
+open HsSqlCore.Compiler.SqlSyntax
 open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Script-only parsing layer. Never produces executable plans or authorization proofs.

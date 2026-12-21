@@ -139,7 +139,7 @@ public sealed class SqlCoreSqlServerWithJoinedMutationSingletonLiveParityTests
                       " FROM picked WHERE " + target + ".id = picked.id");
             var profile = new SqlProviderCapabilityProfile(
                 SqlAgentToolType.MsSqlServer, new Version(16, 0));
-            var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.MsSqlServer, profile);
+            var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.MsSqlServer, profile);
             var plan = await new DmlPlanFactory(new MsSqlServerProvider())
                 .CreateWithMetadataConnectionAsync(
                     db, cs, parsed, SqlAgentToolType.MsSqlServer,

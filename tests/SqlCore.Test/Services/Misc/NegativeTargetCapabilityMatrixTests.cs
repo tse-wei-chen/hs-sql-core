@@ -1,3 +1,4 @@
+using HsSqlCore.Compiler;
 using Xunit;
 using SqlCore.Test.Services.Grammar.Positive;
 
@@ -296,8 +297,8 @@ public sealed class NegativeTargetCapabilityMatrixTests
         string sql,
         SqlAgentToolType sourceDialect,
         SqlAgentToolType targetDialect) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(
                 sql,
                 sourceDialect),
             targetDialect,

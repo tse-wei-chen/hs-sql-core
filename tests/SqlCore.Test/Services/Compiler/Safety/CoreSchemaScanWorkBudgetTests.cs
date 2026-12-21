@@ -62,11 +62,11 @@ public sealed class CoreSchemaScanWorkBudgetTests
         var provider = SqlAgentToolType.Postgres;
         var context = Context(provider, 1024);
         var sql = "SELECT " + string.Join(",", Enumerable.Repeat("c1023", 8192)) + " FROM users";
-        var parsed = parsedRoute ? CoreSqlTextParser.ParseQuery(sql, provider) : null;
+        var parsed = parsedRoute ? SqlDocument.ParseQuery(sql, provider) : null;
         var error = Assert.Throws<SqlCompilationException>(() =>
         {
             if (parsed is not null)
-                CoreSqlCompiler.CreateDefault().Compile(parsed, provider, context, new SqlExecutionPlanPolicy());
+                SqlCoreFacade.CompileQuery(parsed, provider, context, new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
             else
                 SqlCoreFacade.CompileQuery(sql, provider, provider, context, new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
         });
