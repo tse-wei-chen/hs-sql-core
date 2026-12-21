@@ -1,18 +1,18 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Globalization
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.SqlParsing
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
-open HsSqlAgent.SqlCore.Rewrite.Typestate
-open HsSqlAgent.SqlCore.Rewrite.SourceDialectConfig
-open HsSqlAgent.SqlCore.Rewrite.ParserState
-open HsSqlAgent.SqlCore.Rewrite.ParserPrimitives
-open HsSqlAgent.SqlCore.Rewrite.ParserTypedLiterals
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.SqlParsing
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.RewriteLexer
+open HsSqlCore.Compiler.Rewrite.Typestate
+open HsSqlCore.Compiler.Rewrite.SourceDialectConfig
+open HsSqlCore.Compiler.Rewrite.ParserState
+open HsSqlCore.Compiler.Rewrite.ParserPrimitives
+open HsSqlCore.Compiler.Rewrite.ParserTypedLiterals
 
 module internal RewriteParser =
 
@@ -601,6 +601,7 @@ module internal RewriteParser =
                         let token = cursor.Current
                         match cursor.Dialect with
                         | SourceDialect.PostgreSql | SourceDialect.SQLite -> ()
+                        | SourceDialect.Oracle -> requireSourceParseCapability token cursor.SourceOraclePeerFrameSyntax
                         | _ -> fail token "SQL capability 'window.groups' is not proven for this source dialect."
                         cursor.Advance()
                         WindowFrameUnit.Groups
@@ -624,6 +625,7 @@ module internal RewriteParser =
                     if acceptSoft "EXCLUDE" then
                         match cursor.Dialect with
                         | SourceDialect.PostgreSql | SourceDialect.SQLite -> ()
+                        | SourceDialect.Oracle -> requireSourceParseCapability exclusionToken cursor.SourceOraclePeerFrameSyntax
                         | _ -> fail exclusionToken "SQL capability 'window.exclude' is not proven for this source dialect."
                         if acceptKeyword "CURRENT" cursor then
                             expectKeyword "ROW" cursor
@@ -1171,9 +1173,12 @@ module internal RewriteParser =
                 raise (SqlCompilationException(sourceCapabilityMessage rejection))
 
         if acceptKeyword "NATURAL" cursor then
-            match SqlNaturalJoinCapabilityRules.SourceValidationError(sourceDialectToolType cursor.Dialect) with
-            | null -> ()
-            | message -> fail cursor.Current message
+            if cursor.Dialect = SourceDialect.Firebird then
+                requireSourceParseCapability cursor.Current cursor.SourceNaturalJoin
+            else
+                match SqlNaturalJoinCapabilityRules.SourceValidationError(sourceDialectToolType cursor.Dialect, null) with
+                | null -> ()
+                | message -> fail cursor.Current message
 
             let kind =
                 if acceptKeyword "INNER" cursor then expectKeyword "JOIN" cursor; OnJoinKind.Inner

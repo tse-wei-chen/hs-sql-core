@@ -1,16 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using HsSqlAgent.SqlCore.Models;
 using Microsoft.Data.Sqlite;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Integration.Test.Services.SqlCore.Query;
 
 /// <summary>
 /// U8/Q01-Q07: the Query domain must retain physical read-set, family,

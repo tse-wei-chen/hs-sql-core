@@ -1,8 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreCompileQueryWithFactsTests
 {

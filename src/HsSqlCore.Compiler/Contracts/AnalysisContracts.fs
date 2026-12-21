@@ -1,9 +1,9 @@
-namespace HsSqlAgent.SqlCore.Script
+namespace HsSqlCore.Compiler.Script
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Core.Compilation
 
 [<Flags>]
 type SqlEffectKind =

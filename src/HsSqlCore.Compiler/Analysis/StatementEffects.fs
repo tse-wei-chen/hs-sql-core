@@ -1,14 +1,14 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Non-executable, conservative static effect descriptions. A parsed AST is
 /// never an authorization proof, and an unmodeled effect is never suppressed.

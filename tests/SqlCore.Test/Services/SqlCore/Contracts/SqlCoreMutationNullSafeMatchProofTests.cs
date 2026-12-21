@@ -1,12 +1,9 @@
-using System;
-using System.Collections.Generic;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Contracts;
 
 /// <summary>
 /// Closed-AST cardinality evidence must respect PostgreSQL NULL semantics:

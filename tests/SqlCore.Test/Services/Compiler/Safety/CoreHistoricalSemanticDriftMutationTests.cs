@@ -1,11 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Safety;
 
 public sealed class CoreHistoricalSemanticDriftMutationTests
 {
@@ -123,16 +119,16 @@ public sealed class CoreHistoricalSemanticDriftMutationTests
 
     private static CompiledSqlCommand CompilePostgresUpsert(string sql)
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             sql,
             SqlAgentToolType.Postgres);
 
-        return CoreDmlCompiler.CreateDefault().Compile(
+        return SqlCoreFacade.CompileDml(
             parsed,
             SqlAgentToolType.Postgres,
             Validation(),
             conflictTargetAssurance:
-                DmlConflictTargetAssurance.FromPrimaryKey(["id"]))
+                DmlConflictTargetAssurance.FromPrimaryKey(["id"]), policy: null, targetProfile: null)
             ?? throw new InvalidOperationException(
                 "Historical conflict-update mutation compile returned null.");
     }

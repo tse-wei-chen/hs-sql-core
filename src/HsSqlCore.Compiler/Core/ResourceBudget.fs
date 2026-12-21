@@ -1,10 +1,10 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Diagnostics
 open System.Threading
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.SqlParsing
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.SqlParsing
 
 /// An internal, synchronous compilation-scope resource contract. All measurements
 /// are per attempt, not static global counters or an execution-query timeout.

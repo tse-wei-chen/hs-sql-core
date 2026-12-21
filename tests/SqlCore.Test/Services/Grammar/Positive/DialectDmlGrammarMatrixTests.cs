@@ -1,12 +1,10 @@
 using System.Text.Json;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Ast;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
+using SqlCore.Test.Services.Dml.Grammar;
+using SqlCore.Test.Services.Misc;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.Positive;
 
 public sealed class DialectDmlGrammarMatrixTests
 {
@@ -73,20 +71,20 @@ public sealed class DialectDmlGrammarMatrixTests
         string allowedTablesCsv,
         object? expectedParameter)
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             sql,
             dialect);
 
         switch (expectedKind)
         {
             case SqlStatementKind.Insert:
-                Assert.IsType<InsertStatement>(parsed.Statement);
+                Assert.IsType<S.Statement.InsertStatement>(parsed.Syntax);
                 break;
             case SqlStatementKind.Update:
-                Assert.IsType<UpdateStatement>(parsed.Statement);
+                Assert.IsType<S.Statement.UpdateStatement>(parsed.Syntax);
                 break;
             case SqlStatementKind.Delete:
-                Assert.IsType<DeleteStatement>(parsed.Statement);
+                Assert.IsType<S.Statement.DeleteStatement>(parsed.Syntax);
                 break;
             default:
                 throw new Xunit.Sdk.XunitException(

@@ -1,10 +1,9 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Schema;
 
 public sealed class SqlCoreIndexConstraintLifecycleTests
 {
@@ -54,7 +53,7 @@ public sealed class SqlCoreIndexConstraintLifecycleTests
             ? "ALTER TABLE users DROP id;"
             : "ALTER TABLE users DROP COLUMN id;";
         var profile = provider == SqlAgentToolType.Sqlite
-            ? new HsSqlAgent.SqlCore.Models.SqlProviderCapabilityProfile(provider, new Version(3, 35))
+            ? new HsSqlCore.Compiler.Models.SqlProviderCapabilityProfile(provider, new Version(3, 35))
             : null;
         var analysis = SqlCoreFacade.AnalyzeScript($"CREATE TABLE users(id {typeName}, extra {typeName});" +
             "CREATE INDEX idx_users_id ON users(id);" +

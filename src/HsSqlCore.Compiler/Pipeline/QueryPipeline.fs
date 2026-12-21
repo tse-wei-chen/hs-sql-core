@@ -1,7 +1,7 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.RewritePolicy
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.RewritePolicy
 
 /// Domain-owned typestates: Query and Mutation authorization cannot be interchanged.
 /// The constructors are private and the only entry is a semantically validated SQL plan.

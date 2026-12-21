@@ -1,9 +1,7 @@
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
 using Xunit;
+using SqlCore.Test.Services.Grammar.Positive;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.NegativeAndStress;
 
 public sealed class NegativeLexicalMutationMatrixTests
 {
@@ -169,14 +167,14 @@ public sealed class NegativeLexicalMutationMatrixTests
         string expectedSpanMarker,
         bool exactSpan)
     {
-        var baseline = CoreSqlTextParser.ParseQuery(
+        var baseline = SqlDocument.ParseQuery(
             baselineSql,
             dialect);
 
-        Assert.NotNull(baseline.Statement);
+        Assert.NotNull(baseline.Syntax);
 
         var error = Record.Exception(
-            () => CoreSqlTextParser.ParseQuery(
+            () => SqlDocument.ParseQuery(
                 mutatedSql,
                 dialect));
 

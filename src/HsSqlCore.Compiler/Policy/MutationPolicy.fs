@@ -1,8 +1,8 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.RewritePolicy
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.RewritePolicy
 
 /// Mutation-only policy: no query plan can enter this authorization boundary.
 module internal RewriteMutationPolicy =

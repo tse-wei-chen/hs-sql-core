@@ -1,6 +1,9 @@
 using Xunit;
+using SqlCore.Test.Services.Dml.Grammar;
+using SqlCore.Test.Services.Grammar.Positive;
+using SqlCore.Test.Services.Misc;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.NegativeAndStress;
 
 public sealed class SqlGrammarBombardmentCoverageTests
 {

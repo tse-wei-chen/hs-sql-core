@@ -1,10 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.Positive;
 
 public sealed class SqlServerGrammarMatrixTests
 {
@@ -227,11 +224,11 @@ public sealed class SqlServerGrammarMatrixTests
         int? expectedOffset,
         string expectedTablesCsv)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             sql,
             SqlAgentToolType.MsSqlServer);
         var (actualLimit, actualOffset) =
-            SyntaxGrammarMatrix.CanonicalPaging(parsed.Statement, name);
+            SyntaxGrammarMatrix.CanonicalPaging(parsed.Syntax, name);
         Assert.Equal(expectedLimit, actualLimit);
         Assert.Equal(expectedOffset, actualOffset);
 

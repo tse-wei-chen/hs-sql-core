@@ -1,8 +1,8 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Models;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Compilation;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.Enums;
+using HsSqlCore.Compiler.Models;
 
 var allowedTables = new HashSet<string>(["users"], StringComparer.OrdinalIgnoreCase);
 var validation = new SqlPlanValidationContext("package-smoke", allowedTables);
@@ -38,6 +38,14 @@ foreach (var provider in Enum.GetValues<SqlAgentToolType>())
         && mutation.Parameters.Any(parameter => Equals(parameter.Value, 7))
         && mutation.CompileEvidence is not null,
         $"Mutation evidence or typed parameter was lost for {provider}");
+
+    // Test the new API against the actual restored package, including
+    // trimming and Native AOT. Facts are structural, not a compiler verdict.
+    var facts = SqlCoreInspection.GetMutationFacts(
+        "INSERT INTO users (id) VALUES (1)", provider, null);
+    Require(facts.Kind == SqlStatementKind.Insert &&
+        facts.InsertSource == SqlInsertSourceKind.Values && !facts.HasConflict,
+        $"Mutation routing facts were lost for {provider}");
 
     var invalid = SqlCoreFacade.TryCompileQuery(
         "SELECT FROM", provider, provider, validation, new SqlExecutionPlanPolicy());

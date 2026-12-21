@@ -1,11 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.Positive;
 
 public sealed class CrossDialectCastTypeGrammarMatrixTests
 {
@@ -322,7 +318,7 @@ public sealed class CrossDialectCastTypeGrammarMatrixTests
         string sql,
         string expectedType)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, provider, profile);
+        var parsed = SqlDocument.ParseQuery(sql, provider, profile);
         var facts = SqlCoreInspection.GetQueryFacts(parsed);
 
         Assert.Contains(
@@ -342,7 +338,7 @@ public sealed class CrossDialectCastTypeGrammarMatrixTests
         string sql,
         string expectedType)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres);
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
         var command = Compile(sql, SqlAgentToolType.Postgres, SqlAgentToolType.Postgres);
 
         Assert.False(string.IsNullOrWhiteSpace(command.Sql), name);
@@ -414,7 +410,7 @@ public sealed class CrossDialectCastTypeGrammarMatrixTests
         string sql)
     {
         var error = Assert.Throws<SqlCompilationException>(
-            () => CoreSqlTextParser.ParseQuery(
+            () => SqlDocument.ParseQuery(
                 sql,
                 SqlAgentToolType.Firebird,
                 sourceProfile));
@@ -442,7 +438,7 @@ public sealed class CrossDialectCastTypeGrammarMatrixTests
         if (sourceFailure)
         {
             var error = Assert.Throws<SqlParseException>(
-                () => CoreSqlTextParser.ParseQuery(sql, source));
+                () => SqlDocument.ParseQuery(sql, source));
 
             Assert.Contains(messageFragment, error.Message, StringComparison.OrdinalIgnoreCase);
             var diagnostic = Assert.IsType<SqlDiagnostic>(error.Diagnostic);
@@ -478,8 +474,8 @@ public sealed class CrossDialectCastTypeGrammarMatrixTests
         SqlAgentToolType target,
         SqlProviderCapabilityProfile? sourceProfile,
         SqlProviderCapabilityProfile? targetProfile) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, source, sourceProfile),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, source, sourceProfile),
             target,
             new SqlPlanValidationContext("cross-dialect-cast-type-grammar-matrix-v1"),
             new SqlExecutionPlanPolicy(),

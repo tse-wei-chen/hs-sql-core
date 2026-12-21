@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreCurrentTemporalCapabilityTests
 {
@@ -127,8 +128,8 @@ public sealed class CoreCurrentTemporalCapabilityTests
         string sql,
         SqlAgentToolType sourceDialect,
         SqlAgentToolType targetProvider) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, sourceDialect),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, sourceDialect),
             targetProvider,
             new SqlPlanValidationContext("current-temporal-test"),
             new SqlExecutionPlanPolicy());

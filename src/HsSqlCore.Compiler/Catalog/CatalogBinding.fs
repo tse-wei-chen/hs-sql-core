@@ -1,12 +1,12 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.SqlParsing
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.SqlParsing
 
 /// Non-executable strict AST name and type proofs against the *ordered* virtual
 /// catalog. Source-specific identifier/collation and affinity assumptions are

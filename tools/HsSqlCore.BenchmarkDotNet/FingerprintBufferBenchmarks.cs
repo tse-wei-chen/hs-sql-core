@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using BenchmarkDotNet.Attributes;
-using HsSqlAgent.SqlCore.Core.Execution;
+using HsSqlCore.Compiler.Core.Execution;
 
 [MemoryDiagnoser]
 public class FingerprintBufferBenchmarks

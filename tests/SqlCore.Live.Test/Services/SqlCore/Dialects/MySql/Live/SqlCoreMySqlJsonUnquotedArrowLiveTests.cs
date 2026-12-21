@@ -1,10 +1,8 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using MySql.Data.MySqlClient;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Dialects.MySql.Live;
 
 public sealed class SqlCoreMySqlJsonUnquotedArrowLiveTests
 {

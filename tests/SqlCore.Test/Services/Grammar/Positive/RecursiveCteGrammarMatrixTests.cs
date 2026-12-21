@@ -1,12 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Ast;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Models;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.Positive;
 
 public sealed class RecursiveCteGrammarMatrixTests
 {
@@ -177,23 +172,23 @@ public sealed class RecursiveCteGrammarMatrixTests
         string sql,
         string expectedTablesCsv)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             sql,
             dialect,
             profile);
 
-        var head = Head(parsed.Statement);
-        var cte = Assert.Single(head.Ctes);
+        var head = Head(parsed.Syntax);
+        var cte = Assert.Single(head.Head.Ctes);
         Assert.True(cte.RecursiveScope, name);
         var columnAlias = Assert.Single(cte.ColumnAliases);
         Assert.Equal(
             "n",
-            Assert.Single(columnAlias.Parts).Value,
+            columnAlias.Value,
             ignoreCase: true);
 
-        var cteQuery = Assert.IsType<QueryStatement>(cte.Query);
+        var cteQuery = cte.Query;
         var recursiveBranch = Assert.Single(cteQuery.SetOperations);
-        Assert.Equal(SetOperationKind.UnionAll, recursiveBranch.Kind);
+        Assert.Equal(S.SetOperator.UnionAll, recursiveBranch.Operator);
 
         var facts = SqlCoreInspection.GetQueryFacts(parsed);
         var expectedTables = expectedTablesCsv.Split(
@@ -260,11 +255,10 @@ public sealed class RecursiveCteGrammarMatrixTests
             Assert.Contains("ORDER BY", command.Sql, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static SelectStatement Head(SqlStatement statement) =>
+    private static S.Query Head(S.Statement statement) =>
         statement switch
         {
-            SelectStatement select => select,
-            QueryStatement query => query.Head,
+            S.Statement.QueryStatement query => query.Item,
             _ => throw new Xunit.Sdk.XunitException(
                 $"Expected recursive query AST, got {statement.GetType().Name}.")
         };

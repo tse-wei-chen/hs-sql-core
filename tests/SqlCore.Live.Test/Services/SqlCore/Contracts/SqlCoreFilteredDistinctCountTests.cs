@@ -1,10 +1,10 @@
 using System.Data.Common;
-using HsSqlAgent.SqlCore;
+using HsSqlCore.Compiler;
 using MySql.Data.MySqlClient;
 using Npgsql;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Contracts;
 
 /// <summary>
 /// G10/Q02 DISTINCT filtered COUNT uses the existing F# FILTER graph.

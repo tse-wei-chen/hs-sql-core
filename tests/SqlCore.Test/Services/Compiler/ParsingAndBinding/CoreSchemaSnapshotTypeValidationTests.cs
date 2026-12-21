@@ -1,11 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.ParsingAndBinding;
 
 public sealed class CoreSchemaSnapshotTypeValidationTests
 {
@@ -391,7 +387,7 @@ public sealed class CoreSchemaSnapshotTypeValidationTests
 
         Assert.NotEmpty(SqlCoreFacade.CompileDml("INSERT INTO users (id, name) VALUES (7, 'Alice')", dialect, dialect, context, TestContext.Current.CancellationToken).Sql);
 
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT id FROM users WHERE id = 7", dialect);
         Assert.NotEmpty(SqlCoreFacade.CompileQuery(parsed, dialect, context, new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken).Sql);
     }
@@ -451,7 +447,7 @@ public sealed class CoreSchemaSnapshotTypeValidationTests
     public void NameOnlySchema_StillAcceptsPreviouslyUnprovenTypeCoercions()
     {
         var sql = "SELECT id FROM users WHERE id = 'bad'";
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres);
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
         var command = SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Postgres, Context(SqlAgentToolType.Postgres, typed: false), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
         Assert.NotEmpty(command.Sql);
     }
@@ -468,7 +464,7 @@ public sealed class CoreSchemaSnapshotTypeValidationTests
         // The schema proof must not disappear at that boundary.
         Assert.Equal(
             command.PlanFingerprint,
-            HsSqlAgent.SqlCore.Core.Execution.DmlFingerprintService.ComputePlanFingerprint(
+            HsSqlCore.Compiler.Core.Execution.DmlFingerprintService.ComputePlanFingerprint(
                 command, context.PolicyVersion));
         Assert.NotNull(command.CompileEvidence);
         Assert.Contains(command.CompileEvidence!.Assurances,

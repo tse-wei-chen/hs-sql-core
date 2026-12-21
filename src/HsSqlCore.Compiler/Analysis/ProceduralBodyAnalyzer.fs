@@ -1,16 +1,16 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.SqlParsing
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
-open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.SqlParsing
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.Typestate
+open HsSqlCore.Compiler.Rewrite.RewriteLexer
 
 /// Syntax-only bounded PostgreSQL LANGUAGE SQL procedure body inspection.
 /// A parsed body is NOT proof of validity against server metadata, successful

@@ -1,11 +1,11 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Capability-proof traversal over the normalized closed F# AST.
 /// This module proves expression/filter/target capabilities only; stage ordering and
@@ -520,7 +520,7 @@ module internal RewriteCapabilityValidation =
         let onJoin join =
             match join with
             | NaturalJoin _ ->
-                match SqlNaturalJoinCapabilityRules.TargetValidationError(provider) with
+                match SqlNaturalJoinCapabilityRules.TargetValidationError(provider, targetProfile) with
                 | null -> ()
                 | message -> raise (SqlCompilationException(message))
             | UsingJoin _ ->

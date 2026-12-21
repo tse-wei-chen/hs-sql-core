@@ -1,8 +1,8 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.RenderSupport
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.RenderSupport
 
 /// Non-recursive provider leaf emission. Keep scalar conversion and
 /// identifier quoting implementation details out of the consuming modules.

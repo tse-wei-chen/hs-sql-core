@@ -1,12 +1,9 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Models;
-using HsSqlAgent.SqlCore.Script;
-using HsSqlAgent.SqlCore.Core.Compilation;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.SqlServer.Contracts;
 
 /// <summary>
 /// Closed-world, non-executable catalog analysis of exact INT unique-key

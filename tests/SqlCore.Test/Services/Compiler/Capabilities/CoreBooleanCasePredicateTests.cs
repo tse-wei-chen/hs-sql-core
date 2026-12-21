@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreBooleanCasePredicateTests
 {
@@ -46,8 +47,8 @@ public sealed class CoreBooleanCasePredicateTests
     }
 
     private static CompiledSqlCommand Compile(string sql, SqlAgentToolType provider) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres),
             provider,
             new SqlPlanValidationContext(
                 "boolean-case-predicate-v1",

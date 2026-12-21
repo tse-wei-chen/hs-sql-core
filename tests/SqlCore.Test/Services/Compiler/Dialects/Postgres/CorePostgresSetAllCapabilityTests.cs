@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dialects.Postgres;
 
 public sealed class CorePostgresSetAllCapabilityTests
 {
@@ -61,8 +62,8 @@ public sealed class CorePostgresSetAllCapabilityTests
     private static CompiledSqlCommand Compile(
         string sql,
         SqlAgentToolType targetProvider) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres),
             targetProvider,
             new SqlPlanValidationContext("postgres-set-all-v1"),
             new SqlExecutionPlanPolicy());

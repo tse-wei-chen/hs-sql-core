@@ -1,10 +1,10 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
-using HsSqlAgent.SqlCore.Core.Execution;
+using HsSqlCore.Compiler.Core.Execution;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Contracts;
 
 public sealed class SqlCoreFingerprintFramingTests
 {

@@ -1,13 +1,10 @@
-using System;
-using System.Threading.Tasks;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Npgsql;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Dialects.Postgres.Contracts;
 
 /// <summary>
 /// PostgreSQL CREATE VIEW WHERE supports typed, NULL-safe comparisons against

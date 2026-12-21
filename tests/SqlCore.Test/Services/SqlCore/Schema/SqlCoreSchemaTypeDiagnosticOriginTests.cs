@@ -1,14 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Schema;
 
 /// <summary>
 /// Static family evidence is attributed only when a mismatch is proven.
@@ -16,6 +9,17 @@ namespace SqlAgent.Test.Services;
 /// </summary>
 public sealed class SqlCoreSchemaTypeDiagnosticOriginTests
 {
+    [Theory]
+    [InlineData(SqlAgentToolType.MsSqlServer, "ROW_NUMBER")]
+    [InlineData(SqlAgentToolType.MsSqlServer, "RANK")]
+    [InlineData(SqlAgentToolType.MsSqlServer, "DENSE_RANK")]
+    public void RankingWindowCannotSupplyTextForLike(SqlAgentToolType dialect, string function)
+    {
+        var error = Failure(dialect,
+            $"SELECT {function}() OVER (ORDER BY id) LIKE '1%' FROM items");
+        Assert.Equal("SQL_SCHEMA_TYPE_MISMATCH", error.Diagnostic!.Code);
+    }
+
     public static IEnumerable<object[]> Providers() =>
         Enum.GetValues<SqlAgentToolType>().Select(d => new object[] { d });
 

@@ -1,12 +1,10 @@
 using System.Collections.Immutable;
 using System.Data.Common;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Integration.Test.Services.SqlCore.Dialects.Sqlite.Live;
 
 /// <summary>
 /// Real SQLite update effects and RETURNING rows must match the compiled

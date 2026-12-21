@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public sealed class CoreDmlReturningTests
 {
@@ -30,27 +31,23 @@ public sealed class CoreDmlReturningTests
     {
         const string sql = "INSERT INTO users (id) VALUES (1) RETURNING id";
         var sourceError = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Sqlite));
+            SqlDocument.ParseDml(sql, SqlAgentToolType.Sqlite));
         Assert.Contains("3.35", sourceError.Message, StringComparison.OrdinalIgnoreCase);
 
         var profile = new SqlProviderCapabilityProfile(
             SqlAgentToolType.Sqlite,
             ServerVersion: new Version(3, 35));
-        var parsed = CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Sqlite, profile);
-        var compiler = CoreDmlCompiler.CreateDefault();
+        var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Sqlite, profile);
 
         var targetError = Assert.Throws<SqlCompilationException>(() =>
-            compiler.Compile(
-                parsed,
-                SqlAgentToolType.Sqlite,
-                new SqlPlanValidationContext("policy-v1")));
+            SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Sqlite, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken));
         Assert.Contains("3.35", targetError.Message, StringComparison.OrdinalIgnoreCase);
 
-        var command = compiler.Compile(
+        var command = SqlCoreFacade.CompileDml(
             parsed,
             SqlAgentToolType.Sqlite,
             new SqlPlanValidationContext("policy-v1"),
-            targetProfile: profile);
+            targetProfile: profile, policy: null, conflictTargetAssurance: null);
 
         Assert.True(command.ReturnsRows);
         Assert.Contains("RETURNING", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -64,7 +61,7 @@ public sealed class CoreDmlReturningTests
             SqlAgentToolType.Firebird,
             ServerVersion: new Version(4, 0));
         var sourceError = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Firebird, oldProfile));
+            SqlDocument.ParseDml(sql, SqlAgentToolType.Firebird, oldProfile));
         Assert.Contains("5.0", sourceError.Message, StringComparison.OrdinalIgnoreCase);
 
         var profile = new SqlProviderCapabilityProfile(
@@ -89,15 +86,12 @@ public sealed class CoreDmlReturningTests
         SqlAgentToolType target,
         string expectedMessage)
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "DELETE FROM users WHERE id = 1 RETURNING id",
             SqlAgentToolType.Postgres);
 
         var error = Assert.Throws<SqlCompilationException>(() =>
-            CoreDmlCompiler.CreateDefault().Compile(
-                parsed,
-                target,
-                new SqlPlanValidationContext("policy-v1")));
+            SqlCoreFacade.CompileDml(parsed, target, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken));
 
         Assert.Contains(expectedMessage, error.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -105,14 +99,11 @@ public sealed class CoreDmlReturningTests
     [Fact]
     public void Parse_ReturningQualifiedColumn_IsRepresentedAndCompiles()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "DELETE FROM users WHERE id = 1 RETURNING users.id",
             SqlAgentToolType.Postgres);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("policy-v1"));
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken);
 
         Assert.True(command.ReturnsRows);
         Assert.Contains("RETURNING", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -121,14 +112,11 @@ public sealed class CoreDmlReturningTests
     [Fact]
     public void Parse_ReturningWildcardCanMixWithColumns()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "DELETE FROM users WHERE id = 1 RETURNING *, id",
             SqlAgentToolType.Postgres);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("policy-v1"));
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken);
 
         Assert.True(command.ReturnsRows);
         Assert.Contains("RETURNING", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -158,11 +146,11 @@ public sealed class CoreDmlReturningTests
         SqlProviderCapabilityProfile? sourceProfile = null,
         SqlProviderCapabilityProfile? targetProfile = null)
     {
-        var parsed = CoreSqlTextParser.ParseDml(sql, sourceDialect, sourceProfile);
-        return CoreDmlCompiler.CreateDefault().Compile(
+        var parsed = SqlDocument.ParseDml(sql, sourceDialect, sourceProfile);
+        return SqlCoreFacade.CompileDml(
             parsed,
             targetProvider,
             new SqlPlanValidationContext("policy-v1"),
-            targetProfile: targetProfile);
+            targetProfile: targetProfile, policy: null, conflictTargetAssurance: null);
     }
 }

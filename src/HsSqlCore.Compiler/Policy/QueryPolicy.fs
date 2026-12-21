@@ -1,9 +1,9 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.RewritePolicy
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.RewritePolicy
 
 /// Query-only row-limit policy: cannot receive a Mutation AST as a valid query.
 module internal RewriteQueryPolicy =

@@ -1,15 +1,15 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Core.Pipeline
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.SqlTranslation.DateFormats
-open HsSqlAgent.SqlCore.SqlTranslation.Functions
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Core.Pipeline
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.SqlTranslation.DateFormats
+open HsSqlCore.Compiler.SqlTranslation.Functions
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 module internal AggregateValidation =
 
@@ -159,6 +159,9 @@ module internal AggregateValidation =
             | SqlAgentToolType.Sqlite -> Some(Version(3, 28))
             | _ -> None
         match minimum with
+        | None when provider = SqlAgentToolType.Oracle ->
+            SqlWindowCapabilityRules.OraclePeerFrameValidationError(provider, profile, side)
+            |> Option.ofObj
         | None ->
             Some("SQL capability '" + capability + "' has no proven " + side
                  + " semantics for provider " + string provider + ".")
@@ -259,7 +262,11 @@ module internal AggregateValidation =
                     match window.Frame with
                     | Some frame ->
                         let prove capability =
-                            if enforceSource then
+                            let oracleNative = source = SqlAgentToolType.Oracle || target = SqlAgentToolType.Oracle
+                            if oracleNative && source <> target then
+                                raise (SqlCompilationException(
+                                    "SQL capability '" + capability + "' is native-only when Oracle participates."))
+                            if enforceSource || oracleNative then
                                 match peerFrameVersionError capability "source" source sourceProfile with
                                 | Some message -> raise (SqlCompilationException(message))
                                 | None -> ()
@@ -312,18 +319,20 @@ module internal AggregateValidation =
                 | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) -> push (AggregateQuery query)
                 | LateralDerivedTable(query, _) ->
-                    // Oracle, MySQL and PostgreSQL share a typed lateral
+                    // The native providers share a typed lateral
                     // shape, but provider-specific correlation, cardinality
                     // and row-source visibility do not imply translation.
                     if source <> target
                        && (source = SqlAgentToolType.MySQL
                            || target = SqlAgentToolType.MySQL
                            || source = SqlAgentToolType.Oracle
-                           || target = SqlAgentToolType.Oracle) then
+                           || target = SqlAgentToolType.Oracle
+                           || source = SqlAgentToolType.Firebird
+                           || target = SqlAgentToolType.Firebird) then
                         raise (SqlCompilationException(
-                            "SQL capability 'select.lateral_derived' is native-only for Oracle/MySQL; cross-provider LATERAL lowering remains fail-closed. Source provider "
+                            "SQL capability 'select.lateral_derived' is native-only for Oracle/MySQL/Firebird; cross-provider LATERAL lowering remains fail-closed. Source provider "
                             + string source + ", target provider " + string target + "."))
-                    if enforceSource then
+                    if enforceSource || source = SqlAgentToolType.Firebird then
                         match SqlLateralDerivedTableCapabilityRules.SourceValidationError(source, sourceProfile) with
                         | null -> ()
                         | message -> raise (SqlCompilationException(message))
@@ -332,6 +341,17 @@ module internal AggregateValidation =
                     | message -> raise (SqlCompilationException(message))
                     push (AggregateQuery query)
             | AggregateSelect select ->
+                if (source = SqlAgentToolType.Firebird || target = SqlAgentToolType.Firebird)
+                   && (select.Joins |> List.exists (function NaturalJoin _ -> true | _ -> false)) then
+                    if source <> target then
+                        raise (SqlCompilationException(
+                            "SQL capability 'join.natural' is native-only when Firebird participates."))
+                    match SqlNaturalJoinCapabilityRules.SourceValidationError(source, sourceProfile) with
+                    | null -> ()
+                    | message -> raise (SqlCompilationException(message))
+                    match SqlNaturalJoinCapabilityRules.TargetValidationError(target, targetProfile) with
+                    | null -> ()
+                    | message -> raise (SqlCompilationException(message))
                 // Ordinary WITH is a native MySQL 8.0.1+ grammar capability.
                 // Check both sides here as well as at parsing so a parsed
                 // statement cannot bypass version proof through a CLR adapter.

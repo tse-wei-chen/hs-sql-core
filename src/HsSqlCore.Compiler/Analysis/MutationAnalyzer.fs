@@ -1,13 +1,13 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Read-only source evidence for statically analyzed DML. Never provides a
 /// physical target table, executable mutation permission, or runtime effect
@@ -71,10 +71,7 @@ module internal RewriteMutationSourceMatchProof =
             // names retain their exact spelling. Never uppercase quoted names.
             if part.WasQuoted then part.Value else part.Value.ToUpperInvariant()
         | SqlAgentToolType.Sqlite ->
-            // Follow RewriteCatalogIdentifierProof.canonicalName: SQLite
-            // virtual Catalog physical names are upper-canonical even when
-            // the identifier was quoted. PostgreSQL's lowercase rule differs.
-            part.Value.ToUpperInvariant()
+            RewriteCatalogIdentifierProof.sqliteAsciiUpper part.Value
         | _ ->
             if part.WasQuoted then part.Value else part.Value.ToLowerInvariant()
 

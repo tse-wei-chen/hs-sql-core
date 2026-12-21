@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreCastGrammarExpansionTests
 {
@@ -125,7 +126,7 @@ public sealed class CoreCastGrammarExpansionTests
     public void Compile_DmlDoubleColonCast_UsesTheSameRawSourceBoundary()
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseDml(
+            SqlDocument.ParseDml(
                 "UPDATE users SET status = status::VARCHAR(20)",
                 SqlAgentToolType.MySQL));
 
@@ -136,12 +137,9 @@ public sealed class CoreCastGrammarExpansionTests
     [Fact]
     public void Compile_DmlPredicateSupportsSqlServerMaxCastGrammar()
     {
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseDml(
+        var command = SqlCoreFacade.CompileDml(SqlDocument.ParseDml(
                 "UPDATE users SET status = 'x' WHERE CAST(name AS VARCHAR(MAX)) = 'a'",
-                SqlAgentToolType.MsSqlServer),
-            SqlAgentToolType.MsSqlServer,
-            new SqlPlanValidationContext("policy-v1"));
+                SqlAgentToolType.MsSqlServer), SqlAgentToolType.MsSqlServer, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken);
 
         Assert.Contains("VARCHAR(MAX)", command.Sql, StringComparison.OrdinalIgnoreCase);
     }
@@ -150,8 +148,8 @@ public sealed class CoreCastGrammarExpansionTests
         string sql,
         SqlAgentToolType source,
         SqlAgentToolType target) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, source),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, source),
             target,
             new SqlPlanValidationContext("policy-v1"),
             new SqlExecutionPlanPolicy());

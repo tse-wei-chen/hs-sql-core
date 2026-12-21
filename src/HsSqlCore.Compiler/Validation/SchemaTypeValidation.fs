@@ -1,12 +1,12 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Core.Pipeline
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Core.Pipeline
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Type-family validation is opt-in and deliberately conservative.
 /// Unknown / unmodeled expression types do not produce speculative type proofs.
@@ -35,14 +35,16 @@ module internal RewriteSchemaTypeValidation =
         | SqlAgentToolType.Postgres when not part.WasQuoted -> part.Value.ToLowerInvariant()
         | SqlAgentToolType.Oracle | SqlAgentToolType.Firebird when not part.WasQuoted ->
             part.Value.ToUpperInvariant()
-        | SqlAgentToolType.MySQL | SqlAgentToolType.MsSqlServer | SqlAgentToolType.Sqlite ->
+        | SqlAgentToolType.Sqlite -> RewriteCatalogIdentifierProof.sqliteAsciiUpper part.Value
+        | SqlAgentToolType.MySQL | SqlAgentToolType.MsSqlServer ->
             part.Value.ToUpperInvariant()
         | _ -> part.Value
 
     let private catalogPart dialect (value: string) =
         RewriteResourceBudget.charge (max 1L (int64 value.Length))
         match dialect with
-        | SqlAgentToolType.MySQL | SqlAgentToolType.MsSqlServer | SqlAgentToolType.Sqlite ->
+        | SqlAgentToolType.Sqlite -> RewriteCatalogIdentifierProof.sqliteAsciiUpper value
+        | SqlAgentToolType.MySQL | SqlAgentToolType.MsSqlServer ->
             value.ToUpperInvariant()
         | _ -> value
 
@@ -532,7 +534,20 @@ module internal RewriteSchemaTypeValidation =
                 evaluate value |> ignore
                 window.PartitionBy |> List.iter (fun item -> evaluate item |> ignore)
                 window.OrderBy |> List.iter (fun item -> evaluate item.Expression |> ignore)
-                None
+                // Only built-in ranking functions with a known numeric family.
+                // Do not infer arbitrary schema-qualified or quoted user functions.
+                match Expr.unspan value with
+                | FunctionCall call when call.Arguments.IsEmpty && call.AggregateOrderBy.IsEmpty ->
+                    let ranking (part: IdentifierPart) =
+                        not part.WasQuoted &&
+                        match part.Value.ToUpperInvariant() with
+                        | "ROW_NUMBER" | "RANK" | "DENSE_RANK" -> true
+                        | _ -> false
+                    match catalog.Dialect, FunctionName.parts call.Name with
+                    | SqlAgentToolType.MsSqlServer, [name] when ranking name && not window.OrderBy.IsEmpty ->
+                        Some SqlSchemaValueKind.Numeric
+                    | _ -> None
+                | _ -> None
             | SimpleCase(value, branches, fallback) ->
                 evaluate value |> ignore
                 branches |> NonEmpty.iter (fun item ->

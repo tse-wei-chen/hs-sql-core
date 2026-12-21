@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Data;
 using System.Data.Common;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler.Enums;
 using MySql.Data.MySqlClient;
 using Npgsql;
 using SqlAgent.Service.Core.Execution;
@@ -257,7 +257,7 @@ public sealed class DmlTargetFenceLiveProviderIntegrationTests
     private static ValidatedDmlPlan CreateInsertPlan(SqlAgentToolType provider, long id)
     {
         const string policyVersion = "live-fence-provider-policy-v1";
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             $"INSERT INTO hs_sql_agent_dml_probe (id) VALUES ({id})", provider);
         var command = CoreDmlCompiler.CreateDefault().Compile(
             parsed, provider, new SqlPlanValidationContext(policyVersion));

@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public class CoreDmlPredicateLoweringTests
 {
@@ -102,9 +103,9 @@ public class CoreDmlPredicateLoweringTests
         string sql,
         SqlAgentToolType sourceDialect,
         SqlAgentToolType targetProvider) =>
-        CoreDmlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseDml(sql, sourceDialect),
+        SqlCoreFacade.CompileDml(
+            SqlDocument.ParseDml(sql, sourceDialect),
             targetProvider,
             new SqlPlanValidationContext("policy-v1"),
-            new DmlCompilationPolicy());
+            policy: new DmlCompilationPolicy(), targetProfile: null, conflictTargetAssurance: null);
 }

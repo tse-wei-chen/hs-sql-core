@@ -1,14 +1,14 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.Rewrite.RewriteSchemaAnalyzer
-open HsSqlAgent.SqlCore.Rewrite.RewriteViewJoinProof
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.Rewrite.RewriteSchemaAnalyzer
+open HsSqlCore.Compiler.Rewrite.RewriteViewJoinProof
 
 module internal ScriptDiagnostics =
     let diagnostic (syntax: SqlScriptStatementSyntax) code category message =

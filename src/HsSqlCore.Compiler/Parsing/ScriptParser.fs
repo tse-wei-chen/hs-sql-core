@@ -1,15 +1,15 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.SqlParsing
-open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.SqlParsing
+open HsSqlCore.Compiler.Rewrite.RewriteLexer
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Script-only parsing layer. Never produces executable plans or authorization proofs.
 /// The existing parser remains the single owner of recognized Query/Mutation grammar.

@@ -1,12 +1,12 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.Rewrite.RewriteLexer
 
 /// Bounded provider-specific transactional Catalog/Sessions snapshot machine.
 /// Only PostgreSQL SET search_path is modeled as rollbackable session state.
@@ -82,6 +82,12 @@ module internal RewriteTransactionAnalyzer =
             | SqlAgentToolType.Oracle, (["COMMIT"] | ["COMMIT"; "WORK"]) -> Commit
             | SqlAgentToolType.Oracle, (["ROLLBACK"] | ["ROLLBACK"; "WORK"]) -> Rollback
             | SqlAgentToolType.Oracle, _ -> Unsupported
+            | SqlAgentToolType.Postgres, (["END"] | ["END"; ("WORK" | "TRANSACTION")]) -> Commit
+            | SqlAgentToolType.Postgres, (["ABORT"] | ["ABORT"; ("WORK" | "TRANSACTION")]) -> Rollback
+            | SqlAgentToolType.MySQL, [("BEGIN" | "COMMIT" | "ROLLBACK"); "TRANSACTION"] -> Unsupported
+            | SqlAgentToolType.MySQL, ["RELEASE"; _] -> Unsupported
+            | SqlAgentToolType.MsSqlServer, ["COMMIT"; "WORK"] -> Commit
+            | SqlAgentToolType.MsSqlServer, ["ROLLBACK"; "WORK"] -> Rollback
             | SqlAgentToolType.MsSqlServer, (["BEGIN"; "TRAN"] | ["BEGIN"; "TRANSACTION"]) -> Begin
             | SqlAgentToolType.MsSqlServer, (["COMMIT"; "TRAN"] | ["COMMIT"; "TRANSACTION"] | ["COMMIT"]) -> Commit
             | SqlAgentToolType.MsSqlServer, (["ROLLBACK"; "TRAN"] | ["ROLLBACK"; "TRANSACTION"] | ["ROLLBACK"]) -> Rollback
@@ -90,6 +96,17 @@ module internal RewriteTransactionAnalyzer =
             | SqlAgentToolType.MsSqlServer, ["ROLLBACK"; ("TRAN" | "TRANSACTION"); _] ->
                 match idAt 2 with Some name -> RollbackTo name | _ -> Unsupported
             | SqlAgentToolType.MsSqlServer, _ -> Unsupported
+            // SQLite's explicit modes change native lock acquisition, not
+            // the logical Catalog snapshot boundary. No physical lock proof.
+            | SqlAgentToolType.Sqlite, (["BEGIN"; ("DEFERRED" | "IMMEDIATE" | "EXCLUSIVE")]
+                                      | ["BEGIN"; ("DEFERRED" | "IMMEDIATE" | "EXCLUSIVE"); "TRANSACTION"]) -> Begin
+            // SQLite does not inherit the WORK or START TRANSACTION grammar.
+            | SqlAgentToolType.Sqlite, (["BEGIN"; "WORK"] | ["START"; "TRANSACTION"]
+                                      | ["COMMIT"; "WORK"] | ["ROLLBACK"; "WORK"]) -> Unsupported
+            | SqlAgentToolType.Sqlite, (["END"] | ["END"; "TRANSACTION"]) -> Commit
+            | SqlAgentToolType.Sqlite, (["ROLLBACK"; "TRANSACTION"; "TO"; _]
+                                      | ["ROLLBACK"; "TRANSACTION"; "TO"; "SAVEPOINT"; _]) ->
+                match idAt (values.Length - 1) with Some name -> RollbackTo name | _ -> Unsupported
             | _, (["BEGIN"] | ["BEGIN"; "WORK"] | ["BEGIN"; "TRANSACTION"] | ["START"; "TRANSACTION"]) -> Begin
             | _, (["COMMIT"] | ["COMMIT"; "WORK"] | ["COMMIT"; "TRANSACTION"]) -> Commit
             | _, (["ROLLBACK"] | ["ROLLBACK"; "WORK"] | ["ROLLBACK"; "TRANSACTION"]) -> Rollback

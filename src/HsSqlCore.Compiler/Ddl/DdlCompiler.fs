@@ -1,16 +1,16 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
 open System.Security.Cryptography
 open System.Text
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Ddl
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Rewrite.RewriteSchemaAnalyzer
-open HsSqlAgent.SqlCore.Script
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Ddl
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Rewrite.RewriteSchemaAnalyzer
+open HsSqlCore.Compiler.Script
 
 /// A third, strictly separate executable COMPILATION domain. Static DDL
 /// parsing and Catalog analysis alone can never construct PolicyCheckedDdl.

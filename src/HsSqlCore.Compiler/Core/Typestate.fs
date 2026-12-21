@@ -1,8 +1,8 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.SqlSyntax
 
 /// Unforgeable compiler-stage wrappers. Construction is intentionally centralized here.
 module internal Typestate =

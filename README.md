@@ -17,16 +17,19 @@ This installs the current stable version from [NuGet](https://www.nuget.org/pack
 
 ## Compile a query
 
+The example uses the 0.4.0 namespaces. For 0.3.0, use the
+`HsSqlAgent.SqlCore` prefix in place of `HsSqlCore.Compiler` in each import.
+
 This example allows access to the `users` table and compiles a PostgreSQL query.
 The result keeps the value `1` in the parameter collection, separate from the SQL text.
 
 ```csharp
 using System;
 using System.Collections.Generic;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Compilation;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.Enums;
 
 var validation = new SqlPlanValidationContext(
     "user-lookup",
@@ -53,8 +56,7 @@ APIs are explicit exceptions: they read a caller-owned open connection to mint
 live evidence. SQLite catalog observations are isolated from proof validation;
 the evidence constructor remains private. The host must still revalidate the
 proof in the execution environment and enforce authorization. These APIs remain
-in the compiler assembly for published CLR compatibility; the package is
-driver-free, not entirely I/O-free.
+in the driver-free compiler assembly and perform I/O through the host.
 
 ## What can I do with the compiler?
 
@@ -79,15 +81,18 @@ Core-first downstream upgrade sequence.
 
 ## Public API compatibility
 
-Every pull request runs NuGet-to-NuGet API compatibility checks against the
-immutable published **0.1.0** and **0.2.0** commits
-([`0d8084c364a7`](https://github.com/tse-wei-chen/hs-sql-core/commit/0d8084c364a7b3f33ea2e88f18cefd847506c801),
-[`3e117af4e9ab`](https://github.com/tse-wei-chen/hs-sql-core/commit/3e117af4e9ababc02a10f3883175182ec7be2c71)).
-The CI packs each baseline and candidate for `net8.0` and `net10.0`, verifies both
-assemblies are present, and uses Microsoft's pinned **ApiCompat** tool to
-reject removed or incompatible CLR APIs, including changed public parameter
-names. Additive APIs are allowed; changing a baseline requires a deliberate
-compatibility/versioning decision, not simply updating a snapshot.
+**0.4.0 breaks source and binary compatibility with 0.1–0.3.** Move connection,
+metadata and execution contracts into the host. Replace query builder DTOs
+with SQL or immutable `SqlDocument` instances. Use `SqlCoreFacade.CompileQuery` and
+`SqlCoreFacade.CompileDml` in place of instance compilers. Obtain try results
+from the facade. Replace
+the namespace prefix `HsSqlAgent.SqlCore` with `HsSqlCore.Compiler` and
+rebuild all consumers, including plugins. The assembly file remains
+`HsSqlAgent.SqlCore.dll`.
+
+CI compares both target frameworks against the [0.4.0 document API](https://github.com/tse-wei-chen/hs-sql-core/commit/a7eab23ffae89ab4f930b7b33de51912ec221547).
+ApiCompat checks for breaking changes, including public parameter renames,
+without a suppression list. The baseline is a development commit.
 
 Both pull-request package validation and the NuGet publication workflow restore
 the exact locally packed candidate into an isolated NuGet cache, compare the
@@ -96,20 +101,17 @@ on .NET 8 and .NET 10. Publication must pass this consumer gate before acquiring
 NuGet credentials. Agent applications should upgrade against the released
 compiler version rather than temporary project references.
 
-This gate protects published .NET consumer contracts. SQL semantic parity,
-diagnostics, execution policy and runtime behavior remain covered by separate
-test and database-parity checks; passing API compatibility does not establish
-behavioral equivalence. The check does not publish a package.
+Separate tests cover SQL semantics, diagnostics, execution policy and runtime behavior.
 
 ## Release changes and migration
 
-See the [0.3.0 release compatibility and migration guide](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md)
+See the [Current release compatibility and migration guide](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md)
 for the capability changes, safety contract differences and Core-first upgrade
 sequence. A version in source is a candidate until published on NuGet.
 
 ## Upgrading from HsSqlAgent.SqlCore
 
-Replace the old package reference with `HsSqlCore.Compiler`. Keep your existing
-`HsSqlAgent.SqlCore` imports. Both packages provide the same assembly, so reference only one.
+Replace the old package reference with `HsSqlCore.Compiler`. Change the prefix of all
+`HsSqlAgent.SqlCore` imports to `HsSqlCore.Compiler` and rebuild your application. Both packages provide the same assembly, so reference only one.
 
 Licensed under [Apache 2.0](https://github.com/tse-wei-chen/hs-sql-core/blob/main/LICENSE).

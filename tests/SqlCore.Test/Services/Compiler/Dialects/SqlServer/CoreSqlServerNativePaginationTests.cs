@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dialects.SqlServer;
 
 public sealed class CoreSqlServerNativePaginationTests
 {
@@ -173,8 +174,8 @@ public sealed class CoreSqlServerNativePaginationTests
     }
 
     private static CompiledSqlCommand Compile(string sql) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres),
             SqlAgentToolType.MsSqlServer,
             new SqlPlanValidationContext("sqlserver-native-pagination-v1"),
             new SqlExecutionPlanPolicy());

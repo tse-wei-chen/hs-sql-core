@@ -1,8 +1,8 @@
-namespace HsSqlAgent.SqlCore.Ddl
+namespace HsSqlCore.Compiler.Ddl
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Catalog
+open HsSqlCore.Compiler.Catalog
 
 /// Presence within a caller-declared virtual catalog, NOT in a live database.
 type DdlObjectPresence =

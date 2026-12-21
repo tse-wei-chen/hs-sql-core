@@ -1,11 +1,9 @@
 using System.Data.Common;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Npgsql;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Dialects.Postgres.Live;
 
 /// <summary>
 /// Real PostgreSQL execution comparison, not just SQL-text parity.

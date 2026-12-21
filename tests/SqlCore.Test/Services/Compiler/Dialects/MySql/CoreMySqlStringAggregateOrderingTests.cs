@@ -1,22 +1,23 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dialects.MySql;
 
 public sealed class CoreMySqlStringAggregateOrderingTests
 {
     [Fact]
     public void Parse_MySqlGroupConcatOrderingAndSeparator_AreStructured()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT GROUP_CONCAT(name ORDER BY created_at DESC, name ASC SEPARATOR '|') FROM users",
             SqlAgentToolType.MySQL);
-        var function = Assert.IsType<FunctionCallExpr>(
-            Assert.Single(Assert.IsType<SelectStatement>(parsed.Statement).Select).Expression);
+        var function = Assert.IsType<S.Expr.FunctionCall>(
+            Assert.Single(Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item.Head.Projection).Expression.Unwrapped).Item;
 
         Assert.Single(function.Arguments);
         Assert.Equal(2, function.AggregateOrderBy.Length);
-        Assert.Equal(AggregateOrderSyntaxKind.Inline, function.AggregateOrderSyntax);
-        Assert.Equal("|", function.AggregateSeparatorClause);
+        Assert.Equal(S.AggregateOrderSyntax.InlineAggregateOrder, function.AggregateOrderSyntax);
+        Assert.Equal("|", function.AggregateSeparator?.Value);
         Assert.True(function.AggregateOrderBy[0].Descending);
     }
 
@@ -79,7 +80,7 @@ public sealed class CoreMySqlStringAggregateOrderingTests
     public void Parse_MySqlSeparator_RequiresStringLiteral()
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(
+            SqlDocument.ParseQuery(
                 "SELECT GROUP_CONCAT(name SEPARATOR separator_column) FROM users",
                 SqlAgentToolType.MySQL));
 
@@ -91,13 +92,9 @@ public sealed class CoreMySqlStringAggregateOrderingTests
     public void Compile_NonMySqlRawSeparatorClause_FailsAtSourceBoundary()
     {
         var error = Assert.Throws<SqlCompilationException>(() =>
-            CoreSqlCompiler.CreateDefault().Compile(
-                CoreSqlTextParser.ParseQuery(
+            SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(
                     "SELECT STRING_AGG(name, ',' SEPARATOR '|') FROM users",
-                    SqlAgentToolType.Postgres),
-                SqlAgentToolType.Postgres,
-                new SqlPlanValidationContext("policy-v1"),
-                new SqlExecutionPlanPolicy()));
+                    SqlAgentToolType.Postgres), SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken));
 
         Assert.Contains("SEPARATOR", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("MySQL GROUP_CONCAT", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -107,13 +104,9 @@ public sealed class CoreMySqlStringAggregateOrderingTests
     public void Compile_SqliteGroupConcatSeparatorClause_FailsAtSourceBoundary()
     {
         var error = Assert.Throws<SqlCompilationException>(() =>
-            CoreSqlCompiler.CreateDefault().Compile(
-                CoreSqlTextParser.ParseQuery(
+            SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(
                     "SELECT GROUP_CONCAT(name SEPARATOR '|') FROM users",
-                    SqlAgentToolType.Sqlite),
-                SqlAgentToolType.Sqlite,
-                new SqlPlanValidationContext("policy-v1"),
-                new SqlExecutionPlanPolicy()));
+                    SqlAgentToolType.Sqlite), SqlAgentToolType.Sqlite, new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken));
 
         Assert.Contains("SEPARATOR", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("MySQL GROUP_CONCAT", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -122,19 +115,11 @@ public sealed class CoreMySqlStringAggregateOrderingTests
     [Fact]
     public void Compile_StructuredOrdering_ToMySql_DoesNotRequireSourceProfile()
     {
-        var parsedSource = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT STRING_AGG(name, '|' ORDER BY created_at DESC) FROM users",
             SqlAgentToolType.Postgres);
-        var parsed = new ParsedStatement(
-            parsedSource.Statement,
-            SqlAgentToolType.Oracle,
-            false);
 
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.MySQL,
-            new SqlPlanValidationContext("policy-v1"),
-            new SqlExecutionPlanPolicy());
+        var command = SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.MySQL, new SqlPlanValidationContext("policy-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
         Assert.Contains("GROUP_CONCAT(", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("ORDER BY", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -154,8 +139,8 @@ public sealed class CoreMySqlStringAggregateOrderingTests
     }
 
     private static CompiledSqlCommand CompileRaw(string sql) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.MySQL),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, SqlAgentToolType.MySQL),
             SqlAgentToolType.MySQL,
             new SqlPlanValidationContext("policy-v1"),
             new SqlExecutionPlanPolicy());

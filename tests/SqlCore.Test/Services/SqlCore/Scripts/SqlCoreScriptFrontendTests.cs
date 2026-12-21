@@ -1,9 +1,8 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Scripts;
 
 public sealed class SqlCoreScriptFrontendTests
 {
@@ -94,7 +93,7 @@ public sealed class SqlCoreScriptFrontendTests
     }
 
     [Fact]
-    public void Script_InvalidQueryIsNotMistakenForAParsedStatement()
+    public void Script_InvalidQueryIsNotMistakenForASqlDocument()
     {
         const string sql = "SELECT FROM users; SELECT 1;";
         var script = SqlCoreFacade.ParseScript(sql, SqlAgentToolType.Postgres, TestContext.Current.CancellationToken);

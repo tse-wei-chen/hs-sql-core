@@ -1,7 +1,7 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
 
 /// Shared profile-aware source frontend for raw SQL, scripts, DDL and inspection.
 /// This layer never depends on CLR facade orchestration or target compilation.

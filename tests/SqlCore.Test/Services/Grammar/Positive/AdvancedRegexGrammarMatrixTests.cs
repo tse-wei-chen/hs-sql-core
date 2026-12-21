@@ -1,10 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.Positive;
 
 public sealed class AdvancedRegexGrammarMatrixTests
 {
@@ -91,11 +88,7 @@ public sealed class AdvancedRegexGrammarMatrixTests
         string sql,
         string renderMarker)
     {
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, sourceDialect),
-            sourceDialect,
-            new SqlPlanValidationContext("advanced-regex-grammar-v1"),
-            new SqlExecutionPlanPolicy());
+        var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(sql, sourceDialect), sourceDialect, new SqlPlanValidationContext("advanced-regex-grammar-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
         Assert.False(string.IsNullOrWhiteSpace(command.Sql), name);
         Assert.Contains(renderMarker, command.Sql, StringComparison.OrdinalIgnoreCase);

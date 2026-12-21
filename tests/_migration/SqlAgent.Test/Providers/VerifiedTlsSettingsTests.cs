@@ -1,4 +1,4 @@
-using HsSqlAgent.SqlCore.Models;
+using HsSqlCore.Compiler.Models;
 using MySql.Data.MySqlClient;
 using Npgsql;
 using Xunit;

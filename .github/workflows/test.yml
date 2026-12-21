@@ -25,13 +25,15 @@ jobs:
             8.0.x
             10.0.x
       - name: Run migrated core contracts
-        run: dotnet test --project tests/SqlCore.Test/SqlCore.Test.csproj --minimum-expected-tests 27256 -- --fail-skips on
+        run: dotnet test --project tests/SqlCore.Test/SqlCore.Test.csproj --minimum-expected-tests 27674 -- --fail-skips on
       - name: Verify six-provider corpus inventory
         run: dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance -- sql-corpus --manifest tests/SqlCore.Test/SyntaxCorpus/sqlcore-coverage-manifest.json --output artifacts/sqlcore-coverage-ledger.json
       - name: Run SQLite semantic parity contracts
-        run: dotnet test --project tests/SqlCore.Integration.Test/SqlCore.Integration.Test.csproj --minimum-expected-tests 240 -- --fail-skips on
+        run: dotnet test --project tests/SqlCore.Integration.Test/SqlCore.Integration.Test.csproj --minimum-expected-tests 292 -- --fail-skips on
       - name: Record ABI and behavior inventory
         run: |
+          dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks -- --capability-ledger artifacts/capabilities.jsonl
+          diff --strip-trailing-cr -u docs/capabilities.jsonl artifacts/capabilities.jsonl
           dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks -- --v3-abi --output artifacts/v3-public-abi.json
           dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks --no-build -- --v3-inventory --output artifacts/v3-inventory.json
       - name: Gate constrained-stack capability cases
@@ -46,38 +48,34 @@ jobs:
             artifacts/v3-public-abi.json
             artifacts/v3-inventory.json
             artifacts/sqlcore-coverage-ledger.json
+            artifacts/capabilities.jsonl
             artifacts/sqlcore-capability-stack-*.json
           if-no-files-found: error
 
   public-api-compatibility:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        baseline:
-          - { version: '0.1.0', commit: '0d8084c364a7b3f33ea2e88f18cefd847506c801' }
-          - { version: '0.2.0', commit: '3e117af4e9ababc02a10f3883175182ec7be2c71' }
+    # Pin the 0.4.0 document API independently of the PR base.
+    env:
+      API_BASELINE: a7eab23ffae89ab4f930b7b33de51912ec221547
     steps:
       - uses: actions/checkout@v4
-      # Each shipped package defines an immutable public API contract.
-      # Never reset the baseline to the PR base: that would permit cumulative
-      # breaking changes to slip through successive pull requests.
-      - name: Checkout immutable ${{ matrix.baseline.version }} API baseline
+
+      - name: Checkout immutable 0.4.0 document API baseline
         uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.baseline.commit }}
+          ref: ${{ env.API_BASELINE }}
           path: baseline-core
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
             8.0.x
             10.0.x
-      - name: Check shipped package ABI and public parameter names
+      - name: Check post-migration package ABI and public parameter names
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C baseline-core rev-parse HEAD)" = "${{ matrix.baseline.commit }}"
+          test "$(git -C baseline-core rev-parse HEAD)" = "${{ env.API_BASELINE }}"
           mkdir -p "$RUNNER_TEMP/sqlcore-api-baseline" "$RUNNER_TEMP/sqlcore-api-candidate"
           dotnet pack baseline-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release -o "$RUNNER_TEMP/sqlcore-api-baseline"
           dotnet pack src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release -o "$RUNNER_TEMP/sqlcore-api-candidate"

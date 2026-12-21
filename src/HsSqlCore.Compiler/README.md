@@ -7,22 +7,81 @@ schema/compile evidence and parameterized command output. Connection creation,
 credentials, native metadata reads, execution timeouts and authorization remain
 host responsibilities.
 
-The following previously published host contracts are retained under
-`Compatibility/LegacyHostContracts.fs` with unchanged CLR names and signatures:
+Core 0.4.0 removes the following host contracts.
 
 | Legacy surface | Logical owner |
 | --- | --- |
 | `BuildDbConnectionModelBase`, `BuildDbConnectionModel` | Host connection configuration |
 | `TestDbConnectionBase`, `TestDbConnectionRequest`, `TestDbConnectionVM` | Host connection management |
 | `ColumnInfo` | Host/provider metadata DTO |
-| `SqlExecutionPolicy` | Legacy host policy DTO; compiler uses typed compilation policies |
+| `SqlExecutionPolicy` | Host runtime limits and typed compilation policies |
 | `QueryExecutionResult`, `ISqlCommandExecutor` | Host query execution |
 
-These are not new compiler extension points. This is a source ownership boundary,
-not a type/assembly migration. Existing consumers keep their imports and
-behavior. Removing or moving these published types requires a deliberate
-compatibility/versioning decision, a released upstream contract, and downstream
-migration; do not introduce a second copy into the compiler.
+No type forwarders are provided. Define the required contracts in the host
+before upgrading. Use `SqlExecutionPlanPolicy` for query compilation and
+enforce runtime limits at the point of execution.
+
+## Compiler API migration
+
+Use `SqlCoreFacade.CompileQuery` and `SqlCoreFacade.CompileDml` directly.
+When migrating a parsed DML call with a profile or key assurance, pass
+the policy, target profile and conflict target assurance explicitly.
+Supply null for any missing optional input. Invalid provider arguments
+raise argument exceptions before compilation.
+
+Replace `QueryDefinition`, `DmlDefinition`, condition DTOs, mutable CLR
+statements and the mapper with SQL. Parse once with `SqlDocument.ParseQuery`
+or `SqlDocument.ParseDml` and use the same document for inspection and
+compilation. `SqlMutationBatch.Parse` returns a sequence of validated documents.
+Use `SqlSyntax` for read-only structural inspection. Native syntax exposes
+F# discriminated unions, options and immutable lists. No public compiler
+entry point accepts a caller-built syntax tree.
+
+`WithMutationTarget` takes exact metadata name parts. `SelectMutationRows`,
+`SelectByIntegerKey` and `SelectInsertSource` derive queries for the host
+to compile under its validation policy. Each operation returns a new document
+without source text. Perform source-token checks on the original document.
+Temporal parsing returns `DateOnly`, `TimeOnly` or a `SqlSyntax.ScalarValue`
+timestamp case. Bind explicit local and offset values distinctly.
+
+Obtain `SqlCoreTryResult<T>` from the facade's Try methods. Applications
+can no longer construct a contradictory result with a failure and a value.
+
+## Inspecting static evidence
+
+- SQL Server ranking windows with ORDER BY expose a numeric type family
+  for ROW_NUMBER, RANK and DENSE_RANK. Quoted or qualified functions are
+  excluded from this inference.
+- `SqlCoreInspection.GetMutationFacts` exposes `MatchSourceCount` and
+  `MatchEqualities` for UPDATE FROM, DELETE USING and MERGE. The pairs
+  preserve operand order for qualified column comparisons under AND.
+  OR branches are excluded. Repeated pairs, aliases and same-table
+  comparisons remain possible. Verify complete keys and physical identity
+  separately before relying on uniqueness.
+- `catalog.GetDependents(table.QualifiedName)` returns direct view, index,
+  constraint and incoming foreign key dependencies. For a foreign key the
+  columns belong to the referenced relation. Use the catalog's structured
+  identity, including schema parts. Partial catalogs can omit dependencies.
+- Script analysis recognizes PostgreSQL END and ABORT with optional WORK
+  or TRANSACTION and SQL Server COMMIT WORK and ROLLBACK WORK. MySQL
+  BEGIN/COMMIT/ROLLBACK TRANSACTION and RELEASE without SAVEPOINT retain
+  unknown effects. No execution privileges follow from these facts.
+
+## Reproducing the capability ledger
+
+Run this command from the repository root.
+
+```shell
+dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks -- --capability-ledger docs/capabilities.jsonl
+```
+
+Review changes by provider and ID. Each declared capability records the
+default status and a server-version-only probe. A null profiled detail
+means the explanation is unchanged. IDs beginning with `analysis.` record
+SQL, ordered statement results, diagnostics and final state from a known
+empty catalog with no server profile. These probes use the static compiler.
+Live parity and execution permissions require independent evidence.
+CI regenerates the ledger and fails on drift.
 
 ## Capabilities
 
@@ -35,6 +94,24 @@ Support depends on statement shape, provider, version, compilation policy and pr
 | DDL | `CompileDdl`, limited PostgreSQL `CompileDdlBatch`, immutable plans and static `PreviewDdl` | Modeled schema changes, virtual catalog evolution and dependencies |
 
 MySQL `->>` text extraction requires explicit MySQL 5.7.13+ source and target profiles. It lowers to `JSON_UNQUOTE(JSON_EXTRACT(column, path))` for a JSON column and constant modeled path. JSON null text is distinct from missing-path SQL NULL; other providers remain fail-closed.
+
+Oracle native window `GROUPS` and `EXCLUDE` require explicit source and target ServerVersion 21.0+ profiles. GROUPS requires ORDER BY peer keys; cross-provider Oracle peer-frame compilation remains fail-closed.
+
+Firebird native `LATERAL` derived tables require explicit source and target ServerVersion 4.0+ profiles. CROSS, INNER and LEFT JOIN preserve preceding-source correlation; cross-provider lowering remains fail-closed.
+
+Firebird native NATURAL JOIN is enabled for explicit source and target Firebird 5.0+ profiles declaring DATABASE_SQL_DIALECT=3 and CLIENT_SQL_DIALECT=3. Both declared facts are included in compile evidence; hosts must attest the actual runtime. Cross-provider lowering remains fail-closed. Older Firebird versions are not yet proven by this contract.
+
+SQLite 3.25+ static DDL analysis supports single unqualified `ALTER TABLE ... RENAME COLUMN ... TO ...` with an explicit version, simple ASCII identifiers, a canonical closed known Catalog and no unproven view/constraint dependencies. Ordered standalone index keys follow the rename. This does not admit RENAME into the executable DDL compiler whitelist.
+
+Firebird 5.0+ static DDL analysis admits native `ALTER TABLE ... ALTER [COLUMN] old TO new` with an explicit version, simple single-part canonical ASCII names, a closed known Catalog, and no unproven view/constraint dependencies. Standalone ordered index keys follow the rename. Older versions and executable DDL rename remain outside this proof.
+
+MySQL 8.0.11+ static DDL analysis admits single unqualified `ALTER TABLE ... RENAME COLUMN ... TO ...` under an explicit LOWER_CASE_TABLE_NAMES=0 profile, lowercase ASCII names, and a closed known Catalog without unproven view/key dependencies or residual implicit FK indexes. Ordered standalone index keys follow the rename. CHANGE COLUMN, other identifier modes and executable DDL rename remain outside this proof.
+
+SQL Server 2022+ static DDL analysis admits exact `EXEC[UTE] sys.sp_rename N'dbo.table.column', N'new_column', N'COLUMN'` with three positional string literals, a declared proven catalog collation, bounded simple ASCII names, a closed known dbo Catalog and no unproven view/key dependencies. This does not authorize execution, general EXEC, variables, other object types, or automatic module rewriting. The executable DDL whitelist remains unchanged.
+
+SQLite script analysis recognizes `BEGIN DEFERRED`, `BEGIN IMMEDIATE`, and `BEGIN EXCLUSIVE` with optional `TRANSACTION`. It also recognizes native `END [TRANSACTION]` as commit and `ROLLBACK TRANSACTION TO [SAVEPOINT] name` as savepoint rollback. Non-native `BEGIN WORK`, `START TRANSACTION`, `COMMIT WORK`, and `ROLLBACK WORK` do not establish known transaction state. They share the existing logical Catalog snapshot and savepoint boundaries; this is not proof of native lock acquisition, isolation, successful execution or rollback, or permission to execute caller-authored transaction scripts.
+
+SQLite static identifier matching folds ASCII only, including delimited identifiers, and preserves non-ASCII spelling across Catalog, binder and name-validation paths. The bounded ASCII-only column-rename dependency proof is unchanged. Catalog snapshots created by earlier versions that already lost original Unicode spelling must be rebuilt from trusted source DDL; the lost identity cannot be recovered. This is not a new live metadata or execution assurance contract.
 
 The six dialects do not have identical support. Cross-provider compilation requires
 proven transformations. Parsing a statement does not imply compilation support.
@@ -172,15 +249,15 @@ the proof-gap matrix and exact reopening criteria.
 | `PreviewDdl` / `TryPreviewDdl` | Inspect a static before/expected-after schema change |
 | `ParseScript` / `AnalyzeScript` | Inspect multi-statement SQL, catalog effects, dependencies, and uncertainty |
 
-Use the `SqlCoreFacade` APIs from `HsSqlAgent.SqlCore`. More advanced overloads accept typed source/target capability profiles, compilation policies, proof inputs, and cancellation tokens.
+Use the `SqlCoreFacade` APIs from `HsSqlCore.Compiler`. More advanced overloads accept typed source/target capability profiles, compilation policies, proof inputs, and cancellation tokens.
 
 ### Analyze a script without executing it
 
 ```csharp
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Enums;
+using HsSqlCore.Compiler.Script;
 
 var analysis = SqlCoreFacade.AnalyzeScript(
     "CREATE TABLE demo (id INT); SELECT id FROM demo;",
@@ -196,9 +273,9 @@ Console.WriteLine(analysis.EffectCoverage);
 ### Compile a DDL plan, not a database change
 
 ```csharp
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Ddl;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Ddl;
+using HsSqlCore.Compiler.Enums;
 
 var options = new DdlCompilationOptions(
     SqlAgentToolType.Postgres,

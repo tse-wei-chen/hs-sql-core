@@ -1,14 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.Oracle.Contracts;
 
 /// <summary>
 /// Oracle legacy MINUS means duplicate-eliminating EXCEPT. The lexer must
@@ -19,8 +12,8 @@ public sealed class SqlCoreOracleMinusSetGrammarTests
 {
     private static CompiledSqlCommand Compile(string sql,
         SqlAgentToolType source, SqlAgentToolType target) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, source), target,
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, source), target,
             new SqlPlanValidationContext("oracle-minus-capability-v1"),
             new SqlExecutionPlanPolicy());
 
@@ -77,7 +70,7 @@ public sealed class SqlCoreOracleMinusSetGrammarTests
     public void UnsupportedOrPrecedenceAmbiguousOracleSetFormsFailClosed(string sql)
     {
         Assert.ThrowsAny<Exception>(() =>
-            CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Oracle));
+            SqlDocument.ParseQuery(sql, SqlAgentToolType.Oracle));
     }
 
     [Theory]
@@ -89,7 +82,7 @@ public sealed class SqlCoreOracleMinusSetGrammarTests
     public void NonOracleSourcesNeverGainMinusOperator(SqlAgentToolType provider)
     {
         Assert.ThrowsAny<Exception>(() =>
-            CoreSqlTextParser.ParseQuery(
+            SqlDocument.ParseQuery(
                 "SELECT 1 MINUS SELECT 2", provider));
     }
 
@@ -97,7 +90,7 @@ public sealed class SqlCoreOracleMinusSetGrammarTests
     public void QuotedMinusMustNotBecomeSetOperator()
     {
         Assert.ThrowsAny<Exception>(() =>
-            CoreSqlTextParser.ParseQuery(
+            SqlDocument.ParseQuery(
                 "SELECT 1 \"MINUS\" SELECT 2", SqlAgentToolType.Oracle));
     }
 

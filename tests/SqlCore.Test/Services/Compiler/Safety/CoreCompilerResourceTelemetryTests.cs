@@ -1,13 +1,9 @@
 using System.Diagnostics;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Execution;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Execution;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Safety;
 
 public sealed class CoreCompilerResourceTelemetryTests
 {
@@ -35,18 +31,15 @@ public sealed class CoreCompilerResourceTelemetryTests
             Assert.NotEmpty(command.Sql);
             Assert.NotNull(SqlCoreInspection.GetQueryFacts(
                 "SELECT 1 AS result", SqlAgentToolType.Postgres));
-            Assert.NotNull(CoreSqlTextParser.ParseQuery(
+            Assert.NotNull(SqlDocument.ParseQuery(
                 "SELECT 5 AS projected", SqlAgentToolType.Postgres));
-            Assert.Equal(2, CoreDmlBatchTextParser.ParseDmlBatch(
+            Assert.Equal(2, SqlMutationBatch.Parse(
                 "DELETE FROM users WHERE id = 1; DELETE FROM users WHERE id = 2",
                 SqlAgentToolType.Postgres).Count);
-            var legacyParsed = CoreSqlTextParser.ParseQuery(
+            var legacyParsed = SqlDocument.ParseQuery(
                 "SELECT 17 AS result", SqlAgentToolType.Postgres);
-            var legacyCompiled = CoreSqlCompiler.CreateDefault().Compile(
-                legacyParsed, SqlAgentToolType.Postgres,
-                new SqlPlanValidationContext("legacy-stage-quota-v1"),
-                new SqlExecutionPlanPolicy());
-            Assert.NotEmpty(legacyCompiled.Sql);
+            var documentCompiled = SqlCoreFacade.CompileQuery(legacyParsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("document-stage-quota-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
+            Assert.NotEmpty(documentCompiled.Sql);
 
             List<object> captured;
             lock (samples) captured = samples.ToList();
@@ -58,8 +51,8 @@ public sealed class CoreCompilerResourceTelemetryTests
             var stages = successful.Select(x => Get(x, "Stage") as string).ToHashSet();
             foreach (var name in new[] { "Parsing", "Binding", "Normalization",
                         "Validation", "Policy", "Rendering", "Inspection",
-                        "CompatibilityProjection", "BatchSplit",
-                        "LegacyConversion", "Materialization", "Fingerprint" })
+                        "BatchSplit",
+                        "Materialization", "Fingerprint" })
                 Assert.Contains(name, stages);
 
             foreach (var data in successful)
@@ -168,7 +161,7 @@ public sealed class CoreCompilerResourceTelemetryTests
         var context = new SqlPlanValidationContext("finalization-budget-v1");
         var policy = new SqlExecutionPlanPolicy();
         const string sql = "SELECT id FROM users WHERE id = 7";
-        var parsed = route == "parsed" ? CoreSqlTextParser.ParseQuery(sql, provider) : null;
+        var parsed = route == "parsed" ? SqlDocument.ParseQuery(sql, provider) : null;
         using var listener = DiagnosticListener.AllListeners.Subscribe(
             new Observer<DiagnosticListener>(source =>
             {
@@ -188,17 +181,17 @@ public sealed class CoreCompilerResourceTelemetryTests
             if (route == "invalid")
             {
                 Assert.Throws<SqlParseException>(() =>
-                    SqlCoreFacade.CompileQuery("SELECT FROM", provider, provider, context, policy));
+                    SqlCoreFacade.CompileQuery("SELECT FROM", provider, provider, context, policy, TestContext.Current.CancellationToken));
                 Assert.DoesNotContain(stages, stage => stage.Name is "Materialization" or "Fingerprint");
                 return;
             }
 
             var command = route switch
             {
-                "query" => SqlCoreFacade.CompileQuery(sql, provider, provider, context, policy),
+                "query" => SqlCoreFacade.CompileQuery(sql, provider, provider, context, policy, TestContext.Current.CancellationToken),
                 "facts" => SqlCoreFacade.CompileQueryWithFacts(sql, provider, provider, context, policy).Command,
-                "dml" => SqlCoreFacade.CompileDml("DELETE FROM users WHERE id = 7", provider, provider, context),
-                "parsed" => CoreSqlCompiler.CreateDefault().Compile(parsed!, provider, context, policy),
+                "dml" => SqlCoreFacade.CompileDml("DELETE FROM users WHERE id = 7", provider, provider, context, TestContext.Current.CancellationToken),
+                "parsed" => SqlCoreFacade.CompileQuery(parsed!, provider, context, policy, TestContext.Current.CancellationToken),
                 _ => throw new ArgumentOutOfRangeException(nameof(route))
             };
             Assert.NotEmpty(command.Sql);

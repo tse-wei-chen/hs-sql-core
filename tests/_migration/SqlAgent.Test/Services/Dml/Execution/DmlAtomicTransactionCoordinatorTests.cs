@@ -968,7 +968,7 @@ public sealed class DmlAtomicTransactionCoordinatorTests
 
     private static ValidatedDmlPlan CreateInsertPlan(long id, string name, string policyVersion)
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             $"INSERT INTO users (id, name) VALUES ({id}, '{name.Replace("'", "''", StringComparison.Ordinal)}')",
             SqlAgentToolType.Sqlite);
         var command = CoreDmlCompiler.CreateDefault().Compile(

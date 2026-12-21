@@ -1,17 +1,17 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.Rewrite.RewriteSchemaAnalyzer
-open HsSqlAgent.SqlCore.Rewrite.RewriteViewJoinProof
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.Rewrite.RewriteSchemaAnalyzer
+open HsSqlCore.Compiler.Rewrite.RewriteViewJoinProof
 
-open HsSqlAgent.SqlCore.Rewrite.DdlAnalysisOutcomes
-open HsSqlAgent.SqlCore.Rewrite.DdlNameResolution
+open HsSqlCore.Compiler.Rewrite.DdlAnalysisOutcomes
+open HsSqlCore.Compiler.Rewrite.DdlNameResolution
 
 module internal DdlAnalysis =
 
@@ -836,7 +836,8 @@ module internal DdlAnalysis =
                 dependencyUnproven "SQLite conditional DROP INDEX requires a closed, known unqualified database namespace."
             else
                 let matches (idx: SqlCatalogIndex) =
-                    String.Equals(idx.Name, indexName, StringComparison.OrdinalIgnoreCase)
+                    String.Equals(RewriteCatalogIdentifierProof.sqliteAsciiUpper idx.Name,
+                                  indexName, StringComparison.Ordinal)
                 let owners =
                     state.Tables
                     |> Seq.filter (fun table -> table.Indexes |> Seq.exists matches)
@@ -1415,11 +1416,13 @@ module internal DdlAnalysis =
                 | _ ->
                     dependencyUnproven "Constraint owner is not a proven known table."
         | Recognized (RenameColumn(name, oldName, newName)) ->
-            // Oracle and PostgreSQL retarget physical indexes and modeled
-            // local constraints on rename. Preserve typed dependency
-            // lineage, not just the visible column header.
+            // Preserve typed dependency lineage, not just visible headers.
             if (sourceDialect <> SqlAgentToolType.Oracle
-                && sourceDialect <> SqlAgentToolType.Postgres)
+                && sourceDialect <> SqlAgentToolType.Postgres
+                && sourceDialect <> SqlAgentToolType.Sqlite
+                && sourceDialect <> SqlAgentToolType.Firebird
+                && sourceDialect <> SqlAgentToolType.MySQL
+                && sourceDialect <> SqlAgentToolType.MsSqlServer)
                || not state.IsClosedWorld
                || (state.Tables |> Seq.exists (fun item ->
                    item.Knowledge <> SqlCatalogKnowledge.Known)) then
@@ -1438,6 +1441,41 @@ module internal DdlAnalysis =
                     elif hasColumn newName then
                         fail ("ALTER TABLE " + name.DisplayName +
                               " target column " + newName + " already exists.")
+                    elif sourceDialect = SqlAgentToolType.MsSqlServer
+                         && (not (RewriteCatalogIdentifierProof.canProvePhysicalNames
+                                      sourceDialect sourceProfile state syntax.Text)
+                             || (state.Tables |> Seq.exists (fun table ->
+                                 table.QualifiedName.Parts.Count <> 2
+                                 || table.QualifiedName.Parts[0] <> "DBO"))
+                             || owner.Constraints.Count <> 0
+                             || state.Views.Count <> 0
+                             || (state.Tables |> Seq.exists (fun table ->
+                                 table.Constraints |> Seq.exists (fun c ->
+                                     c.Kind = SqlCatalogConstraintKind.ForeignKey)))) then
+                        dependencyUnproven "SQL Server column rename requires a proven dbo Catalog collation and no unproven constraint or view dependencies."
+                    elif (sourceDialect = SqlAgentToolType.Sqlite
+                          || sourceDialect = SqlAgentToolType.Firebird)
+                         && (not (RewriteCatalogIdentifierProof.safeCatalog state)
+                             || owner.Constraints.Count <> 0
+                             || state.Views.Count <> 0
+                             || (state.Tables |> Seq.exists (fun table ->
+                                 table.Constraints |> Seq.exists (fun c ->
+                                     c.Kind = SqlCatalogConstraintKind.ForeignKey)))) then
+                        dependencyUnproven (string sourceDialect + " column rename requires canonical simple names and no unproven constraint or view dependencies.")
+                    elif sourceDialect = SqlAgentToolType.MySQL
+                         && (not (RewriteCatalogIdentifierProof.canProveMySqlLowercaseZeroCatalog
+                                      sourceProfile state name
+                                      (owner.Columns |> Seq.toList)
+                                      (owner.Constraints |> Seq.toList))
+                             || owner.Constraints.Count <> 0
+                             || owner.MayRetainUnmodeledFkIndexes
+                             || owner.PossibleFkIndexNames.Count <> 0
+                             || state.Views.Count <> 0
+                             || (state.Tables |> Seq.exists (fun table ->
+                                 table.QualifiedName.Parts.Count <> 1
+                                 || (table.Constraints |> Seq.exists (fun c ->
+                                     c.Kind = SqlCatalogConstraintKind.ForeignKey))))) then
+                        dependencyUnproven "MySQL column rename requires proven lowercase mode-0 names and no unproven key, index or view dependencies."
                     elif sourceDialect = SqlAgentToolType.Oracle
                          && not (RewriteCatalogModel.dependentViews
                                       state (Set.singleton name.Key)).IsEmpty then
@@ -1446,10 +1484,9 @@ module internal DdlAnalysis =
                         // while retargeting only directly owned source columns.
                         dependencyUnproven "Oracle View dependency invalidation after column rename is unproven."
                     else
-                        // Both providers atomically retarget modeled indexes,
-                        // keys and exact inbound/self-FK referenced columns.
-                        // Oracle's prior dependent-View invalidation guard
-                        // prevents it from inheriting PostgreSQL View proof.
+                        // The existing immutable rewrite preserves ordered
+                        // index columns. Provider-specific dependency fences
+                        // above prevent inheriting unproven view/key semantics.
                         let updated =
                             RewriteCatalogModel.renameColumnWithProvenDependents
                                 state name oldName newName

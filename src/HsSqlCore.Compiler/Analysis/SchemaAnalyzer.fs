@@ -1,10 +1,10 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Rewrite.RewriteLexer
 
 /// Source-dialect-aware TABLE DDL grammar. All dialects share the same
 /// non-executable Catalog Delta DU, but may enter it only through their own
@@ -1081,7 +1081,67 @@ module internal RewriteSchemaAnalyzer =
                 && (word () = "ADD" || word () = "DROP")
                 && (tokenWord tokens.[index + 1] = "INDEX"
                     || tokenWord tokens.[index + 1] = "KEY")
-            if (sourceDialect = SqlAgentToolType.Oracle
+            if sourceDialect = SqlAgentToolType.Sqlite && word () = "RENAME" then
+                if not (hasVersion sourceProfile 3 25) then raise OutsideSubset
+                // The Catalog folds names; only the ordinary ASCII subset is
+                // proven for SQLite rename. Do not infer attached/temp identity.
+                if table.Parts.Count <> 1
+                   || (tokens |> Array.exists (fun token ->
+                       match token.Kind with
+                       | Identifier(name, _) -> not (RewriteCatalogIdentifierProof.isSimpleAsciiIdentifier name)
+                       | _ -> false)) then raise OutsideSubset
+                expect "RENAME"
+                if not (accept "COLUMN") then raise OutsideSubset
+                let oldName = namePart ()
+                expect "TO"
+                let newName = namePart ()
+                endOfStatement ()
+                Recognized(RenameColumn(table, oldName, newName))
+            elif sourceDialect = SqlAgentToolType.Firebird && word () = "ALTER" then
+                if not (hasVersion sourceProfile 5 0) then raise OutsideSubset
+                // Firebird 5 supports native ALTER [COLUMN] old TO new.
+                // Prove only ordinary, single-part ASCII names within its
+                // identifier length limit; do not fold delimited case.
+                if table.Parts.Count <> 1
+                   || (tokens |> Array.exists (fun token ->
+                       match token.Kind with
+                       | Identifier(name, quoted) ->
+                           not (RewriteCatalogIdentifierProof.isSimpleAsciiIdentifier name)
+                           || name.Length > 63
+                           || (quoted && name <> name.ToUpperInvariant())
+                       | _ -> false)) then raise OutsideSubset
+                expect "ALTER"
+                accept "COLUMN" |> ignore
+                let oldName = namePart ()
+                if not (accept "TO") then raise OutsideSubset
+                let newName = namePart ()
+                endOfStatement ()
+                Recognized(RenameColumn(table, oldName, newName))
+            elif sourceDialect = SqlAgentToolType.MySQL && word () = "RENAME" then
+                // Native RENAME COLUMN in the first MySQL 8 GA release.
+                // Mode 0 preserves table spelling; lowercase ASCII is the
+                // common proven subset for table and column identities.
+                match sourceProfile with
+                | profile when not (isNull profile) ->
+                    let profile = nonNull profile
+                    if profile.Provider <> SqlAgentToolType.MySQL
+                       || isNull profile.ServerVersion
+                       || (nonNull profile.ServerVersion).CompareTo(Version(8, 0, 11)) < 0
+                       || profile.GetSessionSetting("LOWER_CASE_TABLE_NAMES") <> "0" then raise OutsideSubset
+                | _ -> raise OutsideSubset
+                let simpleLower (name: string) =
+                    RewriteCatalogIdentifierProof.isSimpleAsciiIdentifier name
+                    && name.Length <= 64 && name = name.ToLowerInvariant()
+                if table.Parts.Count <> 1 || not (simpleLower table.Parts[0]) then raise OutsideSubset
+                expect "RENAME"
+                if not (accept "COLUMN") then raise OutsideSubset
+                let oldName = namePart ()
+                expect "TO"
+                let newName = namePart ()
+                if not (simpleLower oldName && simpleLower newName) then raise OutsideSubset
+                endOfStatement ()
+                Recognized(RenameColumn(table, oldName, newName))
+            elif (sourceDialect = SqlAgentToolType.Oracle
                 || sourceDialect = SqlAgentToolType.Postgres)
                && word () = "RENAME" then
                 expect "RENAME"
@@ -1217,8 +1277,44 @@ module internal RewriteSchemaAnalyzer =
                 endOfStatement ()
                 Recognized(AlterColumns(table, actions))
 
+        let parseSqlServerRename () =
+            // Only explicit, literal, three-argument sys.sp_rename COLUMN.
+            // A parsed operation is not executable DDL authorization.
+            if not (hasVersion sourceProfile 16 0)
+               || RewriteCatalogIdentifierProof.mode sourceDialect sourceProfile
+                  <> RewriteCatalogIdentifierProof.FoldAscii then raise OutsideSubset
+            index <- index + 1
+            if not (accept "SYS") || not (symbol '.') || not (accept "SP_RENAME") then
+                raise OutsideSubset
+            let literal () =
+                match (current ()).Kind with
+                | StringLiteral value ->
+                    index <- index + 1
+                    value
+                | _ -> raise OutsideSubset
+            let oldParts = (literal ()).Split('.')
+            if not (symbol ',') then raise OutsideSubset
+            let newName = literal ()
+            if not (symbol ',') then raise OutsideSubset
+            let kind = literal ()
+            let simple (value: string) =
+                RewriteCatalogIdentifierProof.isSimpleAsciiIdentifier value
+                && value.Length <= 128
+            if oldParts.Length <> 3
+               || not (Array.forall simple oldParts)
+               || not (simple newName)
+               || not (String.Equals(kind, "COLUMN", StringComparison.OrdinalIgnoreCase))
+               || not (String.Equals(oldParts[0], "dbo", StringComparison.OrdinalIgnoreCase)) then
+                raise OutsideSubset
+            endOfStatement ()
+            let table = SqlCatalogQualifiedName(Array.AsReadOnly(
+                [| oldParts[0].ToUpperInvariant(); oldParts[1].ToUpperInvariant() |]))
+            Recognized(RenameColumn(table, oldParts[2].ToUpperInvariant(), newName.ToUpperInvariant()))
+
         try
             match word () with
+            | "EXEC" | "EXECUTE" when sourceDialect = SqlAgentToolType.MsSqlServer ->
+                parseSqlServerRename ()
             | "CREATE" -> parseCreate false
             | "RECREATE" -> parseCreate true
             | "DROP" -> parseDrop ()

@@ -1,4 +1,4 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Buffers
@@ -7,10 +7,10 @@ open System.Collections.Immutable
 open System.Globalization
 open System.Security.Cryptography
 open System.Text
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Core.Pipeline
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Core.Pipeline
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
 
 module internal CompileEvidenceBuilder =
 
@@ -58,6 +58,7 @@ module internal CompileEvidenceBuilder =
             // Oracle Set ALL uses this declared invariant to preserve values
             // under duplicate-preserving native and cross-dialect operations.
             | SqlAgentToolType.Oracle -> [ "NLS_SORT" ]
+            | SqlAgentToolType.Firebird -> [ "DATABASE_SQL_DIALECT"; "CLIENT_SQL_DIALECT" ]
             | _ -> []
         names
         |> Seq.choose (fun name ->

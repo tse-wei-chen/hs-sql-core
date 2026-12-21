@@ -1,14 +1,14 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Globalization
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.SqlParsing
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.SqlParsing
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.RewriteLexer
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 module internal SourceDialectConfig =
 
@@ -26,6 +26,7 @@ module internal SourceDialectConfig =
           MySqlJsonArrowSyntax: CapabilityProof
           MySqlJsonTextArrowSyntax: CapabilityProof
           PostgresJsonArrowSyntax: CapabilityProof
+          OraclePeerFrameSyntax: CapabilityProof
           DistinctFromSyntax: CapabilityProof
           Joins: JoinProofs
           Expressions: ExpressionProofs
@@ -41,6 +42,7 @@ module internal SourceDialectConfig =
           FetchPercent: CapabilityProof
           FetchWithTies: CapabilityProof
           ApplyJoin: CapabilityProof
+          NaturalJoin: CapabilityProof
           LateralDerivedTable: CapabilityProof
           RecursiveCte: CapabilityProof
           SetAll: CapabilityProof
@@ -93,6 +95,7 @@ module internal SourceDialectConfig =
               MySqlJsonArrowSyntax = ProvenCapability
               MySqlJsonTextArrowSyntax = ProvenCapability
               PostgresJsonArrowSyntax = ProvenCapability
+              OraclePeerFrameSyntax = ProvenCapability
               DistinctFromSyntax = ProvenCapability
               Joins = permissiveJoins
               Expressions = permissiveExpressions
@@ -108,6 +111,7 @@ module internal SourceDialectConfig =
               FetchPercent = ProvenCapability
               FetchWithTies = ProvenCapability
               ApplyJoin = ProvenCapability
+              NaturalJoin = ProvenCapability
               LateralDerivedTable = ProvenCapability
               RecursiveCte = ProvenCapability
               SetAll =
@@ -125,6 +129,7 @@ module internal SourceDialectConfig =
               MySqlJsonArrowSyntax = ProvenCapability
               MySqlJsonTextArrowSyntax = ProvenCapability
               PostgresJsonArrowSyntax = ProvenCapability
+              OraclePeerFrameSyntax = ProvenCapability
               DistinctFromSyntax = ProvenCapability
               Joins = permissiveJoins
               Expressions = permissiveExpressions
@@ -140,6 +145,7 @@ module internal SourceDialectConfig =
               FetchPercent = ProvenCapability
               FetchWithTies = ProvenCapability
               ApplyJoin = ProvenCapability
+              NaturalJoin = ProvenCapability
               LateralDerivedTable = ProvenCapability
               RecursiveCte = ProvenCapability
               SetAll =

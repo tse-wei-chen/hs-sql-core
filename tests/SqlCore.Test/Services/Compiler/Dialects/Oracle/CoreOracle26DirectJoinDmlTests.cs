@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dialects.Oracle;
 
 public sealed class CoreOracle26DirectJoinDmlTests
 {
@@ -16,24 +17,21 @@ public sealed class CoreOracle26DirectJoinDmlTests
     public void Parse_OracleDirectJoin_RequiresExplicitVersion26()
     {
         var updateError = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseDml(UpdateSql, SqlAgentToolType.Oracle));
+            SqlDocument.ParseDml(UpdateSql, SqlAgentToolType.Oracle));
         Assert.Contains("26.0", updateError.Message, StringComparison.OrdinalIgnoreCase);
 
         var deleteError = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseDml(DeleteSql, SqlAgentToolType.Oracle));
+            SqlDocument.ParseDml(DeleteSql, SqlAgentToolType.Oracle));
         Assert.Contains("26.0", deleteError.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void Compile_Oracle26UpdateFrom_RequiresTargetVersion26()
     {
-        var parsed = CoreSqlTextParser.ParseDml(UpdateSql, SqlAgentToolType.Oracle, Oracle26());
+        var parsed = SqlDocument.ParseDml(UpdateSql, SqlAgentToolType.Oracle, Oracle26());
 
         var error = Assert.Throws<SqlCompilationException>(() =>
-            CoreDmlCompiler.CreateDefault().Compile(
-                parsed,
-                SqlAgentToolType.Oracle,
-                new SqlPlanValidationContext("oracle26-update-from-target-v1")));
+            SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Oracle, new SqlPlanValidationContext("oracle26-update-from-target-v1"), TestContext.Current.CancellationToken));
 
         Assert.Contains("26.0", error.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -42,22 +40,19 @@ public sealed class CoreOracle26DirectJoinDmlTests
     public void Compile_Oracle26UpdateFrom_RendersNativeAndStaysNativeOnly()
     {
         var profile = Oracle26();
-        var parsed = CoreSqlTextParser.ParseDml(UpdateSql, SqlAgentToolType.Oracle, profile);
+        var parsed = SqlDocument.ParseDml(UpdateSql, SqlAgentToolType.Oracle, profile);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
+        var command = SqlCoreFacade.CompileDml(
             parsed,
             SqlAgentToolType.Oracle,
             new SqlPlanValidationContext("oracle26-update-from-v1"),
-            targetProfile: profile);
+            targetProfile: profile, policy: null, conflictTargetAssurance: null);
 
         Assert.Contains(" FROM ", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("profiles", command.Sql, StringComparison.OrdinalIgnoreCase);
 
         var cross = Assert.Throws<SqlCompilationException>(() =>
-            CoreDmlCompiler.CreateDefault().Compile(
-                parsed,
-                SqlAgentToolType.Postgres,
-                new SqlPlanValidationContext("oracle26-update-from-cross-v1")));
+            SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("oracle26-update-from-cross-v1"), TestContext.Current.CancellationToken));
 
         Assert.Contains("dml.update.from", cross.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("native-only", cross.Message, StringComparison.OrdinalIgnoreCase);
@@ -67,13 +62,13 @@ public sealed class CoreOracle26DirectJoinDmlTests
     public void Compile_Oracle26DeleteFrom_RendersNative()
     {
         var profile = Oracle26();
-        var parsed = CoreSqlTextParser.ParseDml(DeleteSql, SqlAgentToolType.Oracle, profile);
+        var parsed = SqlDocument.ParseDml(DeleteSql, SqlAgentToolType.Oracle, profile);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
+        var command = SqlCoreFacade.CompileDml(
             parsed,
             SqlAgentToolType.Oracle,
             new SqlPlanValidationContext("oracle26-delete-from-v1"),
-            targetProfile: profile);
+            targetProfile: profile, policy: null, conflictTargetAssurance: null);
 
         Assert.Contains("DELETE FROM", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(" FROM ", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -83,21 +78,18 @@ public sealed class CoreOracle26DirectJoinDmlTests
     [Fact]
     public void JoinedDelete_CrossLowersBetweenPostgresAndOracle26()
     {
-        var postgres = CoreSqlTextParser.ParseDml(
+        var postgres = SqlDocument.ParseDml(
             "DELETE FROM users USING profiles WHERE users.id = profiles.user_id",
             SqlAgentToolType.Postgres);
-        var toOracle = CoreDmlCompiler.CreateDefault().Compile(
+        var toOracle = SqlCoreFacade.CompileDml(
             postgres,
             SqlAgentToolType.Oracle,
             new SqlPlanValidationContext("postgres-delete-oracle26-v1"),
-            targetProfile: Oracle26());
+            targetProfile: Oracle26(), policy: null, conflictTargetAssurance: null);
         Assert.Contains(" FROM ", toOracle.Sql, StringComparison.OrdinalIgnoreCase);
 
-        var oracle = CoreSqlTextParser.ParseDml(DeleteSql, SqlAgentToolType.Oracle, Oracle26());
-        var toPostgres = CoreDmlCompiler.CreateDefault().Compile(
-            oracle,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("oracle26-delete-postgres-v1"));
+        var oracle = SqlDocument.ParseDml(DeleteSql, SqlAgentToolType.Oracle, Oracle26());
+        var toPostgres = SqlCoreFacade.CompileDml(oracle, SqlAgentToolType.Postgres, new SqlPlanValidationContext("oracle26-delete-postgres-v1"), TestContext.Current.CancellationToken);
         Assert.Contains("USING", toPostgres.Sql, StringComparison.OrdinalIgnoreCase);
     }
 

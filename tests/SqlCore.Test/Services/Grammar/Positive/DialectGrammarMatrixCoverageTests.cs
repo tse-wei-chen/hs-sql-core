@@ -1,7 +1,9 @@
 using System.Text.Json;
 using Xunit;
+using SqlCore.Test.Services.Grammar.NegativeAndStress;
+using SqlCore.Test.Services.Misc;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.Positive;
 
 public sealed class DialectGrammarMatrixCoverageTests
 {

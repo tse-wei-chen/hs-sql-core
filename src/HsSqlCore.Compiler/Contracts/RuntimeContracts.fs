@@ -1,4 +1,4 @@
-namespace HsSqlAgent.SqlCore.Core.Execution
+namespace HsSqlCore.Compiler.Core.Execution
 
 open System
 open System.Buffers
@@ -9,7 +9,7 @@ open System.Runtime.InteropServices
 open System.Security.Cryptography
 open System.Text
 open System.Text.Json
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Core.Compilation
 
 [<AbstractClass; Sealed>]
 type DmlFingerprintService private () =

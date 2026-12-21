@@ -1,12 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Ast;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.Positive;
 
 public sealed class PostgresQuotedFunctionGrammarMatrixTests
 {
@@ -226,12 +221,12 @@ public sealed class PostgresQuotedFunctionGrammarMatrixTests
     [Fact]
     public void Parser_PreservesQuotedFunctionIdentifierParts()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT \"analytics\".\"NormalizeName\"(name) FROM users",
             SqlAgentToolType.Postgres);
 
-        var select = Assert.IsType<SelectStatement>(parsed.Statement);
-        var call = Assert.IsType<FunctionCallExpr>(Assert.Single(select.Select).Expression);
+        var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
+        var call = Assert.IsType<S.Expr.FunctionCall>(Assert.Single(select.Head.Projection).Expression.Unwrapped).Item;
 
         Assert.Collection(
             call.Name.Parts,
@@ -255,7 +250,7 @@ public sealed class PostgresQuotedFunctionGrammarMatrixTests
         string sql)
     {
         var error = Assert.Throws<SqlParseException>(
-            () => CoreSqlTextParser.ParseQuery(sql, dialect));
+            () => SqlDocument.ParseQuery(sql, dialect));
 
         Assert.Contains("function.qualified", error.Message, StringComparison.OrdinalIgnoreCase);
         var diagnostic = Assert.IsType<SqlDiagnostic>(error.Diagnostic);
@@ -275,7 +270,7 @@ public sealed class PostgresQuotedFunctionGrammarMatrixTests
         string sql,
         string expectedRenderedFunction)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, dialect);
+        var parsed = SqlDocument.ParseQuery(sql, dialect);
         var facts = SqlCoreInspection.GetQueryFacts(parsed);
 
         Assert.Contains(
@@ -296,7 +291,7 @@ public sealed class PostgresQuotedFunctionGrammarMatrixTests
         string sql,
         string expectedRenderedFunction)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, dialect);
+        var parsed = SqlDocument.ParseQuery(sql, dialect);
         var command = Compile(sql, dialect, dialect);
 
         Assert.False(string.IsNullOrWhiteSpace(command.Sql), name);
@@ -311,7 +306,7 @@ public sealed class PostgresQuotedFunctionGrammarMatrixTests
         string expectedRenderedFunction,
         string expectedTablesCsv)
     {
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.Postgres);
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
         var facts = SqlCoreInspection.GetQueryFacts(parsed);
         var expectedTables = expectedTablesCsv.Split(
             ',',
@@ -381,8 +376,8 @@ public sealed class PostgresQuotedFunctionGrammarMatrixTests
         string sql,
         SqlAgentToolType source,
         SqlAgentToolType target) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, source),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, source),
             target,
             new SqlPlanValidationContext(
                 "cross-dialect-native-function-grammar-matrix-v2"),

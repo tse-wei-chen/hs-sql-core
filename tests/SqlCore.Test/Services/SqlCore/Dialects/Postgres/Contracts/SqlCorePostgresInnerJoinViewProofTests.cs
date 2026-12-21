@@ -1,12 +1,9 @@
-using System;
-using System.Linq;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.Postgres.Contracts;
 
 /// <summary>Proves two-source PostgreSQL INNER JOIN View source-column
 /// ownership; a flat list of SourceColumns is insufficient for DROP proofs.</summary>

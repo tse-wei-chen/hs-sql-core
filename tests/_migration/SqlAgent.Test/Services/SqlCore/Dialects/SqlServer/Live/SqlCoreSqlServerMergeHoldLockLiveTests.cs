@@ -1,7 +1,7 @@
 using HsSqlAgent.Provider.SqlServer;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.SqlParsing;
 using Microsoft.Data.SqlClient;
 using SqlAgent.Service.Core.Execution;
 using Xunit;
@@ -147,7 +147,7 @@ public sealed class SqlCoreSqlServerMergeHoldLockLiveTests
                 StringComparison.OrdinalIgnoreCase);
             Assert.Throws<SqlCompilationException>(() =>
                 CoreDmlCompiler.CreateDefault().Compile(
-                    CoreSqlTextParser.ParseDml(
+                    SqlDocument.ParseDml(
                         $"MERGE INTO dbo.[{table}] AS t USING (VALUES (1,20)) AS s (id,quantity) " +
                         "ON t.id=s.id WHEN MATCHED THEN UPDATE SET quantity=s.quantity;",
                         SqlAgentToolType.MsSqlServer),
@@ -160,7 +160,7 @@ public sealed class SqlCoreSqlServerMergeHoldLockLiveTests
 
     private static CompiledSqlCommand Compile(string sql, DmlUniqueKeyResolution key) =>
         CoreDmlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.MsSqlServer),
+            SqlDocument.ParseDml(sql, SqlAgentToolType.MsSqlServer),
             SqlAgentToolType.MsSqlServer,
             new SqlPlanValidationContext("m10-sqlserver-live-merge-holdlock-v1"),
             conflictTargetAssurance: key.ToConflictTargetAssurance());

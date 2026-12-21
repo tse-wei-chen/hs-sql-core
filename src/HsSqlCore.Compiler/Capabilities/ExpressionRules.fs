@@ -1,11 +1,11 @@
-namespace HsSqlAgent.SqlCore.Models
+namespace HsSqlCore.Compiler.Models
 
 open System
 open System.Collections.Generic
 open System.Collections.Immutable
 open System.Globalization
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Core.Compilation
 
 module internal SqlWindowNullTreatmentCapabilityRules =
     let ValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null, side: string) : string | null =
@@ -257,6 +257,12 @@ module internal SqlJsonCapabilityRules =
         | value -> raise (ArgumentOutOfRangeException("canonicalFunctionName", value, "Unsupported canonical JSON function."))
 
 module internal SqlWindowCapabilityRules =
+    let OraclePeerFrameValidationError(provider, profile, side: string) : string | null =
+        if provider = SqlAgentToolType.Oracle
+           && CapabilityProfile.profileAtLeast SqlAgentToolType.Oracle profile (Version(21,0)) then null
+        else
+            "SQL capabilities 'window.groups' and 'window.exclude' require explicit Oracle "
+            + side + " ServerVersion 21.0+ for native peer frames."
     let SupportsAggregateInWindowSpecification(provider: SqlAgentToolType) = provider = SqlAgentToolType.Postgres
     let FunctionValidationError(functionName: string, provider: SqlAgentToolType) : string | null =
         if provider = SqlAgentToolType.MsSqlServer then

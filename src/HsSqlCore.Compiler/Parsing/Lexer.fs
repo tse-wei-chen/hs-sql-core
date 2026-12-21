@@ -1,9 +1,9 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Globalization
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.SqlParsing
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.SqlParsing
 
 module internal RewriteLexer =
 

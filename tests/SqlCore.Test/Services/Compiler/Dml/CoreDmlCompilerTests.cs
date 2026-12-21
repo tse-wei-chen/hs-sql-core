@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public class CoreDmlCompilerTests
 {
@@ -126,8 +127,8 @@ public class CoreDmlCompilerTests
     private static CompiledSqlCommand Compile(
         string sql,
         SqlPlanValidationContext validationContext) =>
-        CoreDmlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres),
+        SqlCoreFacade.CompileDml(
+            SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres),
             SqlAgentToolType.Postgres,
             validationContext);
 }

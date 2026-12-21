@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.ParsingAndBinding;
 
 public sealed class CoreBinderJoinScopeTests
 {
@@ -251,8 +252,8 @@ public sealed class CoreBinderJoinScopeTests
     }
 
     private static CompiledSqlCommand Compile(string sql, SqlAgentToolType provider) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(sql, provider),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, provider),
             provider,
             new SqlPlanValidationContext("binder-join-scope-iterative-v1"),
             new SqlExecutionPlanPolicy());

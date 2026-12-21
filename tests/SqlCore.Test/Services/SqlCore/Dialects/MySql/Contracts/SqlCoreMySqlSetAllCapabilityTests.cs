@@ -1,11 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.MySql.Contracts;
 
 public sealed class SqlCoreMySqlSetAllCapabilityTests
 {
@@ -14,8 +10,8 @@ public sealed class SqlCoreMySqlSetAllCapabilityTests
 
     private static CompiledSqlCommand Compile(string op, SqlAgentToolType source,
         SqlProviderCapabilityProfile? sourceProfile, SqlProviderCapabilityProfile? targetProfile) =>
-        CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery("SELECT id FROM alpha " + op + " SELECT id FROM beta", source, sourceProfile),
+        SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery("SELECT id FROM alpha " + op + " SELECT id FROM beta", source, sourceProfile),
             SqlAgentToolType.MySQL, new SqlPlanValidationContext("mysql-set-all"),
             new SqlExecutionPlanPolicy(0), targetProfile);
 

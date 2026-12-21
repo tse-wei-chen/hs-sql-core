@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public sealed class CoreDmlMySqlAssuredUpsertTests
 {
@@ -70,7 +71,7 @@ public sealed class CoreDmlMySqlAssuredUpsertTests
     [Fact]
     public void Compile_AssuredKeyMustEqualCompleteCanonicalTarget()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "INSERT INTO users (tenant_id, id, name) VALUES (7, 1, 'Alice') " +
             "ON CONFLICT (tenant_id, id) DO UPDATE SET name = excluded.name",
             SqlAgentToolType.Postgres);
@@ -122,7 +123,7 @@ public sealed class CoreDmlMySqlAssuredUpsertTests
     [Fact]
     public void Compile_DoNothing_RemainsFailClosedInsteadOfUsingInsertIgnore()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "INSERT INTO users (id, name) VALUES (1, 'Alice') ON CONFLICT (id) DO NOTHING",
             SqlAgentToolType.Postgres);
 
@@ -136,7 +137,7 @@ public sealed class CoreDmlMySqlAssuredUpsertTests
     [Fact]
     public void Compile_RowAliasAvoidsCollisionWithTargetTableName()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "INSERT INTO __core_proposed (id, name) VALUES (1, 'Alice') " +
             "ON CONFLICT (id) DO UPDATE SET name = excluded.name",
             SqlAgentToolType.Postgres);
@@ -149,23 +150,23 @@ public sealed class CoreDmlMySqlAssuredUpsertTests
     [Fact]
     public void UniqueKeyAssurance_DoesNotAuthorizeFirebirdPrimaryKeyChannel()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "INSERT INTO users (id, name) VALUES (1, 'Alice') " +
             "ON CONFLICT (id) DO UPDATE SET id = excluded.id, name = excluded.name",
             SqlAgentToolType.Postgres);
 
         var error = Assert.Throws<SqlCompilationException>(() =>
-            CoreDmlCompiler.CreateDefault().Compile(
+            SqlCoreFacade.CompileDml(
                 parsed,
                 SqlAgentToolType.Firebird,
                 new SqlPlanValidationContext("policy-v1"),
-                conflictTargetAssurance: SoleIdAssurance()));
+                conflictTargetAssurance: SoleIdAssurance(), policy: null, targetProfile: null));
 
         Assert.Contains("primary key", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("assurance", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static ParsedStatement Upsert() => CoreSqlTextParser.ParseDml(
+    private static SqlDocument Upsert() => SqlDocument.ParseDml(
         "INSERT INTO users (id, name) VALUES (1, 'Alice') " +
         "ON CONFLICT (id) DO UPDATE SET name = excluded.name",
         SqlAgentToolType.Postgres);
@@ -179,13 +180,13 @@ public sealed class CoreDmlMySqlAssuredUpsertTests
             hasUnsupportedEnforcedUniqueKeys: false);
 
     private static CompiledSqlCommand Compile(
-        ParsedStatement parsed,
+        SqlDocument parsed,
         DmlConflictTargetAssurance? assurance,
         SqlProviderCapabilityProfile profile) =>
-        CoreDmlCompiler.CreateDefault().Compile(
+        SqlCoreFacade.CompileDml(
             parsed,
             SqlAgentToolType.MySQL,
             new SqlPlanValidationContext("policy-v1"),
             targetProfile: profile,
-            conflictTargetAssurance: assurance);
+            conflictTargetAssurance: assurance, policy: null);
 }

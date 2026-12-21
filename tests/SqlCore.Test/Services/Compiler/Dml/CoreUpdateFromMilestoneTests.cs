@@ -1,30 +1,31 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public class CoreUpdateFromMilestoneTests
 {
     [Fact]
     public void ParseUpdateFrom_Postgres_ProducesCanonicalSourceList()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "UPDATE inventory SET quantity = quantity + 1 FROM warehouse WHERE inventory.id = warehouse.inventory_id",
             SqlAgentToolType.Postgres);
 
-        var update = Assert.IsType<UpdateStatement>(parsed.Statement);
+        var update = Assert.IsType<S.Statement.UpdateStatement>(parsed.Syntax).Item;
         var source = Assert.Single(update.From);
-        Assert.Equal("warehouse", Assert.Single(source.Name.Parts).Value, ignoreCase: true);
+        Assert.Equal("warehouse", Assert.Single(Assert.IsType<S.TableSource.NamedTable>(source).Item1.Parts).Value, ignoreCase: true);
     }
 
     [Fact]
     public void ParseUpdateFrom_MultiplePostgresSources_PreservesOrder()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "UPDATE inventory SET quantity = quantity + 1 FROM warehouse, region WHERE inventory.id = warehouse.inventory_id",
             SqlAgentToolType.Postgres);
 
-        var update = Assert.IsType<UpdateStatement>(parsed.Statement);
-        Assert.Equal(new[] { "warehouse", "region" }, update.From.Select(source => Assert.Single(source.Name.Parts).Value).ToArray());
+        var update = Assert.IsType<S.Statement.UpdateStatement>(parsed.Syntax).Item;
+        Assert.Equal(new[] { "warehouse", "region" }, update.From.Select(source => Assert.Single(Assert.IsType<S.TableSource.NamedTable>(source).Item1.Parts).Value).ToArray());
     }
 
     [Theory]
@@ -34,7 +35,7 @@ public class CoreUpdateFromMilestoneTests
     [InlineData(SqlAgentToolType.Firebird)]
     public void ParseUpdateFrom_UnsupportedSourceDialect_FailsClosed(SqlAgentToolType sourceDialect)
     {
-        var error = Assert.Throws<SqlParseException>(() => CoreSqlTextParser.ParseDml(
+        var error = Assert.Throws<SqlParseException>(() => SqlDocument.ParseDml(
             "UPDATE inventory SET quantity = 1 FROM warehouse WHERE inventory.id = warehouse.inventory_id",
             sourceDialect));
 
@@ -45,14 +46,11 @@ public class CoreUpdateFromMilestoneTests
     [Fact]
     public void CompileUpdateFrom_Postgres_BindsSourcesAndLowersNativeSyntax()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "UPDATE inventory SET quantity = quantity + 1 FROM warehouse WHERE inventory.id = warehouse.inventory_id",
             SqlAgentToolType.Postgres);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("policy-v1"));
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken);
 
         Assert.Equal(SqlStatementKind.Update, command.Kind);
         Assert.Contains("UPDATE", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -68,14 +66,11 @@ public class CoreUpdateFromMilestoneTests
     [InlineData(SqlAgentToolType.Firebird)]
     public void CompileUpdateFrom_UnsupportedTarget_RemainsFailClosed(SqlAgentToolType targetProvider)
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "UPDATE inventory SET quantity = quantity + 1 FROM warehouse WHERE inventory.id = warehouse.inventory_id",
             SqlAgentToolType.Postgres);
 
-        var error = Assert.Throws<SqlCompilationException>(() => CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            targetProvider,
-            new SqlPlanValidationContext("policy-v1")));
+        var error = Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileDml(parsed, targetProvider, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken));
 
         Assert.Contains("dml.update.from", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("fail-closed", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -84,18 +79,15 @@ public class CoreUpdateFromMilestoneTests
     [Fact]
     public void ParseUpdateFrom_Alias_IsRepresentedAndCompiles()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "UPDATE inventory SET quantity = 1 FROM warehouse AS w WHERE inventory.id = w.inventory_id",
             SqlAgentToolType.Postgres);
 
-        var update = Assert.IsType<UpdateStatement>(parsed.Statement);
+        var update = Assert.IsType<S.Statement.UpdateStatement>(parsed.Syntax).Item;
         var source = Assert.Single(update.From);
-        Assert.Equal("w", source.Alias?.Value, ignoreCase: true);
+        Assert.Equal("w", Assert.IsType<S.TableSource.NamedTable>(source).Item2?.Value.Value, ignoreCase: true);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("policy-v1"));
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken);
 
         Assert.Contains("\"warehouse\"", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("AS \"w\"", command.Sql, StringComparison.OrdinalIgnoreCase);

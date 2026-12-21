@@ -1,10 +1,10 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Per-statement, non-executable Virtual Catalog projection shared by the
 /// independent name and type validators. Never cache across SQL statements:
@@ -26,7 +26,8 @@ module internal RewriteVirtualCatalogProjection =
     let private catalogPart dialect (value: string) =
         RewriteResourceBudget.charge (max 1L (int64 value.Length))
         match dialect with
-        | SqlAgentToolType.MySQL | SqlAgentToolType.MsSqlServer | SqlAgentToolType.Sqlite ->
+        | SqlAgentToolType.Sqlite -> RewriteCatalogIdentifierProof.sqliteAsciiUpper value
+        | SqlAgentToolType.MySQL | SqlAgentToolType.MsSqlServer ->
             value.ToUpperInvariant()
         | _ -> value
 

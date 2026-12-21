@@ -1,9 +1,9 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
 
 /// Explicit, caller-declared identifier semantics for *static analysis only*.
 /// A capability profile is not evidence of the live server's configuration.
@@ -147,6 +147,17 @@ module internal RewriteCatalogIdentifierProof =
     /// Static canonical identity: MySQL lower_case_table_names=1 compares
     /// table names case-insensitively and column names are case-insensitive.
     /// This catalog uses uppercase ASCII keys, NOT server display spelling.
+    // SQLite identifier comparison folds ASCII only, including quoted names.
+    // Preserve every non-ASCII code unit; avoid allocating for canonical input.
+    let sqliteAsciiUpper (value: string) =
+        let mutable i = 0
+        while i < value.Length && not (value[i] >= 'a' && value[i] <= 'z') do
+            i <- i + 1
+        if i = value.Length then value
+        else
+            value |> String.map (fun c ->
+                if c >= 'a' && c <= 'z' then char (int c - 32) else c)
+
     let canonicalName dialect profile (name: string) quoted =
         match dialect, mode dialect profile with
         | SqlAgentToolType.MySQL, FoldAscii ->
@@ -157,6 +168,6 @@ module internal RewriteCatalogIdentifierProof =
             | SqlAgentToolType.Postgres -> if quoted then name else name.ToLowerInvariant()
             | SqlAgentToolType.Oracle | SqlAgentToolType.Firebird ->
                 if quoted then name else name.ToUpperInvariant()
-            | SqlAgentToolType.MsSqlServer | SqlAgentToolType.Sqlite ->
-                name.ToUpperInvariant()
+            | SqlAgentToolType.Sqlite -> sqliteAsciiUpper name
+            | SqlAgentToolType.MsSqlServer -> name.ToUpperInvariant()
             | _ -> name

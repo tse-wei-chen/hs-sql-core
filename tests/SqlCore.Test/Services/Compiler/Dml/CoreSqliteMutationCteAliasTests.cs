@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public sealed class CoreSqliteMutationCteAliasTests
 {
@@ -25,20 +26,20 @@ public sealed class CoreSqliteMutationCteAliasTests
     [InlineData("DELETE FROM users AS u WHERE u.id IN (SELECT id FROM picked)", "source_ids")]
     public void AliasAndCteCannotHidePhysicalReadOrWriteTarget(string sql, string allowed)
     {
-        var parsed = CoreSqlTextParser.ParseDml(Prefix + sql, SqlAgentToolType.Sqlite, Profile);
-        var error = Assert.Throws<UnauthorizedAccessException>(() => CoreDmlCompiler.CreateDefault().Compile(
+        var parsed = SqlDocument.ParseDml(Prefix + sql, SqlAgentToolType.Sqlite, Profile);
+        var error = Assert.Throws<UnauthorizedAccessException>(() => SqlCoreFacade.CompileDml(
             parsed, SqlAgentToolType.Sqlite,
             new SqlPlanValidationContext("sqlite-cte-alias-denial",
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase) { allowed }),
-            targetProfile: Profile));
+            targetProfile: Profile, policy: null, conflictTargetAssurance: null));
         Assert.Contains(allowed == "users" ? "source_ids" : "users", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     private static CompiledSqlCommand Compile(string sql, params string[] allowed) =>
-        CoreDmlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Sqlite, Profile),
+        SqlCoreFacade.CompileDml(
+            SqlDocument.ParseDml(sql, SqlAgentToolType.Sqlite, Profile),
             SqlAgentToolType.Sqlite,
             new SqlPlanValidationContext("sqlite-cte-alias",
                 new HashSet<string>(allowed, StringComparer.OrdinalIgnoreCase)),
-            targetProfile: Profile);
+            targetProfile: Profile, policy: null, conflictTargetAssurance: null);
 }

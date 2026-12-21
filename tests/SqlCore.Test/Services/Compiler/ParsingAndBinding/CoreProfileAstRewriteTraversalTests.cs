@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.ParsingAndBinding;
 
 public sealed class CoreProfileAstRewriteTraversalTests
 {
@@ -14,17 +15,13 @@ public sealed class CoreProfileAstRewriteTraversalTests
                 new[] { "PIPES_AS_CONCAT" },
                 StringComparer.OrdinalIgnoreCase));
 
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "SELECT d.full_name FROM " +
             "(SELECT (SELECT first_name || last_name FROM users LIMIT 1) AS full_name FROM users) d",
             SqlAgentToolType.MySQL,
             sourceProfile);
 
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("profile-ast-rewriter-v1"),
-            new SqlExecutionPlanPolicy());
+        var command = SqlCoreFacade.CompileQuery(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("profile-ast-rewriter-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
         Assert.Contains(" || ", command.Sql, StringComparison.Ordinal);
         Assert.DoesNotContain(
@@ -36,7 +33,7 @@ public sealed class CoreProfileAstRewriteTraversalTests
     [Fact]
     public void Compile_SqlServer14Target_RewritesConcatThroughCte()
     {
-        var parsed = CoreSqlTextParser.ParseQuery(
+        var parsed = SqlDocument.ParseQuery(
             "WITH names AS (" +
             "SELECT first_name || last_name AS full_name FROM users" +
             ") SELECT full_name FROM names",
@@ -47,7 +44,7 @@ public sealed class CoreProfileAstRewriteTraversalTests
             ServerVersion: new Version(14, 0),
             CompatibilityLevel: 140);
 
-        var command = CoreSqlCompiler.CreateDefault().Compile(
+        var command = SqlCoreFacade.CompileQuery(
             parsed,
             SqlAgentToolType.MsSqlServer,
             new SqlPlanValidationContext("profile-ast-rewriter-v1"),

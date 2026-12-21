@@ -1,10 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Dialects.Sqlite.Contracts;
 
 /// <summary>
 /// PostgreSQL DOW and native Firebird WEEKDAY both count Sunday=0..Saturday=6.
@@ -37,7 +34,7 @@ public sealed class SqlCoreSundayZeroWeekdayContractTests
     public void NonPostgresDOWSource_DoesNotBorrowPostgresGrammar(SqlAgentToolType source)
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(
+            SqlDocument.ParseQuery(
                 "SELECT EXTRACT(DOW FROM order_date) FROM orders", source));
         Assert.Contains("DOW", error.Message, StringComparison.OrdinalIgnoreCase);
     }

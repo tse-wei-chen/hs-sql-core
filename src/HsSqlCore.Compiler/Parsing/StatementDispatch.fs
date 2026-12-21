@@ -1,13 +1,13 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Script
-open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
-open HsSqlAgent.SqlCore.Rewrite.RewriteSchemaAnalyzer
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.Rewrite.RewriteLexer
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.Typestate
+open HsSqlCore.Compiler.Rewrite.RewriteSchemaAnalyzer
 
 /// Single owner of lexical family candidates and typed AST family decisions.
 /// Candidates and unsupported script classifications are never execution proof.
@@ -90,6 +90,8 @@ module internal RewriteStatementDispatch =
                        && second <> "DISTRIBUTED" -> Recognized Procedural
         | "BEGIN" when sourceDialect = SqlAgentToolType.Oracle
                        || sourceDialect = SqlAgentToolType.Firebird -> Recognized Procedural
+        | "END" | "ABORT" when sourceDialect = SqlAgentToolType.Postgres -> Recognized Transaction
+        | "END" when sourceDialect = SqlAgentToolType.Sqlite -> Recognized Transaction
         | "BEGIN" | "START" | "COMMIT" | "ROLLBACK" | "SAVEPOINT" | "RELEASE" ->
             Recognized Transaction
         | "SAVE" when sourceDialect = SqlAgentToolType.MsSqlServer
@@ -99,6 +101,14 @@ module internal RewriteStatementDispatch =
         | "SET" | "RESET" | "USE" | "SHOW" -> Recognized Session
         | "EXPLAIN" | "VACUUM" | "ANALYZE" | "DESCRIBE" | "DESC" | "PRAGMA" ->
             Recognized Utility
+        // A lexical candidate is not a Schema proof. Only the closed DDL
+        // parser can recognize the bounded sys.sp_rename COLUMN operation.
+        | "EXEC" | "EXECUTE" when sourceDialect = SqlAgentToolType.MsSqlServer
+                                  && second = "SYS"
+                                  && index + 3 < tokens.Length
+                                  && tokens.[index + 2].Kind = Symbol '.'
+                                  && word tokens (index + 3) = "SP_RENAME" ->
+            Recognized Schema
         | "CALL" | "EXEC" | "EXECUTE" | "DO" | "DECLARE" -> Recognized Procedural
         | _ -> Unrecognized
 

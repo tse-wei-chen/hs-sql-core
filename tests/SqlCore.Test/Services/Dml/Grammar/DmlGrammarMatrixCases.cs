@@ -1,6 +1,4 @@
-using HsSqlAgent.SqlCore.Enums;
-
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Dml.Grammar;
 
 internal sealed record DmlGrammarCase(
     string Name,

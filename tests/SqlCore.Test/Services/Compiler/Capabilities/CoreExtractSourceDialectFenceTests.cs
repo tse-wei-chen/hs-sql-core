@@ -1,9 +1,6 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 /// <summary>
 /// Source-dialect EXTRACT is not a portable synonym for the canonical date-part model.
@@ -63,7 +60,7 @@ public sealed class CoreExtractSourceDialectFenceTests
     }
 
     private static object Parse(SqlAgentToolType source, string field) =>
-        CoreSqlTextParser.ParseQuery(
+        SqlDocument.ParseQuery(
             "SELECT EXTRACT(" + field + " FROM event_time) AS part_value FROM events",
             source);
 }

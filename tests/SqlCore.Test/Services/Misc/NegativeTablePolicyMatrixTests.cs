@@ -1,10 +1,8 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler;
 using Xunit;
+using SqlCore.Test.Services.Grammar.Positive;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Misc;
 
 public sealed class NegativeTablePolicyMatrixTests
 {
@@ -201,18 +199,12 @@ public sealed class NegativeTablePolicyMatrixTests
 
         foreach (var validation in new[] { context, derived })
         {
-            Assert.NotEmpty(SqlCoreFacade.CompileQuery("SELECT id FROM users",
-                SqlAgentToolType.Postgres, SqlAgentToolType.Postgres,
-                validation, new SqlExecutionPlanPolicy()).Sql);
+            Assert.NotEmpty(SqlCoreFacade.CompileQuery("SELECT id FROM users", SqlAgentToolType.Postgres, SqlAgentToolType.Postgres, validation, new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken).Sql);
             var error = Assert.Throws<UnauthorizedAccessException>(() =>
-                SqlCoreFacade.CompileQuery("SELECT id FROM orders",
-                    SqlAgentToolType.Postgres, SqlAgentToolType.Postgres,
-                    validation, new SqlExecutionPlanPolicy()));
+                SqlCoreFacade.CompileQuery("SELECT id FROM orders", SqlAgentToolType.Postgres, SqlAgentToolType.Postgres, validation, new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken));
             Assert.Equal("SQL_POLICY_TABLE_NOT_ALLOWED",
                 SyntaxGrammarMatrix.RequireTypedDiagnostic(error).Code);
-            Assert.Throws<UnauthorizedAccessException>(() => SqlCoreFacade.CompileDml(
-                "DELETE FROM orders WHERE id = 1", SqlAgentToolType.Postgres,
-                SqlAgentToolType.Postgres, validation));
+            Assert.Throws<UnauthorizedAccessException>(() => SqlCoreFacade.CompileDml("DELETE FROM orders WHERE id = 1", SqlAgentToolType.Postgres, SqlAgentToolType.Postgres, validation, TestContext.Current.CancellationToken));
         }
     }
 
@@ -225,8 +217,8 @@ public sealed class NegativeTablePolicyMatrixTests
             allowedTables,
             StringComparer.OrdinalIgnoreCase);
 
-        return CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(
+        return SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(
                 sql,
                 dialect),
             dialect,

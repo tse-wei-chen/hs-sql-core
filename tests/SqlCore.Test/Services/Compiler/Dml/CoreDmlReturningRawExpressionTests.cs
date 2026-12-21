@@ -1,33 +1,31 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public sealed class CoreDmlReturningRawExpressionTests
 {
     [Fact]
     public void Parse_PostgresRawReturningExpression_ProducesCanonicalExpressionItem()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "DELETE FROM users WHERE id = 1 RETURNING id + id AS doubled_id",
             SqlAgentToolType.Postgres);
 
-        var delete = Assert.IsType<DeleteStatement>(parsed.Statement);
-        var item = Assert.IsType<DmlReturningExpressionItem>(Assert.Single(delete.Returning));
-        Assert.IsType<BinaryExpr>(item.Expression);
-        Assert.Equal("doubled_id", item.Alias?.Value);
+        var delete = Assert.IsType<S.Statement.DeleteStatement>(parsed.Syntax).Item;
+        var item = Assert.IsType<S.ReturningItem.ReturningExpression>(Assert.Single(delete.Returning));
+        Assert.IsType<S.Expr.Binary>(item.Expression.Unwrapped);
+        Assert.Equal("doubled_id", item.Item2?.Value.Value);
     }
 
     [Fact]
     public void Compile_PostgresRawReturningExpression_LowersBindingFreeExpression()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "DELETE FROM users WHERE id = 1 RETURNING id + id AS doubled_id",
             SqlAgentToolType.Postgres);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("policy-v1"));
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken);
 
         Assert.True(command.ReturnsRows);
         Assert.Contains("doubled_id", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -38,14 +36,11 @@ public sealed class CoreDmlReturningRawExpressionTests
     [Fact]
     public void Compile_PostgresRawReturningLiteralExpression_ParameterizesInsideNativeDmlFragment()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "DELETE FROM users WHERE id = 1 RETURNING id + 2",
             SqlAgentToolType.Postgres);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("policy-v1"));
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken);
 
         Assert.True(command.ReturnsRows);
         Assert.DoesNotContain(" + 2", command.Sql, StringComparison.Ordinal);
@@ -59,21 +54,21 @@ public sealed class CoreDmlReturningRawExpressionTests
             SqlAgentToolType.Sqlite,
             ServerVersion: new Version(3, 35));
 
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "DELETE FROM users WHERE id = 1 RETURNING id + id AS doubled_id",
             SqlAgentToolType.Sqlite,
             profile);
 
-        var delete = Assert.IsType<DeleteStatement>(parsed.Statement);
-        var item = Assert.IsType<DmlReturningExpressionItem>(Assert.Single(delete.Returning));
-        Assert.IsType<BinaryExpr>(item.Expression);
-        Assert.Equal("doubled_id", item.Alias?.Value);
+        var delete = Assert.IsType<S.Statement.DeleteStatement>(parsed.Syntax).Item;
+        var item = Assert.IsType<S.ReturningItem.ReturningExpression>(Assert.Single(delete.Returning));
+        Assert.IsType<S.Expr.Binary>(item.Expression.Unwrapped);
+        Assert.Equal("doubled_id", item.Item2?.Value.Value);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
+        var command = SqlCoreFacade.CompileDml(
             parsed,
             SqlAgentToolType.Sqlite,
             new SqlPlanValidationContext("sqlite-rich-returning-raw-v1"),
-            targetProfile: profile);
+            targetProfile: profile, policy: null, conflictTargetAssurance: null);
 
         Assert.True(command.ReturnsRows);
         Assert.Contains("RETURNING", command.Sql, StringComparison.OrdinalIgnoreCase);

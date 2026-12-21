@@ -1,15 +1,15 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Globalization
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.SqlParsing
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.RewriteLexer
-open HsSqlAgent.SqlCore.Rewrite.Typestate
-open HsSqlAgent.SqlCore.Rewrite.SourceDialectConfig
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.SqlParsing
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.RewriteLexer
+open HsSqlCore.Compiler.Rewrite.Typestate
+open HsSqlCore.Compiler.Rewrite.SourceDialectConfig
 
 module internal ParserState =
 
@@ -222,6 +222,7 @@ module internal ParserState =
         member _.SourceMySqlJsonArrowSyntax = semantics.MySqlJsonArrowSyntax
         member _.SourceMySqlJsonTextArrowSyntax = semantics.MySqlJsonTextArrowSyntax
         member _.SourcePostgresJsonArrowSyntax = semantics.PostgresJsonArrowSyntax
+        member _.SourceOraclePeerFrameSyntax = semantics.OraclePeerFrameSyntax
         member _.SourceDistinctFromSyntax = semantics.DistinctFromSyntax
         member _.SourceJoins = semantics.Joins
         member _.SourceExpressions = semantics.Expressions
@@ -237,6 +238,7 @@ module internal ParserState =
         member _.SourceFetchPercent = semantics.FetchPercent
         member _.SourceFetchWithTies = semantics.FetchWithTies
         member _.SourceApplyJoin = semantics.ApplyJoin
+        member _.SourceNaturalJoin = semantics.NaturalJoin
         member _.SourceLateralDerivedTable = semantics.LateralDerivedTable
         member _.SourceRecursiveCte = semantics.RecursiveCte
         member _.SourceSetAll = semantics.SetAll

@@ -1,12 +1,12 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler
 
 open System
 open System.Text.RegularExpressions
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
 
-/// Pure F# compiler model. No compatibility AST classes are allowed below this boundary.
-module internal CoreModel =
+/// Native syntax shared by parsing, inspection and compilation.
+module SqlSyntax =
 
     [<Struct>]
     type Span =
@@ -25,7 +25,10 @@ module internal CoreModel =
           PreserveSpelling: bool
           Span: Span }
 
-    type Identifier = private Identifier of IdentifierPart list
+    type Identifier =
+        private Identifier of IdentifierPart list
+    type Identifier with
+        member this.Parts = let (Identifier parts) = this in parts
 
     module Identifier =
         let create parts =
@@ -50,7 +53,10 @@ module internal CoreModel =
                 leftParts
                 rightParts
 
-    type NonEmpty<'T> = private NonEmpty of head: 'T * tail: 'T list
+    type NonEmpty<'T> =
+        private NonEmpty of head: 'T * tail: 'T list
+    type NonEmpty<'T> with
+        member this.Items = let (NonEmpty(h,t)) = this in h :: t
 
     module NonEmpty =
         let create head tail = NonEmpty(head, tail)
@@ -409,7 +415,6 @@ module internal CoreModel =
             semantic: SqlType *
             sourceSpelling: string *
             literalCoercion: CastLiteralCoercion
-        | CompatibilityRawCastType of sourceSpelling: string
 
     module CastType =
         let internal modeled sourceProvider semantic sourceSpelling literalCoercion =
@@ -417,22 +422,14 @@ module internal CoreModel =
                 invalidArg (nameof sourceSpelling) "CAST source spelling cannot be empty."
             ModeledCastType(sourceProvider, semantic, sourceSpelling, literalCoercion)
 
-        let internal compatibilityRaw sourceSpelling =
-            if String.IsNullOrWhiteSpace(sourceSpelling) then
-                invalidArg (nameof sourceSpelling) "CAST source spelling cannot be empty."
-            CompatibilityRawCastType sourceSpelling
-
         let internal semantic = function
             | ModeledCastType(_, semantic, _, _) -> Some semantic
-            | CompatibilityRawCastType _ -> None
 
         let internal sourceProvider = function
             | ModeledCastType(sourceProvider, _, _, _) -> Some sourceProvider
-            | CompatibilityRawCastType _ -> None
 
         let internal literalCoercion = function
             | ModeledCastType(_, _, _, literalCoercion) -> literalCoercion
-            | CompatibilityRawCastType _ -> NoLiteralCoercion
 
         let private normalizeRawSpelling (value: string) =
             Regex.Replace(value.Trim(), "\\s+", " ").ToUpperInvariant()
@@ -459,13 +456,9 @@ module internal CoreModel =
                 && leftSemantic = rightSemantic
                 && sourceEquivalenceKey leftProvider leftSpelling
                    = sourceEquivalenceKey rightProvider rightSpelling
-            | CompatibilityRawCastType leftSpelling, CompatibilityRawCastType rightSpelling ->
-                normalizeRawSpelling leftSpelling = normalizeRawSpelling rightSpelling
-            | _ -> false
 
         let value = function
-            | ModeledCastType(_, _, sourceSpelling, _)
-            | CompatibilityRawCastType sourceSpelling -> sourceSpelling
+            | ModeledCastType(_, _, sourceSpelling, _) -> sourceSpelling
 
         let internal forTarget provider semantic sourceSpelling =
             modeled provider semantic sourceSpelling NoLiteralCoercion
@@ -1196,3 +1189,25 @@ module internal CoreModel =
                     same <- false
                 | _ -> same <- false
             same
+
+    type Expr with
+        member this.Unwrapped = Expr.unspan this
+        member this.SourceSpan =
+            match this with
+            | Spanned(span, _) -> span
+            | _ -> Span.unknown
+
+    type FrameOffset with
+        member this.Value = FrameOffset.value this
+
+    type FunctionName with
+        member this.Parts = let (FunctionName parts) = this in parts
+
+    type NonNegativeRowCount with
+        member this.Value = NonNegativeRowCount.value this
+
+    type NonNegativePercentage with
+        member this.Value = NonNegativePercentage.value this
+
+    type Span with
+        member this.End = this.Start + this.Length

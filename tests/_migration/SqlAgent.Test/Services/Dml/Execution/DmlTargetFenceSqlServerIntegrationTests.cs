@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Data;
 using System.Data.Common;
 using Microsoft.Data.SqlClient;
-using HsSqlAgent.SqlCore.Enums;
+using HsSqlCore.Compiler.Enums;
 using SqlAgent.Service.Core.Execution;
 using Xunit;
 
@@ -361,7 +361,7 @@ public sealed class DmlTargetFenceSqlServerIntegrationTests
     private static ValidatedDmlPlan CreateInsertPlan(long id)
     {
         const string policyVersion = "sqlserver-fence-provider-policy-v1";
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             $"INSERT INTO hs_sql_agent_dml_probe (id) VALUES ({id})", Provider);
         var command = CoreDmlCompiler.CreateDefault().Compile(
             parsed, Provider, new SqlPlanValidationContext(policyVersion));

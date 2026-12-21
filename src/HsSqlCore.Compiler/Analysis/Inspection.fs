@@ -1,11 +1,11 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Generic
 open System.Collections.Immutable
-open HsSqlAgent.SqlCore.Core.Binding
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Binding
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 module internal RewriteInspection =
 
@@ -26,7 +26,7 @@ module internal RewriteInspection =
           mutable ContainsCte: bool
           mutable NextScopeId: int }
 
-    let identifierText = CoreModel.Identifier.text
+    let identifierText = HsSqlCore.Compiler.SqlSyntax.Identifier.text
 
     let newState () =
         { Tables = HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -40,7 +40,7 @@ module internal RewriteInspection =
         state.NextScopeId <- value + 1
         value
 
-    let registerAlias (state: State) scope target (alias: CoreModel.IdentifierPart option) =
+    let registerAlias (state: State) scope target (alias: HsSqlCore.Compiler.SqlSyntax.IdentifierPart option) =
         match alias with
         | Some value when not (String.IsNullOrWhiteSpace(value.Value)) ->
             state.Aliases.Add(QueryAliasFact(value.Value, target, scope))

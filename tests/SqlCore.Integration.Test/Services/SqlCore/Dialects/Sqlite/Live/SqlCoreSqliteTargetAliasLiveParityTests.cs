@@ -1,12 +1,8 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Integration.Test.Services.SqlCore.Dialects.Sqlite.Live;
 
 public sealed class SqlCoreSqliteTargetAliasLiveParityTests
 {
@@ -52,12 +48,12 @@ public sealed class SqlCoreSqliteTargetAliasLiveParityTests
         }
 
         var profile = new SqlProviderCapabilityProfile(SqlAgentToolType.Sqlite, Version.Parse(db.ServerVersion));
-        var parsed = CoreSqlTextParser.ParseDml(Statement("compiled_rows"), source,
+        var parsed = SqlDocument.ParseDml(Statement("compiled_rows"), source,
             source == SqlAgentToolType.Sqlite ? profile : null);
-        var compiled = CoreDmlCompiler.CreateDefault().Compile(parsed, SqlAgentToolType.Sqlite,
+        var compiled = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Sqlite,
             new SqlPlanValidationContext("sqlite-alias-live",
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "compiled_rows", "source_ids" }),
-            targetProfile: profile);
+            targetProfile: profile, policy: null, conflictTargetAssurance: null);
         await using (var command = db.CreateCommand())
         {
             command.CommandText = compiled.Sql;

@@ -1,14 +1,15 @@
 # Compiler source map
 
-The package builds one assembly, `HsSqlAgent.SqlCore`. Folders group related
-code. Namespaces and access modifiers define the API surface.
+The compiler uses `HsSqlCore.Compiler` as its root namespace. The assembly
+retains the name `HsSqlAgent.SqlCore`. Folders group related code.
+Namespaces and access modifiers define the API surface.
 
 ## Where to start
 
 | Task | Entry points |
 | --- | --- |
 | Trace a public call | [Api/Facade.fs](Api/Facade.fs), then [Pipeline/Pipeline.fs](Pipeline/Pipeline.fs) |
-| Change an exposed type or legacy mapping | Contracts and Compatibility |
+| Change an exposed type or document operation | Contracts, Core and Api |
 | Change tokenization, grammar or statement classification | Parsing |
 | Inspect shared AST types and stage transitions | [Core/CoreModel.fs](Core/CoreModel.fs) and [Core/Typestate.fs](Core/Typestate.fs) |
 | Resolve schema objects and names | Catalog and Binding |

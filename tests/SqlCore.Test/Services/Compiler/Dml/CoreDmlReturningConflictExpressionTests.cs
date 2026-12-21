@@ -1,20 +1,18 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public sealed class CoreDmlReturningConflictExpressionTests
 {
     [Fact]
     public void Compile_PostgresOnConflictReturningLiteralExpression_ParameterizesBeforeConflictOrdering()
     {
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "INSERT INTO users (id, name) VALUES (1, 'Alice') ON CONFLICT (id) DO NOTHING RETURNING id + 2 AS projected_id",
             SqlAgentToolType.Postgres);
 
-        var command = CoreDmlCompiler.CreateDefault().Compile(
-            parsed,
-            SqlAgentToolType.Postgres,
-            new SqlPlanValidationContext("policy-v1"));
+        var command = SqlCoreFacade.CompileDml(parsed, SqlAgentToolType.Postgres, new SqlPlanValidationContext("policy-v1"), TestContext.Current.CancellationToken);
 
         Assert.True(command.ReturnsRows);
         var conflictIndex = command.Sql.IndexOf(" ON CONFLICT ", StringComparison.OrdinalIgnoreCase);

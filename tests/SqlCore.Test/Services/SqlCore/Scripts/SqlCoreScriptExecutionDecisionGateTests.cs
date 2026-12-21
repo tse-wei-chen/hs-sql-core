@@ -1,13 +1,9 @@
-using System;
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Catalog;
-using HsSqlAgent.SqlCore.Core.Ast;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Script;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Script;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.SqlCore.Scripts;
 
 /// <summary>
 /// U6 decision gate: the existing Host-owned DML atomic batch is executable
@@ -24,13 +20,13 @@ public sealed class SqlCoreScriptExecutionDecisionGateTests
     [Fact]
     public void HostOwnedTwoStatementDmlBatch_StillAcceptsOnlyMutationStatements()
     {
-        var batch = CoreDmlBatchTextParser.ParseDmlBatch(
+        var batch = SqlMutationBatch.Parse(
             "DELETE FROM users WHERE id = 1; DELETE FROM users WHERE id = 2",
             SqlAgentToolType.Postgres);
 
         Assert.Equal(2, batch.Count);
         Assert.All(batch.Statements, item =>
-            Assert.IsType<DeleteStatement>(item.Statement));
+            Assert.IsType<S.Statement.DeleteStatement>(item.Syntax));
     }
 
     [Fact]
@@ -47,7 +43,7 @@ public sealed class SqlCoreScriptExecutionDecisionGateTests
         Assert.False(report.IsCompositionExecutionProof);
 
         Assert.Throws<SqlParseException>(() =>
-            CoreDmlBatchTextParser.ParseDmlBatch(sql, SqlAgentToolType.Postgres));
+            SqlMutationBatch.Parse(sql, SqlAgentToolType.Postgres));
     }
 
     [Fact]
@@ -69,6 +65,6 @@ public sealed class SqlCoreScriptExecutionDecisionGateTests
         Assert.False(report.IsCompositionExecutionProof);
 
         Assert.Throws<SqlParseException>(() =>
-            CoreDmlBatchTextParser.ParseDmlBatch(sql, SqlAgentToolType.Postgres));
+            SqlMutationBatch.Parse(sql, SqlAgentToolType.Postgres));
     }
 }

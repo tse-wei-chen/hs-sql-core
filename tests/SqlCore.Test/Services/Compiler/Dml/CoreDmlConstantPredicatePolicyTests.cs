@@ -1,10 +1,7 @@
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.SqlParsing;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public sealed class CoreDmlConstantPredicatePolicyTests
 {
@@ -31,7 +28,7 @@ public sealed class CoreDmlConstantPredicatePolicyTests
         {
             try
             {
-                sql = HsSqlAgent.SqlCore.SqlCoreFacade.CompileDml(
+                sql = HsSqlCore.Compiler.SqlCoreFacade.CompileDml(
                     "DELETE FROM users WHERE " + predicate, provider, provider,
                     new SqlPlanValidationContext("deep-policy-proof-v1")).Sql;
             }
@@ -89,10 +86,9 @@ public sealed class CoreDmlConstantPredicatePolicyTests
     public void DefaultDmlPolicy_RejectsProvablyUnboundedPredicates(
         SqlAgentToolType dialect, string sql, string expectedCode)
     {
-        var parsed = CoreSqlTextParser.ParseDml(sql, dialect);
+        var parsed = SqlDocument.ParseDml(sql, dialect);
         var ex = Assert.Throws<UnauthorizedAccessException>(() =>
-            CoreDmlCompiler.CreateDefault().Compile(
-                parsed, dialect, new SqlPlanValidationContext("predicate-proof-v1")));
+            SqlCoreFacade.CompileDml(parsed, dialect, new SqlPlanValidationContext("predicate-proof-v1"), TestContext.Current.CancellationToken));
 
         var diagnostic = Assert.IsType<SqlDiagnostic>(ex.Data[DiagnosticKey]);
         Assert.Equal(expectedCode, diagnostic.Code);
@@ -112,9 +108,8 @@ public sealed class CoreDmlConstantPredicatePolicyTests
     {
         foreach (var dialect in Enum.GetValues<SqlAgentToolType>())
         {
-            var parsed = CoreSqlTextParser.ParseDml(sql, dialect);
-            var command = CoreDmlCompiler.CreateDefault().Compile(
-                parsed, dialect, new SqlPlanValidationContext("predicate-proof-v1"));
+            var parsed = SqlDocument.ParseDml(sql, dialect);
+            var command = SqlCoreFacade.CompileDml(parsed, dialect, new SqlPlanValidationContext("predicate-proof-v1"), TestContext.Current.CancellationToken);
             Assert.False(string.IsNullOrWhiteSpace(command.Sql));
         }
     }
@@ -127,9 +122,9 @@ public sealed class CoreDmlConstantPredicatePolicyTests
         var policy = new DmlCompilationPolicy(false, false, true, true);
         foreach (var dialect in Enum.GetValues<SqlAgentToolType>())
         {
-            var parsed = CoreSqlTextParser.ParseDml(sql, dialect);
-            var command = CoreDmlCompiler.CreateDefault().Compile(
-                parsed, dialect, new SqlPlanValidationContext("explicit-full-table-v1"), policy);
+            var parsed = SqlDocument.ParseDml(sql, dialect);
+            var command = SqlCoreFacade.CompileDml(
+                parsed, dialect, new SqlPlanValidationContext("explicit-full-table-v1"), policy: policy, targetProfile: null, conflictTargetAssurance: null);
             Assert.False(string.IsNullOrWhiteSpace(command.Sql));
         }
     }

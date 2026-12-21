@@ -1,11 +1,11 @@
-namespace HsSqlAgent.SqlCore.Models
+namespace HsSqlCore.Compiler.Models
 
 open System
 open System.Collections.Generic
 open System.Collections.Immutable
 open System.Globalization
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Core.Compilation
 
 module internal SqlJoinCapabilityRules =
     let private sqliteMin = Version(3,39)
@@ -158,20 +158,36 @@ module internal SqlNaturalJoinCapabilityRules =
         || provider = SqlAgentToolType.Sqlite
         || provider = SqlAgentToolType.Oracle
 
-    let SourceValidationError(provider: SqlAgentToolType) : string | null =
+    let private firebirdDialectError (profile: SqlProviderCapabilityProfile | null) side : string | null =
+        match profile with
+        | value when not (isNull value) ->
+            let value = nonNull value
+            if CapabilityProfile.profileAtLeast SqlAgentToolType.Firebird value (Version(5,0))
+               && value.GetSessionSetting("DATABASE_SQL_DIALECT") = "3"
+               && value.GetSessionSetting("CLIENT_SQL_DIALECT") = "3" then null
+            else
+                "SQL capability 'join.natural' requires explicit Firebird " + side
+                + " ServerVersion 5.0+ and database SQL dialect 3 (DATABASE_SQL_DIALECT=3, CLIENT_SQL_DIALECT=3)."
+        | _ ->
+            "SQL capability 'join.natural' requires explicit Firebird " + side
+            + " ServerVersion 5.0+ and database SQL dialect 3 (DATABASE_SQL_DIALECT=3, CLIENT_SQL_DIALECT=3)."
+
+    let SourceValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null) : string | null =
         if SupportsNative(provider) then null
-        elif provider = SqlAgentToolType.Firebird then
-            "SQL capability 'join.natural' remains fail-closed for Firebird source SQL until the source profile proves a database SQL dialect that supports NATURAL JOIN."
+        elif provider = SqlAgentToolType.Firebird then firebirdDialectError profile "source"
         else
             "NATURAL JOIN is not valid Transact-SQL source syntax. SQL capability 'join.natural' is not supported by source provider "
             + string provider + "."
 
-    let TargetValidationError(provider: SqlAgentToolType) : string | null =
+    let TargetValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null) : string | null =
         if SupportsNative(provider) then null
-        elif provider = SqlAgentToolType.Firebird then
-            "SQL capability 'join.natural' remains fail-closed for Firebird targets until the target profile proves a database SQL dialect that supports NATURAL JOIN."
+        elif provider = SqlAgentToolType.Firebird then firebirdDialectError profile "target"
         else
             "SQL capability 'join.natural' is not supported by target provider " + string provider + "."
+
+    let SyntaxEmissionValidationError(provider: SqlAgentToolType) : string | null =
+        if provider = SqlAgentToolType.Firebird then null
+        else TargetValidationError(provider, null)
 
 module internal SqlUsingJoinCapabilityRules =
     let Supports(provider: SqlAgentToolType) =
@@ -376,13 +392,14 @@ module internal SqlLateralDerivedTableCapabilityRules =
     let PostgresMinimumVersion = Version(9,3)
     let MySqlMinimumVersion = Version(8,0,14)
     let OracleMinimumVersion = Version(12,1)
+    let FirebirdMinimumVersion = Version(4,0)
 
     /// After source/target runtime proof, emission needs only a native
     /// dialect check. Never infer a runtime version from the renderer.
     let SyntaxEmissionValidationError(provider: SqlAgentToolType) : string | null =
         match provider with
         | SqlAgentToolType.Postgres | SqlAgentToolType.MySQL
-        | SqlAgentToolType.Oracle -> null
+        | SqlAgentToolType.Oracle | SqlAgentToolType.Firebird -> null
         | _ ->
             "SQL capability 'select.lateral_derived' is not supported by target provider "
             + string provider + "; LATERAL derived-table correlation remains fail-closed."
@@ -429,6 +446,11 @@ module internal SqlLateralDerivedTableCapabilityRules =
                     "SQL capability 'select.lateral_derived' requires Oracle " + side
                     + " ServerVersion 12.1+; declared version is " + version.ToString() + "."
                 | _ -> null
+        | SqlAgentToolType.Firebird ->
+            if CapabilityProfile.profileAtLeast SqlAgentToolType.Firebird profile FirebirdMinimumVersion then null
+            else
+                "SQL capability 'select.lateral_derived' requires explicit Firebird "
+                + side + " ServerVersion 4.0+."
         | _ ->
             "SQL capability 'select.lateral_derived' is not supported by " + side
             + " provider " + string provider

@@ -1,5 +1,5 @@
 using FirebirdSql.Data.FirebirdClient;
-using HsSqlAgent.SqlCore.Models;
+using HsSqlCore.Compiler.Models;
 using Oracle.ManagedDataAccess.Client;
 using Xunit;
 

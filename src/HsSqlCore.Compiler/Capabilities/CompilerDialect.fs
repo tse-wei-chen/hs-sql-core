@@ -1,13 +1,13 @@
-namespace HsSqlAgent.SqlCore.Rewrite
+namespace HsSqlCore.Compiler.Rewrite
 
 open System
 open System.Collections.Immutable
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Core.Pipeline
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
-open HsSqlAgent.SqlCore.Rewrite.CoreModel
-open HsSqlAgent.SqlCore.Rewrite.Typestate
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Core.Pipeline
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
+open HsSqlCore.Compiler.SqlSyntax
+open HsSqlCore.Compiler.Rewrite.Typestate
 
 /// Compose provider rules into dialect/profile proofs without pipeline or API dependencies.
 module internal RewriteCompilerDialect =
@@ -58,12 +58,12 @@ module internal RewriteCompilerDialect =
         { NullsFirst =
             SqlNullOrderingCapabilityRules.SourceValidationError(
                 source,
-                HsSqlAgent.SqlCore.Core.Ast.NullOrderingKind.First)
+                true)
             |> sourceCapabilityProof
           NullsLast =
             SqlNullOrderingCapabilityRules.SourceValidationError(
                 source,
-                HsSqlAgent.SqlCore.Core.Ast.NullOrderingKind.Last)
+                false)
             |> sourceCapabilityProof }
 
     let targetNullOrdering target =
@@ -344,6 +344,9 @@ module internal RewriteCompilerDialect =
           PostgresJsonArrowSyntax =
             SqlJsonCapabilityRules.PostgresArrowSourceValidationError(source, sourceProfile)
             |> sourceCapabilityProof
+          OraclePeerFrameSyntax =
+            SqlWindowCapabilityRules.OraclePeerFrameValidationError(source, sourceProfile, "source")
+            |> sourceCapabilityProof
           DistinctFromSyntax =
             SqlDistinctFromCapabilityRules.SourceSyntaxValidationError(source, sourceProfile)
             |> sourceCapabilityProof
@@ -402,6 +405,9 @@ module internal RewriteCompilerDialect =
             |> sourceCapabilityProof
           ApplyJoin =
             SqlApplyJoinCapabilityRules.SourceValidationError(source, sourceProfile)
+            |> sourceCapabilityProof
+          NaturalJoin =
+            SqlNaturalJoinCapabilityRules.SourceValidationError(source, sourceProfile)
             |> sourceCapabilityProof
           LateralDerivedTable =
             SqlLateralDerivedTableCapabilityRules.SourceValidationError(source, sourceProfile)

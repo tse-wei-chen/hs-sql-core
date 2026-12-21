@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Dml;
 
 public class CoreDmlNestedCteCompatibilityTests
 {
@@ -187,8 +188,8 @@ public class CoreDmlNestedCteCompatibilityTests
     private static CompiledSqlCommand Compile(
         string sql,
         SqlAgentToolType targetProvider) =>
-        CoreDmlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseDml(sql, SqlAgentToolType.Postgres),
+        SqlCoreFacade.CompileDml(
+            SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres),
             targetProvider,
             new SqlPlanValidationContext("policy-v1"));
 }

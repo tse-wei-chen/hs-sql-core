@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreScalarBooleanCapabilityContractTests
 {
@@ -38,13 +39,9 @@ public sealed class CoreScalarBooleanCapabilityContractTests
     public void Compile_BooleanProjection_SupportedTargets_RemainAccepted(
         SqlAgentToolType targetProvider)
     {
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            CoreSqlTextParser.ParseQuery(
+        var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(
                 "SELECT id = 1 FROM users",
-                SqlAgentToolType.Postgres),
-            targetProvider,
-            new SqlPlanValidationContext("scalar-boolean-contract-v1"),
-            new SqlExecutionPlanPolicy());
+                SqlAgentToolType.Postgres), targetProvider, new SqlPlanValidationContext("scalar-boolean-contract-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
         Assert.False(string.IsNullOrWhiteSpace(command.Sql));
     }
@@ -56,13 +53,9 @@ public sealed class CoreScalarBooleanCapabilityContractTests
         SqlAgentToolType targetProvider)
     {
         var error = Assert.Throws<SqlCompilationException>(() =>
-            CoreSqlCompiler.CreateDefault().Compile(
-                CoreSqlTextParser.ParseQuery(
+            SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(
                     "SELECT id = 1 FROM users",
-                    SqlAgentToolType.Postgres),
-                targetProvider,
-                new SqlPlanValidationContext("scalar-boolean-contract-v1"),
-                new SqlExecutionPlanPolicy()));
+                    SqlAgentToolType.Postgres), targetProvider, new SqlPlanValidationContext("scalar-boolean-contract-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken));
 
         Assert.Contains(
             "expression.boolean_select",

@@ -1,8 +1,8 @@
-namespace HsSqlAgent.SqlCore.Catalog
+namespace HsSqlCore.Compiler.Catalog
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Core.Compilation
+open HsSqlCore.Compiler.Core.Compilation
 
 /// Closed-world absence is provable only when the caller explicitly supplies
 /// a known-empty initial Catalog; unknown is the safe public default.
@@ -154,6 +154,23 @@ type SqlCatalogViewSourceBinding internal (
     member _.Relation = relation
     member _.Columns = columns
 
+type SqlCatalogDependencyKind =
+    | ViewSource = 0
+    | IndexColumns = 1
+    | ConstraintColumns = 2
+    | ForeignKeyTarget = 3
+
+/// Direct dependency. ObjectName is null for unnamed constraints.
+[<Sealed>]
+type SqlCatalogDependency internal
+    (kind: SqlCatalogDependencyKind, owner: SqlCatalogQualifiedName, objectName: string | null,
+     relation: SqlCatalogQualifiedName, columns: IReadOnlyList<string>) =
+    member _.Kind = kind
+    member _.Owner = owner
+    member _.ObjectName = objectName
+    member _.Relation = relation
+    member _.Columns = columns
+
 /// A separately tracked PostgreSQL VIEW relation with proven direct source
 /// identities and output columns. Never treat a View as a base table.
 [<Sealed>]
@@ -186,6 +203,32 @@ type SqlCatalogState internal (
     member _.IsClosedWorld = isClosedWorld
     member _.Tables = tables
     member _.Views = views
+    /// Direct incoming dependencies on an exact catalog identity. An empty
+    /// result in an open catalog cannot establish that a DROP is safe.
+    member _.GetDependents(relation: SqlCatalogQualifiedName) =
+        ArgumentNullException.ThrowIfNull(relation)
+        let edges = ResizeArray<SqlCatalogDependency>()
+        let add kind owner (name: string | null) (target: SqlCatalogQualifiedName) columns =
+            if not (isNull target) && target.Key = relation.Key then
+                edges.Add(SqlCatalogDependency(kind, owner, name, target, columns))
+        for table in tables do
+            let owner = table.QualifiedName
+            for index in table.Indexes do
+                add SqlCatalogDependencyKind.IndexColumns owner index.Name owner index.Columns
+            for c in table.Constraints do
+                add SqlCatalogDependencyKind.ConstraintColumns owner c.Name owner c.Columns
+                if c.Kind = SqlCatalogConstraintKind.ForeignKey then
+                    add SqlCatalogDependencyKind.ForeignKeyTarget owner c.Name c.ReferencedIdentity c.ReferencedColumns
+        for view in views do
+            for source in view.Dependencies do
+                if source.Key = relation.Key then
+                    let columns =
+                        view.SourceBindings
+                        |> Seq.filter (fun b -> b.Relation.Key = source.Key)
+                        |> Seq.collect (fun b -> b.Columns)
+                        |> Seq.distinct |> Seq.toArray |> Array.AsReadOnly
+                    add SqlCatalogDependencyKind.ViewSource view.QualifiedName view.Name source columns
+        edges.AsReadOnly() :> IReadOnlyList<SqlCatalogDependency>
     member _.Knowledge =
         if isClosedWorld && (tables |> Seq.forall (fun t -> t.Knowledge = SqlCatalogKnowledge.Known)) then
             SqlCatalogKnowledge.Known

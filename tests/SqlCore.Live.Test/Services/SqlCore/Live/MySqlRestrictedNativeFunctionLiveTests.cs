@@ -1,12 +1,9 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Models;
+using HsSqlCore.Compiler;
 using MySql.Data.MySqlClient;
 using Testcontainers.MySql;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Live.Test.Services.SqlCore.Live;
 
 /// <summary>
 /// Real MySQL 8 function read of an excluded relation, followed by the

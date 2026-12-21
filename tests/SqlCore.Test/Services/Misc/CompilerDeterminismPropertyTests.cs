@@ -1,11 +1,7 @@
-using HsSqlAgent.SqlCore;
-using HsSqlAgent.SqlCore.Core.Compilation;
-using HsSqlAgent.SqlCore.Core.Pipeline;
-using HsSqlAgent.SqlCore.Enums;
-using HsSqlAgent.SqlCore.Models;
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Misc;
 
 public sealed class CompilerDeterminismPropertyTests
 {
@@ -285,7 +281,7 @@ public sealed class CompilerDeterminismPropertyTests
                 new SqlExecutionPlanPolicy(100)));
         }
 
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             item.Sql,
             item.Source,
             item.SourceProfile);

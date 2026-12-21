@@ -1,11 +1,11 @@
-namespace HsSqlAgent.SqlCore.Script
+namespace HsSqlCore.Compiler.Script
 
 open System
 open System.Threading
-open HsSqlAgent.SqlCore.Catalog
-open HsSqlAgent.SqlCore.Core.Compilation
-open HsSqlAgent.SqlCore.Enums
-open HsSqlAgent.SqlCore.Models
+open HsSqlCore.Compiler.Catalog
+open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.Enums
+open HsSqlCore.Compiler.Models
 
 /// Immutable, CLR-friendly inputs for static SQL script parsing.
 /// SourceProfile is declared source capability evidence, not execution authority.

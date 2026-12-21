@@ -1,6 +1,7 @@
+using HsSqlCore.Compiler;
 using Xunit;
 
-namespace SqlAgent.Test.Services;
+namespace SqlCore.Test.Services.Grammar.Positive;
 
 public sealed class MySqlJsonArrowGrammarMatrixTests
 {
@@ -105,12 +106,8 @@ public sealed class MySqlJsonArrowGrammarMatrixTests
         string sql)
     {
         var sourceProfile = MySqlProfile(8, 4, 0);
-        var parsed = CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.MySQL, sourceProfile);
-        var command = CoreSqlCompiler.CreateDefault().Compile(
-            parsed,
-            target,
-            new SqlPlanValidationContext("mysql-json-arrow-v1"),
-            new SqlExecutionPlanPolicy());
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.MySQL, sourceProfile);
+        var command = SqlCoreFacade.CompileQuery(parsed, target, new SqlPlanValidationContext("mysql-json-arrow-v1"), new SqlExecutionPlanPolicy(), TestContext.Current.CancellationToken);
 
         Assert.False(string.IsNullOrWhiteSpace(command.Sql), name);
         Assert.DoesNotContain("->", command.Sql, StringComparison.Ordinal);
@@ -125,7 +122,7 @@ public sealed class MySqlJsonArrowGrammarMatrixTests
         string sql)
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(sql, source));
+            SqlDocument.ParseQuery(sql, source));
 
         var diagnostic = Assert.IsType<SqlDiagnostic>(error.Diagnostic);
         Assert.Equal("SQL_SOURCE_DIALECT_SYNTAX", diagnostic.Code);
@@ -143,7 +140,7 @@ public sealed class MySqlJsonArrowGrammarMatrixTests
         string sql)
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.MySQL, profile));
+            SqlDocument.ParseQuery(sql, SqlAgentToolType.MySQL, profile));
 
         var diagnostic = Assert.IsType<SqlDiagnostic>(error.Diagnostic);
         Assert.Equal("SQL_SOURCE_CAPABILITY_REJECTED", diagnostic.Code);
@@ -173,7 +170,7 @@ public sealed class MySqlJsonArrowGrammarMatrixTests
         string capability)
     {
         var error = Assert.Throws<SqlParseException>(() =>
-            CoreSqlTextParser.ParseQuery(sql, SqlAgentToolType.MySQL, MySqlProfile(8, 4, 0)));
+            SqlDocument.ParseQuery(sql, SqlAgentToolType.MySQL, MySqlProfile(8, 4, 0)));
 
         var diagnostic = Assert.IsType<SqlDiagnostic>(error.Diagnostic);
         Assert.Equal("SQL_SOURCE_CAPABILITY_REJECTED", diagnostic.Code);

@@ -1,8 +1,8 @@
-namespace HsSqlAgent.SqlCore.Models
+namespace HsSqlCore.Compiler.Models
 
 open System
 open System.Collections.Generic
-open HsSqlAgent.SqlCore.Enums
+open HsSqlCore.Compiler.Enums
 
 [<AbstractClass; Sealed>]
 type SqlQuarterDatePartCapabilityRules private () =
@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-17.7"
+    static member Version = "2026-12-17.10"
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -179,6 +179,10 @@ type SqlCapabilityMatrix private () =
                     "GROUPS counts native ORDER BY peer groups and requires an explicit ORDER BY. "
                     + "Supported for PostgreSQL 11+ and SQLite 3.28+; explicitly older versions are rejected. "
                     + "An omitted profile assumes the Core current-release baseline; Host must attest live runtime."
+            | SqlAgentToolType.Oracle ->
+                match SqlWindowCapabilityRules.OraclePeerFrameValidationError(provider, profile, "target") with
+                | null -> supported, "Oracle 21+ native GROUPS with explicit source and target profiles; cross-provider lowering remains rejected."
+                | error -> rejected, error
             | _ ->
                 rejected,
                 "SQL capability 'window.groups' has no proven native peer-frame semantics for this provider."
@@ -190,6 +194,8 @@ type SqlCapabilityMatrix private () =
                 + "frame membership natively for PostgreSQL 11+ / SQLite 3.28+. "
                 + "An explicitly older ServerVersion is rejected. Without a profile Core assumes "
                 + "the current-supported-release baseline; Host must attest the actual engine."
+            | SqlAgentToolType.Oracle ->
+                "Oracle 21+ native EXCLUDE CURRENT ROW/GROUP/TIES/NO OTHERS requires explicit source and target profiles; cross-provider lowering remains rejected."
             | _ ->
                 "SQL capability 'window.exclude' has no proven frame-exclusion semantics for this provider."
 
@@ -446,6 +452,10 @@ type SqlCapabilityMatrix private () =
                 | None ->
                     rejected,
                     "Oracle LATERAL inline views require explicit target ServerVersion 12.1+; undeclared runtime versions remain fail-closed."
+            | SqlAgentToolType.Firebird ->
+                match SqlLateralDerivedTableCapabilityRules.TargetValidationError(provider, profile) with
+                | null -> supported, "Firebird 4.0+ native LATERAL with explicit source and target profiles and preceding-source correlation; cross-provider lowering remains rejected."
+                | error -> rejected, error
             | _ ->
                 rejected,
                 "SQL capability 'select.lateral_derived' has no proven native support for "
@@ -473,13 +483,15 @@ type SqlCapabilityMatrix private () =
                     if provider = SqlAgentToolType.Sqlite && rightJoinStatus = translated then "SQLite 3.39+ RIGHT JOIN runtime contract is satisfied." else "RIGHT JOIN follows provider capability rules.")
                 yield cap("join.full","query",fullJoinStatus,
                     if provider = SqlAgentToolType.Sqlite && fullJoinStatus = translated then "SQLite 3.39+ FULL OUTER JOIN runtime contract is satisfied." else "FULL JOIN follows provider capability rules.")
-                yield cap("join.natural","query",(if SqlNaturalJoinCapabilityRules.SupportsNative(provider) then translated else rejected),
-                    if SqlNaturalJoinCapabilityRules.SupportsNative(provider) then
-                        "NATURAL JOIN implicit common-column semantics are preserved natively; Core does not invent or expand the schema-dependent predicate."
+                let naturalError = SqlNaturalJoinCapabilityRules.TargetValidationError(provider, profile)
+                yield cap("join.natural","query",
+                    (if not (isNull naturalError) then rejected
+                     elif provider = SqlAgentToolType.Firebird then supported else translated),
+                    if not (isNull naturalError) then nonNull naturalError
                     elif provider = SqlAgentToolType.Firebird then
-                        "Firebird NATURAL JOIN remains fail-closed until the capability profile proves the database SQL dialect is not Dialect 1."
+                        "Firebird 5.0+ native NATURAL JOIN requires explicit database and client SQL dialect 3 on both source and target; cross-provider lowering remains rejected."
                     else
-                        "SQL Server has no native NATURAL JOIN syntax and Core does not expand schema-dependent common columns without metadata proof.")
+                        "NATURAL JOIN implicit common-column semantics are preserved natively; Core does not invent or expand the schema-dependent predicate.")
                 yield cap("join.using","query",(if SqlUsingJoinCapabilityRules.Supports(provider) then translated else rejected),
                     if SqlUsingJoinCapabilityRules.Supports(provider) then
                         "Named-column JOIN ... USING is represented explicitly in the Core AST and emitted natively for PostgreSQL, MySQL, SQLite, Oracle, and Firebird."
@@ -590,7 +602,7 @@ type SqlCapabilityMatrix private () =
                     else
                         "Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.")
                 yield cap("expression.cast","expression",translated,
-                    "Standard CAST input is parsed into the closed algebraic SqlType model before normalization. Source spelling is retained only for same-provider preservation and compatibility projection; cross-provider lowering is selected from typed semantics. Provider-native types carry explicit source-provider identity and fail closed at TargetCapability when no equivalent target type is proven. Raw PostgreSQL :: cast spelling remains source-dialect gated and is accepted only when the declared source dialect is PostgreSQL.")
+                    "Standard CAST input is parsed into the closed algebraic SqlType model before normalization. Source spelling is retained for same-provider rendering. Cross-provider lowering uses typed semantics. Provider-native types carry explicit source-provider identity and fail closed at TargetCapability when no equivalent target type is proven. Raw PostgreSQL :: cast spelling remains source-dialect gated and is accepted only when the declared source dialect is PostgreSQL.")
                 yield cap("expression.interval","expression",(if provider=SqlAgentToolType.Postgres then supported else rejected),
                     if provider=SqlAgentToolType.Postgres then
                         "PostgreSQL interval semantics are supported natively. Core canonicalizes INTERVAL 'literal' and emits the decoded interval value as a bound parameter cast to interval, so runtime data is kept out of target SQL text. Raw Core SQL accepts this PostgreSQL-style source literal only when the declared source dialect is PostgreSQL; structured Core input is independent of the raw source-syntax gate."
@@ -708,7 +720,7 @@ type SqlCapabilityMatrix private () =
                     | SqlAgentToolType.Sqlite ->
                         "SQLite UPDATE/DELETE target aliases use explicit AS and require a proven 3.35+ profile. Single-table mutation alias scope is preserved, including native read-only statement CTEs. Cross-provider statement CTEs, RETURNING and joined mutation alias combinations remain fail-closed."
                     | SqlAgentToolType.Postgres ->
-                        "PostgreSQL UPDATE/DELETE target aliases are represented structurally, preserved across the CLR compatibility AST, participate in binder qualifier resolution, hide the original target name, and render natively. The proven alias-hides-target contract can cross-lower with Firebird."
+                        "PostgreSQL UPDATE/DELETE target aliases are preserved in the parsed document. They participate in binder qualifier resolution, hide the original target name, and render natively. The proven alias-hides-target contract can cross-lower with Firebird."
                     | SqlAgentToolType.Firebird ->
                         "Firebird UPDATE/DELETE target aliases are represented structurally and render with native AS alias syntax. Firebird requires the alias to replace the original target qualifier, matching the closed binder contract used for PostgreSQL; PostgreSQL and Firebird target aliases can therefore cross-lower within this proven intersection."
                     | _ ->

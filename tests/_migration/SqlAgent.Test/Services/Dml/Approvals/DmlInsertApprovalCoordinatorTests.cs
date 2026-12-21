@@ -249,7 +249,7 @@ public sealed class DmlInsertApprovalCoordinatorTests
     private static ValidatedDmlPlan CreatePlan()
     {
         const string policyVersion = "policy-insert-v1";
-        var parsed = CoreSqlTextParser.ParseDml(
+        var parsed = SqlDocument.ParseDml(
             "INSERT INTO users (id, name) VALUES (1, 'Alice'), (2, 'Bob')",
             SqlAgentToolType.Sqlite);
         var command = CoreDmlCompiler.CreateDefault().Compile(
