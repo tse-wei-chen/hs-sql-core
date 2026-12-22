@@ -167,15 +167,37 @@ var math = new Dictionary<string,double> {
     ["acos"]=Math.Acos(0.5), ["asin"]=Math.Asin(0.5), ["atan"]=Math.Atan(0.5), ["cos"]=Math.Cos(0.5),
     ["exp"]=Math.Exp(0.5), ["sin"]=Math.Sin(0.5), ["sqrt"]=Math.Sqrt(0.5), ["tan"]=Math.Tan(0.5)
 };
+var extra = new List<(string Name, string Args, object Expected)>();
+void Add(string name, string args, object expected)
+{
+    // Firebird resolves parameter types at prepare time. PostgreSQL padding
+    // takes int4, whereas a numeric binding may be wider.
+    if (provider == "Firebird" && args.Length > 0)
+        args = string.Join(", ", args.Split(", ").Select(a => a.StartsWith("'")
+            ? $"CAST({a} AS VARCHAR(10))" : $"CAST({a} AS INTEGER)"));
+    else if (provider == "Postgres" && name is "lpad" or "rpad")
+        args = "'a', CAST(3 AS INTEGER), 'x'";
+    extra.Add((name, args, expected));
+}
+Add("sign", "-2", -1.0); Add("power", "2, 3", 8.0);
+if (provider != "MsSqlServer") { Add("atan2", "1, 1", Math.PI / 4); Add("ln", "1", 0.0); Add("mod", "7, 3", 1.0); }
+if (provider != "Oracle") { Add("pi", "", Math.PI); Add("log10", "100", 2.0); Add("degrees", "0", 0.0); Add("radians", "0", 0.0); }
+if (provider is "Postgres" or "Firebird" or "Sqlite" or "Oracle") { Add("cosh", "0", 1.0); Add("sinh", "0", 0.0); Add("tanh", "0", 0.0); }
+if (provider is "Postgres" or "Firebird" or "Sqlite") { Add("acosh", "1", 0.0); Add("asinh", "0", 0.0); Add("atanh", "0", 0.0); }
+if (provider is "Postgres" or "Firebird" or "MySQL" or "Oracle") { Add("lpad", "'a', 3, 'x'", "xxa"); Add("rpad", "'a', 3, 'x'", "axx"); }
+if (provider is "Postgres" or "Firebird" or "MySQL" or "MsSqlServer") Add("reverse", "'abc'", "cba");
+if (provider is not ("Sqlite" or "Oracle")) Add("cot", "1", 1 / Math.Tan(1));
+var expectedExtra = extra.ToDictionary(x => "function." + x.Name, x => x.Expected);
 var argument = provider == "Firebird" ? "CAST(0.5 AS DECIMAL(8,2))" : "0.5";
 foreach (var (id,input) in new[] {
     ("function.floor", provider == "Firebird" ? "SELECT FLOOR(CAST(-1.75 AS DECIMAL(8,2)))" : "SELECT FLOOR(-1.75)"),
     ("function.replace", provider == "Firebird"
         ? "SELECT REPLACE(CAST('abc' AS VARCHAR(10)), CAST('b' AS VARCHAR(1)), CAST('x' AS VARCHAR(1)))"
         : "SELECT REPLACE('abc', 'b', 'x')")
-}.Concat(math.Keys.Select(name => ("function."+name, $"SELECT {name}({argument})"))))
+}.Concat(math.Keys.Select(name => ("function."+name, $"SELECT {name}({argument})")))
+ .Concat(extra.Select(x => ("function." + x.Name, $"SELECT {x.Name}({x.Args})"))))
 {
-    var source = id == "function.replace" ? dialect : SqlAgentToolType.Postgres;
+    var source = id == "function.replace" || expectedExtra.ContainsKey(id) ? dialect : SqlAgentToolType.Postgres;
     var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,source), dialect,
         new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile);
     await using var command = connection.CreateCommand();
@@ -188,7 +210,7 @@ foreach (var (id,input) in new[] {
         command.Parameters.Add(parameter);
     }
     object? result;
-    if (command is OracleCommand oracle && math.ContainsKey(id["function.".Length..]))
+    if (command is OracleCommand oracle && (math.ContainsKey(id["function.".Length..]) || (expectedExtra.TryGetValue(id, out var oracleExpected) && oracleExpected is double)))
     {
         // Oracle NUMBER can exceed System.Decimal precision in ExecuteScalar's
         // default conversion. Read the native value before comparing doubles.
@@ -198,10 +220,14 @@ foreach (var (id,input) in new[] {
     }
     else
         result = await command.ExecuteScalarAsync();
+    if (result is null or DBNull) throw new InvalidDataException(compiled.Sql + " returned NULL");
     var correct = id switch
     {
         "function.floor" => Convert.ToDecimal(result) == -2,
         "function.replace" => Convert.ToString(result) == "axc",
+        _ when expectedExtra.TryGetValue(id, out var expected) => expected is string text
+            ? Convert.ToString(result) == text
+            : Math.Abs(Convert.ToDouble(result) - (double)expected) < 1e-9,
         _ => Math.Abs(Convert.ToDouble(result) - math[id["function.".Length..]]) < 1e-9
     };
     if (!correct)

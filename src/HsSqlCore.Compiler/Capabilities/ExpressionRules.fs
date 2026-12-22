@@ -18,6 +18,40 @@ module internal SqlMathCapabilityRules =
             | _ -> "SQL capability 'function." + name.ToLowerInvariant()
                    + "' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile."
 
+module internal NativeScalarRules =
+    open type SqlAgentToolType
+
+    let contracts =
+        let all = [ Postgres; Firebird; MySQL; Oracle; MsSqlServer; Sqlite ]
+        let except p = all |> List.except [p]
+        let text = [ Postgres; Firebird; MySQL; Oracle ]
+        [ for names, lo, hi, providers in
+              [ "SIGN", 1, 1, all
+                "POWER", 2, 2, all
+                "ATAN2 MOD", 2, 2, except MsSqlServer
+                "LN", 1, 1, except MsSqlServer
+                "PI", 0, 0, except Oracle
+                "LOG10 DEGREES RADIANS", 1, 1, except Oracle
+                "COSH SINH TANH", 1, 1, [ Postgres; Firebird; Sqlite; Oracle ]
+                "ACOSH ASINH ATANH", 1, 1, [ Postgres; Firebird; Sqlite ]
+                "LPAD RPAD", 2, 3, text
+                "REVERSE COT", 1, 1, [ Postgres; Firebird; MySQL; MsSqlServer ] ] do
+              for name in names.Split(' ') -> name, (lo, hi, providers) ]
+        |> dict
+
+    let arity name provider =
+        let lo, hi, _ = contracts[name]
+        (if provider = MySQL && hi = 3 then 3 else lo), hi
+
+    let targetError (name: string) provider profile : string | null =
+        let _, _, providers = contracts[name]
+        let reason () = "SQL capability 'function." + name.ToLowerInvariant() + "' "
+        if not (List.contains provider providers) then reason () + "is unavailable for " + string provider + "."
+        elif provider = Sqlite && name = "SIGN" then
+            if CapabilityProfile.profileAtLeast provider profile (Version(3,35)) then null
+            else reason () + "requires SQLite 3.35+."
+        else SqlMathCapabilityRules.targetError name provider profile
+
 module internal SqlWindowNullTreatmentCapabilityRules =
     let ValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null, side: string) : string | null =
         let minimum =

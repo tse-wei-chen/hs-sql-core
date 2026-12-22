@@ -1,4 +1,4 @@
-# Compiler capabilities 2026-12-22.3
+# Compiler capabilities 2026-12-22.4
 
 Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no declaration. See provider details below for restrictions. Regenerate with dotnet fsi tools/inventory.fsx --write after a Debug net10.0 build.
 
@@ -37,13 +37,20 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | expression.unary_numeric | Translated | Translated | Translated | Translated | Translated | Translated |
 | function.abs | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.acos | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.acosh | Rejected | Supported | Rejected | Rejected | Rejected | Supported |
 | function.asin | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.asinh | Rejected | Supported | Rejected | Rejected | Rejected | Supported |
 | function.atan | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.atan2 | Rejected | Supported | Supported | Rejected | Supported | Supported |
+| function.atanh | Rejected | Supported | Rejected | Rejected | Rejected | Supported |
 | function.avg | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.coalesce | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.cos | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.cosh | Rejected | Supported | Rejected | Rejected | Supported | Supported |
+| function.cot | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.count | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.cume_dist | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.degrees | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.dense_rank | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.exp | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.first_value | Supported | Supported | Supported | Supported | Supported | Supported |
@@ -53,27 +60,39 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.last_value | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.lead | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.lead.negative_offset | Supported | Supported | Rejected | Rejected | Supported | Supported |
+| function.ln | Rejected | Supported | Supported | Rejected | Supported | Supported |
+| function.log10 | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.lower | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.lpad | Rejected | Supported | Supported | Rejected | Supported | Supported |
 | function.ltrim | Supported | Supported | Supported | Supported | Supported | Translated |
 | function.max | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.min | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.mod | Rejected | Supported | Supported | Rejected | Supported | Supported |
 | function.nth_value | Supported | Supported | Supported | Rejected | Supported | Supported |
 | function.ntile | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.nullif | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.oracle_sysdate | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.percent_rank | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.pi | Rejected | Supported | Supported | Supported | Rejected | Supported |
+| function.power | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.qualified | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.quoted_identifier | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.radians | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.rank | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.replace | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.reverse | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.round | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.round.one_argument | Supported | Supported | Supported | Translated | Supported | Supported |
 | function.row_number | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.rpad | Rejected | Supported | Supported | Rejected | Supported | Supported |
 | function.rtrim | Supported | Supported | Supported | Supported | Supported | Translated |
+| function.sign | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.sin | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.sinh | Rejected | Supported | Rejected | Rejected | Supported | Supported |
 | function.sqrt | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.sum | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.tan | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.tanh | Rejected | Supported | Rejected | Rejected | Supported | Supported |
 | function.trim | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.upper | Supported | Supported | Supported | Supported | Supported | Supported |
 | join.full | Rejected | Translated | Rejected | Translated | Translated | Translated |
@@ -143,12 +162,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L308](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L308)
-- `function.date_format` [ExpressionRules.fs L184](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L184)
-- `function.date_parse` [ExpressionRules.fs L188](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L188)
-- `function.json_extract` [ExpressionRules.fs L265](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L265)
-- `function.json_set` [ExpressionRules.fs L267](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L267)
-- `function.regex_match` [ExpressionRules.fs L161](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L161), [ExpressionRules.fs L167](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L167), [ExpressionRules.fs L168](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L168)
+- `function.current_time` [ExpressionRules.fs L342](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L342)
+- `function.date_format` [ExpressionRules.fs L218](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L218)
+- `function.date_parse` [ExpressionRules.fs L222](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L222)
+- `function.json_extract` [ExpressionRules.fs L299](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L299)
+- `function.json_set` [ExpressionRules.fs L301](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L301)
+- `function.regex_match` [ExpressionRules.fs L195](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L195), [ExpressionRules.fs L201](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L201), [ExpressionRules.fs L202](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L202)
 - `json.path.property_chain` [Renderer.fs L990](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L990), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
@@ -164,8 +183,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L615](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L615)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L55](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L55)
 - `sqlserver.with_update.from` [AggregateValidation.fs L542](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L542)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L413](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L413), [ExpressionRules.fs L416](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L416)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L123](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L123), [ExpressionRules.fs L128](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L128)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L447](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L447), [ExpressionRules.fs L450](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L450)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L157](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L157), [ExpressionRules.fs L162](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L162)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -203,13 +222,20 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.acos` (Supported) Core models ACOS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.acosh` (Supported) Native-only ACOSH accepts 1 argument(s). Types and semantics follow the server.
 - `function.asin` (Supported) Core models ASIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.asinh` (Supported) Native-only ASINH accepts 1 argument(s). Types and semantics follow the server.
 - `function.atan` (Supported) Core models ATAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.atan2` (Supported) Native-only ATAN2 accepts 2 argument(s). Types and semantics follow the server.
+- `function.atanh` (Supported) Native-only ATANH accepts 1 argument(s). Types and semantics follow the server.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
 - `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.cosh` (Supported) Native-only COSH accepts 1 argument(s). Types and semantics follow the server.
+- `function.cot` (Supported) Native-only COT accepts 1 argument(s). Types and semantics follow the server.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.degrees` (Supported) Native-only DEGREES accepts 1 argument(s). Types and semantics follow the server.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
@@ -219,27 +245,39 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.last_value` (Supported) Core models LAST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lead` (Supported) Core models LEAD as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
 - `function.lead.negative_offset` (Supported) Core permits a negative literal offset for LEAD. Server execution is not verified.
+- `function.ln` (Supported) Native-only LN accepts 1 argument(s). Types and semantics follow the server.
+- `function.log10` (Supported) Native-only LOG10 accepts 1 argument(s). Types and semantics follow the server.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lpad` (Supported) Native-only LPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.ltrim` (Translated) Firebird uses TRIM with LEADING or TRAILING for a single unqualified argument.
 - `function.max` (Supported) Core models MAX as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.min` (Supported) Core models MIN as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.mod` (Supported) Native-only MOD accepts 2 argument(s). Types and semantics follow the server.
 - `function.nth_value` (Supported) Core models NTH_VALUE as a Window function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.percent_rank` (Supported) Core models PERCENT_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.pi` (Supported) Native-only PI accepts 0 argument(s). Types and semantics follow the server.
+- `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
+- `function.radians` (Supported) Native-only RADIANS accepts 1 argument(s). Types and semantics follow the server.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.replace` (Supported) Native-only REPLACE accepts three arguments. Oracle also accepts two. Cross-provider collation, NULL and truncation semantics are not guaranteed.
+- `function.reverse` (Supported) Native-only REVERSE accepts 1 argument(s). Types and semantics follow the server.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rpad` (Supported) Native-only RPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.rtrim` (Translated) Firebird uses TRIM with LEADING or TRAILING for a single unqualified argument.
+- `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sinh` (Supported) Native-only SINH accepts 1 argument(s). Types and semantics follow the server.
 - `function.sqrt` (Supported) Core models SQRT as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.tan` (Supported) Core models TAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.tanh` (Supported) Native-only TANH accepts 1 argument(s). Types and semantics follow the server.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Translated) FULL JOIN follows provider capability rules.
@@ -340,13 +378,20 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.acos` (Supported) Core models ACOS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.acosh` (Rejected) SQL capability 'function.acosh' is unavailable for MsSqlServer.
 - `function.asin` (Supported) Core models ASIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.asinh` (Rejected) SQL capability 'function.asinh' is unavailable for MsSqlServer.
 - `function.atan` (Supported) Core models ATAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.atan2` (Rejected) SQL capability 'function.atan2' is unavailable for MsSqlServer.
+- `function.atanh` (Rejected) SQL capability 'function.atanh' is unavailable for MsSqlServer.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
 - `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.cosh` (Rejected) SQL capability 'function.cosh' is unavailable for MsSqlServer.
+- `function.cot` (Supported) Native-only COT accepts 1 argument(s). Types and semantics follow the server.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.degrees` (Supported) Native-only DEGREES accepts 1 argument(s). Types and semantics follow the server.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
@@ -356,27 +401,39 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.last_value` (Supported) Core models LAST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lead` (Supported) Core models LEAD as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
 - `function.lead.negative_offset` (Rejected) SQL capability 'function.lead.negative_offset' is not supported by provider MsSqlServer for this Core plan.
+- `function.ln` (Rejected) SQL capability 'function.ln' is unavailable for MsSqlServer.
+- `function.log10` (Supported) Native-only LOG10 accepts 1 argument(s). Types and semantics follow the server.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lpad` (Rejected) SQL capability 'function.lpad' is unavailable for MsSqlServer.
 - `function.ltrim` (Supported) Core models LTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.max` (Supported) Core models MAX as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.min` (Supported) Core models MIN as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.mod` (Rejected) SQL capability 'function.mod' is unavailable for MsSqlServer.
 - `function.nth_value` (Rejected) SQL capability 'function.nth_value' is not supported by provider MsSqlServer for this Core plan.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.percent_rank` (Supported) Core models PERCENT_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.pi` (Supported) Native-only PI accepts 0 argument(s). Types and semantics follow the server.
+- `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
+- `function.radians` (Supported) Native-only RADIANS accepts 1 argument(s). Types and semantics follow the server.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.replace` (Supported) Native-only REPLACE accepts three arguments. Oracle also accepts two. Cross-provider collation, NULL and truncation semantics are not guaranteed.
+- `function.reverse` (Supported) Native-only REVERSE accepts 1 argument(s). Types and semantics follow the server.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Translated) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rpad` (Rejected) SQL capability 'function.rpad' is unavailable for MsSqlServer.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sinh` (Rejected) SQL capability 'function.sinh' is unavailable for MsSqlServer.
 - `function.sqrt` (Supported) Core models SQRT as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.tan` (Supported) Core models TAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.tanh` (Rejected) SQL capability 'function.tanh' is unavailable for MsSqlServer.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Translated) FULL JOIN follows provider capability rules.
@@ -477,13 +534,20 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.acos` (Supported) Core models ACOS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.acosh` (Rejected) SQL capability 'function.acosh' is unavailable for MySQL.
 - `function.asin` (Supported) Core models ASIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.asinh` (Rejected) SQL capability 'function.asinh' is unavailable for MySQL.
 - `function.atan` (Supported) Core models ATAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.atan2` (Supported) Native-only ATAN2 accepts 2 argument(s). Types and semantics follow the server.
+- `function.atanh` (Rejected) SQL capability 'function.atanh' is unavailable for MySQL.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
 - `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.cosh` (Rejected) SQL capability 'function.cosh' is unavailable for MySQL.
+- `function.cot` (Supported) Native-only COT accepts 1 argument(s). Types and semantics follow the server.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.degrees` (Supported) Native-only DEGREES accepts 1 argument(s). Types and semantics follow the server.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
@@ -493,27 +557,39 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.last_value` (Supported) Core models LAST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lead` (Supported) Core models LEAD as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
 - `function.lead.negative_offset` (Rejected) SQL capability 'function.lead.negative_offset' is not supported by provider MySQL for this Core plan.
+- `function.ln` (Supported) Native-only LN accepts 1 argument(s). Types and semantics follow the server.
+- `function.log10` (Supported) Native-only LOG10 accepts 1 argument(s). Types and semantics follow the server.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lpad` (Supported) Native-only LPAD accepts 3 argument(s). Types and semantics follow the server.
 - `function.ltrim` (Supported) Core models LTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.max` (Supported) Core models MAX as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.min` (Supported) Core models MIN as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.mod` (Supported) Native-only MOD accepts 2 argument(s). Types and semantics follow the server.
 - `function.nth_value` (Supported) Core models NTH_VALUE as a Window function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.percent_rank` (Supported) Core models PERCENT_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.pi` (Supported) Native-only PI accepts 0 argument(s). Types and semantics follow the server.
+- `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
+- `function.radians` (Supported) Native-only RADIANS accepts 1 argument(s). Types and semantics follow the server.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.replace` (Supported) Native-only REPLACE accepts three arguments. Oracle also accepts two. Cross-provider collation, NULL and truncation semantics are not guaranteed.
+- `function.reverse` (Supported) Native-only REVERSE accepts 1 argument(s). Types and semantics follow the server.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rpad` (Supported) Native-only RPAD accepts 3 argument(s). Types and semantics follow the server.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sinh` (Rejected) SQL capability 'function.sinh' is unavailable for MySQL.
 - `function.sqrt` (Supported) Core models SQRT as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.tan` (Supported) Core models TAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.tanh` (Rejected) SQL capability 'function.tanh' is unavailable for MySQL.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Rejected) FULL JOIN follows provider capability rules.
@@ -614,13 +690,20 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.acos` (Supported) Core models ACOS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.acosh` (Rejected) SQL capability 'function.acosh' is unavailable for Oracle.
 - `function.asin` (Supported) Core models ASIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.asinh` (Rejected) SQL capability 'function.asinh' is unavailable for Oracle.
 - `function.atan` (Supported) Core models ATAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.atan2` (Supported) Native-only ATAN2 accepts 2 argument(s). Types and semantics follow the server.
+- `function.atanh` (Rejected) SQL capability 'function.atanh' is unavailable for Oracle.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
 - `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.cosh` (Supported) Native-only COSH accepts 1 argument(s). Types and semantics follow the server.
+- `function.cot` (Rejected) SQL capability 'function.cot' is unavailable for Oracle.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.degrees` (Rejected) SQL capability 'function.degrees' is unavailable for Oracle.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
@@ -630,27 +713,39 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.last_value` (Supported) Core models LAST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lead` (Supported) Core models LEAD as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
 - `function.lead.negative_offset` (Supported) Core permits a negative literal offset for LEAD. Server execution is not verified.
+- `function.ln` (Supported) Native-only LN accepts 1 argument(s). Types and semantics follow the server.
+- `function.log10` (Rejected) SQL capability 'function.log10' is unavailable for Oracle.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lpad` (Supported) Native-only LPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.ltrim` (Supported) Core models LTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.max` (Supported) Core models MAX as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.min` (Supported) Core models MIN as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.mod` (Supported) Native-only MOD accepts 2 argument(s). Types and semantics follow the server.
 - `function.nth_value` (Supported) Core models NTH_VALUE as a Window function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.oracle_sysdate` (Supported) Oracle bare SYSDATE is represented as a dedicated server-clock DATE semantic and emitted natively without parentheses.
 - `function.percent_rank` (Supported) Core models PERCENT_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.pi` (Rejected) SQL capability 'function.pi' is unavailable for Oracle.
+- `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
+- `function.radians` (Rejected) SQL capability 'function.radians' is unavailable for Oracle.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.replace` (Supported) Native-only REPLACE accepts three arguments. Oracle also accepts two. Cross-provider collation, NULL and truncation semantics are not guaranteed.
+- `function.reverse` (Rejected) SQL capability 'function.reverse' is unavailable for Oracle.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rpad` (Supported) Native-only RPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sinh` (Supported) Native-only SINH accepts 1 argument(s). Types and semantics follow the server.
 - `function.sqrt` (Supported) Core models SQRT as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.tan` (Supported) Core models TAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.tanh` (Supported) Native-only TANH accepts 1 argument(s). Types and semantics follow the server.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Translated) FULL JOIN follows provider capability rules.
@@ -751,13 +846,20 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.acos` (Supported) Core models ACOS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.acosh` (Supported) Native-only ACOSH accepts 1 argument(s). Types and semantics follow the server.
 - `function.asin` (Supported) Core models ASIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.asinh` (Supported) Native-only ASINH accepts 1 argument(s). Types and semantics follow the server.
 - `function.atan` (Supported) Core models ATAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.atan2` (Supported) Native-only ATAN2 accepts 2 argument(s). Types and semantics follow the server.
+- `function.atanh` (Supported) Native-only ATANH accepts 1 argument(s). Types and semantics follow the server.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
 - `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.cosh` (Supported) Native-only COSH accepts 1 argument(s). Types and semantics follow the server.
+- `function.cot` (Supported) Native-only COT accepts 1 argument(s). Types and semantics follow the server.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.degrees` (Supported) Native-only DEGREES accepts 1 argument(s). Types and semantics follow the server.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
@@ -767,27 +869,39 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.last_value` (Supported) Core models LAST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lead` (Supported) Core models LEAD as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
 - `function.lead.negative_offset` (Supported) Core permits a negative literal offset for LEAD. Server execution is not verified.
+- `function.ln` (Supported) Native-only LN accepts 1 argument(s). Types and semantics follow the server.
+- `function.log10` (Supported) Native-only LOG10 accepts 1 argument(s). Types and semantics follow the server.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lpad` (Supported) Native-only LPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.ltrim` (Supported) Core models LTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.max` (Supported) Core models MAX as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.min` (Supported) Core models MIN as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.mod` (Supported) Native-only MOD accepts 2 argument(s). Types and semantics follow the server.
 - `function.nth_value` (Supported) Core models NTH_VALUE as a Window function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.percent_rank` (Supported) Core models PERCENT_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.pi` (Supported) Native-only PI accepts 0 argument(s). Types and semantics follow the server.
+- `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
+- `function.radians` (Supported) Native-only RADIANS accepts 1 argument(s). Types and semantics follow the server.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.replace` (Supported) Native-only REPLACE accepts three arguments. Oracle also accepts two. Cross-provider collation, NULL and truncation semantics are not guaranteed.
+- `function.reverse` (Supported) Native-only REVERSE accepts 1 argument(s). Types and semantics follow the server.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rpad` (Supported) Native-only RPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sinh` (Supported) Native-only SINH accepts 1 argument(s). Types and semantics follow the server.
 - `function.sqrt` (Supported) Core models SQRT as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.tan` (Supported) Core models TAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.tanh` (Supported) Native-only TANH accepts 1 argument(s). Types and semantics follow the server.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Translated) FULL JOIN follows provider capability rules.
@@ -888,13 +1002,20 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.acos` (Rejected) SQL capability 'function.acos' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.acosh` (Rejected) SQL capability 'function.acosh' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.asin` (Rejected) SQL capability 'function.asin' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.asinh` (Rejected) SQL capability 'function.asinh' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.atan` (Rejected) SQL capability 'function.atan' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.atan2` (Rejected) SQL capability 'function.atan2' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.atanh` (Rejected) SQL capability 'function.atanh' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
 - `function.cos` (Rejected) SQL capability 'function.cos' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.cosh` (Rejected) SQL capability 'function.cosh' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.cot` (Rejected) SQL capability 'function.cot' is unavailable for Sqlite.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.degrees` (Rejected) SQL capability 'function.degrees' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.exp` (Rejected) SQL capability 'function.exp' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
@@ -904,27 +1025,39 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.last_value` (Supported) Core models LAST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lead` (Supported) Core models LEAD as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
 - `function.lead.negative_offset` (Supported) Core permits a negative literal offset for LEAD. Server execution is not verified.
+- `function.ln` (Rejected) SQL capability 'function.ln' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.log10` (Rejected) SQL capability 'function.log10' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lpad` (Rejected) SQL capability 'function.lpad' is unavailable for Sqlite.
 - `function.ltrim` (Supported) Core models LTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.max` (Supported) Core models MAX as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.min` (Supported) Core models MIN as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.mod` (Rejected) SQL capability 'function.mod' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.nth_value` (Supported) Core models NTH_VALUE as a Window function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.percent_rank` (Supported) Core models PERCENT_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.pi` (Rejected) SQL capability 'function.pi' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.power` (Rejected) SQL capability 'function.power' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.qualified` (Rejected) SQLite scalar function-call grammar uses an unqualified function-name; schema-qualified scalar function calls remain fail-closed.
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
+- `function.radians` (Rejected) SQL capability 'function.radians' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.replace` (Supported) Native-only REPLACE accepts three arguments. Oracle also accepts two. Cross-provider collation, NULL and truncation semantics are not guaranteed.
+- `function.reverse` (Rejected) SQL capability 'function.reverse' is unavailable for Sqlite.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rpad` (Rejected) SQL capability 'function.rpad' is unavailable for Sqlite.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sign` (Rejected) SQL capability 'function.sign' requires SQLite 3.35+.
 - `function.sin` (Rejected) SQL capability 'function.sin' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.sinh` (Rejected) SQL capability 'function.sinh' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.sqrt` (Rejected) SQL capability 'function.sqrt' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.tan` (Rejected) SQL capability 'function.tan' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.tanh` (Rejected) SQL capability 'function.tanh' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Rejected) FULL JOIN follows provider capability rules.

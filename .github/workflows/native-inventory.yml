@@ -13,8 +13,13 @@ on:
       - 'src/HsSqlCore.Compiler/Contracts/ClrContracts.fs'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')) }}
+
 jobs:
   pgvector:
+    needs: compiler
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -29,6 +34,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-live-build
+          path: tools/native-inventory/live/bin/Debug/net10.0
       - run: |
           docker exec -i ${{ job.services.vector.id }} psql -v ON_ERROR_STOP=1 -U postgres <<'SQL'
           CREATE SCHEMA addons;
@@ -36,7 +45,7 @@ jobs:
           CREATE TABLE vectors(lhs addons.vector(2), rhs addons.vector(2));
           INSERT INTO vectors VALUES ('[1,0]', '[4,4]');
           SQL
-      - run: dotnet run --project tools/native-inventory/live -- pgvector
+      - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll pgvector
         env:
           INVENTORY_CONNECTION: Host=127.0.0.1;Username=postgres;Password=Inventory_123!;Database=postgres
   compiler:
@@ -47,8 +56,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: dotnet build src/HsSqlCore.Compiler -f net10.0
+      - run: dotnet build tools/native-inventory/live/Live.csproj
       - run: dotnet fsi tools/inventory.fsx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-live-build
+          path: tools/native-inventory/live/bin/Debug/net10.0/
+          if-no-files-found: error
   sources:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -64,6 +78,7 @@ jobs:
           path: artifacts/native-inventory
           if-no-files-found: error
   live:
+    needs: compiler
     name: Catalog ${{ matrix.provider }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -103,9 +118,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-live-build
+          path: tools/native-inventory/live/bin/Debug/net10.0
       - if: matrix.provider != 'Sqlite'
         run: docker run -d --name inventory -p 127.0.0.1:${{ matrix.port }}:${{ matrix.port }} ${{ matrix.options }} ${{ matrix.image }}
-      - run: dotnet run --project tools/native-inventory/live -- ${{ matrix.provider }}
+      - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll ${{ matrix.provider }}
         env:
           INVENTORY_CONNECTION: ${{ matrix.connection }}
       - uses: actions/upload-artifact@v4

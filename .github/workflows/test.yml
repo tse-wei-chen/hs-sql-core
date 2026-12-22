@@ -34,7 +34,7 @@ jobs:
         run: |
           dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks -- --capability-ledger artifacts/capabilities.jsonl
           diff --strip-trailing-cr -u docs/capabilities.jsonl artifacts/capabilities.jsonl
-          dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks -- --v3-abi --output artifacts/v3-public-abi.json
+          dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks --no-build -- --v3-abi --output artifacts/v3-public-abi.json
           dotnet run -c Release --project tools/HsSqlAgent.SqlCore.Benchmarks --no-build -- --v3-inventory --output artifacts/v3-inventory.json
       - name: Gate constrained-stack capability cases
         run: |

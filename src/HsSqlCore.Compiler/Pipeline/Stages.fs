@@ -400,6 +400,13 @@ module internal RewriteStages =
                         + string targetTool + ".")
                 FunctionCall { call with Name = FunctionName.create "DATE"; Arguments = arguments }
 
+            | None when NativeScalarRules.contracts.ContainsKey sourceName ->
+                if sourceTool <> targetTool then compilationError (sourceName + " is native-only.")
+                let lo, hi = NativeScalarRules.arity sourceName sourceTool
+                if arguments.Length < lo || arguments.Length > hi then
+                    compilationError (sourceName + " expects " + string lo + " to " + string hi + " arguments.")
+                FunctionCall { call with Name = FunctionName.create sourceName; Arguments = arguments }
+
             | None when sourceName = "REPLACE" ->
                 if sourceTool <> targetTool then
                     compilationError "REPLACE is native-only because NULL, collation and truncation semantics differ across providers."

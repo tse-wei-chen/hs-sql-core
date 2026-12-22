@@ -13,13 +13,19 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-22.3"
+    static member Version = "2026-12-22.4"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
             match error with
             | null -> SqlCapability(id, "function", SqlCapabilityStatus.Supported, detail)
             | reason -> SqlCapability(id, "function", SqlCapabilityStatus.Rejected, reason)
+        for name in NativeScalarRules.contracts.Keys do
+            let lo, hi = NativeScalarRules.arity name provider
+            let count = if lo = hi then string lo else string lo + " to " + string hi
+            yield entry ("function." + name.ToLowerInvariant())
+                ("Native-only " + name + " accepts " + count + " argument(s). Types and semantics follow the server.")
+                (NativeScalarRules.targetError name provider profile)
         for c in SqlCanonicalFunctionRegistry.DirectContracts() do
             let id = "function." + c.Name.ToLowerInvariant()
             let error =
