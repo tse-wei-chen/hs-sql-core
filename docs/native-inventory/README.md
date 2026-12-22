@@ -1,6 +1,6 @@
 # Six-provider SQL inventory
 
-[CI evidence for this snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51022077459) · [Source revisions](../../tools/native-inventory/sources.json) · [SHA-256 manifest](../../tools/native-inventory/sha256.json) · [Comparison totals](summary.json) · [Compiler matrix](../compiler-matrix.md)
+[CI evidence for this snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51099261141) · [Source revisions](../../tools/native-inventory/sources.json) · [SHA-256 manifest](../../tools/native-inventory/sha256.json) · [Comparison totals](summary.json) · [Compiler matrix](../compiler-matrix.md)
 
 Each provider index groups names by kind. The `source` and `live` arrays point to one-based lines in that provider's raw JSONL artifacts. Repeated names can have different argument signatures, conditions or grammar alternatives. Probe files preserve SQL, observed results and errors.
 
@@ -16,13 +16,25 @@ Each provider index groups names by kind. The `source` and `live` arrays point t
 
 ## Review queue
 
-[review.jsonl](review.jsonl) groups 4,518 provider candidates into 4,287 distinct IDs. It orders candidates by the number of providers with evidence, then by ID. The 23 IDs with evidence from at least four providers appear first. Each provider has separate counts for source and runtime rows. The counts indicate evidence availability only. For instance, the SQL Server system object catalog does not enumerate all scalar built-ins.
+[review.jsonl](review.jsonl) groups 2,398 provider candidates into 2,315 distinct IDs, ordered by provider count and ID. The counts indicate evidence availability only. For instance, the SQL Server system object catalog does not enumerate all scalar built-ins.
+
+### Changes since [the previous snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51047880977)
+
+The queue fell from 4,157 to 2,398 provider/ID pairs. [The audit](review-delta.json) identifies 22 pairs with successful compiled examples and 1,737 PostgreSQL names with confirmed catalog roles. Missing rows and name matches without a compiled result are reported separately as unresolved.
+
+[reviewed.jsonl](reviewed.jsonl) retains every catalog decision, including overload signatures, OIDs and source/live references. The [classifier](../../tools/native-inventory/review-postgres.mjs) requires the pinned pg_proc.dat and the live pg_catalog to agree on every overload by OID, name, ordered argument types and result type. A name stays pending if any overload lacks a confirmed role or an exact signature match.
+
+- For operator implementations, the pinned source omits the function description under the convention in pg_proc.dat lines 15 to 20. The running server must also link the function through pg_operator.oprcode.
+- For type I/O, aggregate support and access methods, both an upstream description and an OID link from pg_type, pg_aggregate or pg_amproc are required.
+- Internal signatures use the exact PostgreSQL internal pseudo-type. Callbacks return a trigger or handler pseudo-type.
+
+Catalog roles are separate from compiler support. Some routines can also be invoked directly. The classification records why they were removed from general scalar discovery and preserves the evidence for further review.
 
 ## Compiled examples
 
-Each of the six jobs runs ten parameterized commands emitted by the compiler. The `compiled` object in each probe file records the input, SQL, result, engine version and SQLite math build flag. These tests cover one example per function and target.
+The six jobs executed 480 compiler-generated commands in total. The `compiled` object in each probe file records the input, SQL, result, engine version and SQLite math build flag. These tests cover one example per function and target.
 
-A [separate pgvector job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51022077459/job/157524360199) verified [host-supplied extension bindings](../extension-functions.md) against vector 1.0.0. Its data stays outside the baseline and review queue.
+A [separate pgvector job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51099261141) verified [host-supplied extension bindings](../extension-functions.md) against the pgvector service. Its data stays outside the baseline and review queue.
 
 - `FLOOR(-1.75)` uses PostgreSQL input and returns -2 on every target. SQLite needs a [3.35+ build](https://www.sqlite.org/releaselog/3_35_0.html) with [math functions enabled](https://www.sqlite.org/lang_mathfunc.html). Set the target profile's `SQLITE_ENABLE_MATH_FUNCTIONS` entry in `SessionSettings` to `"1"` only after establishing this build option. The live tool checks `PRAGMA compile_options` for `ENABLE_MATH_FUNCTIONS`. The default and version-only profiles lack this evidence, which explains their rejection even when the example runs.
 - `ACOS`, `ASIN`, `ATAN`, `COS`, `EXP`, `SIN`, `SQRT` and `TAN` have the same SQLite requirements. The examples use 0.5 and compare results with .NET Math using an absolute tolerance of 1e-9. Out-of-domain behavior and numeric coercions follow the target engine.
@@ -33,7 +45,7 @@ A [separate pgvector job](https://github.com/tse-wei-chen/hs-sql-core/actions/ru
 - Static extraction reads 20 pinned files. The scanner removes semantic actions and comments, splits outer grammar alternatives and retains nested groups. SQLite Lemon rules use one entry per production. Registration macros can include optional builds, tests and placeholders. Counts guard against drift but cannot prove exhaustive extraction.
 - SQL Server uses Microsoft's parser and AST definitions. Oracle uses a community grammar. Neither exposes the server's complete internal grammar. MySQL and Firebird catalog queries supplement their source registries. SQL Server system objects, PostgreSQL internal routines and Oracle metadata may contain internal names.
 - Runtime versions are captured in [summary.json](summary.json). SQLite's bundled library, container patch levels and Oracle's reported server version can differ from source revisions or compiler profiles. The evidence is specific to the installed build and configuration.
-- Comparison runs only after all six source and catalog extracts. It matches function names and a small explicit set of grammar aliases. `NameOverlap` indicates a shared ID. `ReviewCandidate` indicates no exact matrix ID. `NoMappedEvidence` indicates a matrix row without a mapped input. Inputs with no mapping retain their line and kind in the unmapped artifact and have no ID in the index. Neither matches nor misses establish behavioral equivalence or implementation gaps.
+- Comparison runs only after all six source and catalog extracts. It matches function names and a small explicit set of grammar aliases. `NameOverlap` indicates a shared ID. `ReviewCandidate` indicates no exact matrix ID and no confirmed catalog role. `ReviewedCatalogRole` indicates a confirmed PostgreSQL role. `NoMappedEvidence` indicates a matrix row without a mapped input. Inputs with no mapping retain their line and kind in the unmapped artifact and have no ID in the index. Neither matches nor misses establish behavioral equivalence or implementation gaps.
 - Raw examples use isolated databases and fixed statements. An error applies to that statement. SQL Server's unary ROUND is lowered to an explicit scale of zero. Firebird uses directional TRIM for unqualified unary LTRIM and RTRIM. Compiler tests check generated SQL separately from the engine examples.
 
 ## Reproduce
@@ -42,13 +54,15 @@ Run the [workflow](../../.github/workflows/native-inventory.yml) on a branch by 
 
 ```sh
 node tools/native-inventory/extract.mjs
-gh run download 51022077459 -p 'live-*' -D artifacts/ci-live
+gh run download 51099261141 -p 'live-*' -D artifacts/ci-live
 node tools/native-inventory/compare.mjs
 node docs/native-inventory/build-index.mjs
+gh run download 51047880977 -n native-comparison -D artifacts/baseline-comparison
+node tools/native-inventory/review-delta.mjs artifacts/baseline-comparison artifacts/native-comparison
 ```
 
 The extractor downloads missing files under `artifacts/native-src`, verifies their hashes and checks per-file row counts against [expected.json](../../tools/native-inventory/expected.json). Review upstream changes before updating any pins, hashes or counts. For a new run, substitute its run ID and review the snapshot totals and source revisions.
 
-To capture a catalog independently, set `INVENTORY_CONNECTION` for an isolated database and run `dotnet run --project tools/native-inventory/live -- Postgres` with the desired provider key. SQLite ignores the connection setting. The live tool issues only the fixed metadata queries and constant SQL examples in [Program.cs](../../tools/native-inventory/live/Program.cs). Store each output under `artifacts/ci-live/live-<provider>/<provider>.jsonl` before comparison.
+To capture a catalog independently, set `INVENTORY_CONNECTION` for an isolated database and run `dotnet run --project tools/native-inventory/live -- Postgres` with the desired provider key. SQLite ignores the connection setting. The live tool issues only the fixed metadata queries and constant SQL examples in [Program.cs](../../tools/native-inventory/live/Program.cs) and the [dialect fixtures](../../tools/native-inventory/cases). Store each output under `artifacts/ci-live/live-<provider>/<provider>.jsonl` before comparison.
 
 To check the project matrix separately, run `dotnet build src/HsSqlCore.Compiler -f net10.0` followed by `dotnet fsi tools/inventory.fsx`. Only use `--write` when intentionally refreshing the compiler snapshot.

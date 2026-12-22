@@ -7,11 +7,12 @@
     "rules": 727,
     "alternatives": 3407,
     "catalog": 5308,
-    "probes": 18,
+    "probes": 146,
     "unmapped": 7016,
-    "ReviewCandidate": 2690,
-    "NameOverlap": 37,
-    "NoMappedEvidence": 97
+    "ReviewCandidate": 818,
+    "ReviewedCatalogRole": 1737,
+    "NameOverlap": 172,
+    "NoMappedEvidence": 218
   },
   {
     "provider": "MySQL",
@@ -21,11 +22,12 @@
     "rules": 945,
     "alternatives": 3125,
     "catalog": 1031,
-    "probes": 18,
+    "probes": 102,
     "unmapped": 4935,
-    "ReviewCandidate": 364,
-    "NameOverlap": 27,
-    "NoMappedEvidence": 107
+    "ReviewCandidate": 283,
+    "ReviewedCatalogRole": 0,
+    "NameOverlap": 112,
+    "NoMappedEvidence": 278
   },
   {
     "provider": "Sqlite",
@@ -35,25 +37,27 @@
     "rules": 135,
     "alternatives": 411,
     "catalog": 321,
-    "probes": 18,
+    "probes": 69,
     "unmapped": 542,
-    "ReviewCandidate": 140,
-    "NameOverlap": 38,
-    "NoMappedEvidence": 96
+    "ReviewCandidate": 88,
+    "ReviewedCatalogRole": 0,
+    "NameOverlap": 90,
+    "NoMappedEvidence": 300
   },
   {
     "provider": "Firebird",
     "base": "FirebirdSQL/firebird/v5.0.4",
-    "version": "LI-V5.0.4.1812 Firebird 5.0/tcp (14d724ddf741)/P16:C",
+    "version": "LI-V5.0.4.1812 Firebird 5.0/tcp (fb13fe010612)/P16:C",
     "source": 2316,
     "rules": 693,
     "alternatives": 2234,
     "catalog": 943,
-    "probes": 20,
+    "probes": 73,
     "unmapped": 3168,
-    "ReviewCandidate": 71,
-    "NameOverlap": 20,
-    "NoMappedEvidence": 114
+    "ReviewCandidate": 36,
+    "ReviewedCatalogRole": 0,
+    "NameOverlap": 73,
+    "NoMappedEvidence": 317
   },
   {
     "provider": "MsSqlServer",
@@ -63,11 +67,12 @@
     "rules": 1643,
     "alternatives": 2454,
     "catalog": 8060,
-    "probes": 18,
+    "probes": 59,
     "unmapped": 11580,
     "ReviewCandidate": 4,
-    "NameOverlap": 18,
-    "NoMappedEvidence": 116
+    "ReviewedCatalogRole": 0,
+    "NameOverlap": 59,
+    "NoMappedEvidence": 331
   },
   {
     "provider": "Oracle",
@@ -77,10 +82,11 @@
     "rules": 1238,
     "alternatives": 4739,
     "catalog": 5624,
-    "probes": 18,
+    "probes": 81,
     "unmapped": 11395,
-    "ReviewCandidate": 1249,
-    "NameOverlap": 38,
-    "NoMappedEvidence": 96
+    "ReviewCandidate": 1169,
+    "ReviewedCatalogRole": 0,
+    "NameOverlap": 118,
+    "NoMappedEvidence": 272
   }
 ]
