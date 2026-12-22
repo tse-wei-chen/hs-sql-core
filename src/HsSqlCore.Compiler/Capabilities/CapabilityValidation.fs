@@ -458,11 +458,13 @@ module internal RewriteCapabilityValidation =
             invalidOp "Raw REGEXP_LIKE reached target validation before canonicalization."
         | RegexMatch _ -> requireExpressionCapability expressionProofs.RegexMatch
         | FunctionCall call ->
-            if not (FunctionName.requiresNativeIdentifierSemantics call.Name)
-               && String.Equals(FunctionName.value call.Name, "FLOOR", StringComparison.OrdinalIgnoreCase) then
-                match SqlFloorCapabilityRules.targetError (TargetRuntime.provider targetRuntime) targetProfile with
-                | null -> ()
-                | message -> raise (SqlCompilationException(message))
+            if TargetRuntime.provider targetRuntime = SqlAgentToolType.Sqlite
+               && not (FunctionName.requiresNativeIdentifierSemantics call.Name) then
+                let name = (FunctionName.value call.Name).ToUpperInvariant()
+                if List.contains name SqlMathCapabilityRules.unary then
+                    match SqlMathCapabilityRules.targetError name SqlAgentToolType.Sqlite targetProfile with
+                    | null -> ()
+                    | message -> raise (SqlCompilationException(message))
             if FunctionName.hasQuotedParts call.Name then
                 requireExpressionCapability expressionProofs.QuotedFunction
             if FunctionName.isQualified call.Name then

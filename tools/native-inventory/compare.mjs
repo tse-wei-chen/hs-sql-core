@@ -35,7 +35,7 @@ for (const [provider,[base]] of Object.entries(sources)) {
   const probes = new Map(live.filter(row=>row.kind==='probe').map(row=>[row.id,row]))
   const translations = new Map(live.filter(row=>row.kind==='translation').map(row=>[row.id,row]))
   const compiled = new Map(live.filter(row=>row.kind==='compiled').map(row=>[row.id,row]))
-  assert.equal(compiled.size,2)
+  assert.equal(compiled.size,10)
   assert.equal(Number(compiled.get('function.floor').value),-2)
   assert.equal(compiled.get('function.replace').value,'axc')
   for (const id of compiled.keys()) assert(matrix.has(id),provider+' missing '+id)

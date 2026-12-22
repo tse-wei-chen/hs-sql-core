@@ -15,6 +15,11 @@ using Oracle.ManagedDataAccess.Client;
 
 var provider = args.Single();
 var connectionString = Environment.GetEnvironmentVariable("INVENTORY_CONNECTION");
+if (provider == "pgvector")
+{
+    await VectorExample.Run(connectionString);
+    return;
+}
 Func<DbConnection> create = provider switch
 {
     "Postgres" => () => new NpgsqlConnection(connectionString),
@@ -158,14 +163,19 @@ var dialect = Enum.Parse<SqlAgentToolType>(provider);
 SqlProviderCapabilityProfile? profile = sqliteMath
     ? new(dialect, Version.Parse(version), null, null, new Dictionary<string,string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"]="1" })
     : null;
+var math = new Dictionary<string,double> {
+    ["acos"]=Math.Acos(0.5), ["asin"]=Math.Asin(0.5), ["atan"]=Math.Atan(0.5), ["cos"]=Math.Cos(0.5),
+    ["exp"]=Math.Exp(0.5), ["sin"]=Math.Sin(0.5), ["sqrt"]=Math.Sqrt(0.5), ["tan"]=Math.Tan(0.5)
+};
+var argument = provider == "Firebird" ? "CAST(0.5 AS DECIMAL(8,2))" : "0.5";
 foreach (var (id,input) in new[] {
     ("function.floor", provider == "Firebird" ? "SELECT FLOOR(CAST(-1.75 AS DECIMAL(8,2)))" : "SELECT FLOOR(-1.75)"),
     ("function.replace", provider == "Firebird"
         ? "SELECT REPLACE(CAST('abc' AS VARCHAR(10)), CAST('b' AS VARCHAR(1)), CAST('x' AS VARCHAR(1)))"
         : "SELECT REPLACE('abc', 'b', 'x')")
-})
+}.Concat(math.Keys.Select(name => ("function."+name, $"SELECT {name}({argument})"))))
 {
-    var source = id == "function.floor" ? SqlAgentToolType.Postgres : dialect;
+    var source = id == "function.replace" ? dialect : SqlAgentToolType.Postgres;
     var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,source), dialect,
         new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile);
     await using var command = connection.CreateCommand();
@@ -178,7 +188,13 @@ foreach (var (id,input) in new[] {
         command.Parameters.Add(parameter);
     }
     var result = await command.ExecuteScalarAsync();
-    if (id == "function.floor" ? Convert.ToDecimal(result) != -2 : Convert.ToString(result) != "axc")
+    var correct = id switch
+    {
+        "function.floor" => Convert.ToDecimal(result) == -2,
+        "function.replace" => Convert.ToString(result) == "axc",
+        _ => Math.Abs(Convert.ToDouble(result) - math[id["function.".Length..]]) < 1e-9
+    };
+    if (!correct)
         throw new InvalidDataException($"{provider} {compiled.Sql} returned {result}");
     var value = Convert.ToString(result,System.Globalization.CultureInfo.InvariantCulture);
     lines.Add(JsonSerializer.Serialize(new { provider, version, kind="compiled", id, input, sql=compiled.Sql, value, sqliteMath }));

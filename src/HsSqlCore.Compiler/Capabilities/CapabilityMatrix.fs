@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-22.2"
+    static member Version = "2026-12-22.3"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -23,7 +23,7 @@ type SqlCapabilityMatrix private () =
         for c in SqlCanonicalFunctionRegistry.DirectContracts() do
             let id = "function." + c.Name.ToLowerInvariant()
             let error =
-                if c.Name = "FLOOR" then SqlFloorCapabilityRules.targetError provider profile
+                if List.contains c.Name SqlMathCapabilityRules.unary then SqlMathCapabilityRules.targetError c.Name provider profile
                 elif c.TargetCapabilityFamily = SqlCanonicalTargetCapabilityFamily.WindowFunction then
                     SqlWindowCapabilityRules.FunctionValidationError(c.Name, provider)
                 else null

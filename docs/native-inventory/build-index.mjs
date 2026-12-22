@@ -47,7 +47,7 @@ for (const {provider,source,catalog,probes} of stats) {
   const rows=[...groups.keys()].sort().map(key=>groups.get(key))
   assert.equal(rows.reduce((n,r)=>n+r.source.length+r.live.length,0), source+catalog+probes)
   save(provider+'.jsonl',rows)
-  save(provider+'.probes.jsonl',results.filter(r=>r.example))
+  save(provider+'.probes.jsonl',results.filter(r=>r.example || r.compiled))
 }
 const ranked = [...candidates.values()].map(({id,providers})=>({
   id,providerCount:Object.keys(providers).length,providers

@@ -1,4 +1,4 @@
-# Compiler capabilities 2026-12-22.2
+# Compiler capabilities 2026-12-22.3
 
 Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no declaration. See provider details below for restrictions. Regenerate with dotnet fsi tools/inventory.fsx --write after a Debug net10.0 build.
 
@@ -36,11 +36,16 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | expression.modulo | Supported | Supported | Supported | Supported | Translated | Translated |
 | expression.unary_numeric | Translated | Translated | Translated | Translated | Translated | Translated |
 | function.abs | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.acos | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.asin | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.atan | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.avg | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.coalesce | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.cos | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.count | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.cume_dist | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.dense_rank | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.exp | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.first_value | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.floor | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.lag | Supported | Supported | Supported | Supported | Supported | Supported |
@@ -65,7 +70,10 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.round.one_argument | Supported | Supported | Supported | Translated | Supported | Supported |
 | function.row_number | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.rtrim | Supported | Supported | Supported | Supported | Supported | Translated |
+| function.sin | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.sqrt | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.sum | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.tan | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.trim | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.upper | Supported | Supported | Supported | Supported | Supported | Supported |
 | join.full | Rejected | Translated | Rejected | Translated | Translated | Translated |
@@ -135,12 +143,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L307](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L307)
-- `function.date_format` [ExpressionRules.fs L183](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L183)
-- `function.date_parse` [ExpressionRules.fs L187](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L187)
-- `function.json_extract` [ExpressionRules.fs L264](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L264)
-- `function.json_set` [ExpressionRules.fs L266](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L266)
-- `function.regex_match` [ExpressionRules.fs L160](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L160), [ExpressionRules.fs L166](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L166), [ExpressionRules.fs L167](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L167)
+- `function.current_time` [ExpressionRules.fs L308](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L308)
+- `function.date_format` [ExpressionRules.fs L184](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L184)
+- `function.date_parse` [ExpressionRules.fs L188](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L188)
+- `function.json_extract` [ExpressionRules.fs L265](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L265)
+- `function.json_set` [ExpressionRules.fs L267](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L267)
+- `function.regex_match` [ExpressionRules.fs L161](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L161), [ExpressionRules.fs L167](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L167), [ExpressionRules.fs L168](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L168)
 - `json.path.property_chain` [Renderer.fs L990](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L990), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
@@ -156,8 +164,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L615](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L615)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L55](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L55)
 - `sqlserver.with_update.from` [AggregateValidation.fs L542](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L542)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L412](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L412), [ExpressionRules.fs L415](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L415)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L122](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L122), [ExpressionRules.fs L127](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L127)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L413](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L413), [ExpressionRules.fs L416](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L416)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L123](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L123), [ExpressionRules.fs L128](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L128)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -194,11 +202,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.modulo` (Translated) MOD(left, right) lowering preserves modulo semantics.
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.acos` (Supported) Core models ACOS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.asin` (Supported) Core models ASIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.atan` (Supported) Core models ATAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.floor` (Supported) Core models FLOOR as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lag` (Supported) Core models LAG as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
@@ -223,7 +236,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rtrim` (Translated) Firebird uses TRIM with LEADING or TRAILING for a single unqualified argument.
+- `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sqrt` (Supported) Core models SQRT as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.tan` (Supported) Core models TAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Translated) FULL JOIN follows provider capability rules.
@@ -323,11 +339,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.modulo` (Supported) Native modulo operator is supported.
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.acos` (Supported) Core models ACOS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.asin` (Supported) Core models ASIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.atan` (Supported) Core models ATAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.floor` (Supported) Core models FLOOR as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lag` (Supported) Core models LAG as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
@@ -352,7 +373,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Translated) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sqrt` (Supported) Core models SQRT as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.tan` (Supported) Core models TAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Translated) FULL JOIN follows provider capability rules.
@@ -452,11 +476,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.modulo` (Supported) Native modulo operator is supported.
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.acos` (Supported) Core models ACOS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.asin` (Supported) Core models ASIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.atan` (Supported) Core models ATAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.floor` (Supported) Core models FLOOR as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lag` (Supported) Core models LAG as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
@@ -481,7 +510,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sqrt` (Supported) Core models SQRT as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.tan` (Supported) Core models TAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Rejected) FULL JOIN follows provider capability rules.
@@ -581,11 +613,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.modulo` (Translated) MOD(left, right) lowering preserves modulo semantics.
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.acos` (Supported) Core models ACOS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.asin` (Supported) Core models ASIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.atan` (Supported) Core models ATAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.floor` (Supported) Core models FLOOR as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lag` (Supported) Core models LAG as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
@@ -610,7 +647,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sqrt` (Supported) Core models SQRT as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.tan` (Supported) Core models TAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Translated) FULL JOIN follows provider capability rules.
@@ -710,11 +750,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.modulo` (Supported) Native modulo operator is supported.
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.acos` (Supported) Core models ACOS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.asin` (Supported) Core models ASIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.atan` (Supported) Core models ATAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.floor` (Supported) Core models FLOOR as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lag` (Supported) Core models LAG as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
@@ -739,7 +784,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sqrt` (Supported) Core models SQRT as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.tan` (Supported) Core models TAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Translated) FULL JOIN follows provider capability rules.
@@ -839,13 +887,18 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.modulo` (Supported) Native modulo operator is supported.
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.acos` (Rejected) SQL capability 'function.acos' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.asin` (Rejected) SQL capability 'function.asin' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.atan` (Rejected) SQL capability 'function.atan' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.cos` (Rejected) SQL capability 'function.cos' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.exp` (Rejected) SQL capability 'function.exp' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
-- `function.floor` (Rejected) SQL capability 'function.floor' requires a SQLite target profile with SQLITE_ENABLE_MATH_FUNCTIONS=1.
+- `function.floor` (Rejected) SQL capability 'function.floor' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.lag` (Supported) Core models LAG as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
 - `function.lag.negative_offset` (Supported) Core permits a negative literal offset for LAG. Server execution is not verified.
 - `function.last_value` (Supported) Core models LAST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
@@ -868,7 +921,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sin` (Rejected) SQL capability 'function.sin' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.sqrt` (Rejected) SQL capability 'function.sqrt' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.tan` (Rejected) SQL capability 'function.tan' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `join.full` (Rejected) FULL JOIN follows provider capability rules.

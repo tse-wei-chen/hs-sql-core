@@ -683,7 +683,26 @@ module internal RewriteStages =
     let internal normalizeDocumentForInspection sourceDialect targetRuntime document =
         normalizeDocument sourceDialect targetRuntime document
 
-    let normalize enforceDialectSyntax sourceDialect targetRuntime sourceRegexProof sourceOrdering mySqlPipes sourceProfile targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot bound =
+    let private bindExtensions (bindings: Collections.Immutable.ImmutableDictionary<string,SqlExtensionFunction>) source target (document: Document) =
+        match document.Statement with
+        | QueryStatement query when not bindings.IsEmpty ->
+            let resolve = function
+                | FunctionCall call as expr when not (FunctionName.requiresNativeIdentifierSemantics call.Name) ->
+                    let alias = FunctionName.value call.Name
+                    match bindings.TryGetValue alias with
+                    | false, _ -> expr
+                    | true, item ->
+                        if source <> item.Provider || target <> item.Provider then
+                            compilationError ("Extension alias " + alias + " requires matching source and target providers.")
+                        if call.Arguments.Length <> item.Arity then
+                            compilationError ("Extension alias " + alias + " requires " + string item.Arity + " arguments.")
+                        FunctionCall { call with Name = FunctionName.create (item.Schema + "." + item.FunctionName) }
+                | expr -> expr
+            let rewritten = RewriteAstTraversal.mapQueryGraphPostOrder ignore resolve ignore id query
+            { document with Statement = QueryStatement rewritten }
+        | _ -> document
+
+    let normalize bindings enforceDialectSyntax sourceDialect targetRuntime sourceRegexProof sourceOrdering mySqlPipes sourceProfile targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot bound =
         Transition.normalize
             (fun document ->
                 withCompilationDiagnostic
@@ -726,7 +745,9 @@ module internal RewriteStages =
                     SqlDiagnosticStage.SemanticValidation
                     SqlDiagnosticCategory.Semantic
                     document.Span
-                    (fun () -> normalizeDocument sourceDialect targetRuntime document))
+                    (fun () ->
+                        bindExtensions bindings source target document
+                        |> normalizeDocument sourceDialect targetRuntime))
             bound
 
     let private identifierText = Identifier.text

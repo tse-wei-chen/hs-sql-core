@@ -1374,11 +1374,40 @@ type SqlQueryNativeFunctionPolicy =
     | PreserveCompilerGrammar = 0
     | RejectOpaqueQualifiedOrQuoted = 1
 
+/// A host-attested scalar extension binding. Identifiers are single unquoted parts.
 [<Sealed>]
-type SqlExecutionPlanPolicy(queryMaxRows: int, nativeFunctionPolicy: SqlQueryNativeFunctionPolicy) =
+type SqlExtensionFunction(provider: SqlAgentToolType, extensionName: string, version: string,
+                          alias: string, schema: string, functionName: string, arity: int) =
+    do
+        if not (Enum.IsDefined provider) then invalidArg (nameof provider) "Unknown provider."
+        for key, value in [nameof alias,alias; nameof schema,schema; nameof functionName,functionName] do
+            if String.IsNullOrEmpty value || value.Length > 63 ||
+               not (Char.IsAsciiLetter value[0] || value[0] = '_') ||
+               not (value |> Seq.forall (fun c -> Char.IsAsciiLetterOrDigit c || c = '_')) then
+                invalidArg key "Expected a single ASCII SQL identifier of up to 63 characters."
+        if not (alias.StartsWith("ext_", StringComparison.OrdinalIgnoreCase)) || alias.Length = 4 then
+            invalidArg (nameof alias) "Extension aliases must start with ext_ and include a name."
+        for key, value in [nameof extensionName,extensionName; nameof version,version] do
+            if String.IsNullOrWhiteSpace value || value.Length > 128 ||
+               not (value |> Seq.forall (fun c -> Char.IsAsciiLetterOrDigit c || "._-+".Contains(c))) then
+                invalidArg key "Expected an extension name or version."
+        if arity < 0 then invalidArg (nameof arity) "Arity must be nonnegative."
+    member _.Provider = provider
+    member _.ExtensionName = extensionName
+    member _.Version = version
+    member _.Alias = alias.ToUpperInvariant()
+    member _.Schema = schema
+    member _.FunctionName = functionName
+    member _.Arity = arity
+
+[<Sealed>]
+type SqlExecutionPlanPolicy private (queryMaxRows: int, nativeFunctionPolicy: SqlQueryNativeFunctionPolicy,
+                                     bindings: ImmutableDictionary<string,SqlExtensionFunction>, identity: string) =
     do
         if not (Enum.IsDefined(nativeFunctionPolicy)) then
             invalidArg "nativeFunctionPolicy" "Unknown native Query function policy."
+    new(queryMaxRows: int, nativeFunctionPolicy: SqlQueryNativeFunctionPolicy) =
+        SqlExecutionPlanPolicy(queryMaxRows, nativeFunctionPolicy, ImmutableDictionary<string,SqlExtensionFunction>.Empty, "")
     // Compatibility constructor retained for clients that compiled against
     // #615's public CLR surface; new callers use the provider-neutral enum.
     new(queryMaxRows: int, requireProvenMySqlNativeFunctions: bool) =
@@ -1391,5 +1420,28 @@ type SqlExecutionPlanPolicy(queryMaxRows: int, nativeFunctionPolicy: SqlQueryNat
     new() = SqlExecutionPlanPolicy(0)
     member _.QueryMaxRows = queryMaxRows
     member _.NativeFunctionPolicy = nativeFunctionPolicy
+    member _.ExtensionFunctions = bindings
+    member internal _.EffectiveVersion(policyVersion: string) = policyVersion + identity
+    /// Return a new policy with a snapshot of the supplied bindings, replacing any prior bindings.
+    member _.WithExtensionFunctions(functions: IEnumerable<SqlExtensionFunction>) =
+        ArgumentNullException.ThrowIfNull(functions)
+        let builder = ImmutableDictionary.CreateBuilder<string,SqlExtensionFunction>(StringComparer.OrdinalIgnoreCase)
+        for item in functions do
+            ArgumentNullException.ThrowIfNull(item)
+            if builder.ContainsKey(item.Alias) then invalidArg (nameof functions) "Duplicate extension alias."
+            builder.Add(item.Alias, item)
+        let snapshot = builder.ToImmutable()
+        let suffix =
+            if snapshot.IsEmpty then ""
+            else
+                let manifest =
+                    snapshot.Values
+                    |> Seq.sortBy (fun item -> item.Alias)
+                    |> Seq.map (fun item ->
+                        String.Join("|", [| string item.Provider; item.ExtensionName; item.Version; item.Alias
+                                            item.Schema; item.FunctionName; string item.Arity |]))
+                    |> String.concat "\n"
+                "|extensions=" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(manifest)))
+        SqlExecutionPlanPolicy(queryMaxRows, nativeFunctionPolicy, snapshot, suffix)
     member _.RequireProvenMySqlNativeFunctions =
         nativeFunctionPolicy = SqlQueryNativeFunctionPolicy.RejectOpaqueQualifiedOrQuoted

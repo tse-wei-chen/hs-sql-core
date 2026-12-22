@@ -11,6 +11,31 @@ on:
 permissions:
   contents: read
 jobs:
+  pgvector:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      vector:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: Inventory_123!
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: |
+          docker exec -i ${{ job.services.vector.id }} psql -v ON_ERROR_STOP=1 -U postgres <<'SQL'
+          CREATE SCHEMA addons;
+          CREATE EXTENSION vector WITH SCHEMA addons;
+          CREATE TABLE vectors(lhs addons.vector(2), rhs addons.vector(2));
+          INSERT INTO vectors VALUES ('[0,0]', '[3,4]');
+          SQL
+      - run: dotnet run --project tools/native-inventory/live -- pgvector
+        env:
+          INVENTORY_CONNECTION: Host=127.0.0.1;Username=postgres;Password=Inventory_123!;Database=postgres
   compiler:
     runs-on: ubuntu-latest
     timeout-minutes: 15

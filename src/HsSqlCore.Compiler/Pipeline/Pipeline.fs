@@ -149,6 +149,7 @@ module internal RewritePipeline =
         let targetRuntime = VerifiedTarget.runtime target
         RewriteResourceBudget.withStage "Normalization" SqlDiagnosticStage.SemanticValidation (fun () ->
             RewriteStages.normalize
+                options.Policy.ExtensionFunctions
                 sourceSemantics.EnforceDialectSyntax
                 sourceDialect targetRuntime
                 sourceSemantics.Expressions.RegexMatch

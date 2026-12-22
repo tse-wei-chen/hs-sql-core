@@ -50,6 +50,8 @@ foreach (var parameter in command.Parameters)
 Your application supplies the database driver, checks permissions and executes
 the command. You can also inspect the compiled result without executing it.
 
+For optional database packages, see [registering extension functions per query](docs/extension-functions.md).
+
 The compilation APIs do not open database connections. The legacy host-facing
 `SqliteUpdateFromKeyAssurance.VerifyLive` and `SqlServerCteUniqueKeyAssurance.VerifyLive`
 APIs are explicit exceptions: they read a caller-owned open connection to mint

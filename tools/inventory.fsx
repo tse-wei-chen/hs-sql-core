@@ -102,7 +102,7 @@ for p,m in Array.zip providers matrices |> Array.sortBy (fst >> string) do
 let context = SqlPlanValidationContext("inventory",HashSet<string>(["users"]))
 let policy = SqlExecutionPlanPolicy(20)
 let expressions =
-    [ for name in "ABS FLOOR ROUND AVG COUNT MAX MIN SUM".Split() -> name+"(id)"
+    [ for name in "ABS ACOS ASIN ATAN COS EXP FLOOR SIN SQRT TAN ROUND AVG COUNT MAX MIN SUM".Split() -> name+"(id)"
       yield "REPLACE(name, 'a', 'b')"
       for name in "LOWER UPPER TRIM LTRIM RTRIM".Split() -> name+"(name)"
       yield "NULLIF(id, 0)"

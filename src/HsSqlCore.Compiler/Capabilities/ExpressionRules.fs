@@ -7,15 +7,16 @@ open System.Globalization
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Core.Compilation
 
-module internal SqlFloorCapabilityRules =
-    let targetError provider (profile: SqlProviderCapabilityProfile | null) : string | null =
+module internal SqlMathCapabilityRules =
+    let unary = [ "ACOS"; "ASIN"; "ATAN"; "COS"; "EXP"; "FLOOR"; "SIN"; "SQRT"; "TAN" ]
+    let targetError (name: string) provider (profile: SqlProviderCapabilityProfile | null) : string | null =
         if provider <> SqlAgentToolType.Sqlite then null
         else
             match profile with
-            | null -> "SQL capability 'function.floor' requires a SQLite target profile with SQLITE_ENABLE_MATH_FUNCTIONS=1."
             | p when CapabilityProfile.profileAtLeast provider p (Version(3,35))
-                     && p.GetSessionSetting("SQLITE_ENABLE_MATH_FUNCTIONS") = "1" -> null
-            | _ -> "SQL capability 'function.floor' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile."
+                     && (nonNull p).GetSessionSetting("SQLITE_ENABLE_MATH_FUNCTIONS") = "1" -> null
+            | _ -> "SQL capability 'function." + name.ToLowerInvariant()
+                   + "' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile."
 
 module internal SqlWindowNullTreatmentCapabilityRules =
     let ValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null, side: string) : string | null =

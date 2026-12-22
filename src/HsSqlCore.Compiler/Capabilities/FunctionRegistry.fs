@@ -87,7 +87,6 @@ module internal SqlCanonicalFunctionRegistry =
         let add (c: SqlCanonicalFunctionContract) = d[c.Name] <- c
         [ scalar "ABS" 1 1 true
           scalar "ROUND" 1 2 true
-          scalar "FLOOR" 1 1 true
           scalar "REPLACE" 2 3 false
           scalar "LOWER" 1 1 true
           scalar "UPPER" 1 1 true
@@ -128,6 +127,7 @@ module internal SqlCanonicalFunctionRegistry =
           scalar "CORE_ORACLE_SYSDATE" 0 0 false
           SqlCanonicalFunctionContract("CORE_STRING_AGG",2,2,SqlCanonicalFunctionKind.Aggregate,false,true,false,false,false) ]
         |> List.iter add
+        for name in SqlMathCapabilityRules.unary do add (scalar name 1 1 true)
 
         d["COUNT"].PlanShapeRules <-
             ImmutableArray.Create(
