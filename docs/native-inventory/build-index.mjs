@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 const jsonl = path => readFileSync(path,'utf8').trim().split(/\r?\n/).map(JSON.parse)
 const comparison = 'artifacts/native-comparison/'
 const stats = JSON.parse(readFileSync(comparison+'summary.json'))
+const candidates = new Map()
+const save=(filename,items)=>writeFileSync(new URL(filename,import.meta.url),items.map(r=>JSON.stringify(r)+'\n').join(''))
 function label(row) {
   const f = row.fields ?? {}
   switch (row.kind) {
@@ -22,8 +24,14 @@ for (const {provider,source,catalog,probes} of stats) {
   const groups = new Map()
   const mapped = new Map()
   const results = jsonl(comparison+provider+'.results.jsonl')
-  for (const {id,state,refs} of results)
+  for (const {id,state,refs} of results) {
+    if (state==='ReviewCandidate') {
+      if (!candidates.has(id)) candidates.set(id,{id,providers:{}})
+      const sourceRows = refs.filter(ref=>ref.startsWith('source:')).length
+      candidates.get(id).providers[provider]={sourceRows,liveRows:refs.length-sourceRows}
+    }
     for (const ref of refs) mapped.set(ref,{id,state})
+  }
   for (const [origin,path] of [
     ['source','artifacts/native-inventory/'],
     ['live','artifacts/ci-live/live-'+provider+'/']
@@ -38,8 +46,12 @@ for (const {provider,source,catalog,probes} of stats) {
   }
   const rows=[...groups.keys()].sort().map(key=>groups.get(key))
   assert.equal(rows.reduce((n,r)=>n+r.source.length+r.live.length,0), source+catalog+probes)
-  const save=(filename,items)=>writeFileSync(new URL(filename,import.meta.url),items.map(r=>JSON.stringify(r)+'\n').join(''))
   save(provider+'.jsonl',rows)
   save(provider+'.probes.jsonl',results.filter(r=>r.example))
 }
+const ranked = [...candidates.values()].map(({id,providers})=>({
+  id,providerCount:Object.keys(providers).length,providers
+})).sort((a,b)=>b.providerCount-a.providerCount || (a.id < b.id ? -1 : 1))
+assert.equal(ranked.reduce((sum,r)=>sum+r.providerCount,0),stats.reduce((sum,r)=>sum+r.ReviewCandidate,0))
+save('review.jsonl',ranked)
 writeFileSync(new URL('summary.json',import.meta.url),JSON.stringify(stats,null,2)+'\n')

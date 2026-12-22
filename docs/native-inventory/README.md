@@ -1,6 +1,6 @@
 # Six-provider SQL inventory
 
-[CI evidence for this snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/50985382409) · [Source revisions](../../tools/native-inventory/sources.json) · [SHA-256 manifest](../../tools/native-inventory/sha256.json) · [Comparison totals](summary.json) · [Compiler matrix](../compiler-matrix.md)
+[CI evidence for this snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51016194662) · [Source revisions](../../tools/native-inventory/sources.json) · [SHA-256 manifest](../../tools/native-inventory/sha256.json) · [Comparison totals](summary.json) · [Compiler matrix](../compiler-matrix.md)
 
 Each provider index groups names by kind. The `source` and `live` arrays point to one-based lines in that provider's raw JSONL artifacts. Repeated names can have different argument signatures, conditions or grammar alternatives. Probe files preserve SQL, observed results and errors.
 
@@ -13,6 +13,17 @@ Each provider index groups names by kind. The `source` and `live` arrays point t
 | [SQL Server](MsSqlServer.jsonl) | Microsoft ScriptDOM TSql160 | 1,643 | 2,454 | 3,527 | 8,060 | [SQL](MsSqlServer.probes.jsonl) |
 | [Oracle](Oracle.jsonl) | ANTLR grammars-v4 PL/SQL | 1,238 | 4,739 | 7,226 | 5,624 | [SQL](Oracle.probes.jsonl) |
 | Total | | 5,381 | 16,370 | 26,306 | 21,287 | |
+
+## Review queue
+
+[review.jsonl](review.jsonl) groups 4,558 provider candidates into 4,295 distinct IDs. It orders candidates by the number of providers with evidence, then by ID. The 31 IDs with evidence from at least four providers appear first. Each provider has separate counts for source and runtime rows. The counts indicate evidence availability only. For instance, the SQL Server system object catalog does not enumerate all scalar built-ins.
+
+## Compiled examples
+
+Each of the six jobs runs two parameterized commands emitted by the compiler. The `compiled` object in each probe file records the input, SQL, result, engine version and SQLite math build flag. These tests cover one example per function and target.
+
+- `FLOOR(-1.75)` uses PostgreSQL input and returns -2 on every target. SQLite needs a [3.35+ build](https://www.sqlite.org/releaselog/3_35_0.html) with [math functions enabled](https://www.sqlite.org/lang_mathfunc.html). Set the target profile's `SQLITE_ENABLE_MATH_FUNCTIONS` entry in `SessionSettings` to `"1"` only after establishing this build option. The live tool checks `PRAGMA compile_options` for `ENABLE_MATH_FUNCTIONS`. The default and version-only profiles lack this evidence, which explains their rejection even when the example runs.
+- `REPLACE('abc', 'b', 'x')` uses same-provider input and returns `axc`. Firebird inputs include explicit casts. [Oracle also permits omission of the third argument](https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/REPLACE.html). Cross-provider translation remains disabled because NULL handling, collations and truncation can change results.
 
 ## Interpretation
 
@@ -28,7 +39,7 @@ Run the [workflow](../../.github/workflows/native-inventory.yml) on a branch by 
 
 ```sh
 node tools/native-inventory/extract.mjs
-gh run download 50985382409 -p 'live-*' -D artifacts/ci-live
+gh run download 51016194662 -p 'live-*' -D artifacts/ci-live
 node tools/native-inventory/compare.mjs
 node docs/native-inventory/build-index.mjs
 ```
