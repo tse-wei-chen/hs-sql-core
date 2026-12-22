@@ -70,7 +70,7 @@ module internal RewriteQueryPolicy =
             "MOD"; "POWER"; "RADIANS"; "ROUND"; "SIGN"; "SIN"
             "SQRT"; "TAN"; "TRUNC"; "PI"; "LOG10"
             "COSH"; "SINH"; "TANH"; "ACOSH"; "ASINH"; "ATANH"
-            "LPAD"; "RPAD"; "REVERSE"
+            "LPAD"; "RPAD"; "REVERSE"; "POW"; "ASCII"; "CHR"; "INITCAP"; "TRANSLATE"
             "LOWER"; "UPPER"; "LENGTH"; "CHAR_LENGTH"; "OCTET_LENGTH"
             "BIT_LENGTH"; "BTRIM"; "LTRIM"; "RTRIM"; "TRIM"
             "SUBSTR"; "SUBSTRING"; "LEFT"; "RIGHT"; "REPLACE"

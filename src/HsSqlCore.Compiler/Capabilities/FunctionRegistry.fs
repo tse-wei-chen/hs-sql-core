@@ -129,8 +129,10 @@ module internal SqlCanonicalFunctionRegistry =
         |> List.iter add
         for name in SqlMathCapabilityRules.unary do add (scalar name 1 1 true)
 
-        for KeyValue(name, (lo, hi, _)) in NativeScalarRules.contracts do
-            add (scalar name lo hi false)
+        for KeyValue(name, (lo, hi, _)) in NativeFunctionRules.contracts do
+            if NativeFunctionRules.isAggregate name then
+                add (SqlCanonicalFunctionContract(name,lo,hi,SqlCanonicalFunctionKind.Aggregate,false,false,false,false,false))
+            else add (scalar name lo hi false)
 
         d["COUNT"].PlanShapeRules <-
             ImmutableArray.Create(

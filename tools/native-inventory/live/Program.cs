@@ -188,7 +188,31 @@ if (provider is "Postgres" or "Firebird" or "Sqlite") { Add("acosh", "1", 0.0); 
 if (provider is "Postgres" or "Firebird" or "MySQL" or "Oracle") { Add("lpad", "'a', 3, 'x'", "xxa"); Add("rpad", "'a', 3, 'x'", "axx"); }
 if (provider is "Postgres" or "Firebird" or "MySQL" or "MsSqlServer") Add("reverse", "'abc'", "cba");
 if (provider is not ("Sqlite" or "Oracle")) Add("cot", "1", 1 / Math.Tan(1));
+Add("log", provider == "MsSqlServer" ? "8, 2" : "2, 8", 3.0);
+if (provider is "Postgres" or "Oracle" or "Firebird" or "Sqlite") Add("trunc", "1", 1.0);
+if (provider is "Postgres" or "MySQL" or "Sqlite") Add("pow", "2, 3", 8.0);
+if (provider is "MySQL" or "Sqlite") Add("log2", "8", 3.0);
+if (provider is "Postgres" or "MySQL" or "Oracle" or "MsSqlServer") Add("ascii", "'A'", 65.0);
+if (provider is "Postgres" or "Oracle") { Add("chr", provider == "Postgres" ? "CAST(65 AS INTEGER)" : "65", "A"); Add("initcap", "'abc'", "Abc"); }
+if (provider is "Postgres" or "Oracle" or "MsSqlServer") Add("translate", "'abc', 'a', 'x'", "xbc");
+if (provider is "Postgres" or "Firebird" or "MySQL") Add("bit_length", "'abc'", 24.0);
+if (provider is "Postgres" or "Firebird" or "MySQL" or "Sqlite") Add("octet_length", "'abc'", 3.0);
+if (provider is "Postgres" or "MySQL") Add("md5", "'abc'", "900150983cd24fb0d6963f7d28e17f72");
+if (provider is "MySQL" or "Sqlite") Add("hex", "'abc'", "616263");
+if (provider is "Sqlite" or "MsSqlServer") Add("unicode", "'A'", 65.0);
+if (provider is "Oracle" or "MySQL" or "MsSqlServer") Add("soundex", "'Robert'", "R163");
+if (provider is "MySQL" or "MsSqlServer") Add("space", "3", "   ");
+if (provider == "MsSqlServer") Add("datalength", "CAST('abc' AS VARCHAR(10))", 3.0);
+var aggregates = new List<(string Name, double Expected)>();
+if (provider is "Postgres" or "MySQL" or "Oracle" or "Firebird")
+    aggregates.AddRange(new[] { ("stddev_pop", 1.0), ("stddev_samp", Math.Sqrt(2)), ("var_pop", 1.0), ("var_samp", 2.0) });
+if (provider is "Postgres" or "MySQL" or "Oracle")
+    aggregates.AddRange(new[] { ("stddev", provider == "MySQL" ? 1.0 : Math.Sqrt(2)), ("variance", provider == "MySQL" ? 1.0 : 2.0) });
+if (provider == "MsSqlServer") aggregates.AddRange(new[] { ("stdev", Math.Sqrt(2)), ("stdevp", 1.0), ("var", 2.0), ("varp", 1.0) });
 var expectedExtra = extra.ToDictionary(x => "function." + x.Name, x => x.Expected);
+foreach (var (name, expected) in aggregates) expectedExtra.Add("function." + name, expected);
+var aggregateType = provider == "MySQL" ? "DECIMAL(16,8)" : "INTEGER";
+var aggregateSource = provider == "Oracle" ? " FROM DUAL" : provider == "Firebird" ? " FROM RDB$DATABASE" : "";
 var argument = provider == "Firebird" ? "CAST(0.5 AS DECIMAL(8,2))" : "0.5";
 foreach (var (id,input) in new[] {
     ("function.floor", provider == "Firebird" ? "SELECT FLOOR(CAST(-1.75 AS DECIMAL(8,2)))" : "SELECT FLOOR(-1.75)"),
@@ -196,7 +220,8 @@ foreach (var (id,input) in new[] {
         ? "SELECT REPLACE(CAST('abc' AS VARCHAR(10)), CAST('b' AS VARCHAR(1)), CAST('x' AS VARCHAR(1)))"
         : "SELECT REPLACE('abc', 'b', 'x')")
 }.Concat(math.Keys.Select(name => ("function."+name, $"SELECT {name}({argument})")))
- .Concat(extra.Select(x => ("function." + x.Name, $"SELECT {x.Name}({x.Args})"))))
+ .Concat(extra.Select(x => ("function." + x.Name, $"SELECT {x.Name}({x.Args})")))
+ .Concat(aggregates.Select(x => ("function." + x.Name, $"SELECT {x.Name}(x) FROM (SELECT CAST(1 AS {aggregateType}) AS x{aggregateSource} UNION ALL SELECT CAST(3 AS {aggregateType}) AS x{aggregateSource}) t"))))
 {
     var source = id == "function.replace" || expectedExtra.ContainsKey(id) ? dialect : SqlAgentToolType.Postgres;
     var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,source), dialect,

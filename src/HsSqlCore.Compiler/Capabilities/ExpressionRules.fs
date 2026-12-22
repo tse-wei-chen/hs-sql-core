@@ -18,8 +18,17 @@ module internal SqlMathCapabilityRules =
             | _ -> "SQL capability 'function." + name.ToLowerInvariant()
                    + "' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile."
 
-module internal NativeScalarRules =
+module internal NativeFunctionRules =
     open type SqlAgentToolType
+
+    let private aggregates =
+        [ "STDDEV_POP STDDEV_SAMP VAR_POP VAR_SAMP", [ Postgres; Oracle; MySQL; Firebird ]
+          "STDDEV VARIANCE", [ Postgres; Oracle; MySQL ]
+          "STDEV STDEVP VAR VARP", [ MsSqlServer ] ]
+        |> List.collect (fun (names, providers) -> [ for name in names.Split(' ') -> name, providers ])
+        |> dict
+
+    let isAggregate name = aggregates.ContainsKey name
 
     let contracts =
         let all = [ Postgres; Firebird; MySQL; Oracle; MsSqlServer; Sqlite ]
@@ -36,18 +45,42 @@ module internal NativeScalarRules =
                 "COSH SINH TANH", 1, 1, [ Postgres; Firebird; Sqlite; Oracle ]
                 "ACOSH ASINH ATANH", 1, 1, [ Postgres; Firebird; Sqlite ]
                 "LPAD RPAD", 2, 3, text
+                "LOG", 1, 2, all
+                "TRUNC", 1, 2, [ Postgres; Firebird; Oracle; Sqlite ]
+                "POW", 2, 2, [ Postgres; MySQL; Sqlite ]
+                "LOG2", 1, 1, [ MySQL; Sqlite ]
+                "ASCII", 1, 1, [ Postgres; MySQL; Oracle; MsSqlServer ]
+                "CHR INITCAP", 1, 1, [ Postgres; Oracle ]
+                "TRANSLATE", 3, 3, [ Postgres; Oracle; MsSqlServer ]
+                "BIT_LENGTH", 1, 1, [ Postgres; Firebird; MySQL ]
+                "OCTET_LENGTH", 1, 1, [ Postgres; Firebird; MySQL; Sqlite ]
+                "MD5", 1, 1, [ Postgres; MySQL ]
+                "HEX", 1, 1, [ MySQL; Sqlite ]
+                "UNICODE", 1, 1, [ MsSqlServer; Sqlite ]
+                "SOUNDEX", 1, 1, [ Oracle; MySQL; MsSqlServer ]
+                "SPACE", 1, 1, [ MySQL; MsSqlServer ]
+                "DATALENGTH", 1, 1, [ MsSqlServer ]
                 "REVERSE COT", 1, 1, [ Postgres; Firebird; MySQL; MsSqlServer ] ] do
-              for name in names.Split(' ') -> name, (lo, hi, providers) ]
+              for name in names.Split(' ') -> name, (lo, hi, providers)
+          for KeyValue(name, providers) in aggregates -> name, (1, 1, providers) ]
         |> dict
 
     let arity name provider =
         let lo, hi, _ = contracts[name]
-        (if provider = MySQL && hi = 3 then 3 else lo), hi
+        match name, provider with
+        | ("LPAD" | "RPAD"), SqlAgentToolType.MySQL -> 3, 3
+        | "LOG", (SqlAgentToolType.Oracle | SqlAgentToolType.Firebird) -> 2, 2
+        | "TRUNC", SqlAgentToolType.Sqlite -> 1, 1
+        | _ -> lo, hi
 
     let targetError (name: string) provider profile : string | null =
         let _, _, providers = contracts[name]
         let reason () = "SQL capability 'function." + name.ToLowerInvariant() + "' "
         if not (List.contains provider providers) then reason () + "is unavailable for " + string provider + "."
+        elif provider = Sqlite && (name = "HEX" || name = "UNICODE") then null
+        elif provider = Sqlite && name = "OCTET_LENGTH" then
+            if CapabilityProfile.profileAtLeast provider profile (Version(3,43)) then null
+            else reason () + "requires SQLite 3.43+."
         elif provider = Sqlite && name = "SIGN" then
             if CapabilityProfile.profileAtLeast provider profile (Version(3,35)) then null
             else reason () + "requires SQLite 3.35+."

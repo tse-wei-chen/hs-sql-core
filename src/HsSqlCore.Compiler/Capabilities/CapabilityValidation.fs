@@ -462,7 +462,7 @@ module internal RewriteCapabilityValidation =
                 let name = (FunctionName.value call.Name).ToUpperInvariant()
                 let provider = TargetRuntime.provider targetRuntime
                 let error =
-                    if NativeScalarRules.contracts.ContainsKey name then NativeScalarRules.targetError name provider targetProfile
+                    if NativeFunctionRules.contracts.ContainsKey name then NativeFunctionRules.targetError name provider targetProfile
                     elif provider = SqlAgentToolType.Sqlite && List.contains name SqlMathCapabilityRules.unary then
                         SqlMathCapabilityRules.targetError name provider targetProfile
                     else null

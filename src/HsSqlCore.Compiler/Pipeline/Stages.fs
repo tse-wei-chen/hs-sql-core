@@ -400,9 +400,9 @@ module internal RewriteStages =
                         + string targetTool + ".")
                 FunctionCall { call with Name = FunctionName.create "DATE"; Arguments = arguments }
 
-            | None when NativeScalarRules.contracts.ContainsKey sourceName ->
+            | None when NativeFunctionRules.contracts.ContainsKey sourceName ->
                 if sourceTool <> targetTool then compilationError (sourceName + " is native-only.")
-                let lo, hi = NativeScalarRules.arity sourceName sourceTool
+                let lo, hi = NativeFunctionRules.arity sourceName sourceTool
                 if arguments.Length < lo || arguments.Length > hi then
                     compilationError (sourceName + " expects " + string lo + " to " + string hi + " arguments.")
                 FunctionCall { call with Name = FunctionName.create sourceName; Arguments = arguments }
