@@ -38,7 +38,8 @@ for (const [provider,[base]] of Object.entries(sources)) {
   const expected = new Map([['sign',-1],['power',8]])
   const add = entries => entries.forEach(([name,value])=>expected.set(name,value))
   if (provider!=='MsSqlServer') add([['atan2',Math.PI/4],['ln',0],['mod',1]])
-  if (provider!=='Oracle') add([['pi',Math.PI],['log10',2],['degrees',0],['radians',0]])
+  if (provider!=='Oracle') add([['pi',Math.PI],['log10',2]])
+  if (!['Oracle','Firebird'].includes(provider)) add([['degrees',0],['radians',0]])
   if (['Postgres','Firebird','Sqlite','Oracle'].includes(provider)) add([['cosh',1],['sinh',0],['tanh',0]])
   if (['Postgres','Firebird','Sqlite'].includes(provider)) add([['acosh',0],['asinh',0],['atanh',0]])
   if (['Postgres','Firebird','MySQL','Oracle'].includes(provider)) add([['lpad','xxa'],['rpad','axx']])
@@ -49,8 +50,9 @@ for (const [provider,[base]] of Object.entries(sources)) {
   for (const [name,value] of expected) {
     const actual=compiled.get('function.'+name).value
     assert(actual != null && actual !== "",provider+" "+name)
+    const tolerance=provider==='MySQL' && name==='pi' ? 0.5e-6 : 1e-9
     if (typeof value==='string') assert.equal(actual,value,provider+' '+name)
-    else assert(Number.isFinite(Number(actual)) && Math.abs(Number(actual)-value)<1e-9,provider+' '+name+' returned '+actual)
+    else assert(Number.isFinite(Number(actual)) && Math.abs(Number(actual)-value)<tolerance,provider+' '+name+' returned '+actual)
   }
   assert.equal(Number(compiled.get('function.floor').value),-2)
   assert.equal(compiled.get('function.replace').value,'axc')

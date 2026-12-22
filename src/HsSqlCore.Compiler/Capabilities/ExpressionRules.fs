@@ -31,7 +31,8 @@ module internal NativeScalarRules =
                 "ATAN2 MOD", 2, 2, except MsSqlServer
                 "LN", 1, 1, except MsSqlServer
                 "PI", 0, 0, except Oracle
-                "LOG10 DEGREES RADIANS", 1, 1, except Oracle
+                "LOG10", 1, 1, except Oracle
+                "DEGREES RADIANS", 1, 1, [ Postgres; MySQL; MsSqlServer; Sqlite ]
                 "COSH SINH TANH", 1, 1, [ Postgres; Firebird; Sqlite; Oracle ]
                 "ACOSH ASINH ATANH", 1, 1, [ Postgres; Firebird; Sqlite ]
                 "LPAD RPAD", 2, 3, text

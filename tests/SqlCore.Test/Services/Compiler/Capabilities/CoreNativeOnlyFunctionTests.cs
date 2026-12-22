@@ -17,7 +17,8 @@ public sealed class CoreNativeOnlyFunctionTests
     {
         foreach (var (names, providers, arity) in new[] {
             ("SIGN", All, 1), ("POWER", All, 2), ("ATAN2 MOD", NoSqlServer, 2),
-            ("LN", NoSqlServer, 1), ("PI", NoOracle, 0), ("LOG10 DEGREES RADIANS", NoOracle, 1),
+            ("LN", NoSqlServer, 1), ("PI", NoOracle, 0), ("LOG10", NoOracle, 1),
+            ("DEGREES RADIANS", NoOracle.Where(p => p != SqlAgentToolType.Firebird).ToArray(), 1),
             ("COSH SINH TANH", Hyperbolic, 1), ("ACOSH ASINH ATANH", InverseHyperbolic, 1),
             ("REVERSE COT", ReverseAndCot, 1), ("LPAD RPAD", Padding, 3) })
             foreach (var name in names.Split(' '))

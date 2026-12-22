@@ -181,7 +181,8 @@ void Add(string name, string args, object expected)
 }
 Add("sign", "-2", -1.0); Add("power", "2, 3", 8.0);
 if (provider != "MsSqlServer") { Add("atan2", "1, 1", Math.PI / 4); Add("ln", "1", 0.0); Add("mod", "7, 3", 1.0); }
-if (provider != "Oracle") { Add("pi", "", Math.PI); Add("log10", "100", 2.0); Add("degrees", "0", 0.0); Add("radians", "0", 0.0); }
+if (provider != "Oracle") { Add("pi", "", Math.PI); Add("log10", "100", 2.0); }
+if (provider is not ("Oracle" or "Firebird")) { Add("degrees", "0", 0.0); Add("radians", "0", 0.0); }
 if (provider is "Postgres" or "Firebird" or "Sqlite" or "Oracle") { Add("cosh", "0", 1.0); Add("sinh", "0", 0.0); Add("tanh", "0", 0.0); }
 if (provider is "Postgres" or "Firebird" or "Sqlite") { Add("acosh", "1", 0.0); Add("asinh", "0", 0.0); Add("atanh", "0", 0.0); }
 if (provider is "Postgres" or "Firebird" or "MySQL" or "Oracle") { Add("lpad", "'a', 3, 'x'", "xxa"); Add("rpad", "'a', 3, 'x'", "axx"); }
@@ -221,13 +222,15 @@ foreach (var (id,input) in new[] {
     else
         result = await command.ExecuteScalarAsync();
     if (result is null or DBNull) throw new InvalidDataException(compiled.Sql + " returned NULL");
+    // MySQL's text protocol can return PI() rounded to six decimal places.
+    var tolerance = provider == "MySQL" && id == "function.pi" ? 0.5e-6 : 1e-9;
     var correct = id switch
     {
         "function.floor" => Convert.ToDecimal(result) == -2,
         "function.replace" => Convert.ToString(result) == "axc",
         _ when expectedExtra.TryGetValue(id, out var expected) => expected is string text
             ? Convert.ToString(result) == text
-            : Math.Abs(Convert.ToDouble(result) - (double)expected) < 1e-9,
+            : Math.Abs(Convert.ToDouble(result) - (double)expected) < tolerance,
         _ => Math.Abs(Convert.ToDouble(result) - math[id["function.".Length..]]) < 1e-9
     };
     if (!correct)

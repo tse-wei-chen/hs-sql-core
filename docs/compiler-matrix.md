@@ -50,7 +50,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.cot | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.count | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.cume_dist | Supported | Supported | Supported | Supported | Supported | Supported |
-| function.degrees | Rejected | Supported | Supported | Supported | Rejected | Supported |
+| function.degrees | Rejected | Supported | Supported | Supported | Rejected | Rejected |
 | function.dense_rank | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.exp | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.first_value | Supported | Supported | Supported | Supported | Supported | Supported |
@@ -77,7 +77,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.power | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.qualified | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.quoted_identifier | Supported | Supported | Supported | Supported | Supported | Supported |
-| function.radians | Rejected | Supported | Supported | Supported | Rejected | Supported |
+| function.radians | Rejected | Supported | Supported | Supported | Rejected | Rejected |
 | function.rank | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.replace | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.reverse | Rejected | Supported | Supported | Supported | Rejected | Supported |
@@ -162,12 +162,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L342](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L342)
-- `function.date_format` [ExpressionRules.fs L218](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L218)
-- `function.date_parse` [ExpressionRules.fs L222](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L222)
-- `function.json_extract` [ExpressionRules.fs L299](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L299)
-- `function.json_set` [ExpressionRules.fs L301](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L301)
-- `function.regex_match` [ExpressionRules.fs L195](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L195), [ExpressionRules.fs L201](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L201), [ExpressionRules.fs L202](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L202)
+- `function.current_time` [ExpressionRules.fs L343](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L343)
+- `function.date_format` [ExpressionRules.fs L219](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L219)
+- `function.date_parse` [ExpressionRules.fs L223](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L223)
+- `function.json_extract` [ExpressionRules.fs L300](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L300)
+- `function.json_set` [ExpressionRules.fs L302](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L302)
+- `function.regex_match` [ExpressionRules.fs L196](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L196), [ExpressionRules.fs L202](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L202), [ExpressionRules.fs L203](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L203)
 - `json.path.property_chain` [Renderer.fs L990](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L990), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
@@ -183,8 +183,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L615](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L615)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L55](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L55)
 - `sqlserver.with_update.from` [AggregateValidation.fs L542](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L542)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L447](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L447), [ExpressionRules.fs L450](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L450)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L157](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L157), [ExpressionRules.fs L162](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L162)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L448](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L448), [ExpressionRules.fs L451](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L451)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L158](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L158), [ExpressionRules.fs L163](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L163)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -235,7 +235,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.cot` (Supported) Native-only COT accepts 1 argument(s). Types and semantics follow the server.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
-- `function.degrees` (Supported) Native-only DEGREES accepts 1 argument(s). Types and semantics follow the server.
+- `function.degrees` (Rejected) SQL capability 'function.degrees' is unavailable for Firebird.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
@@ -262,7 +262,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
-- `function.radians` (Supported) Native-only RADIANS accepts 1 argument(s). Types and semantics follow the server.
+- `function.radians` (Rejected) SQL capability 'function.radians' is unavailable for Firebird.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.replace` (Supported) Native-only REPLACE accepts three arguments. Oracle also accepts two. Cross-provider collation, NULL and truncation semantics are not guaranteed.
 - `function.reverse` (Supported) Native-only REVERSE accepts 1 argument(s). Types and semantics follow the server.
