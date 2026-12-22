@@ -892,7 +892,12 @@ module internal RewriteRenderer =
                         "CAST(" + sql + " AS numeric)"
                     else sql)
             let args = joinDocuments ctx ", " rendered
-            nativeName + "(" + (if call.IsDistinct then "DISTINCT " else "") + args + ")"
+            let ordinaryArgs =
+                if ctx.Provider = SqlServer && dispatchName = "ROUND" && call.Arguments.Length = 1
+                   && not (FunctionName.requiresNativeIdentifierSemantics call.Name) then
+                    args + ", 0"
+                else args
+            nativeName + "(" + (if call.IsDistinct then "DISTINCT " else "") + ordinaryArgs + ")"
 
         match dispatchName with
         | "CORE_DATE_ADD" ->

@@ -13,7 +13,28 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-17.10"
+    static member Version = "2026-12-22.1"
+
+    static member private DirectFunctions(provider) = seq {
+        let entry id detail (error: string | null) =
+            match error with
+            | null -> SqlCapability(id, "function", SqlCapabilityStatus.Supported, detail)
+            | reason -> SqlCapability(id, "function", SqlCapabilityStatus.Rejected, reason)
+        for c in SqlCanonicalFunctionRegistry.DirectContracts() do
+            let id = "function." + c.Name.ToLowerInvariant()
+            let error =
+                if c.TargetCapabilityFamily = SqlCanonicalTargetCapabilityFamily.WindowFunction then
+                    SqlWindowCapabilityRules.FunctionValidationError(c.Name, provider)
+                else null
+            let detail =
+                sprintf "Core models %s as a %O function with %d to %d arguments. Argument, window and provider restrictions still apply."
+                    c.Name c.Kind c.MinArguments c.MaxArguments
+            yield entry id detail error
+            if c.LiteralArgumentRules |> Seq.exists (fun rule -> rule.Kind = SqlCanonicalLiteralArgumentValidationKind.WindowOffset) then
+                yield entry (id + ".negative_offset")
+                    ("Core permits a negative literal offset for " + c.Name + ". Server execution is not verified.")
+                    (SqlWindowCapabilityRules.LiteralOffsetValidationError(c.Name, -1L, provider))
+    }
 
     static member private Capability(id, category, status, detail) =
         SqlCapability(id, category, status, detail)
@@ -569,6 +590,9 @@ type SqlCapabilityMatrix private () =
                 yield cap("expression.boolean_select","expression",booleanProjection,"Boolean projection follows provider scalar-boolean capability.")
                 yield cap("expression.boolean_literal_source","expression",translated,
                     "Structured Core boolean values remain canonical. Raw SQL Server source rejects bare TRUE/FALSE before AST canonicalization because T-SQL bit constants use 0/1 and Core does not reinterpret those bare tokens as identifiers; quoted identifiers and numeric bit predicates remain available.")
+                yield cap("operator.ilike","expression",
+                    (if SqlIlikeCapabilityRules.SupportsTarget(provider) then supported else rejected),
+                    "Core preserves PostgreSQL ILIKE only for PostgreSQL targets.")
                 yield cap("operator.is_distinct_from","expression",
                     (match provider with
                      | SqlAgentToolType.Postgres
@@ -678,6 +702,15 @@ type SqlCapabilityMatrix private () =
                         "Oracle bare SYSDATE is represented as a dedicated server-clock DATE semantic and emitted natively without parentheses."
                     else
                         "Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.")
+                yield! SqlCapabilityMatrix.DirectFunctions(provider)
+                yield cap("function.coalesce","function",supported,
+                    "Core models COALESCE with at least two arguments. Type coercion follows the target.")
+                yield cap("function.round.one_argument","function",
+                    (if provider = SqlAgentToolType.MsSqlServer then translated else supported),
+                    "One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.")
+                yield cap("window.range_offset","window",
+                    (if SqlWindowCapabilityRules.SupportsRangeOffset provider then supported else rejected),
+                    "Core permits numeric RANGE offsets except on SQL Server. Frame and ordering validation still apply.")
                 yield cap("window.basic","window",translated,"OVER with PARTITION BY and ORDER BY is represented structurally.")
                 yield cap("window.frame","window",translated,"ROWS/RANGE frames are represented structurally.")
                 yield cap("window.groups","window",groupsStatus,groupsDetail)

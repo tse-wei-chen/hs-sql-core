@@ -104,5 +104,33 @@ foreach (var (kind,sql) in queries)
     Console.WriteLine($"{kind} {count}");
 }
 Directory.CreateDirectory("artifacts/native-live");
+// Only constant, self-contained examples. Never execute names or SQL from external inventories.
+var probes = new Dictionary<string,string>
+{
+    ["function.coalesce"] = "COALESCE(NULL, 7)",
+    ["function.round.one_argument"] = "ROUND(1.75)",
+    ["function.round"] = "ROUND(1.75, 0)",
+    ["function.replace"] = "REPLACE('abc', 'b', 'x')",
+    ["function.floor"] = "FLOOR(1.75)",
+    ["function.ltrim"] = "LTRIM(' a')",
+    ["function.rtrim"] = "RTRIM('a ')",
+    ["function.nth_value"] = "NTH_VALUE(1, 1) OVER (ORDER BY 1)"
+};
+var suffix = provider switch { "Oracle" => " FROM dual", "Firebird" => " FROM RDB$DATABASE", _ => "" };
+foreach (var (id,expression) in probes)
+{
+    await using var command = connection.CreateCommand();
+    var sql = command.CommandText = "SELECT " + expression + suffix;
+    try
+    {
+        var value = Convert.ToString(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
+        if (id == "function.coalesce" && value != "7") throw new InvalidDataException(sql);
+        lines.Add(JsonSerializer.Serialize(new { provider, version, kind="probe", id, sql, value }));
+    }
+    catch (DbException error) when (id != "function.coalesce")
+    {
+        lines.Add(JsonSerializer.Serialize(new { provider, version, kind="probe", id, sql, error=error.Message }));
+    }
+}
 lines.Sort(StringComparer.Ordinal);
 File.WriteAllLines($"artifacts/native-live/{provider}.jsonl",lines);

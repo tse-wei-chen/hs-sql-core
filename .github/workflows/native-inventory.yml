@@ -6,9 +6,21 @@ on:
       - 'tools/native-inventory/**'
       - '.github/workflows/native-inventory.yml'
       - 'docs/capabilities.jsonl'
+      - 'tools/inventory.fsx'
+      - 'src/HsSqlCore.Compiler/Capabilities/**'
 permissions:
   contents: read
 jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build src/HsSqlCore.Compiler -f net10.0
+      - run: dotnet fsi tools/inventory.fsx
   sources:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -24,6 +36,7 @@ jobs:
           path: artifacts/native-inventory
           if-no-files-found: error
   live:
+    name: Catalog ${{ matrix.provider }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -71,4 +84,27 @@ jobs:
         with:
           name: live-${{ matrix.provider }}
           path: artifacts/native-live
+          if-no-files-found: error
+  compare:
+    needs: [sources, live]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-sources
+          path: artifacts/native-inventory
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: live-*
+          path: artifacts/ci-live
+      - run: node tools/native-inventory/compare.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-comparison
+          path: artifacts/native-comparison
           if-no-files-found: error

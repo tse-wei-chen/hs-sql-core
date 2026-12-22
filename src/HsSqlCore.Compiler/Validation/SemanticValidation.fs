@@ -400,7 +400,7 @@ module internal SemanticValidation =
                        || provider = SqlAgentToolType.Oracle) then
                     raise (targetCapabilityError provider (
                         "window.frame." + name.ToLowerInvariant()))
-                if provider = SqlAgentToolType.MsSqlServer
+                if not (SqlWindowCapabilityRules.SupportsRangeOffset provider)
                    && frame.Unit = WindowFrameUnit.Range
                    && frame.HasNumericOffset then
                     raise (targetCapabilityError provider "window.range_offset")

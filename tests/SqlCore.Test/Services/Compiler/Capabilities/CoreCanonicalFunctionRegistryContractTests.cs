@@ -5,6 +5,17 @@ namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreCanonicalFunctionRegistryContractTests
 {
+    [Fact]
+    public void Round_SqlServerTargetSuppliesOnlyMissingScale()
+    {
+        var sql = Compile("SELECT ROUND(amount) FROM orders", SqlAgentToolType.Postgres, SqlAgentToolType.MsSqlServer).Sql;
+        Assert.Contains("ROUND([amount], 0)", sql, StringComparison.OrdinalIgnoreCase);
+        var explicitScale = Compile("SELECT ROUND(amount, 2) FROM orders", SqlAgentToolType.Postgres, SqlAgentToolType.MsSqlServer).Sql;
+        Assert.DoesNotContain(", 0)", explicitScale);
+        var qualified = Compile("SELECT dbo.ROUND(amount) FROM orders", SqlAgentToolType.MsSqlServer, SqlAgentToolType.MsSqlServer).Sql;
+        Assert.DoesNotContain(", 0)", qualified);
+    }
+
     [Theory]
     [InlineData("SELECT ABS(amount) FROM orders")]
     [InlineData("SELECT ROUND(amount, 2) FROM orders")]

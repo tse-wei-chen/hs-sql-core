@@ -257,6 +257,8 @@ module internal SqlJsonCapabilityRules =
         | value -> raise (ArgumentOutOfRangeException("canonicalFunctionName", value, "Unsupported canonical JSON function."))
 
 module internal SqlWindowCapabilityRules =
+    let SupportsRangeOffset provider = provider <> SqlAgentToolType.MsSqlServer
+
     let OraclePeerFrameValidationError(provider, profile, side: string) : string | null =
         if provider = SqlAgentToolType.Oracle
            && CapabilityProfile.profileAtLeast SqlAgentToolType.Oracle profile (Version(21,0)) then null

@@ -17,7 +17,10 @@
   "Sqlite": [
     "sqlite/sqlite/version-3.46.0",
     "src/parse.y",
-    "src/func.c"
+    "src/func.c",
+    "src/date.c",
+    "src/window.c",
+    "src/json.c"
   ],
   "Firebird": [
     "FirebirdSQL/firebird/v5.0.4",

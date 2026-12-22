@@ -1,0 +1,69 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const read = file => readFileSync(file,'utf8').replace(/^\uFEFF/,'').trim().split(/\r?\n/).map(JSON.parse)
+const sources = JSON.parse(readFileSync(new URL('sources.json',import.meta.url)))
+const input = 'artifacts/native-inventory/'
+const out = 'artifacts/native-comparison/'
+mkdirSync(out,{recursive:true})
+const matrices = read('docs/capabilities.jsonl').filter(row=>row.status)
+const summary = []
+const rules = {
+  'select.basic':['selectstmt','select_stmt','select','selectstatement','select_statement'],
+  'select.cte_scope':['with_clause','withclause'],
+  'window.basic':['window_clause','windowclause','window_specification'],
+  'select.tablesample':['tablesample_clause','opt_tablesample_clause','tablesampleclause','sample_clause'],
+  'select.pivot':['pivotedtablereference','pivot_clause'],
+  'select.unpivot':['unpivotedtablereference','unpivot_clause'],
+  'ddl.truncate_table':['truncatestmt','truncate_stmt','truncatetablestatement','truncate_table'],
+  'transaction.savepoint':['savepoint','set_savepoint','savepoint_statement']
+}
+function candidate(row) {
+  const name=row.name ?? row.fields?.proname ?? row.fields?.NAME ?? row.fields?.name
+  if (row.kind==='production')
+    return Object.keys(rules).find(id=>rules[id].includes(name.toLowerCase()))
+  if (row.kind==='probe') return row.id
+  if (['function','routine'].includes(row.kind) && /^[a-z][\w$]*$/i.test(name ?? ''))
+    return 'function.'+name.toLowerCase()
+}
+for (const [provider,[base]] of Object.entries(sources)) {
+  const source = read(input+provider+'.jsonl')
+  const live = read('artifacts/ci-live/live-'+provider+'/'+provider+'.jsonl')
+  const matrix = new Map(matrices.filter(r=>r.provider===provider).map(r=>[r.id,r]))
+  assert(matrix.size>0 && live.length>0 && source.length>0)
+  assert.equal(new Set(live.map(r=>r.version)).size,1)
+  const evidence = new Map()
+  const probes = new Map(live.filter(row=>row.kind==='probe').map(row=>[row.id,row]))
+  assert.equal(probes.size,8)
+  if (provider==='MsSqlServer') assert.equal(Number(probes.get('function.round').value),2)
+  const unmatched = []
+  for (const [origin,rows] of Object.entries({source,live})) {
+    for (const [i,row] of rows.entries()) {
+      assert.equal(row.provider,provider)
+      const id=candidate(row)
+      const ref=origin+':'+(i+1)
+      if (!id) { unmatched.push({ref,kind:row.kind}); continue }
+      if (!evidence.has(id)) evidence.set(id,[])
+      evidence.get(id).push(ref)
+    }
+  }
+  const ids = [...new Set([...matrix.keys(),...evidence.keys()])].sort()
+  const results = ids.map(id=>{
+    const m=matrix.get(id)
+    const refs=evidence.get(id) ?? []
+    const state=!m ? 'ReviewCandidate' : refs.length ? 'NameOverlap' : 'NoMappedEvidence'
+    const probe = probes.get(id)
+    return {provider,id,state,compiler:m?.status,profile:m?.serverVersion,profiled:m?.profiledStatus,
+      example:probe && {sql:probe.sql,value:probe.value,error:probe.error},refs}
+  })
+  const counts = Object.fromEntries(['ReviewCandidate','NameOverlap','NoMappedEvidence'].map(key=>
+    [key, results.filter(r=>r.state===key).length]))
+  assert.equal(unmatched.length+results.reduce((n,r)=>n+r.refs.length,0),source.length+live.length)
+  for (const [file,rows] of Object.entries({results,unmapped:unmatched}))
+    writeFileSync(out+provider+'.'+file+'.jsonl',rows.map(r=>JSON.stringify(r)+'\n').join(''))
+  const grammar=source.filter(r=>r.kind==='production')
+  summary.push({provider,base,version:live[0].version,source:source.length,
+    rules:new Set(grammar.map(r=>r.name)).size,alternatives:grammar.length,
+    catalog:live.length-probes.size,probes:probes.size,unmapped:unmatched.length,...counts})
+}
+console.table(summary.map(({base,...rest})=>rest))
+writeFileSync(out+'summary.json',JSON.stringify(summary,null,2)+'\n')

@@ -162,6 +162,11 @@ module internal SqlCanonicalFunctionRegistry =
             ImmutableArray.Create(SqlCanonicalPlanShapeRule(SqlCanonicalPlanShapeValidationKind.LiteralStringRequired,1,null,"aggregate.string.dynamic_separator"))
         d
 
+    let DirectContracts() =
+        contracts.Values
+        |> Seq.filter (fun c -> c.IsDirectPortable)
+        |> Seq.sortBy (fun c -> c.Name)
+
     let Find(name: string) : SqlCanonicalFunctionContract | null =
         if String.IsNullOrWhiteSpace(name) then null
         else

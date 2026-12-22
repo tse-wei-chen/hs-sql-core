@@ -14,6 +14,9 @@
   "Postgres-pg_operator.dat": "ddaf73b569066d4c11843dc8f5a362ef59c627c09bbfd5e9da8ce08e2fc75cd3",
   "Postgres-pg_proc.dat": "e22a6a9d26eb6accb1c3a75398dbc6ec1e90c30fc010e729c943fe7af83615dc",
   "Postgres-pg_type.dat": "1129eecb660ba4b84b8ecd44dd94b1668be22e349bd81fb07c2c771cd0314606",
+  "Sqlite-date.c": "08f778f2701dff8946f84d3e05cfcd45566b3063064f404fece4864644edc4b8",
   "Sqlite-func.c": "63f72a4e001427f631c76e48d6717deb22cbe70d379ddac7b8ddac777b39653c",
-  "Sqlite-parse.y": "6e8f340dccc258273db9efb60dd2cc034bc2f8a2b5d1d1c00c578dc28fb03d4f"
+  "Sqlite-json.c": "3b863585dfc49a9631b8f189e05e92a2a83be2fa653bb86e7284bf998bdfe86c",
+  "Sqlite-parse.y": "6e8f340dccc258273db9efb60dd2cc034bc2f8a2b5d1d1c00c578dc28fb03d4f",
+  "Sqlite-window.c": "6be48e5db2c27079bf76fd29929c3892e8f59ae812fed036abed941eef11c7f3"
 }

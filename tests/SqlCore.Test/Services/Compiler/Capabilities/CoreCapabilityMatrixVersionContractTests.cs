@@ -5,9 +5,29 @@ namespace SqlCore.Test.Services.Compiler.Capabilities;
 public sealed class CoreCapabilityMatrixVersionContractTests
 {
     [Fact]
+    public void DirectFunctionsAndOperators_ExposeProviderRestrictions()
+    {
+        foreach (var provider in Enum.GetValues<SqlAgentToolType>())
+        {
+            var entries = SqlCapabilityMatrix.ForProvider(provider).Capabilities.ToDictionary(c => c.Id);
+            void Check(string id, bool supported) =>
+                Assert.Equal(supported ? SqlCapabilityStatus.Supported : SqlCapabilityStatus.Rejected, entries[id].Status);
+
+            Check("operator.ilike", provider == SqlAgentToolType.Postgres);
+            Check("window.range_offset", provider != SqlAgentToolType.MsSqlServer);
+            Check("function.nth_value", provider != SqlAgentToolType.MsSqlServer);
+            foreach (var name in new[] { "lag", "lead" })
+            {
+                Check($"function.{name}", true);
+                Check($"function.{name}.negative_offset", provider is not (SqlAgentToolType.MsSqlServer or SqlAgentToolType.MySQL));
+            }
+        }
+    }
+
+    [Fact]
     public void MatrixVersion_IsCurrentCapabilityContract()
     {
-        Assert.Equal("2026-12-17.10", SqlCapabilityMatrix.Version);
+        Assert.Equal("2026-12-22.1", SqlCapabilityMatrix.Version);
     }
 
     [Fact]

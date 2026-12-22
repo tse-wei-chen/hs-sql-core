@@ -1,0 +1,34 @@
+{
+  "Postgres": {
+    "src/backend/parser/gram.y": 3407,
+    "src/include/catalog/pg_proc.dat": 3314,
+    "src/include/catalog/pg_operator.dat": 799,
+    "src/include/catalog/pg_type.dat": 112,
+    "src/include/catalog/pg_cast.dat": 229,
+    "src/include/parser/kwlist.h": 491
+  },
+  "MySQL": {
+    "sql/sql_yacc.yy": 3125,
+    "sql/item_create.cc": 347,
+    "sql/lex.h": 823
+  },
+  "Sqlite": {
+    "src/parse.y": 411,
+    "src/func.c": 115,
+    "src/date.c": 14,
+    "src/window.c": 15,
+    "src/json.c": 35
+  },
+  "Firebird": {
+    "src/dsql/parse.y": 2234,
+    "src/jrd/SysFunction.cpp": 82
+  },
+  "MsSqlServer": {
+    "SqlScriptDom/Parser/TSql/TSql160.g": 2454,
+    "SqlScriptDom/Parser/TSql/Ast.xml": 1073
+  },
+  "Oracle": {
+    "sql/plsql/PlSqlParser.g4": 4739,
+    "sql/plsql/PlSqlLexer.g4": 2487
+  }
+}

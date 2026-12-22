@@ -1,5 +1,6 @@
 import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import assert from 'node:assert/strict'
 import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -87,14 +88,14 @@ function extract(p,file,text,add) {
   else if (file==='Ast.xml') scan(/<Class\s+Name="(\w+)"/g,'ast')
   else if (file.endsWith('Lexer.g4')) scan(/^([A-Z]\w*)\s*:/gm,'token')
   else if (file==='lex.h') {
-    scan(/^\s*\{SYM_FN\("([^"]+)"/gm,'function')
+    scan(/^[ \t]*\{SYM_FN\("([^"]+)"/gm,'function')
     scan(/^[ \t]*\{SYM(?!_FN)\w*\("([^"]+)"/gm,'token')
-  } else if (file==='func.c') {
-    scan(/^[ \t]*([A-Z_]*(?:FUNCTION|FUNC))\(\s*(\w+),\s*(-?\d+)/gm,'function',m=>({name:m[2],arity:+m[3],macro:m[1]}))
+  } else if (p==='Sqlite') {
+    scan(/^[ \t]*([A-Z_]*(?:FUNCTION2?|FUNC|FUNCALL|FUNCNOOP|FUNCX)|PURE_DATE|WAGGREGATE)\(\s*([\w>_-]+),\s*(-?\d+)/gm,'function',m=>({name:m[2],arity:+m[3],macro:m[1]}))
   } else if (file==='item_create.cc') {
     scan(/^[ \t]*\{\s*"(\w+)",\s*([^}]+)\}/gm,'function',m=>({factory:m[2].replace(/\s+/g,' ')}))
   } else if (file==='SysFunction.cpp') {
-    scan(/^[ \t]*\{\s*"(\w+)",\s*(-?\d+),\s*(-?\d+),/gm,'function',m=>({min:+m[2],max:+m[3]}))
+    scan(/^[ \t]*\{\s*"([\w$]+)",\s*(-?\w+),\s*(-?\w+),/gm,'function',m=>({min:m[2],max:m[3]}))
   } else throw Error(file)
 }
 
@@ -132,3 +133,4 @@ for (const [provider,[base,...files]] of Object.entries(sources)) {
   console.log(provider,summary[provider])
 }
 write(out+'summary.json',JSON.stringify(summary,null,2)+'\n')
+assert.deepEqual(summary, JSON.parse(read(here+'expected.json')), 'Review per-file extraction count changes')
