@@ -14,6 +14,7 @@
     <ProjectReference Include="../../src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj" />
     <ProjectReference Include="../../src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" />
     <None Update="SyntaxCorpus/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../../tools/native-inventory/cases/*.json" LogicalName="SqlCore.Test.NativeInventory.%(Filename)%(Extension)" />
     <EmbeddedResource Include="ScriptCorpus/p6-real-world-script-acceptance.json" LogicalName="SqlCore.Test.ScriptCorpus.p6-real-world-script-acceptance.json" />
   </ItemGroup>
 </Project>

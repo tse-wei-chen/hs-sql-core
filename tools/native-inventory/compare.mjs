@@ -67,6 +67,9 @@ for (const [provider,[base]] of Object.entries(sources)) {
     add([['stddev_pop',1],['stddev_samp',Math.SQRT2],['var_pop',1],['var_samp',2]])
   if (['Postgres','Oracle'].includes(provider)) add([['stddev',Math.SQRT2],['variance',2]])
   if (provider==='MySQL') add([['stddev',1],['variance',1]])
+  if (['Postgres','Oracle','Firebird'].includes(provider))
+    add([['corr',1],['covar_pop',2],['covar_samp',4],['regr_avgx',2],['regr_avgy',5],
+      ['regr_count',2],['regr_intercept',1],['regr_r2',1],['regr_slope',2],['regr_sxx',2],['regr_sxy',4],['regr_syy',8]])
   const cases = fixtures.get(provider)
   for (const name of fixtureNames) {
     const entry = matrix.get('function.' + name.toLowerCase())

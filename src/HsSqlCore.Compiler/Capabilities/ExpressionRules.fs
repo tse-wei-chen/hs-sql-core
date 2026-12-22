@@ -22,10 +22,11 @@ module internal NativeFunctionRules =
     open type SqlAgentToolType
 
     let private aggregates =
-        [ "STDDEV_POP STDDEV_SAMP VAR_POP VAR_SAMP", [ Postgres; Oracle; MySQL; Firebird ]
-          "STDDEV VARIANCE", [ Postgres; Oracle; MySQL ]
-          "STDEV STDEVP VAR VARP", [ MsSqlServer ] ]
-        |> List.collect (fun (names, providers) -> [ for name in names.Split(' ') -> name, providers ])
+        [ "STDDEV_POP STDDEV_SAMP VAR_POP VAR_SAMP", 1, [ Postgres; Oracle; MySQL; Firebird ]
+          "STDDEV VARIANCE", 1, [ Postgres; Oracle; MySQL ]
+          "STDEV STDEVP VAR VARP", 1, [ MsSqlServer ]
+          "CORR COVAR_POP COVAR_SAMP REGR_AVGX REGR_AVGY REGR_COUNT REGR_INTERCEPT REGR_R2 REGR_SLOPE REGR_SXX REGR_SXY REGR_SYY", 2, [ Postgres; Oracle; Firebird ] ]
+        |> List.collect (fun (names, count, providers) -> [ for name in names.Split(' ') -> name, (count, providers) ])
         |> dict
 
     let isAggregate name = aggregates.ContainsKey name
@@ -71,7 +72,7 @@ module internal NativeFunctionRules =
                 "WIDTH_BUCKET", 4, 4, [ Postgres ]
                 "BTRIM", 1, 2, [ Postgres ]
                 "SPLIT_PART", 3, 3, [ Postgres ]
-                "BIN OCT ORD CRC32 BIT_COUNT LCASE UCASE TO_BASE64", 1, 1, [ MySQL ]
+                "BIN OCT ORD CRC32 LCASE UCASE TO_BASE64", 1, 1, [ MySQL ]
                 "DAYOFMONTH DAYOFWEEK DAYOFYEAR WEEKDAY WEEKOFYEAR", 1, 1, [ MySQL ]
                 "CONV SUBSTRING_INDEX", 3, 3, [ MySQL ]
                 "MID", 2, 3, [ MySQL ]
@@ -92,9 +93,53 @@ module internal NativeFunctionRules =
                 "GLOB TIMEDIFF", 2, 2, [ Sqlite ]
                 "PRINTF JULIANDAY TIME DATETIME UNIXEPOCH", 1, 127, [ Sqlite ]
                 "STRFTIME", 2, 127, [ Sqlite ]
+                "DIV GCD LCM", 2, 2, [ Postgres ]
+                "FACTORIAL TO_HEX", 1, 1, [ Postgres ]
+                "NUM_NONNULLS NUM_NULLS", 1, 100, [ Postgres ]
+                "STRING_TO_ARRAY ARRAY_POSITION ARRAY_TO_STRING", 2, 3, [ Postgres ]
+                "ARRAY_LENGTH ARRAY_LOWER ARRAY_UPPER ARRAY_APPEND ARRAY_PREPEND ARRAY_CAT ARRAY_REMOVE ARRAY_POSITIONS", 2, 2, [ Postgres ]
+                "ARRAY_DIMS ARRAY_NDIMS CARDINALITY", 1, 1, [ Postgres ]
+                "ARRAY_REPLACE", 3, 3, [ Postgres ]
+                "ARRAY_TO_JSON", 1, 2, [ Postgres ]
+                "JSON_BUILD_ARRAY JSONB_BUILD_ARRAY JSON_BUILD_OBJECT JSONB_BUILD_OBJECT", 0, 100, [ Postgres ]
+                "TO_JSON TO_JSONB JSONB_ARRAY_LENGTH JSON_TYPEOF JSONB_TYPEOF JSON_STRIP_NULLS JSONB_STRIP_NULLS", 1, 1, [ Postgres ]
+                "JSON_EXTRACT_PATH_TEXT JSONB_EXTRACT_PATH_TEXT", 2, 100, [ Postgres ]
+                "REGEXP_COUNT", 2, 4, [ Postgres; Oracle ]
+                "REGEXP_INSTR", 2, 7, [ Postgres; Oracle; MySQL ]
+                "REGEXP_REPLACE", 3, 6, [ Postgres; Oracle; MySQL ]
+                "REGEXP_SUBSTR", 2, 6, [ Postgres; Oracle; MySQL ]
+                "BIT_COUNT", 1, 1, [ MySQL; MsSqlServer ]
+                "INET_ATON INET_NTOA IS_IPV4 IS_IPV6 IS_UUID", 1, 1, [ MySQL ]
+                "EXPORT_SET", 3, 5, [ MySQL ]
+                "JSON_ARRAY JSON_OBJECT", 0, 127, [ Sqlite; MySQL ]
+                "JSON_ARRAY_LENGTH", 1, 2, [ Sqlite; Postgres ]
+                "JSON_QUOTE JSON_VALID", 1, 1, [ Sqlite; MySQL ]
+                "JSON_TYPE JSON_PRETTY", 1, 2, [ Sqlite; MySQL ]
+                "JSON_REMOVE", 2, 127, [ Sqlite; MySQL ]
+                "JSON_INSERT JSON_REPLACE", 3, 127, [ Sqlite; MySQL ]
+                "JSON_ARRAY_APPEND JSON_ARRAY_INSERT", 3, Int32.MaxValue, [ MySQL ]
+                "JSON_CONTAINS", 2, 3, [ MySQL ]
+                "JSON_CONTAINS_PATH", 3, Int32.MaxValue, [ MySQL ]
+                "JSON_DEPTH JSON_STORAGE_FREE", 1, 1, [ MySQL ]
+                "JSON_KEYS JSON_LENGTH", 1, 2, [ MySQL ]
+                "JSON_OVERLAPS", 2, 2, [ MySQL ]
+                "JSON_MERGE_PATCH JSON_MERGE_PRESERVE", 2, Int32.MaxValue, [ MySQL ]
+                "JSON JSON_ERROR_POSITION UNISTR UNISTR_QUOTE", 1, 1, [ Sqlite ]
+                "JSON_PATCH", 2, 2, [ Sqlite ]
+                "IIF", 3, 3, [ Sqlite ]
+                "JSON_VALUE STRING_ESCAPE GET_BIT LEFT_SHIFT RIGHT_SHIFT", 2, 2, [ MsSqlServer ]
+                "JSON_QUERY", 1, 2, [ MsSqlServer ]
+                "JSON_MODIFY", 3, 3, [ MsSqlServer ]
+                "ISJSON", 1, 1, [ MsSqlServer ]
+                "SET_BIT", 2, 3, [ MsSqlServer ]
+                "BASE64_ENCODE HEX_ENCODE UNICODE_CHAR UNICODE_VAL", 1, 1, [ Firebird ]
+                "BIN_TO_NUM", 1, 63, [ Oracle ]
+                "NANVL", 2, 2, [ Oracle ]
+                "TO_NUMBER TO_BINARY_DOUBLE TO_BINARY_FLOAT", 1, 3, [ Oracle ]
+                "DECOMPOSE", 1, 1, [ Oracle ]
                 "REVERSE COT", 1, 1, [ Postgres; Firebird; MySQL; MsSqlServer ] ] do
               for name in names.Split(' ') -> name, (lo, hi, providers)
-          for KeyValue(name, providers) in aggregates -> name, (1, 1, providers) ]
+          for KeyValue(name, (count, providers)) in aggregates -> name, (count, count, providers) ]
         |> dict
 
     let arity name provider =
@@ -102,14 +147,28 @@ module internal NativeFunctionRules =
         match name, provider with
         | ("LPAD" | "RPAD"), SqlAgentToolType.MySQL -> 3, 3
         | "LOG", (SqlAgentToolType.Oracle | SqlAgentToolType.Firebird) -> 2, 2
+        | "REGEXP_INSTR", SqlAgentToolType.MySQL -> 2, 6
+        | "REGEXP_SUBSTR", SqlAgentToolType.MySQL -> 2, 5
+        | "JSON_ARRAY_LENGTH", SqlAgentToolType.Postgres -> 1, 1
+        | ("JSON_TYPE" | "JSON_PRETTY"), SqlAgentToolType.MySQL -> 1, 1
+        | ("JSON_ARRAY" | "JSON_OBJECT" | "JSON_INSERT" | "JSON_REPLACE" | "JSON_REMOVE"), SqlAgentToolType.MySQL -> lo, Int32.MaxValue
         | "CHAR", SqlAgentToolType.MsSqlServer -> 1, 1
         | "TRUNC", SqlAgentToolType.Sqlite -> 1, 1
         | _ -> lo, hi
+
+    let validPairs name count =
+        match name with
+        | "JSON_OBJECT" | "JSON_BUILD_OBJECT" | "JSONB_BUILD_OBJECT" -> count % 2 = 0
+        | "JSON_INSERT" | "JSON_REPLACE" | "JSON_ARRAY_APPEND" | "JSON_ARRAY_INSERT" -> count % 2 = 1
+        | _ -> true
 
     let targetError (name: string) provider profile : string | null =
         let _, _, providers = contracts[name]
         let reason () = "SQL capability 'function." + name.ToLowerInvariant() + "' "
         if not (List.contains provider providers) then reason () + "is unavailable for " + string provider + "."
+        elif provider = MsSqlServer && (match name with "BIT_COUNT" | "GET_BIT" | "SET_BIT" | "LEFT_SHIFT" | "RIGHT_SHIFT" -> true | _ -> false) then
+            if CapabilityProfile.profileAtLeast provider profile (Version(16,0)) then null
+            else reason () + "requires SQL Server 2022+."
         elif provider <> Sqlite then null
         else
             let since minor : string | null =
@@ -117,6 +176,12 @@ module internal NativeFunctionRules =
                 if CapabilityProfile.profileAtLeast provider profile minimum then null
                 else reason () + "requires SQLite " + string minimum + "+."
             match name with
+            | "UNISTR" | "UNISTR_QUOTE" -> since 50
+            | "IIF" -> since 32
+            | "JSON_ERROR_POSITION" -> since 42
+            | "JSON_PRETTY" -> since 46
+            | "JSON" | "JSON_ARRAY" | "JSON_OBJECT" | "JSON_ARRAY_LENGTH" | "JSON_INSERT" | "JSON_PATCH"
+            | "JSON_QUOTE" | "JSON_REMOVE" | "JSON_REPLACE" | "JSON_TYPE" | "JSON_VALID" -> since 38
             | "SIGN" -> since 35
             | "UNIXEPOCH" -> since 38
             | "OCTET_LENGTH" | "TIMEDIFF" -> since 43

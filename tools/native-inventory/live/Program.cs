@@ -162,7 +162,7 @@ if (provider == "Firebird")
 var dialect = Enum.Parse<SqlAgentToolType>(provider);
 SqlProviderCapabilityProfile? profile = sqliteMath
     ? new(dialect, Version.Parse(version), null, null, new Dictionary<string,string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"]="1" })
-    : null;
+    : provider == "MsSqlServer" ? new(dialect, Version.Parse(version), null, null, null) : null;
 var math = new Dictionary<string,double> {
     ["acos"]=Math.Acos(0.5), ["asin"]=Math.Asin(0.5), ["atan"]=Math.Atan(0.5), ["cos"]=Math.Cos(0.5),
     ["exp"]=Math.Exp(0.5), ["sin"]=Math.Sin(0.5), ["sqrt"]=Math.Sqrt(0.5), ["tan"]=Math.Tan(0.5)
@@ -217,11 +217,18 @@ if (provider is "Postgres" or "MySQL" or "Oracle" or "Firebird")
 if (provider is "Postgres" or "MySQL" or "Oracle")
     aggregates.AddRange(new[] { ("stddev", provider == "MySQL" ? 1.0 : Math.Sqrt(2)), ("variance", provider == "MySQL" ? 1.0 : 2.0) });
 if (provider == "MsSqlServer") aggregates.AddRange(new[] { ("stdev", Math.Sqrt(2)), ("stdevp", 1.0), ("var", 2.0), ("varp", 1.0) });
+var pairAggregates = new List<(string Name, double Expected)>();
+if (provider is "Postgres" or "Oracle" or "Firebird")
+    pairAggregates.AddRange(new[] { ("corr", 1.0), ("covar_pop", 2.0), ("covar_samp", 4.0),
+        ("regr_avgx", 2.0), ("regr_avgy", 5.0), ("regr_count", 2.0), ("regr_intercept", 1.0),
+        ("regr_r2", 1.0), ("regr_slope", 2.0), ("regr_sxx", 2.0), ("regr_sxy", 4.0), ("regr_syy", 8.0) });
 var expectedExtra = extra.ToDictionary(x => "function." + x.Name, x => x.Expected);
 foreach (var (name, expected) in aggregates) expectedExtra.Add("function." + name, expected);
+foreach (var (name, expected) in pairAggregates) expectedExtra.Add("function." + name, expected);
 var aggregateType = provider == "MySQL" ? "DECIMAL(16,8)" : "INTEGER";
 var aggregateSource = provider == "Oracle" ? " FROM DUAL" : provider == "Firebird" ? " FROM RDB$DATABASE" : "";
 var argument = provider == "Firebird" ? "CAST(0.5 AS DECIMAL(8,2))" : "0.5";
+var failures = new List<Exception>();
 foreach (var (id,input) in new[] {
     ("function.floor", provider == "Firebird" ? "SELECT FLOOR(CAST(-1.75 AS DECIMAL(8,2)))" : "SELECT FLOOR(-1.75)"),
     ("function.replace", provider == "Firebird"
@@ -229,7 +236,15 @@ foreach (var (id,input) in new[] {
         : "SELECT REPLACE('abc', 'b', 'x')")
 }.Concat(math.Keys.Select(name => ("function."+name, $"SELECT {name}({argument})")))
  .Concat(extra.Select(x => ("function." + x.Name, $"SELECT {x.Name}({x.Args})")))
- .Concat(aggregates.Select(x => ("function." + x.Name, $"SELECT {x.Name}(x) FROM (SELECT CAST(1 AS {aggregateType}) AS x{aggregateSource} UNION ALL SELECT CAST(3 AS {aggregateType}) AS x{aggregateSource}) t"))))
+ .Concat(aggregates.Select(x => ("function." + x.Name, $"SELECT {x.Name}(x) FROM (SELECT CAST(1 AS {aggregateType}) AS x{aggregateSource} UNION ALL SELECT CAST(3 AS {aggregateType}) AS x{aggregateSource}) t")))
+ .Concat(pairAggregates.Select(x => ("function." + x.Name, $"SELECT {x.Name}(y, x) FROM (SELECT CAST(1 AS INTEGER) AS x, CAST(3 AS INTEGER) AS y{aggregateSource} UNION ALL SELECT CAST(3 AS INTEGER) AS x, CAST(7 AS INTEGER) AS y{aggregateSource}) t"))))
+{
+    try { await VerifyCompiledAsync(id, input); }
+    catch (Exception ex) { failures.Add(new InvalidDataException($"{provider} {id}: {input}", ex)); }
+}
+if (failures.Count > 0) throw new AggregateException(failures);
+
+async Task VerifyCompiledAsync(string id, string input)
 {
     var source = id == "function.replace" || expectedExtra.ContainsKey(id) ? dialect : SqlAgentToolType.Postgres;
     var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,source), dialect,
@@ -244,7 +259,7 @@ foreach (var (id,input) in new[] {
         command.Parameters.Add(parameter);
     }
     object? result;
-    if (command is OracleCommand oracle && (math.ContainsKey(id["function.".Length..]) || (expectedExtra.TryGetValue(id, out var oracleExpected) && oracleExpected is double)))
+    if (command is OracleCommand oracle && id is not ("function.to_binary_double" or "function.to_binary_float") && (math.ContainsKey(id["function.".Length..]) || (expectedExtra.TryGetValue(id, out var oracleExpected) && oracleExpected is double)))
     {
         // Oracle NUMBER can exceed System.Decimal precision in ExecuteScalar's
         // default conversion. Read the native value before comparing doubles.
@@ -254,6 +269,8 @@ foreach (var (id,input) in new[] {
     }
     else
         result = await command.ExecuteScalarAsync();
+    if (result is string[] texts) result = string.Join("|", texts);
+    if (result is int[] integers) result = string.Join("|", integers);
     if (result is null or DBNull) throw new InvalidDataException(compiled.Sql + " returned NULL");
     // MySQL's text protocol can return PI() rounded to six decimal places.
     var tolerance = provider == "MySQL" && id == "function.pi" ? 0.5e-6 : 1e-9;

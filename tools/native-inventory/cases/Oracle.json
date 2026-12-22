@@ -15,5 +15,15 @@
   "BITAND": ["7, 3",3],
   "NVL2": ["'a', 'yes', 'no'","yes"],
   "NCHR": ["65","A"],
-  "COMPOSE": ["'abc'","abc"]
+  "COMPOSE": ["'abc'","abc"],
+  "REGEXP_COUNT": ["'aba', 'a'",2],
+  "REGEXP_INSTR": ["'abc', 'b'",2],
+  "REGEXP_REPLACE": ["'abc', 'b', 'x'","axc"],
+  "REGEXP_SUBSTR": ["'abc', 'b'","b"],
+  "BIN_TO_NUM": ["1, 0, 1",5],
+  "NANVL": ["1, 2",1],
+  "TO_NUMBER": ["'123'",123],
+  "TO_BINARY_DOUBLE": ["'1'",1],
+  "TO_BINARY_FLOAT": ["'1'",1],
+  "DECOMPOSE": ["'abc'","abc"]
 }

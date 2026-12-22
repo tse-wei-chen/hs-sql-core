@@ -62,7 +62,7 @@ let rows = File.ReadAllLines path
 let indexed = rows |> Array.map (fun line ->
     let row = JsonSerializer.Deserialize<JsonElement>(line)
     (row.GetProperty("provider").GetString(),row.GetProperty("id").GetString()),row) |> dict
-let versions = dict ["Firebird","5.0"; "MsSqlServer","16.0"; "MySQL","8.4"; "Oracle","26.0"; "Postgres","17.0"; "Sqlite","3.46.0"]
+let versions = dict ["Firebird","5.0"; "MsSqlServer","16.0"; "MySQL","8.4"; "Oracle","26.0"; "Postgres","17.0"; "Sqlite","3.50.3"]
 let output = ResizeArray<string>()
 for p,m in Array.zip providers matrices |> Array.sortBy (fst >> string) do
     let version = versions[string p]
@@ -114,9 +114,10 @@ let fixtureExpressions provider =
     fixtures
     |> List.sortByDescending (fun (_, p, _) -> p = provider)
     |> List.distinctBy (fun (name, _, _) -> name)
-    |> List.map (fun (_, _, expression) -> expression)
+    |> List.map (fun (name, p, expression) -> if p = provider then expression else name + "(id)")
 let expressions =
     [ for name in "TRUNC LOG2 CHR SPACE STDDEV_POP STDDEV_SAMP VAR_POP VAR_SAMP STDDEV VARIANCE STDEV STDEVP VAR VARP SIGN LN LOG10 DEGREES RADIANS COSH SINH TANH ACOSH ASINH ATANH COT ABS ACOS ASIN ATAN COS EXP FLOOR SIN SQRT TAN ROUND AVG COUNT MAX MIN SUM".Split() -> name+"(id)"
+      for name in "CORR COVAR_POP COVAR_SAMP REGR_AVGX REGR_AVGY REGR_COUNT REGR_INTERCEPT REGR_R2 REGR_SLOPE REGR_SXX REGR_SXY REGR_SYY".Split() -> name+"(id, id)"
       yield "PI()"
       for name in "LOG POW POWER MOD ATAN2".Split() -> name+"(id, 2)"
       for name in "LPAD RPAD".Split() -> name+"(name, 5, 'x')"
