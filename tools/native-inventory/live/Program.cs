@@ -1,5 +1,11 @@
 using System.Data.Common;
 using System.Text.Json;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Compilation;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.Enums;
+using HsSqlCore.Compiler.Models;
+using HsSqlCore.Compiler.SqlParsing;
 using FirebirdSql.Data.FirebirdClient;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
@@ -86,6 +92,7 @@ await using var connection = await Connect();
 var version = connection.ServerVersion;
 Console.WriteLine($"{provider} {version}");
 var lines = new List<string>();
+bool sqliteMath = false;
 foreach (var (kind,sql) in queries)
 {
     await using var command = connection.CreateCommand();
@@ -97,6 +104,8 @@ foreach (var (kind,sql) in queries)
         var fields = new Dictionary<string,string?>();
         for (int i=0;i<reader.FieldCount;i++)
             fields.Add(reader.GetName(i), reader.IsDBNull(i) ? null : Convert.ToString(reader.GetValue(i), System.Globalization.CultureInfo.InvariantCulture)?.TrimEnd());
+        if (kind == "compile_option" && fields["compile_options"] == "ENABLE_MATH_FUNCTIONS")
+            sqliteMath = true;
         lines.Add(JsonSerializer.Serialize(new { provider, version, kind, fields }));
         count++;
     }
@@ -143,6 +152,36 @@ if (provider == "Firebird")
         if (value != "a") throw new InvalidDataException(sql);
         lines.Add(JsonSerializer.Serialize(new { provider, version, kind="translation", id, sql, value }));
     }
+}
+// Compile fixed inputs and execute their actual parameterized output on the same connection.
+var dialect = Enum.Parse<SqlAgentToolType>(provider);
+SqlProviderCapabilityProfile? profile = sqliteMath
+    ? new(dialect, Version.Parse(version), null, null, new Dictionary<string,string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"]="1" })
+    : null;
+foreach (var (id,input) in new[] {
+    ("function.floor", provider == "Firebird" ? "SELECT FLOOR(CAST(-1.75 AS DECIMAL(8,2)))" : "SELECT FLOOR(-1.75)"),
+    ("function.replace", provider == "Firebird"
+        ? "SELECT REPLACE(CAST('abc' AS VARCHAR(10)), CAST('b' AS VARCHAR(1)), CAST('x' AS VARCHAR(1)))"
+        : "SELECT REPLACE('abc', 'b', 'x')")
+})
+{
+    var source = id == "function.floor" ? SqlAgentToolType.Postgres : dialect;
+    var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,source), dialect,
+        new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile);
+    await using var command = connection.CreateCommand();
+    command.CommandText = compiled.Sql;
+    foreach (var binding in compiled.Parameters)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = binding.Name;
+        parameter.Value = binding.Value ?? DBNull.Value;
+        command.Parameters.Add(parameter);
+    }
+    var result = await command.ExecuteScalarAsync();
+    if (id == "function.floor" ? Convert.ToDecimal(result) != -2 : Convert.ToString(result) != "axc")
+        throw new InvalidDataException($"{provider} {compiled.Sql} returned {result}");
+    var value = Convert.ToString(result,System.Globalization.CultureInfo.InvariantCulture);
+    lines.Add(JsonSerializer.Serialize(new { provider, version, kind="compiled", id, input, sql=compiled.Sql, value, sqliteMath }));
 }
 lines.Sort(StringComparer.Ordinal);
 File.WriteAllLines($"artifacts/native-live/{provider}.jsonl",lines);

@@ -400,6 +400,13 @@ module internal RewriteStages =
                         + string targetTool + ".")
                 FunctionCall { call with Name = FunctionName.create "DATE"; Arguments = arguments }
 
+            | None when sourceName = "REPLACE" ->
+                if sourceTool <> targetTool then
+                    compilationError "REPLACE is native-only because NULL, collation and truncation semantics differ across providers."
+                if arguments.Length <> 3 && not (sourceTool = SqlAgentToolType.Oracle && arguments.Length = 2) then
+                    compilationError "REPLACE requires three arguments. Oracle also accepts two."
+                FunctionCall { call with Name = FunctionName.create "REPLACE"; Arguments = arguments }
+
             | None when sourceName = "COALESCE" ->
                 if arguments.Length < 2 then compilationError "COALESCE requires at least 2 arguments."
                 let renderedName =

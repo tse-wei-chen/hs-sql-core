@@ -55,6 +55,7 @@ module internal CompileEvidenceBuilder =
         let names =
             match provider with
             | SqlAgentToolType.MsSqlServer -> [ "CONCAT_NULL_YIELDS_NULL" ]
+            | SqlAgentToolType.Sqlite -> [ "SQLITE_ENABLE_MATH_FUNCTIONS" ]
             // Oracle Set ALL uses this declared invariant to preserve values
             // under duplicate-preserving native and cross-dialect operations.
             | SqlAgentToolType.Oracle -> [ "NLS_SORT" ]

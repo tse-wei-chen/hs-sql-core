@@ -13,9 +13,9 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-22.1"
+    static member Version = "2026-12-22.2"
 
-    static member private DirectFunctions(provider) = seq {
+    static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
             match error with
             | null -> SqlCapability(id, "function", SqlCapabilityStatus.Supported, detail)
@@ -23,7 +23,8 @@ type SqlCapabilityMatrix private () =
         for c in SqlCanonicalFunctionRegistry.DirectContracts() do
             let id = "function." + c.Name.ToLowerInvariant()
             let error =
-                if c.TargetCapabilityFamily = SqlCanonicalTargetCapabilityFamily.WindowFunction then
+                if c.Name = "FLOOR" then SqlFloorCapabilityRules.targetError provider profile
+                elif c.TargetCapabilityFamily = SqlCanonicalTargetCapabilityFamily.WindowFunction then
                     SqlWindowCapabilityRules.FunctionValidationError(c.Name, provider)
                 else null
             let detail =
@@ -706,7 +707,9 @@ type SqlCapabilityMatrix private () =
                         "Oracle bare SYSDATE is represented as a dedicated server-clock DATE semantic and emitted natively without parentheses."
                     else
                         "Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.")
-                yield! SqlCapabilityMatrix.DirectFunctions(provider)
+                yield! SqlCapabilityMatrix.DirectFunctions(provider, profile)
+                yield cap("function.replace","function",supported,
+                    "Native-only REPLACE accepts three arguments. Oracle also accepts two. Cross-provider collation, NULL and truncation semantics are not guaranteed.")
                 yield cap("function.coalesce","function",supported,
                     "Core models COALESCE with at least two arguments. Type coercion follows the target.")
                 yield cap("function.round.one_argument","function",

@@ -5,6 +5,60 @@ namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreCanonicalFunctionRegistryContractTests
 {
+    [Fact]
+    public void Floor_AndNativeReplace_EnforceDialectAndArity()
+    {
+        foreach (var source in Enum.GetValues<SqlAgentToolType>())
+        {
+            Assert.Contains("REPLACE(", Compile("SELECT REPLACE(name, 'a', 'x') FROM orders", source, source).Sql,
+                StringComparison.OrdinalIgnoreCase);
+            const string remove = "SELECT REPLACE(name, 'a') FROM orders";
+            if (source == SqlAgentToolType.Oracle)
+                Assert.Contains("REPLACE(", Compile(remove, source, source).Sql, StringComparison.OrdinalIgnoreCase);
+            else
+                Assert.Throws<SqlCompilationException>(() => Compile(remove, source, source));
+            foreach (var target in Enum.GetValues<SqlAgentToolType>())
+            {
+                if (source != target)
+                    Assert.Contains("native-only", Assert.Throws<SqlCompilationException>(() =>
+                        Compile("SELECT REPLACE(name, 'a', 'x') FROM orders", source, target)).Message);
+                if (target != SqlAgentToolType.Sqlite)
+                    Assert.Contains("FLOOR(", Compile("SELECT FLOOR(amount) FROM orders", source, target).Sql,
+                        StringComparison.OrdinalIgnoreCase);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("FLOOR(amount, 1)")]
+    [InlineData("FLOOR(amount) OVER ()")]
+    [InlineData("REPLACE(name, 'a', 'x', 'y')")]
+    [InlineData("REPLACE(name, 'a', 'x') OVER ()")]
+    public void ScalarContracts_RejectInvalidShapes(string expression) =>
+        Assert.Throws<SqlCompilationException>(() => Compile($"SELECT {expression} FROM orders",
+            SqlAgentToolType.Postgres, SqlAgentToolType.Postgres));
+
+    [Theory]
+    [InlineData(34, "1", false)]
+    [InlineData(35, "0", false)]
+    [InlineData(35, "1", true)]
+    public void SqliteFloor_RequiresVersionAndBuildOption(int minor, string option, bool supported)
+    {
+        var target = SqlAgentToolType.Sqlite;
+        var profile = new SqlProviderCapabilityProfile(target, new Version(3, minor), null, null,
+            new Dictionary<string,string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"] = option });
+        var entry = Assert.Single(SqlCapabilityMatrix.ForProvider(target, profile).Capabilities, c => c.Id == "function.floor");
+        Assert.Equal(supported ? SqlCapabilityStatus.Supported : SqlCapabilityStatus.Rejected, entry.Status);
+        var parsed = SqlDocument.ParseQuery("SELECT ABS(FLOOR(amount)) FROM orders", SqlAgentToolType.Postgres);
+        CompiledSqlCommand Run(SqlProviderCapabilityProfile? p) => SqlCoreFacade.CompileQuery(parsed, target,
+            new SqlPlanValidationContext("floor"), new SqlExecutionPlanPolicy(), p);
+        Assert.Contains("function.floor", Assert.Throws<SqlCompilationException>(() => Run(null)).Message);
+        if (supported)
+            Assert.Contains("FLOOR(", Run(profile).Sql, StringComparison.OrdinalIgnoreCase);
+        else
+            Assert.Contains("function.floor", Assert.Throws<SqlCompilationException>(() => Run(profile)).Message);
+    }
+
     [Theory]
     [InlineData("LTRIM", "LEADING")]
     [InlineData("RTRIM", "TRAILING")]

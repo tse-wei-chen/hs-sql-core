@@ -87,6 +87,8 @@ module internal SqlCanonicalFunctionRegistry =
         let add (c: SqlCanonicalFunctionContract) = d[c.Name] <- c
         [ scalar "ABS" 1 1 true
           scalar "ROUND" 1 2 true
+          scalar "FLOOR" 1 1 true
+          scalar "REPLACE" 2 3 false
           scalar "LOWER" 1 1 true
           scalar "UPPER" 1 1 true
           scalar "TRIM" 1 1 true

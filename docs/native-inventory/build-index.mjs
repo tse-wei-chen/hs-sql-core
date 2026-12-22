@@ -10,6 +10,7 @@ function label(row) {
     case 'argument': return 'FUNC_ID='+f.FUNC_ID+' ARGNUM='+f.ARGNUM
     case 'system_object': return f.owner_name+'.'+f.name
     case 'type_code': return f.RDB$FIELD_NAME+'.'+f.RDB$TYPE_NAME
+    case 'compiled':
     case 'translation':
     case 'probe': return row.id
     default: return row.name ?? f.name ?? f.proname ?? f.oprname ?? f.typname ?? f.NAME ??

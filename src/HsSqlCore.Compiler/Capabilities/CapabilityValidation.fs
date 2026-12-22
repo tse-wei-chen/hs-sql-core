@@ -458,6 +458,11 @@ module internal RewriteCapabilityValidation =
             invalidOp "Raw REGEXP_LIKE reached target validation before canonicalization."
         | RegexMatch _ -> requireExpressionCapability expressionProofs.RegexMatch
         | FunctionCall call ->
+            if not (FunctionName.requiresNativeIdentifierSemantics call.Name)
+               && String.Equals(FunctionName.value call.Name, "FLOOR", StringComparison.OrdinalIgnoreCase) then
+                match SqlFloorCapabilityRules.targetError (TargetRuntime.provider targetRuntime) targetProfile with
+                | null -> ()
+                | message -> raise (SqlCompilationException(message))
             if FunctionName.hasQuotedParts call.Name then
                 requireExpressionCapability expressionProofs.QuotedFunction
             if FunctionName.isQualified call.Name then
