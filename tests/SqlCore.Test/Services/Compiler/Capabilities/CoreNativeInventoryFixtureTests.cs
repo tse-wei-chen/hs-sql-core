@@ -57,6 +57,35 @@ public sealed class CoreNativeInventoryFixtureTests
     public void RejectsIncompletePairs(SqlAgentToolType provider, string expression) =>
         Assert.Throws<SqlCompilationException>(() => Compile(expression, provider, provider));
 
+    [Theory]
+    [InlineData(SqlAgentToolType.Sqlite, "JSONB_OBJECT('a')")]
+    [InlineData(SqlAgentToolType.Sqlite, "JSONB_SET(v, '$.a', 1, '$.b')")]
+    [InlineData(SqlAgentToolType.Postgres, "JSONB_SET(v, v)")]
+    [InlineData(SqlAgentToolType.Oracle, "CONCAT(v, v, v)")]
+    [InlineData(SqlAgentToolType.MsSqlServer, "CONCAT_WS(v, v)")]
+    [InlineData(SqlAgentToolType.MySQL, "GREATEST(v)")]
+    [InlineData(SqlAgentToolType.MySQL, "UNHEX(v, v)")]
+    public void RejectsInvalidNativeShape(SqlAgentToolType provider, string expression) =>
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, provider, provider));
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres, "BOOL_AND", "v > 0")]
+    [InlineData(SqlAgentToolType.Postgres, "BOOL_OR", "v > 0")]
+    [InlineData(SqlAgentToolType.Postgres, "EVERY", "v > 0")]
+    [InlineData(SqlAgentToolType.Postgres, "ARRAY_AGG", "v")]
+    [InlineData(SqlAgentToolType.Oracle, "BIT_AND_AGG", "v")]
+    [InlineData(SqlAgentToolType.Oracle, "BIT_OR_AGG", "v")]
+    [InlineData(SqlAgentToolType.Oracle, "BIT_XOR_AGG", "v")]
+    [InlineData(SqlAgentToolType.Oracle, "MEDIAN", "v")]
+    [InlineData(SqlAgentToolType.MySQL, "STD", "v")]
+    [InlineData(SqlAgentToolType.Sqlite, "TOTAL", "v")]
+    public void NativeAggregateRequiresPlainArgument(SqlAgentToolType provider, string name, string arg)
+    {
+        Assert.Contains(name + "(", Compile($"{name}({arg})", provider, provider).Sql, StringComparison.OrdinalIgnoreCase);
+        foreach (var expr in new[] { $"{name}()", $"{name}(v, v)", $"{name}(DISTINCT v)", $"{name}(v) OVER ()" })
+            Assert.Throws<SqlCompilationException>(() => Compile(expr, provider, provider));
+    }
+
     public static IEnumerable<object[]> RegressionAggregates()
     {
         foreach (var name in "CORR COVAR_POP COVAR_SAMP REGR_AVGX REGR_AVGY REGR_COUNT REGR_INTERCEPT REGR_R2 REGR_SLOPE REGR_SXX REGR_SXY REGR_SYY".Split(' '))

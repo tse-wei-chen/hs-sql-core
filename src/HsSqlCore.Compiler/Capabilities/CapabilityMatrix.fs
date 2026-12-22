@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-22.9"
+    static member Version = "2026-12-22.10"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -29,7 +29,7 @@ type SqlCapabilityMatrix private () =
             let detail =
                 if NativeFunctionRules.isAggregate name then
                     "Native-only " + name + " accepts " + count + " expression(s) without DISTINCT, FILTER or OVER."
-                elif not (NativeFunctionRules.validPairs name (lo + 1)) then
+                elif not (NativeFunctionRules.validPairs name provider (lo + 1)) then
                     "Native-only " + name + " accepts " + count + " arguments with complete key/value or path/value pairs."
                 elif name = "LOG" then
                     "Native-only LOG accepts " + count + " argument(s). Base and argument order follow the server."

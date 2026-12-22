@@ -76,5 +76,16 @@
   "GET_BYTE": ["DECODE('6162', 'hex'), CAST(1 AS INTEGER)",98],
   "SET_BYTE": ["DECODE('6162', 'hex'), CAST(1 AS INTEGER), CAST(255 AS INTEGER)","61FF"],
   "GET_BIT": ["DECODE('01', 'hex'), CAST(0 AS BIGINT)",1],
-  "SET_BIT": ["DECODE('00', 'hex'), CAST(0 AS BIGINT), CAST(1 AS INTEGER)","01"]
+  "SET_BIT": ["DECODE('00', 'hex'), CAST(0 AS BIGINT), CAST(1 AS INTEGER)","01"],
+  "CONCAT": ["'a', 'b'","ab"],
+  "CONCAT_WS": ["'-', 'a', 'b'","a-b"],
+  "GREATEST": ["1, 2",2],
+  "LEAST": ["1, 2",1],
+  "JSON_EXTRACT_PATH": ["JSON_BUILD_OBJECT('a', 1), 'a'","1"],
+  "JSONB_EXTRACT_PATH": ["JSONB_BUILD_OBJECT('a', 1), 'a'","1"],
+  "JSONB_SET": ["JSONB_BUILD_OBJECT(), STRING_TO_ARRAY('a', ','), JSONB_BUILD_ARRAY(1)","{\"a\": [1]}"],
+  "JSONB_INSERT": ["JSONB_BUILD_ARRAY(), STRING_TO_ARRAY('0', ','), JSONB_BUILD_ARRAY(1)","[[1]]"],
+  "JSONB_OBJECT": ["STRING_TO_ARRAY('a,1', ',')","{\"a\": \"1\"}"],
+  "JSONB_PRETTY": ["TO_JSONB(CAST(1 AS INTEGER))","1"],
+  "REGEXP_SPLIT_TO_ARRAY": ["'a,b', ','","a|b"]
 }

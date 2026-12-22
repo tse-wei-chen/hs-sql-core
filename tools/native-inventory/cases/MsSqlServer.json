@@ -20,5 +20,7 @@
   "GET_BIT": ["5, 0","True"],
   "SET_BIT": ["4, 0, 1",5],
   "LEFT_SHIFT": ["3, 1",6],
-  "RIGHT_SHIFT": ["6, 1",3]
+  "RIGHT_SHIFT": ["6, 1",3],
+  "CONCAT": ["'a', 'b'","ab"],
+  "CONCAT_WS": ["'-', 'a', 'b'","a-b"]
 }

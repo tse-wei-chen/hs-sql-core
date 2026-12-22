@@ -14,6 +14,11 @@ using Npgsql;
 using Oracle.ManagedDataAccess.Client;
 
 var provider = args.Single();
+if (provider == "--assess")
+{
+    CompilerAssessment.Run();
+    return;
+}
 var connectionString = Environment.GetEnvironmentVariable("INVENTORY_CONNECTION");
 if (provider == "pgvector")
 {
@@ -257,6 +262,12 @@ if (provider is "Postgres" or "MySQL" or "Oracle")
 if (provider == "MsSqlServer") aggregates.AddRange(new[] { ("stdev", Math.Sqrt(2)), ("stdevp", 1.0), ("var", 2.0), ("varp", 1.0) });
 if (provider is "Postgres" or "MySQL")
     aggregates.AddRange(new[] { ("bit_and", 1.0), ("bit_or", 3.0), ("bit_xor", 2.0) });
+if (provider == "Oracle") aggregates.AddRange(new[] { ("median", 2.0), ("bit_and_agg", 1.0), ("bit_or_agg", 3.0), ("bit_xor_agg", 2.0) });
+if (provider == "MySQL") aggregates.Add(("std", 1.0));
+if (provider == "Sqlite") aggregates.Add(("total", 4.0));
+var specialAggregates = new List<(string Name, string Argument, string Expected)>();
+if (provider == "Postgres")
+    specialAggregates.AddRange(new[] { ("bool_and", "x > 0", "True"), ("bool_or", "x > 0", "True"), ("every", "x > 0", "True"), ("array_agg", "CAST(1 AS INTEGER)", "1|1") });
 var pairAggregates = new List<(string Name, double Expected)>();
 if (provider is "Postgres" or "Oracle" or "Firebird")
     pairAggregates.AddRange(new[] { ("corr", 1.0), ("covar_pop", 2.0), ("covar_samp", 4.0),
@@ -264,6 +275,7 @@ if (provider is "Postgres" or "Oracle" or "Firebird")
         ("regr_r2", 1.0), ("regr_slope", 2.0), ("regr_sxx", 2.0), ("regr_sxy", 4.0), ("regr_syy", 8.0) });
 var expectedExtra = extra.ToDictionary(x => "function." + x.Name, x => x.Expected);
 foreach (var (name, expected) in aggregates) expectedExtra.Add("function." + name, expected);
+foreach (var (name, _, expected) in specialAggregates) expectedExtra.Add("function." + name, expected);
 foreach (var (name, expected) in pairAggregates) expectedExtra.Add("function." + name, expected);
 var aggregateType = provider == "MySQL" ? "DECIMAL(16,8)" : "INTEGER";
 var aggregateSource = provider == "Oracle" ? " FROM DUAL" : provider == "Firebird" ? " FROM RDB$DATABASE" : "";
@@ -277,6 +289,7 @@ foreach (var (id,input) in new[] {
 }.Concat(math.Keys.Select(name => ("function."+name, $"SELECT {name}({argument})")))
  .Concat(extra.Select(x => ("function." + x.Name, $"SELECT {x.Name}({x.Args})")))
  .Concat(aggregates.Select(x => ("function." + x.Name, $"SELECT {x.Name}(x) FROM (SELECT CAST(1 AS {aggregateType}) AS x{aggregateSource} UNION ALL SELECT CAST(3 AS {aggregateType}) AS x{aggregateSource}) t")))
+ .Concat(specialAggregates.Select(x => ("function." + x.Name, $"SELECT {x.Name}({x.Argument}) FROM (SELECT CAST(1 AS {aggregateType}) AS x{aggregateSource} UNION ALL SELECT CAST(3 AS {aggregateType}) AS x{aggregateSource}) t")))
  .Concat(pairAggregates.Select(x => ("function." + x.Name, $"SELECT {x.Name}(y, x) FROM (SELECT CAST(1 AS INTEGER) AS x, CAST(3 AS INTEGER) AS y{aggregateSource} UNION ALL SELECT CAST(3 AS INTEGER) AS x, CAST(7 AS INTEGER) AS y{aggregateSource}) t"))))
 {
     try { await VerifyCompiledAsync(id, input); }

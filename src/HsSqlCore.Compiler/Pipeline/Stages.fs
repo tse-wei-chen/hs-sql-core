@@ -405,7 +405,7 @@ module internal RewriteStages =
                 let _, _, providers = NativeFunctionRules.contracts[sourceName]
                 if not (List.contains sourceTool providers) then
                     compilationError ("SQL capability 'function." + sourceName.ToLowerInvariant() + "' is unavailable for " + string sourceTool + ".")
-                if not (NativeFunctionRules.validPairs sourceName arguments.Length) then
+                if not (NativeFunctionRules.validPairs sourceName sourceTool arguments.Length) then
                     compilationError (sourceName + " requires complete key/value or path/value pairs.")
                 let lo, hi = NativeFunctionRules.arity sourceName sourceTool
                 if arguments.Length < lo || arguments.Length > hi then

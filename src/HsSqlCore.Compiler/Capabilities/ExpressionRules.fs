@@ -24,6 +24,10 @@ module internal NativeFunctionRules =
     let private aggregates =
         [ "STDDEV_POP STDDEV_SAMP VAR_POP VAR_SAMP", 1, [ Postgres; Oracle; MySQL; Firebird ]
           "STDDEV VARIANCE", 1, [ Postgres; Oracle; MySQL ]
+          "MEDIAN BIT_AND_AGG BIT_OR_AGG BIT_XOR_AGG", 1, [ Oracle ]
+          "STD", 1, [ MySQL ]
+          "TOTAL", 1, [ Sqlite ]
+          "BOOL_AND BOOL_OR EVERY ARRAY_AGG", 1, [ Postgres ]
           "BIT_AND BIT_OR BIT_XOR", 1, [ Postgres; MySQL ]
           "STDEV STDEVP VAR VARP", 1, [ MsSqlServer ]
           "CORR COVAR_POP COVAR_SAMP REGR_AVGX REGR_AVGY REGR_COUNT REGR_INTERCEPT REGR_R2 REGR_SLOPE REGR_SXX REGR_SXY REGR_SYY", 2, [ Postgres; Oracle; Firebird ] ]
@@ -144,6 +148,28 @@ module internal NativeFunctionRules =
                 "NANVL", 2, 2, [ Oracle ]
                 "TO_NUMBER TO_BINARY_DOUBLE TO_BINARY_FLOAT", 1, 3, [ Oracle ]
                 "DECOMPOSE", 1, 1, [ Oracle ]
+                "CONCAT", 1, Int32.MaxValue, [ Oracle; MySQL; Postgres; Sqlite; MsSqlServer ]
+                "CONCAT_WS", 2, Int32.MaxValue, [ MySQL; Postgres; Sqlite; MsSqlServer ]
+                "GREATEST LEAST", 1, Int32.MaxValue, [ Oracle; MySQL; Postgres ]
+                "JSON_EXTRACT_PATH JSONB_EXTRACT_PATH", 2, 100, [ Postgres ]
+                "REGEXP_SPLIT_TO_ARRAY", 2, 3, [ Postgres ]
+                "JSONB_PRETTY", 1, 1, [ Postgres ]
+                "JSONB_SET JSONB_INSERT", 3, 127, [ Postgres; Sqlite ]
+                "JSONB_OBJECT", 0, 126, [ Postgres; Sqlite ]
+                "ZEROBLOB JSONB", 1, 1, [ Sqlite ]
+                "JSONB_ARRAY", 0, 127, [ Sqlite ]
+                "JSONB_EXTRACT", 2, 127, [ Sqlite ]
+                "JSONB_PATCH", 2, 2, [ Sqlite ]
+                "JSONB_REMOVE", 1, 127, [ Sqlite ]
+                "JSONB_REPLACE", 3, 127, [ Sqlite ]
+                "UNHEX", 1, 2, [ MySQL; Sqlite ]
+                "FROM_BASE64 INET6_ATON INET6_NTOA IS_IPV4_COMPAT IS_IPV4_MAPPED", 1, 1, [ MySQL ]
+                "BIN_TO_UUID UUID_TO_BIN YEARWEEK", 1, 2, [ MySQL ]
+                "MAKE_SET", 2, Int32.MaxValue, [ MySQL ]
+                "PERIOD_ADD PERIOD_DIFF JSON_SCHEMA_VALID", 2, 2, [ MySQL ]
+                "TIME_TO_SEC TO_DAYS TO_SECONDS", 1, 1, [ MySQL ]
+                "JSON_SEARCH", 3, Int32.MaxValue, [ MySQL ]
+                "HEX_DECODE BASE64_DECODE CHAR_TO_UUID UUID_TO_CHAR", 1, 1, [ Firebird ]
                 "REVERSE COT", 1, 1, [ Postgres; Firebird; MySQL; MsSqlServer ] ] do
               for name in names.Split(' ') -> name, (lo, hi, providers)
           for KeyValue(name, (count, providers)) in aggregates -> name, (count, count, providers) ]
@@ -161,13 +187,24 @@ module internal NativeFunctionRules =
         | ("JSON_ARRAY" | "JSON_OBJECT" | "JSON_INSERT" | "JSON_REPLACE" | "JSON_REMOVE"), SqlAgentToolType.MySQL -> lo, Int32.MaxValue
         | "DECODE", SqlAgentToolType.Oracle -> 3, 255
         | "DECODE", SqlAgentToolType.Postgres -> 2, 2
+        | "CONCAT", SqlAgentToolType.Oracle -> 2, 2
+        | "CONCAT", SqlAgentToolType.MsSqlServer -> 2, 254
+        | "CONCAT_WS", SqlAgentToolType.MsSqlServer -> 3, 254
+        | ("CONCAT" | "CONCAT_WS"), SqlAgentToolType.Sqlite -> lo, 127
+        | ("CONCAT" | "CONCAT_WS" | "GREATEST" | "LEAST"), SqlAgentToolType.Postgres -> lo, 100
+        | ("GREATEST" | "LEAST"), SqlAgentToolType.MySQL -> 2, hi
+        | "UNHEX", SqlAgentToolType.MySQL -> 1, 1
+        | ("JSONB_SET" | "JSONB_INSERT"), SqlAgentToolType.Postgres -> 3, 4
+        | "JSONB_OBJECT", SqlAgentToolType.Postgres -> 1, 2
         | "SET_BIT", SqlAgentToolType.Postgres -> 3, 3
         | "CHAR", SqlAgentToolType.MsSqlServer -> 1, 1
         | "TRUNC", SqlAgentToolType.Sqlite -> 1, 1
         | _ -> lo, hi
 
-    let validPairs name count =
+    let validPairs name provider count =
         match name with
+        | "JSONB_OBJECT" when provider = Sqlite -> count % 2 = 0
+        | "JSONB_INSERT" | "JSONB_REPLACE" | "JSONB_SET" when provider = Sqlite -> count % 2 = 1
         | "JSON_OBJECT" | "JSON_BUILD_OBJECT" | "JSONB_BUILD_OBJECT" -> count % 2 = 0
         | "JSON_INSERT" | "JSON_REPLACE" | "JSON_ARRAY_APPEND" | "JSON_ARRAY_INSERT" -> count % 2 = 1
         | _ -> true
@@ -195,6 +232,11 @@ module internal NativeFunctionRules =
                 if CapabilityProfile.profileAtLeast provider profile minimum then null
                 else reason () + "requires SQLite " + string minimum + "+."
             match name with
+            | "TOTAL" | "ZEROBLOB" -> null
+            | "UNHEX" -> since 42
+            | "CONCAT" | "CONCAT_WS" -> since 44
+            | "JSONB" | "JSONB_ARRAY" | "JSONB_OBJECT" | "JSONB_EXTRACT" | "JSONB_INSERT"
+            | "JSONB_PATCH" | "JSONB_REMOVE" | "JSONB_REPLACE" | "JSONB_SET" -> since 45
             | "UNISTR" | "UNISTR_QUOTE" -> since 50
             | "IIF" -> since 32
             | "JSON_ERROR_POSITION" -> since 42

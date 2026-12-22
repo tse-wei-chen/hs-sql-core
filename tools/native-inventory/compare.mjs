@@ -68,7 +68,10 @@ for (const [provider,[base]] of Object.entries(sources)) {
     add([['stddev_pop',1],['stddev_samp',Math.SQRT2],['var_pop',1],['var_samp',2]])
   if (['Postgres','Oracle'].includes(provider)) add([['stddev',Math.SQRT2],['variance',2]])
   if (['Postgres','MySQL'].includes(provider)) add([['bit_and',1],['bit_or',3],['bit_xor',2]])
-  if (provider==='MySQL') add([['stddev',1],['variance',1]])
+  if (provider==='MySQL') add([['stddev',1],['variance',1],['std',1]])
+  if (provider==='Oracle') add([['median',2],['bit_and_agg',1],['bit_or_agg',3],['bit_xor_agg',2]])
+  if (provider==='Sqlite') add([['total',4]])
+  if (provider==='Postgres') add([['bool_and','True'],['bool_or','True'],['every','True'],['array_agg','1|1']])
   if (['Postgres','Oracle','Firebird'].includes(provider))
     add([['corr',1],['covar_pop',2],['covar_samp',4],['regr_avgx',2],['regr_avgy',5],
       ['regr_count',2],['regr_intercept',1],['regr_r2',1],['regr_slope',2],['regr_sxx',2],['regr_sxy',4],['regr_syy',8]])
@@ -116,7 +119,14 @@ for (const [provider,[base]] of Object.entries(sources)) {
     const m=matrix.get(id)
     const refs=evidence.get(id) ?? []
     const review = !m && provider === 'Postgres' ? reviewPostgres(refs, source, live) : undefined
-    const state = m ? (refs.length ? 'NameOverlap' : 'NoMappedEvidence')
+    // An unsupported spelling in one dialect must not disappear just because
+    // another dialect added the same matrix ID.
+    const rejectedName = id.startsWith('function.') && m?.profiledStatus === 'Rejected' &&
+      !compiled.has(id) && refs.some(ref => {
+        const [origin,line] = ref.split(':')
+        return ['routine','function'].includes((origin==='live'?live:source)[Number(line)-1].kind)
+      })
+    const state = m && !rejectedName ? (refs.length ? 'NameOverlap' : 'NoMappedEvidence')
       : review ? 'ReviewedCatalogRole' : 'ReviewCandidate'
     const probe = probes.get(id)
     return {provider,id,state,review,compiler:m?.status,profile:m?.serverVersion,profiled:m?.profiledStatus,

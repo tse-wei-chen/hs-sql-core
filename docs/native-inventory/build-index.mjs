@@ -5,6 +5,7 @@ const comparison = 'artifacts/native-comparison/'
 const stats = JSON.parse(readFileSync(comparison+'summary.json'))
 const candidates = new Map()
 const reviewed = []
+const assessments = []
 const save=(filename,items)=>writeFileSync(new URL(filename,import.meta.url),items.map(r=>JSON.stringify(r)+'\n').join(''))
 function label(row) {
   const f = row.fields ?? {}
@@ -26,6 +27,10 @@ for (const summary of stats) {
   const groups = new Map()
   const mapped = new Map()
   const results = jsonl(comparison+provider+'.results.jsonl')
+  const checks = jsonl(comparison+provider+'.assessments.jsonl')
+  const assessed = new Map(checks.map(row=>[row.id,row]))
+  assert.equal(assessed.size,checks.length)
+  assert.equal(assessed.size,summary.ReviewCandidate)
   const ids = new Set()
   const states = ['ReviewCandidate','ReviewedCatalogRole','NameOverlap','NoMappedEvidence']
   for (const row of results) {
@@ -40,9 +45,14 @@ for (const summary of stats) {
       reviewed.push(row)
     }
     if (state==='ReviewCandidate') {
+      const check=assessed.get(id)
+      assert.equal(check.provider,provider)
+      assert.deepEqual(check.refs,refs)
+      assert(check.probes.length>0)
+      assessments.push(check)
       if (!candidates.has(id)) candidates.set(id,{id,providers:{}})
       const sourceRows = refs.filter(ref=>ref.startsWith('source:')).length
-      candidates.get(id).providers[provider]={sourceRows,liveRows:refs.length-sourceRows}
+      candidates.get(id).providers[provider]={sourceRows,liveRows:refs.length-sourceRows,assessment:check.status}
     }
     for (const ref of refs) {
       assert(!mapped.has(ref), provider+' duplicate reference '+ref)
@@ -83,6 +93,8 @@ const ranked = [...candidates.values()].map(({id,providers})=>({
 })).sort((a,b)=>b.providerCount-a.providerCount || (a.id < b.id ? -1 : 1))
 assert.equal(ranked.reduce((sum,r)=>sum+r.providerCount,0),stats.reduce((sum,r)=>sum+r.ReviewCandidate,0))
 save('review.jsonl',ranked)
+save('assessments.jsonl',assessments)
+writeFileSync(new URL('assessments.json',import.meta.url),readFileSync(comparison+'assessments.json'))
 reviewed.sort((a,b)=>a.provider.localeCompare(b.provider) || a.id.localeCompare(b.id))
 assert.equal(reviewed.length,stats.reduce((sum,r)=>sum+(r.ReviewedCatalogRole ?? 0),0))
 save('reviewed.jsonl',reviewed)
