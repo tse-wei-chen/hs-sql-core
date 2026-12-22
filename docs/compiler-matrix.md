@@ -48,7 +48,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.lead | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.lead.negative_offset | Supported | Supported | Rejected | Rejected | Supported | Supported |
 | function.lower | Supported | Supported | Supported | Supported | Supported | Supported |
-| function.ltrim | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.ltrim | Supported | Supported | Supported | Supported | Supported | Translated |
 | function.max | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.min | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.nth_value | Supported | Supported | Supported | Rejected | Supported | Supported |
@@ -62,7 +62,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.round | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.round.one_argument | Supported | Supported | Supported | Translated | Supported | Supported |
 | function.row_number | Supported | Supported | Supported | Supported | Supported | Supported |
-| function.rtrim | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.rtrim | Supported | Supported | Supported | Supported | Supported | Translated |
 | function.sum | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.trim | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.upper | Supported | Supported | Supported | Supported | Supported | Supported |
@@ -139,7 +139,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_extract` [ExpressionRules.fs L254](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L254)
 - `function.json_set` [ExpressionRules.fs L256](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L256)
 - `function.regex_match` [ExpressionRules.fs L150](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L150), [ExpressionRules.fs L156](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L156), [ExpressionRules.fs L157](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L157)
-- `json.path.property_chain` [Renderer.fs L986](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L986), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
+- `json.path.property_chain` [Renderer.fs L990](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L990), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
 - `mysql.with_delete.using` [AggregateValidation.fs L628](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L628)
@@ -204,7 +204,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.lead` (Supported) Core models LEAD as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
 - `function.lead.negative_offset` (Supported) Core permits a negative literal offset for LEAD. Server execution is not verified.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
-- `function.ltrim` (Supported) Core models LTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.ltrim` (Translated) Firebird uses TRIM with LEADING or TRAILING for a single unqualified argument.
 - `function.max` (Supported) Core models MAX as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.min` (Supported) Core models MIN as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nth_value` (Supported) Core models NTH_VALUE as a Window function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
@@ -218,7 +218,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
-- `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.rtrim` (Translated) Firebird uses TRIM with LEADING or TRAILING for a single unqualified argument.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.

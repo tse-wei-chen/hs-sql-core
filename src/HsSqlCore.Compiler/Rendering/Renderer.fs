@@ -900,6 +900,10 @@ module internal RewriteRenderer =
             nativeName + "(" + (if call.IsDistinct then "DISTINCT " else "") + ordinaryArgs + ")"
 
         match dispatchName with
+        | "LTRIM" | "RTRIM" when ctx.Provider = Firebird && call.Arguments.Length = 1
+                                && not (FunctionName.requiresNativeIdentifierSemantics call.Name) ->
+            let prefix = if dispatchName = "LTRIM" then "TRIM(LEADING FROM " else "TRIM(TRAILING FROM "
+            prefix + renderExpr ctx call.Arguments[0] + ")"
         | "CORE_DATE_ADD" ->
             requireCount 3
             let unit =

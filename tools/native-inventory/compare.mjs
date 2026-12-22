@@ -21,7 +21,7 @@ function candidate(row) {
   const name=row.name ?? row.fields?.proname ?? row.fields?.NAME ?? row.fields?.name
   if (row.kind==='production')
     return Object.keys(rules).find(id=>rules[id].includes(name.toLowerCase()))
-  if (row.kind==='probe') return row.id
+  if (row.kind==='probe' || row.kind==='translation') return row.id
   if (['function','routine'].includes(row.kind) && /^[a-z][\w$]*$/i.test(name ?? ''))
     return 'function.'+name.toLowerCase()
 }
@@ -33,6 +33,9 @@ for (const [provider,[base]] of Object.entries(sources)) {
   assert.equal(new Set(live.map(r=>r.version)).size,1)
   const evidence = new Map()
   const probes = new Map(live.filter(row=>row.kind==='probe').map(row=>[row.id,row]))
+  const translations = new Map(live.filter(row=>row.kind==='translation').map(row=>[row.id,row]))
+  assert.equal(translations.size,provider==='Firebird' ? 2 : 0)
+  if (provider!=='MsSqlServer') assert.equal(Number(probes.get('function.nth_value').value),1)
   assert.equal(probes.size,8)
   if (provider==='MsSqlServer') assert.equal(Number(probes.get('function.round').value),2)
   const unmatched = []
@@ -53,7 +56,7 @@ for (const [provider,[base]] of Object.entries(sources)) {
     const state=!m ? 'ReviewCandidate' : refs.length ? 'NameOverlap' : 'NoMappedEvidence'
     const probe = probes.get(id)
     return {provider,id,state,compiler:m?.status,profile:m?.serverVersion,profiled:m?.profiledStatus,
-      example:probe && {sql:probe.sql,value:probe.value,error:probe.error},refs}
+      example:probe && {sql:probe.sql,value:probe.value,error:probe.error},translation:translations.get(id),refs}
   })
   const counts = Object.fromEntries(['ReviewCandidate','NameOverlap','NoMappedEvidence'].map(key=>
     [key, results.filter(r=>r.state===key).length]))
@@ -63,7 +66,7 @@ for (const [provider,[base]] of Object.entries(sources)) {
   const grammar=source.filter(r=>r.kind==='production')
   summary.push({provider,base,version:live[0].version,source:source.length,
     rules:new Set(grammar.map(r=>r.name)).size,alternatives:grammar.length,
-    catalog:live.length-probes.size,probes:probes.size,unmapped:unmatched.length,...counts})
+    catalog:live.length-probes.size-translations.size,probes:probes.size+translations.size,unmapped:unmatched.length,...counts})
 }
 console.table(summary.map(({base,...rest})=>rest))
 writeFileSync(out+'summary.json',JSON.stringify(summary,null,2)+'\n')

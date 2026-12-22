@@ -130,7 +130,7 @@ for p in providers do
                 SqlCoreFacade.CompileQuery(sql,p,p,context,policy) |> ignore
                 true
             with :? SqlCompilationException as ex when ex.Message.Contains(id) -> false
-        if accepted <> (matrices[int p].[id].Status = SqlCapabilityStatus.Supported) then failwithf "%O %s" p sql
+        if accepted <> (matrices[int p].[id].Status <> SqlCapabilityStatus.Rejected) then failwithf "%O %s" p sql
 printfn "%d probes, %d rows, %d diagnostic IDs outside the matrix" (providers.Length * (expressions.Length + checks.Length)) output.Count diagnostics.Length
 if fsi.CommandLineArgs |> Array.contains "--write" then
     File.WriteAllLines(markdown, lines)

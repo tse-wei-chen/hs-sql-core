@@ -5,6 +5,16 @@ namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreCanonicalFunctionRegistryContractTests
 {
+    [Theory]
+    [InlineData("LTRIM", "LEADING")]
+    [InlineData("RTRIM", "TRAILING")]
+    public void Firebird_UsesDirectionalTrim(string function, string direction)
+    {
+        var sql = Compile($"SELECT {function}(name) FROM orders", SqlAgentToolType.Postgres, SqlAgentToolType.Firebird).Sql;
+        Assert.Contains($"TRIM({direction} FROM ", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(function + "(", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void Round_SqlServerTargetSuppliesOnlyMissingScale()
     {

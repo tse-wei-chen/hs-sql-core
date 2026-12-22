@@ -114,13 +114,14 @@ var probes = new Dictionary<string,string>
     ["function.floor"] = "FLOOR(1.75)",
     ["function.ltrim"] = "LTRIM(' a')",
     ["function.rtrim"] = "RTRIM('a ')",
-    ["function.nth_value"] = "NTH_VALUE(1, 1) OVER (ORDER BY 1)"
+    ["function.nth_value"] = "NTH_VALUE(v, 1) OVER (ORDER BY v)"
 };
 var suffix = provider switch { "Oracle" => " FROM dual", "Firebird" => " FROM RDB$DATABASE", _ => "" };
 foreach (var (id,expression) in probes)
 {
     await using var command = connection.CreateCommand();
-    var sql = command.CommandText = "SELECT " + expression + suffix;
+    var from = id == "function.nth_value" ? $" FROM (SELECT 1 AS v{suffix}) x" : suffix;
+    var sql = command.CommandText = "SELECT " + expression + from;
     try
     {
         var value = Convert.ToString(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
@@ -130,6 +131,17 @@ foreach (var (id,expression) in probes)
     catch (DbException error) when (id != "function.coalesce")
     {
         lines.Add(JsonSerializer.Serialize(new { provider, version, kind="probe", id, sql, error=error.Message }));
+    }
+}
+if (provider == "Firebird")
+{
+    foreach (var (id,expression) in new[] { ("function.ltrim","TRIM(LEADING FROM ' a')"), ("function.rtrim","TRIM(TRAILING FROM 'a ')") })
+    {
+        await using var command = connection.CreateCommand();
+        var sql = command.CommandText = "SELECT " + expression + suffix;
+        var value = Convert.ToString(await command.ExecuteScalarAsync());
+        if (value != "a") throw new InvalidDataException(sql);
+        lines.Add(JsonSerializer.Serialize(new { provider, version, kind="translation", id, sql, value }));
     }
 }
 lines.Sort(StringComparer.Ordinal);

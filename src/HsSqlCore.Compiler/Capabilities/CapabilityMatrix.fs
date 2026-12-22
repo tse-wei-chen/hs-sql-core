@@ -29,7 +29,11 @@ type SqlCapabilityMatrix private () =
             let detail =
                 sprintf "Core models %s as a %O function with %d to %d arguments. Argument, window and provider restrictions still apply."
                     c.Name c.Kind c.MinArguments c.MaxArguments
-            yield entry id detail error
+            if provider = SqlAgentToolType.Firebird && (c.Name = "LTRIM" || c.Name = "RTRIM") then
+                yield SqlCapability(id, "function", SqlCapabilityStatus.Translated,
+                    "Firebird uses TRIM with LEADING or TRAILING for a single unqualified argument.")
+            else
+                yield entry id detail error
             if c.LiteralArgumentRules |> Seq.exists (fun rule -> rule.Kind = SqlCanonicalLiteralArgumentValidationKind.WindowOffset) then
                 yield entry (id + ".negative_offset")
                     ("Core permits a negative literal offset for " + c.Name + ". Server execution is not verified.")
