@@ -1,0 +1,14 @@
+{
+  "LEFT": ["'abcd', 2","ab"],
+  "RIGHT": ["'abcd', 2","cd"],
+  "NCHAR": ["65","A"],
+  "CHAR": ["66","B"],
+  "PATINDEX": ["'%bc%', 'abcd'",2],
+  "DIFFERENCE": ["'Smith', 'Smith'",4],
+  "STUFF": ["'abcd', 2, 2, 'X'","aXd"],
+  "QUOTENAME": ["'abc'","[abc]"],
+  "ISNUMERIC": ["'123'",1],
+  "ISDATE": ["'20000102'",1],
+  "SQUARE": ["3",9],
+  "ATN2": ["0, 1",0]
+}

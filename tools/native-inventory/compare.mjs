@@ -25,6 +25,10 @@ function candidate(row) {
   if (['function','routine'].includes(row.kind) && /^[a-z][\w$]*$/i.test(name ?? ''))
     return 'function.'+name.toLowerCase()
 }
+const fixtures = new Map(Object.keys(sources).map(provider => [
+  provider, JSON.parse(readFileSync(new URL('./cases/'+provider+'.json',import.meta.url)))
+]))
+const fixtureNames = new Set([...fixtures.values()].flatMap(Object.keys))
 for (const [provider,[base]] of Object.entries(sources)) {
   const source = read(input+provider+'.jsonl')
   const live = read('artifacts/ci-live/live-'+provider+'/'+provider+'.jsonl')
@@ -63,6 +67,18 @@ for (const [provider,[base]] of Object.entries(sources)) {
     add([['stddev_pop',1],['stddev_samp',Math.SQRT2],['var_pop',1],['var_samp',2]])
   if (['Postgres','Oracle'].includes(provider)) add([['stddev',Math.SQRT2],['variance',2]])
   if (provider==='MySQL') add([['stddev',1],['variance',1]])
+  const cases = fixtures.get(provider)
+  for (const name of fixtureNames) {
+    const entry = matrix.get('function.' + name.toLowerCase())
+    assert(entry, provider+' missing '+name)
+    assert.equal(Object.hasOwn(cases,name), entry.profiledStatus === 'Supported', provider+' fixture coverage '+name)
+  }
+  for (const [name,[args,value]] of Object.entries(cases)) {
+    const key = name.toLowerCase()
+    assert(!expected.has(key))
+    assert.equal(compiled.get('function.'+key)?.input, 'SELECT '+key+'('+args+')', provider+' '+name)
+    expected.set(key,value)
+  }
   const baseline = ['floor','replace','acos','asin','atan','cos','exp','sin','sqrt','tan']
   assert.deepEqual([...compiled.keys()].sort(),[...baseline,...expected.keys()].map(n=>'function.'+n).sort(),provider+' compiled probe set')
   for (const [name,value] of expected) {

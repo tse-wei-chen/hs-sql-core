@@ -60,6 +60,38 @@ module internal NativeFunctionRules =
                 "SOUNDEX", 1, 1, [ Oracle; MySQL; MsSqlServer ]
                 "SPACE", 1, 1, [ MySQL; MsSqlServer ]
                 "DATALENGTH", 1, 1, [ MsSqlServer ]
+                "LEFT RIGHT", 2, 2, [ Postgres; Firebird; MySQL; MsSqlServer ]
+                "ASCII_CHAR ASCII_VAL BIN_NOT", 1, 1, [ Firebird ]
+                "BIN_AND BIN_OR BIN_XOR", 2, Int32.MaxValue, [ Firebird ]
+                "BIN_SHL BIN_SHR", 2, 2, [ Firebird ]
+                "MAXVALUE MINVALUE", 1, Int32.MaxValue, [ Firebird ]
+                "ACOSD ASIND ATAND COSD COTD SIND TAND CBRT SCALE MIN_SCALE TRIM_SCALE", 1, 1, [ Postgres ]
+                "QUOTE_IDENT QUOTE_LITERAL QUOTE_NULLABLE", 1, 1, [ Postgres ]
+                "ATAN2D", 2, 2, [ Postgres ]
+                "WIDTH_BUCKET", 4, 4, [ Postgres ]
+                "BTRIM", 1, 2, [ Postgres ]
+                "SPLIT_PART", 3, 3, [ Postgres ]
+                "BIN OCT ORD CRC32 BIT_COUNT LCASE UCASE TO_BASE64", 1, 1, [ MySQL ]
+                "DAYOFMONTH DAYOFWEEK DAYOFYEAR WEEKDAY WEEKOFYEAR", 1, 1, [ MySQL ]
+                "CONV SUBSTRING_INDEX", 3, 3, [ MySQL ]
+                "MID", 2, 3, [ MySQL ]
+                "STRCMP FIND_IN_SET", 2, 2, [ MySQL ]
+                "ELT FIELD", 2, Int32.MaxValue, [ MySQL ]
+                "QUOTE", 1, 1, [ MySQL; Sqlite ]
+                "ASCIISTR LENGTHB LENGTHC LENGTH2 LENGTH4 NCHR COMPOSE", 1, 1, [ Oracle ]
+                "INSTRB INSTRC INSTR2 INSTR4", 2, 4, [ Oracle ]
+                "SUBSTRB SUBSTRC SUBSTR2 SUBSTR4", 2, 3, [ Oracle ]
+                "BITAND", 2, 2, [ Oracle ]
+                "NVL2", 3, 3, [ Oracle ]
+                "NCHAR ISNUMERIC ISDATE SQUARE", 1, 1, [ MsSqlServer ]
+                "PATINDEX DIFFERENCE ATN2", 2, 2, [ MsSqlServer ]
+                "STUFF", 4, 4, [ MsSqlServer ]
+                "QUOTENAME", 1, 2, [ MsSqlServer ]
+                "CHAR", 1, 127, [ Sqlite; MsSqlServer ]
+                "TYPEOF LIKELY UNLIKELY", 1, 1, [ Sqlite ]
+                "GLOB TIMEDIFF", 2, 2, [ Sqlite ]
+                "PRINTF JULIANDAY TIME DATETIME UNIXEPOCH", 1, 127, [ Sqlite ]
+                "STRFTIME", 2, 127, [ Sqlite ]
                 "REVERSE COT", 1, 1, [ Postgres; Firebird; MySQL; MsSqlServer ] ] do
               for name in names.Split(' ') -> name, (lo, hi, providers)
           for KeyValue(name, providers) in aggregates -> name, (1, 1, providers) ]
@@ -70,6 +102,7 @@ module internal NativeFunctionRules =
         match name, provider with
         | ("LPAD" | "RPAD"), SqlAgentToolType.MySQL -> 3, 3
         | "LOG", (SqlAgentToolType.Oracle | SqlAgentToolType.Firebird) -> 2, 2
+        | "CHAR", SqlAgentToolType.MsSqlServer -> 1, 1
         | "TRUNC", SqlAgentToolType.Sqlite -> 1, 1
         | _ -> lo, hi
 
@@ -77,14 +110,19 @@ module internal NativeFunctionRules =
         let _, _, providers = contracts[name]
         let reason () = "SQL capability 'function." + name.ToLowerInvariant() + "' "
         if not (List.contains provider providers) then reason () + "is unavailable for " + string provider + "."
-        elif provider = Sqlite && (name = "HEX" || name = "UNICODE") then null
-        elif provider = Sqlite && name = "OCTET_LENGTH" then
-            if CapabilityProfile.profileAtLeast provider profile (Version(3,43)) then null
-            else reason () + "requires SQLite 3.43+."
-        elif provider = Sqlite && name = "SIGN" then
-            if CapabilityProfile.profileAtLeast provider profile (Version(3,35)) then null
-            else reason () + "requires SQLite 3.35+."
-        else SqlMathCapabilityRules.targetError name provider profile
+        elif provider <> Sqlite then null
+        else
+            let since minor : string | null =
+                let minimum = Version(3, minor)
+                if CapabilityProfile.profileAtLeast provider profile minimum then null
+                else reason () + "requires SQLite " + string minimum + "+."
+            match name with
+            | "SIGN" -> since 35
+            | "UNIXEPOCH" -> since 38
+            | "OCTET_LENGTH" | "TIMEDIFF" -> since 43
+            | "HEX" | "UNICODE" | "CHAR" | "TYPEOF" | "QUOTE" | "GLOB"
+            | "LIKELY" | "UNLIKELY" | "PRINTF" | "JULIANDAY" | "TIME" | "DATETIME" | "STRFTIME" -> null
+            | _ -> SqlMathCapabilityRules.targetError name provider profile
 
 module internal SqlWindowNullTreatmentCapabilityRules =
     let ValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null, side: string) : string | null =

@@ -1,0 +1,22 @@
+{
+  "LEFT": ["'abc', CAST(2 AS INTEGER)","ab"],
+  "RIGHT": ["'abc', CAST(2 AS INTEGER)","bc"],
+  "ACOSD": ["1",0],
+  "ASIND": ["0",0],
+  "ATAND": ["0",0],
+  "ATAN2D": ["1, 1",45],
+  "COSD": ["0",1],
+  "COTD": ["45",1],
+  "SIND": ["0",0],
+  "TAND": ["0",0],
+  "CBRT": ["8",2],
+  "SCALE": ["CAST(1.20 AS NUMERIC(4,2))",2],
+  "MIN_SCALE": ["CAST(1.20 AS NUMERIC(4,2))",1],
+  "TRIM_SCALE": ["CAST(1.20 AS NUMERIC(4,2))",1.2],
+  "WIDTH_BUCKET": ["CAST(5 AS DECIMAL(8,2)), CAST(0 AS DECIMAL(8,2)), CAST(10 AS DECIMAL(8,2)), CAST(5 AS INTEGER)",3],
+  "BTRIM": ["'xabcx', 'x'","abc"],
+  "SPLIT_PART": ["'a,b,c', ',', CAST(2 AS INTEGER)","b"],
+  "QUOTE_IDENT": ["'hello world'","\"hello world\""],
+  "QUOTE_LITERAL": ["'abc'","'abc'"],
+  "QUOTE_NULLABLE": ["'abc'","'abc'"]
+}

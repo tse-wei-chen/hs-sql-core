@@ -203,6 +203,14 @@ if (provider is "Sqlite" or "MsSqlServer") Add("unicode", "'A'", 65.0);
 if (provider is "Oracle" or "MySQL" or "MsSqlServer") Add("soundex", "'Robert'", "R163");
 if (provider is "MySQL" or "MsSqlServer") Add("space", "3", "   ");
 if (provider == "MsSqlServer") Add("datalength", "CAST('abc' AS VARCHAR(10))", 3.0);
+// Fixture arguments already include any provider-specific casts.
+using var cases = JsonDocument.Parse(File.ReadAllText($"tools/native-inventory/cases/{provider}.json"));
+foreach (var item in cases.RootElement.EnumerateObject())
+{
+    var expected = item.Value[1];
+    extra.Add((item.Name.ToLowerInvariant(), item.Value[0].GetString()!,
+        expected.ValueKind == JsonValueKind.String ? expected.GetString()! : expected.GetDouble()));
+}
 var aggregates = new List<(string Name, double Expected)>();
 if (provider is "Postgres" or "MySQL" or "Oracle" or "Firebird")
     aggregates.AddRange(new[] { ("stddev_pop", 1.0), ("stddev_samp", Math.Sqrt(2)), ("var_pop", 1.0), ("var_samp", 2.0) });

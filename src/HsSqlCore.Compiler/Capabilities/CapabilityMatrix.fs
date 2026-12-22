@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-22.5"
+    static member Version = "2026-12-22.6"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -22,7 +22,10 @@ type SqlCapabilityMatrix private () =
             | reason -> SqlCapability(id, "function", SqlCapabilityStatus.Rejected, reason)
         for name in NativeFunctionRules.contracts.Keys do
             let lo, hi = NativeFunctionRules.arity name provider
-            let count = if lo = hi then string lo else string lo + " to " + string hi
+            let count =
+                if hi = Int32.MaxValue then "at least " + string lo
+                elif lo = hi then string lo
+                else string lo + " to " + string hi
             let detail =
                 if NativeFunctionRules.isAggregate name then
                     "Native-only " + name + " accepts one expression without DISTINCT, FILTER or OVER."

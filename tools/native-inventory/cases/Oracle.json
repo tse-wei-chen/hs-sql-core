@@ -1,0 +1,19 @@
+{
+  "ASCIISTR": ["'abc'","abc"],
+  "LENGTHB": ["'abc'",3],
+  "LENGTHC": ["'abc'",3],
+  "LENGTH2": ["'abc'",3],
+  "LENGTH4": ["'abc'",3],
+  "INSTRB": ["'abc', 'b'",2],
+  "INSTRC": ["'abc', 'b'",2],
+  "INSTR2": ["'abc', 'b'",2],
+  "INSTR4": ["'abc', 'b'",2],
+  "SUBSTRB": ["'abc', 2, 2","bc"],
+  "SUBSTRC": ["'abc', 2, 2","bc"],
+  "SUBSTR2": ["'abc', 2, 2","bc"],
+  "SUBSTR4": ["'abc', 2, 2","bc"],
+  "BITAND": ["7, 3",3],
+  "NVL2": ["'a', 'yes', 'no'","yes"],
+  "NCHR": ["65","A"],
+  "COMPOSE": ["'abc'","abc"]
+}

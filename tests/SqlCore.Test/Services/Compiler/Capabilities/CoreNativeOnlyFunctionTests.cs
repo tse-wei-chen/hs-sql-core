@@ -41,12 +41,48 @@ public sealed class CoreNativeOnlyFunctionTests
             foreach (var name in names.Split(' '))
                 foreach (var provider in providers)
                     yield return [name, provider, arity];
+        foreach (var (provider, names, min, max) in new (SqlAgentToolType, string, int, int)[] {
+            (SqlAgentToolType.Postgres, "LEFT RIGHT ATAN2D", 2, 2),
+            (SqlAgentToolType.Postgres, "ACOSD ASIND ATAND COSD COTD SIND TAND CBRT SCALE MIN_SCALE TRIM_SCALE QUOTE_IDENT QUOTE_LITERAL QUOTE_NULLABLE", 1, 1),
+            (SqlAgentToolType.Postgres, "WIDTH_BUCKET", 4, 4), (SqlAgentToolType.Postgres, "SPLIT_PART", 3, 3), (SqlAgentToolType.Postgres, "BTRIM", 1, 2),
+            (SqlAgentToolType.Firebird, "LEFT RIGHT BIN_SHL BIN_SHR", 2, 2), (SqlAgentToolType.Firebird, "ASCII_CHAR ASCII_VAL BIN_NOT", 1, 1),
+            (SqlAgentToolType.Firebird, "BIN_AND BIN_OR BIN_XOR", 2, 8), (SqlAgentToolType.Firebird, "MAXVALUE MINVALUE", 1, 8),
+            (SqlAgentToolType.MySQL, "LEFT RIGHT STRCMP FIND_IN_SET", 2, 2), (SqlAgentToolType.MySQL, "BIN OCT ORD CRC32 BIT_COUNT LCASE UCASE TO_BASE64 QUOTE DAYOFMONTH DAYOFWEEK DAYOFYEAR WEEKDAY WEEKOFYEAR", 1, 1),
+            (SqlAgentToolType.MySQL, "CONV SUBSTRING_INDEX", 3, 3), (SqlAgentToolType.MySQL, "MID", 2, 3), (SqlAgentToolType.MySQL, "ELT FIELD", 2, 8),
+            (SqlAgentToolType.Oracle, "ASCIISTR LENGTHB LENGTHC LENGTH2 LENGTH4 NCHR COMPOSE", 1, 1), (SqlAgentToolType.Oracle, "BITAND", 2, 2), (SqlAgentToolType.Oracle, "NVL2", 3, 3),
+            (SqlAgentToolType.Oracle, "INSTRB INSTRC INSTR2 INSTR4", 2, 4), (SqlAgentToolType.Oracle, "SUBSTRB SUBSTRC SUBSTR2 SUBSTR4", 2, 3),
+            (SqlAgentToolType.MsSqlServer, "LEFT RIGHT PATINDEX DIFFERENCE ATN2", 2, 2), (SqlAgentToolType.MsSqlServer, "NCHAR CHAR ISNUMERIC ISDATE SQUARE", 1, 1),
+            (SqlAgentToolType.MsSqlServer, "STUFF", 4, 4), (SqlAgentToolType.MsSqlServer, "QUOTENAME", 1, 2),
+            (SqlAgentToolType.Sqlite, "TYPEOF QUOTE LIKELY UNLIKELY", 1, 1), (SqlAgentToolType.Sqlite, "GLOB TIMEDIFF", 2, 2),
+            (SqlAgentToolType.Sqlite, "PRINTF CHAR JULIANDAY TIME DATETIME UNIXEPOCH", 1, 8), (SqlAgentToolType.Sqlite, "STRFTIME", 2, 8) })
+            foreach (var name in names.Split(' '))
+            {
+                yield return [name, provider, min];
+                if (min != max) yield return [name, provider, max];
+                if (max == 8 && provider == SqlAgentToolType.Sqlite) yield return [name, provider, 127];
+            }
         foreach (var provider in new[] { SqlAgentToolType.MsSqlServer, SqlAgentToolType.Sqlite })
             yield return ["UNICODE", provider, 1];
         foreach (var name in new[] { "LPAD", "RPAD" })
             foreach (var provider in Padding.Where(p => p != SqlAgentToolType.MySQL))
                 yield return [name, provider, 2];
     }
+
+    private static (int min, int max) Arity(string name, SqlAgentToolType provider, int arity) => name switch
+    {
+        "BIN_AND" or "BIN_OR" or "BIN_XOR" or "ELT" or "FIELD" or "STRFTIME" => (2, 8),
+        "MAXVALUE" or "MINVALUE" or "PRINTF" or "JULIANDAY" or "TIME" or "DATETIME" or "UNIXEPOCH" => (1, 8),
+        "CHAR" when provider == SqlAgentToolType.Sqlite => (1, 8),
+        "BTRIM" or "QUOTENAME" => (1, 2),
+        "MID" or "SUBSTRB" or "SUBSTRC" or "SUBSTR2" or "SUBSTR4" => (2, 3),
+        "INSTRB" or "INSTRC" or "INSTR2" or "INSTR4" => (2, 4),
+        "LPAD" or "RPAD" => (provider == SqlAgentToolType.MySQL ? 3 : 2, 3),
+        "LOG" => (provider is SqlAgentToolType.Oracle or SqlAgentToolType.Firebird ? 2 : 1, 2),
+        "TRUNC" => (1, provider == SqlAgentToolType.Sqlite ? 1 : 2),
+        _ => (arity, arity)
+    };
+
+    private static bool SqliteNoMath(string name) => name is "HEX" or "UNICODE" or "TYPEOF" or "QUOTE" or "GLOB" or "LIKELY" or "UNLIKELY" or "PRINTF" or "CHAR" or "JULIANDAY" or "TIME" or "DATETIME" or "STRFTIME" or "UNIXEPOCH" or "TIMEDIFF";
 
     private static SqlProviderCapabilityProfile SqliteProfile(string option = "1", int minor = 43) =>
         new(SqlAgentToolType.Sqlite, new Version(3, minor), null, null,
@@ -73,8 +109,12 @@ public sealed class CoreNativeOnlyFunctionTests
     [MemberData(nameof(Cases))]
     public void NativeFunctionsRejectInvalidArity(string name, SqlAgentToolType provider, int arity)
     {
-        var invalid = name is "LPAD" or "RPAD" ? 4 : name is "LOG" or "TRUNC" ? 3 : arity + 1;
-        Assert.Throws<SqlCompilationException>(() => Compile(name, invalid, provider, provider, provider == SqlAgentToolType.Sqlite ? SqliteProfile() : null));
+        var (min, max) = Arity(name, provider, arity);
+        if (max == 8 && provider == SqlAgentToolType.Sqlite) max = 127;
+        if (max == 8 && provider is SqlAgentToolType.Firebird or SqlAgentToolType.MySQL) max = int.MaxValue;
+        var profile = provider == SqlAgentToolType.Sqlite ? SqliteProfile() : null;
+        if (max != int.MaxValue) Assert.Throws<SqlCompilationException>(() => Compile(name, max + 1, provider, provider, profile));
+        if (min > 0) Assert.Throws<SqlCompilationException>(() => Compile(name, min - 1, provider, provider, profile));
     }
 
     [Fact]
@@ -115,14 +155,15 @@ public sealed class CoreNativeOnlyFunctionTests
     [MemberData(nameof(SqliteCases))]
     public void SqliteRequiresDeclaredCapabilities(string name, SqlAgentToolType provider, int arity)
     {
-        if (name is "HEX" or "UNICODE")
+        if (SqliteNoMath(name) && name is not "UNIXEPOCH" and not "TIMEDIFF")
         {
             Assert.Contains(name + "(", Compile(name, arity, provider, provider).Sql, StringComparison.OrdinalIgnoreCase);
             return;
         }
         Assert.Throws<SqlCompilationException>(() => Compile(name, arity, provider, provider));
-        Assert.Throws<SqlCompilationException>(() => Compile(name, arity, provider, provider, SqliteProfile("1", name == "OCTET_LENGTH" ? 42 : 34)));
-        if (name is "SIGN" or "OCTET_LENGTH")
+        var minimum = name == "UNIXEPOCH" ? 38 : name is "TIMEDIFF" or "OCTET_LENGTH" ? 43 : 35;
+        Assert.Throws<SqlCompilationException>(() => Compile(name, arity, provider, provider, SqliteProfile("1", minimum - 1)));
+        if (name is "SIGN" or "OCTET_LENGTH" or "UNIXEPOCH" or "TIMEDIFF")
             Assert.Contains(name + "(", Compile(name, arity, provider, provider, SqliteProfile("0")).Sql, StringComparison.OrdinalIgnoreCase);
         else
             Assert.Throws<SqlCompilationException>(() => Compile(name, arity, provider, provider, SqliteProfile("0")));

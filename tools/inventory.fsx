@@ -102,6 +102,19 @@ for p,m in Array.zip providers matrices |> Array.sortBy (fst >> string) do
         output.Add(row.ToJsonString())
 let context = SqlPlanValidationContext("inventory",HashSet<string>(["users"]))
 let policy = SqlExecutionPlanPolicy(20)
+// Use the dialect fixtures to exercise each spelling on all six providers.
+let fixtures =
+    [ for p in providers do
+          let path = Path.Combine(root, "tools/native-inventory/cases", string p + ".json")
+          use cases = JsonDocument.Parse(File.ReadAllText(path))
+          for item in cases.RootElement.EnumerateObject() do
+              let args = item.Value[0].GetString()
+              yield item.Name, p, item.Name + "(" + args + ")" ]
+let fixtureExpressions provider =
+    fixtures
+    |> List.sortByDescending (fun (_, p, _) -> p = provider)
+    |> List.distinctBy (fun (name, _, _) -> name)
+    |> List.map (fun (_, _, expression) -> expression)
 let expressions =
     [ for name in "TRUNC LOG2 CHR SPACE STDDEV_POP STDDEV_SAMP VAR_POP VAR_SAMP STDDEV VARIANCE STDEV STDEVP VAR VARP SIGN LN LOG10 DEGREES RADIANS COSH SINH TANH ACOSH ASINH ATANH COT ABS ACOS ASIN ATAN COS EXP FLOOR SIN SQRT TAN ROUND AVG COUNT MAX MIN SUM".Split() -> name+"(id)"
       yield "PI()"
@@ -128,7 +141,7 @@ for p in providers do
                 true
             with :? SqlCompilationException as ex when ex.Message.Contains(id) -> false
         if accepted <> (matrices[int p].[id].Status <> SqlCapabilityStatus.Rejected) then failwithf "%O %s" p sql
-    for expr in expressions do
+    for expr in fixtureExpressions p @ expressions do
         let sql = "SELECT "+expr+" FROM users"
 
         let name = expr.Split('(') |> Array.head
@@ -139,7 +152,7 @@ for p in providers do
                 true
             with :? SqlCompilationException as ex when ex.Message.Contains(id) -> false
         if accepted <> (matrices[int p].[id].Status <> SqlCapabilityStatus.Rejected) then failwithf "%O %s" p sql
-printfn "%d probes, %d rows, %d diagnostic IDs outside the matrix" (providers.Length * (expressions.Length + checks.Length)) output.Count diagnostics.Length
+printfn "%d probes, %d rows, %d diagnostic IDs outside the matrix" (providers.Length * (expressions.Length + (fixtureExpressions providers[0]).Length + checks.Length)) output.Count diagnostics.Length
 if fsi.CommandLineArgs |> Array.contains "--write" then
     File.WriteAllLines(markdown, lines)
     File.WriteAllLines(path,output)
