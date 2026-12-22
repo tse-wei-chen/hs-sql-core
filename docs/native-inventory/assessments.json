@@ -1,0 +1,73 @@
+[
+  {
+    "provider": "Postgres",
+    "candidates": 812,
+    "queries": 943,
+    "counts": {
+      "DdlRejected": 1,
+      "Unregistered": 787,
+      "CompileRejected": 9,
+      "Compiled": 11,
+      "ParseRejected": 3,
+      "MixedRejections": 1
+    }
+  },
+  {
+    "provider": "MySQL",
+    "candidates": 262,
+    "queries": 477,
+    "counts": {
+      "DdlRejected": 1,
+      "Unregistered": 240,
+      "Compiled": 15,
+      "CompileRejected": 3,
+      "MixedRejections": 1,
+      "ParseRejected": 1,
+      "ScriptUnsupported": 1
+    }
+  },
+  {
+    "provider": "Sqlite",
+    "candidates": 75,
+    "queries": 127,
+    "counts": {
+      "Unregistered": 59,
+      "Compiled": 12,
+      "CompileRejected": 3,
+      "ParseRejected": 1
+    }
+  },
+  {
+    "provider": "Firebird",
+    "candidates": 32,
+    "queries": 53,
+    "counts": {
+      "Unregistered": 26,
+      "Compiled": 4,
+      "MixedRejections": 1,
+      "ScriptUnsupported": 1
+    }
+  },
+  {
+    "provider": "MsSqlServer",
+    "candidates": 4,
+    "queries": 4,
+    "counts": {
+      "DdlRejected": 1,
+      "ParseRejected": 3
+    }
+  },
+  {
+    "provider": "Oracle",
+    "candidates": 1179,
+    "queries": 1188,
+    "counts": {
+      "DdlRejected": 1,
+      "Unregistered": 1142,
+      "CompileRejected": 21,
+      "Compiled": 8,
+      "ParseRejected": 6,
+      "ScriptUnsupported": 1
+    }
+  }
+]
