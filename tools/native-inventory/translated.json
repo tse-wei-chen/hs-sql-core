@@ -193,8 +193,8 @@
       "a"
     ],
     "nvl": [
-      "SELECT NVL(NULL, 7)",
-      7
+      "SELECT NVL(CAST(NULL AS VARCHAR(8)), 'ok')",
+      "ok"
     ],
     "extract": [
       "SELECT EXTRACT(YEAR FROM TO_DATE('2024-01-02', 'YYYY-MM-DD'))",
