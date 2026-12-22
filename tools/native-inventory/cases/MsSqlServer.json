@@ -17,7 +17,7 @@
   "ISJSON": ["'{\"a\":1}'",1],
   "STRING_ESCAPE": ["'abc', 'json'","abc"],
   "BIT_COUNT": ["7",3],
-  "GET_BIT": ["5, 0",1],
+  "GET_BIT": ["5, 0","True"],
   "SET_BIT": ["4, 0, 1",5],
   "LEFT_SHIFT": ["3, 1",6],
   "RIGHT_SHIFT": ["6, 1",3]

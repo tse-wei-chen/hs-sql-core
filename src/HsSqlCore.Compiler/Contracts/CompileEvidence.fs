@@ -223,10 +223,19 @@ module internal CompileEvidenceBuilder =
     type private Utf8HashWriter(hash: IncrementalHash) =
         let pool = ArrayPool<byte>.Shared
         let encoding = Encoding.UTF8
-        let mutable buffer = pool.Rent(256)
+        let mutable buffer = pool.Rent(8192)
+        let mutable pending = 0
         let mutable disposed = false
 
-        member private _.EnsureCapacity(required: int) =
+        // Keep the original token bytes and order, batching small writes as the
+        // capability matrix grows. Never split a string across encodings.
+        member _.Flush() =
+            if pending > 0 then
+                hash.AppendData(buffer, 0, pending)
+                pending <- 0
+
+        member private this.EnsureCapacity(required: int) =
+            if required > buffer.Length - pending then this.Flush()
             if required > buffer.Length then
                 let replacement = pool.Rent(required)
                 pool.Return(buffer)
@@ -238,8 +247,7 @@ module internal CompileEvidenceBuilder =
             if not (String.IsNullOrEmpty(value)) then
                 let required = encoding.GetByteCount(value)
                 this.EnsureCapacity(required)
-                let written = encoding.GetBytes(value, 0, value.Length, buffer, 0)
-                hash.AppendData(buffer, 0, written)
+                pending <- pending + encoding.GetBytes(value, 0, value.Length, buffer, pending)
 
         member this.AppendNullToken() =
             this.Append("-1:;")
@@ -327,6 +335,7 @@ module internal CompileEvidenceBuilder =
         writer.AppendInt(int verdict)
         writer.AppendInt(int decisionBoundary)
         writer.AppendToken(decisionCode)
+        writer.Flush()
         hash.GetHashAndReset()
         |> Convert.ToHexString
         |> fun value -> value.ToLowerInvariant()
