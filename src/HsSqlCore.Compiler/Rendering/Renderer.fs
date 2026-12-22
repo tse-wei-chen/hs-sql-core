@@ -892,9 +892,18 @@ module internal RewriteRenderer =
                         "CAST(" + sql + " AS numeric)"
                     else sql)
             let args = joinDocuments ctx ", " rendered
-            nativeName + "(" + (if call.IsDistinct then "DISTINCT " else "") + args + ")"
+            let ordinaryArgs =
+                if ctx.Provider = SqlServer && dispatchName = "ROUND" && call.Arguments.Length = 1
+                   && not (FunctionName.requiresNativeIdentifierSemantics call.Name) then
+                    args + ", 0"
+                else args
+            nativeName + "(" + (if call.IsDistinct then "DISTINCT " else "") + ordinaryArgs + ")"
 
         match dispatchName with
+        | "LTRIM" | "RTRIM" when ctx.Provider = Firebird && call.Arguments.Length = 1
+                                && not (FunctionName.requiresNativeIdentifierSemantics call.Name) ->
+            let prefix = if dispatchName = "LTRIM" then "TRIM(LEADING FROM " else "TRIM(TRAILING FROM "
+            prefix + renderExpr ctx call.Arguments[0] + ")"
         | "CORE_DATE_ADD" ->
             requireCount 3
             let unit =

@@ -55,6 +55,7 @@ module internal CompileEvidenceBuilder =
         let names =
             match provider with
             | SqlAgentToolType.MsSqlServer -> [ "CONCAT_NULL_YIELDS_NULL" ]
+            | SqlAgentToolType.Sqlite -> [ "SQLITE_ENABLE_MATH_FUNCTIONS" ]
             // Oracle Set ALL uses this declared invariant to preserve values
             // under duplicate-preserving native and cross-dialect operations.
             | SqlAgentToolType.Oracle -> [ "NLS_SORT" ]
@@ -98,7 +99,7 @@ module internal CompileEvidenceBuilder =
         | SqlCapabilityStatus.Rejected -> SqlCompileCapabilityStatus.Rejected
         | value -> invalidOp ("Unknown capability status '" + string value + "'.")
 
-    let private capabilityEvidence side provider (profile: SqlProviderCapabilityProfile | null) =
+    let private buildCapabilityEvidence side provider (profile: SqlProviderCapabilityProfile | null) =
         SqlCapabilityMatrix.ForProvider(provider, profile).Capabilities
         |> Seq.sortWith (fun left right ->
             let idComparison = ordinalIgnoreCaseCompare left.Id right.Id
@@ -112,6 +113,22 @@ module internal CompileEvidenceBuilder =
                 capabilityStatus capability.Status,
                 capability.Detail))
         |> ImmutableArray.CreateRange
+
+    // Only the profile-free projection is constant. Never cache caller settings or
+    // the mutable array exposed by the public matrix through IReadOnlyList.
+    let private defaultCapabilities =
+        [ for provider in Enum.GetValues<SqlAgentToolType>() do
+              for side in [ SqlCompileCapabilitySide.Source; SqlCompileCapabilitySide.Target ] do
+                  yield struct (provider, side), lazy (buildCapabilityEvidence side provider null) ]
+        |> dict
+
+    let private capabilityEvidence side provider (profile: SqlProviderCapabilityProfile | null) =
+        match profile with
+        | null ->
+            match defaultCapabilities.TryGetValue(struct (provider, side)) with
+            | true, cached -> cached.Value
+            | _ -> buildCapabilityEvidence side provider null
+        | value -> buildCapabilityEvidence side provider value
 
     let private joinColumns (columns: ImmutableArray<string>) =
         if columns.IsDefaultOrEmpty then String.Empty
@@ -206,10 +223,19 @@ module internal CompileEvidenceBuilder =
     type private Utf8HashWriter(hash: IncrementalHash) =
         let pool = ArrayPool<byte>.Shared
         let encoding = Encoding.UTF8
-        let mutable buffer = pool.Rent(256)
+        let mutable buffer = pool.Rent(8192)
+        let mutable pending = 0
         let mutable disposed = false
 
-        member private _.EnsureCapacity(required: int) =
+        // Keep the original token bytes and order, batching small writes as the
+        // capability matrix grows. Never split a string across encodings.
+        member _.Flush() =
+            if pending > 0 then
+                hash.AppendData(buffer, 0, pending)
+                pending <- 0
+
+        member private this.EnsureCapacity(required: int) =
+            if required > buffer.Length - pending then this.Flush()
             if required > buffer.Length then
                 let replacement = pool.Rent(required)
                 pool.Return(buffer)
@@ -221,8 +247,7 @@ module internal CompileEvidenceBuilder =
             if not (String.IsNullOrEmpty(value)) then
                 let required = encoding.GetByteCount(value)
                 this.EnsureCapacity(required)
-                let written = encoding.GetBytes(value, 0, value.Length, buffer, 0)
-                hash.AppendData(buffer, 0, written)
+                pending <- pending + encoding.GetBytes(value, 0, value.Length, buffer, pending)
 
         member this.AppendNullToken() =
             this.Append("-1:;")
@@ -310,6 +335,7 @@ module internal CompileEvidenceBuilder =
         writer.AppendInt(int verdict)
         writer.AppendInt(int decisionBoundary)
         writer.AppendToken(decisionCode)
+        writer.Flush()
         hash.GetHashAndReset()
         |> Convert.ToHexString
         |> fun value -> value.ToLowerInvariant()

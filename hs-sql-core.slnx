@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj" />
+    <Project Path="src/HsSqlCore.Compiler.Abstractions/HsSqlCore.Compiler.Abstractions.csproj" />
+    <Project Path="src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SqlCore.Integration.Test/SqlCore.Integration.Test.csproj" />

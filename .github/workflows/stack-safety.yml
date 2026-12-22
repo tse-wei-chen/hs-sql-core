@@ -15,7 +15,29 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Build probe and governance tools
+        run: |
+          dotnet build -c Release tools/HsSqlAgent.SqlCore.Benchmarks
+          dotnet build -c Release -f net10.0 tools/HsSqlAgent.TestGovernance
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stack-safety-tools
+          path: |
+            tools/HsSqlAgent.SqlCore.Benchmarks/bin/Release/net10.0/
+            tools/HsSqlAgent.TestGovernance/bin/Release/net10.0/
+          if-no-files-found: error
   query-depth:
+    needs: build
     name: Query depth (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -60,13 +82,13 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-      - name: Build the existing probe and governance tools
-        run: |
-          dotnet build -c Release tools/HsSqlAgent.SqlCore.Benchmarks
-          dotnet build -c Release -f net10.0 tools/HsSqlAgent.TestGovernance
+      - uses: actions/download-artifact@v4
+        with:
+          name: stack-safety-tools
+          path: tools
       - name: Gate the original PostgreSQL depth smoke cases
         if: matrix.shard == 'general'
-        run: dotnet run -c Release --no-build --project tools/HsSqlAgent.SqlCore.Benchmarks -- --depth-probe --smoke --output artifacts/depth-smoke.json
+        run: dotnet tools/HsSqlAgent.SqlCore.Benchmarks/bin/Release/net10.0/HsSqlAgent.SqlCore.Benchmarks.dll --depth-probe --smoke --output artifacts/depth-smoke.json
       - name: Run isolated SQL depth probes and enforce inherited contracts
         shell: bash
         env:
@@ -79,8 +101,8 @@ jobs:
             if [[ "$shapes" != default ]]; then args+=(--shapes "$shapes"); fi
             if [[ "$stack" != default ]]; then args+=(--stack-bytes "$stack"); fi
             report="artifacts/depth-$profile.json"
-            dotnet run -c Release --no-build --project tools/HsSqlAgent.SqlCore.Benchmarks -- "${args[@]}" --output "$report"
-            dotnet run -c Release -f net10.0 --no-build --project tools/HsSqlAgent.TestGovernance -- depth-probe --profile "$profile" --file "$report"
+            dotnet tools/HsSqlAgent.SqlCore.Benchmarks/bin/Release/net10.0/HsSqlAgent.SqlCore.Benchmarks.dll "${args[@]}" --output "$report"
+            dotnet tools/HsSqlAgent.TestGovernance/bin/Release/net10.0/HsSqlAgent.TestGovernance.dll depth-probe --profile "$profile" --file "$report"
           done <<< "$PROBE_CASES"
       - name: Upload isolated SQL nesting evidence
         if: always()

@@ -7,6 +7,268 @@ open System.Globalization
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Core.Compilation
 
+module internal SqlMathCapabilityRules =
+    let unary = [ "ACOS"; "ASIN"; "ATAN"; "COS"; "EXP"; "FLOOR"; "SIN"; "SQRT"; "TAN" ]
+    let targetError (name: string) provider (profile: SqlProviderCapabilityProfile | null) : string | null =
+        if provider <> SqlAgentToolType.Sqlite then null
+        else
+            match profile with
+            | p when CapabilityProfile.profileAtLeast provider p (Version(3,35))
+                     && (nonNull p).GetSessionSetting("SQLITE_ENABLE_MATH_FUNCTIONS") = "1" -> null
+            | _ -> "SQL capability 'function." + name.ToLowerInvariant()
+                   + "' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile."
+
+module internal NativeFunctionRules =
+    open type SqlAgentToolType
+
+    let private aggregates =
+        [ "STDDEV_POP STDDEV_SAMP VAR_POP VAR_SAMP", 1, [ Postgres; Oracle; MySQL; Firebird ]
+          "STDDEV VARIANCE", 1, [ Postgres; Oracle; MySQL ]
+          "MEDIAN BIT_AND_AGG BIT_OR_AGG BIT_XOR_AGG", 1, [ Oracle ]
+          "STD", 1, [ MySQL ]
+          "TOTAL", 1, [ Sqlite ]
+          "BOOL_AND BOOL_OR EVERY ARRAY_AGG", 1, [ Postgres ]
+          "BIT_AND BIT_OR BIT_XOR", 1, [ Postgres; MySQL ]
+          "STDEV STDEVP VAR VARP", 1, [ MsSqlServer ]
+          "CORR COVAR_POP COVAR_SAMP REGR_AVGX REGR_AVGY REGR_COUNT REGR_INTERCEPT REGR_R2 REGR_SLOPE REGR_SXX REGR_SXY REGR_SYY", 2, [ Postgres; Oracle; Firebird ] ]
+        |> List.collect (fun (names, count, providers) -> [ for name in names.Split(' ') -> name, (count, providers) ])
+        |> dict
+
+    let isAggregate name = aggregates.ContainsKey name
+
+    let contracts =
+        let all = [ Postgres; Firebird; MySQL; Oracle; MsSqlServer; Sqlite ]
+        let except p = all |> List.except [p]
+        let text = [ Postgres; Firebird; MySQL; Oracle ]
+        [ for names, lo, hi, providers in
+              [ "SIGN", 1, 1, all
+                "POWER", 2, 2, all
+                "ATAN2 MOD", 2, 2, except MsSqlServer
+                "LN", 1, 1, except MsSqlServer
+                "PI", 0, 0, except Oracle
+                "LOG10", 1, 1, except Oracle
+                "DEGREES RADIANS", 1, 1, [ Postgres; MySQL; MsSqlServer; Sqlite ]
+                "COSH SINH TANH", 1, 1, [ Postgres; Firebird; Sqlite; Oracle ]
+                "ACOSH ASINH ATANH", 1, 1, [ Postgres; Firebird; Sqlite ]
+                "LPAD RPAD", 2, 3, text
+                "LOG", 1, 2, all
+                "TRUNC", 1, 2, [ Postgres; Firebird; Oracle; Sqlite ]
+                "POW", 2, 2, [ Postgres; MySQL; Sqlite ]
+                "LOG2", 1, 1, [ MySQL; Sqlite ]
+                "ASCII", 1, 1, [ Postgres; MySQL; Oracle; MsSqlServer ]
+                "CHR INITCAP", 1, 1, [ Postgres; Oracle ]
+                "TRANSLATE", 3, 3, [ Postgres; Oracle; MsSqlServer ]
+                "BIT_LENGTH", 1, 1, [ Postgres; Firebird; MySQL ]
+                "OCTET_LENGTH", 1, 1, [ Postgres; Firebird; MySQL; Sqlite ]
+                "MD5", 1, 1, [ Postgres; MySQL ]
+                "HEX", 1, 1, [ MySQL; Sqlite ]
+                "UNICODE", 1, 1, [ MsSqlServer; Sqlite ]
+                "SOUNDEX", 1, 1, [ Oracle; MySQL; MsSqlServer ]
+                "SPACE", 1, 1, [ MySQL; MsSqlServer ]
+                "DATALENGTH", 1, 1, [ MsSqlServer ]
+                "LEFT RIGHT", 2, 2, [ Postgres; Firebird; MySQL; MsSqlServer ]
+                "ASCII_CHAR ASCII_VAL BIN_NOT", 1, 1, [ Firebird ]
+                "BIN_AND BIN_OR BIN_XOR", 2, Int32.MaxValue, [ Firebird ]
+                "BIN_SHL BIN_SHR", 2, 2, [ Firebird ]
+                "MAXVALUE MINVALUE", 1, Int32.MaxValue, [ Firebird ]
+                "ACOSD ASIND ATAND COSD COTD SIND TAND CBRT SCALE MIN_SCALE TRIM_SCALE", 1, 1, [ Postgres ]
+                "QUOTE_IDENT QUOTE_LITERAL QUOTE_NULLABLE", 1, 1, [ Postgres ]
+                "ATAN2D", 2, 2, [ Postgres ]
+                "WIDTH_BUCKET", 4, 4, [ Postgres ]
+                "BTRIM", 1, 2, [ Postgres ]
+                "SPLIT_PART", 3, 3, [ Postgres ]
+                "BIN OCT ORD CRC32 LCASE UCASE TO_BASE64", 1, 1, [ MySQL ]
+                "DAYOFMONTH DAYOFWEEK DAYOFYEAR WEEKDAY WEEKOFYEAR", 1, 1, [ MySQL ]
+                "CONV SUBSTRING_INDEX", 3, 3, [ MySQL ]
+                "MID", 2, 3, [ MySQL ]
+                "STRCMP FIND_IN_SET", 2, 2, [ MySQL ]
+                "ELT FIELD", 2, Int32.MaxValue, [ MySQL ]
+                "QUOTE", 1, 1, [ MySQL; Sqlite ]
+                "ASCIISTR LENGTHB LENGTHC LENGTH2 LENGTH4 NCHR COMPOSE", 1, 1, [ Oracle ]
+                "INSTRB INSTRC INSTR2 INSTR4", 2, 4, [ Oracle ]
+                "SUBSTRB SUBSTRC SUBSTR2 SUBSTR4", 2, 3, [ Oracle ]
+                "BITAND", 2, 2, [ Oracle ]
+                "NVL2", 3, 3, [ Oracle ]
+                "NCHAR ISNUMERIC ISDATE SQUARE", 1, 1, [ MsSqlServer ]
+                "PATINDEX DIFFERENCE ATN2", 2, 2, [ MsSqlServer ]
+                "STUFF", 4, 4, [ MsSqlServer ]
+                "QUOTENAME", 1, 2, [ MsSqlServer ]
+                "CHAR", 1, 127, [ Sqlite; MsSqlServer ]
+                "TYPEOF LIKELY UNLIKELY", 1, 1, [ Sqlite ]
+                "GLOB TIMEDIFF", 2, 2, [ Sqlite ]
+                "PRINTF JULIANDAY TIME DATETIME UNIXEPOCH", 1, 127, [ Sqlite ]
+                "STRFTIME", 2, 127, [ Sqlite ]
+                "DIV GCD LCM", 2, 2, [ Postgres ]
+                "FACTORIAL TO_HEX", 1, 1, [ Postgres ]
+                "NUM_NONNULLS NUM_NULLS", 1, 100, [ Postgres ]
+                "STRING_TO_ARRAY ARRAY_POSITION ARRAY_TO_STRING", 2, 3, [ Postgres ]
+                "ARRAY_LENGTH ARRAY_LOWER ARRAY_UPPER ARRAY_APPEND ARRAY_PREPEND ARRAY_CAT ARRAY_REMOVE ARRAY_POSITIONS", 2, 2, [ Postgres ]
+                "ARRAY_DIMS ARRAY_NDIMS CARDINALITY", 1, 1, [ Postgres ]
+                "ARRAY_REPLACE", 3, 3, [ Postgres ]
+                "ARRAY_TO_JSON", 1, 2, [ Postgres ]
+                "JSON_BUILD_ARRAY JSONB_BUILD_ARRAY JSON_BUILD_OBJECT JSONB_BUILD_OBJECT", 0, 100, [ Postgres ]
+                "TO_JSON TO_JSONB JSONB_ARRAY_LENGTH JSON_TYPEOF JSONB_TYPEOF JSON_STRIP_NULLS JSONB_STRIP_NULLS", 1, 1, [ Postgres ]
+                "JSON_EXTRACT_PATH_TEXT JSONB_EXTRACT_PATH_TEXT", 2, 100, [ Postgres ]
+                "REGEXP_COUNT", 2, 4, [ Postgres; Oracle ]
+                "REGEXP_INSTR", 2, 7, [ Postgres; Oracle; MySQL ]
+                "REGEXP_REPLACE", 3, 6, [ Postgres; Oracle; MySQL ]
+                "REGEXP_SUBSTR", 2, 6, [ Postgres; Oracle; MySQL ]
+                "BIT_COUNT", 1, 1, [ MySQL; MsSqlServer ]
+                "INET_ATON INET_NTOA IS_IPV4 IS_IPV6 IS_UUID", 1, 1, [ MySQL ]
+                "EXPORT_SET", 3, 5, [ MySQL ]
+                "JSON_ARRAY JSON_OBJECT", 0, 127, [ Sqlite; MySQL ]
+                "JSON_ARRAY_LENGTH", 1, 2, [ Sqlite; Postgres ]
+                "JSON_QUOTE JSON_VALID", 1, 1, [ Sqlite; MySQL ]
+                "JSON_TYPE JSON_PRETTY", 1, 2, [ Sqlite; MySQL ]
+                "JSON_REMOVE", 2, 127, [ Sqlite; MySQL ]
+                "JSON_INSERT JSON_REPLACE", 3, 127, [ Sqlite; MySQL ]
+                "JSON_ARRAY_APPEND JSON_ARRAY_INSERT", 3, Int32.MaxValue, [ MySQL ]
+                "JSON_CONTAINS", 2, 3, [ MySQL ]
+                "JSON_CONTAINS_PATH", 3, Int32.MaxValue, [ MySQL ]
+                "JSON_DEPTH JSON_STORAGE_FREE", 1, 1, [ MySQL ]
+                "JSON_KEYS JSON_LENGTH", 1, 2, [ MySQL ]
+                "JSON_OVERLAPS", 2, 2, [ MySQL ]
+                "JSON_MERGE_PATCH JSON_MERGE_PRESERVE", 2, Int32.MaxValue, [ MySQL ]
+                "JSON JSON_ERROR_POSITION UNISTR UNISTR_QUOTE", 1, 1, [ Sqlite ]
+                "JSON_PATCH", 2, 2, [ Sqlite ]
+                "IIF", 3, 3, [ Sqlite ]
+                "ERF ERFC TO_BIN TO_OCT UNICODE_ASSIGNED PG_SIZE_BYTES PG_SIZE_PRETTY", 1, 1, [ Postgres ]
+                "XML_IS_WELL_FORMED XML_IS_WELL_FORMED_DOCUMENT XML_IS_WELL_FORMED_CONTENT", 1, 1, [ Postgres ]
+                "STARTS_WITH ENCODE GET_BYTE", 2, 2, [ Postgres ]
+                "DECODE", 2, 255, [ Postgres; Oracle ]
+                "SET_BYTE", 3, 3, [ Postgres ]
+                "GET_BIT", 2, 2, [ Postgres; MsSqlServer ]
+                "JSON_VALUE STRING_ESCAPE LEFT_SHIFT RIGHT_SHIFT", 2, 2, [ MsSqlServer ]
+                "JSON_QUERY", 1, 2, [ MsSqlServer ]
+                "JSON_MODIFY", 3, 3, [ MsSqlServer ]
+                "ISJSON", 1, 1, [ MsSqlServer ]
+                "SET_BIT", 2, 3, [ Postgres; MsSqlServer ]
+                "BASE64_ENCODE HEX_ENCODE UNICODE_CHAR UNICODE_VAL", 1, 1, [ Firebird ]
+                "BIN_TO_NUM", 1, 63, [ Oracle ]
+                "NANVL", 2, 2, [ Oracle ]
+                "TO_NUMBER TO_BINARY_DOUBLE TO_BINARY_FLOAT", 1, 3, [ Oracle ]
+                "DECOMPOSE", 1, 1, [ Oracle ]
+                "CONCAT", 1, Int32.MaxValue, [ Oracle; MySQL; Postgres; Sqlite; MsSqlServer ]
+                "CONCAT_WS", 2, Int32.MaxValue, [ MySQL; Postgres; Sqlite; MsSqlServer ]
+                "GREATEST LEAST", 1, Int32.MaxValue, [ Oracle; MySQL; Postgres ]
+                "JSON_EXTRACT_PATH JSONB_EXTRACT_PATH", 2, 100, [ Postgres ]
+                "REGEXP_SPLIT_TO_ARRAY", 2, 3, [ Postgres ]
+                "JSONB_PRETTY", 1, 1, [ Postgres ]
+                "JSONB_SET JSONB_INSERT", 3, 127, [ Postgres; Sqlite ]
+                "JSONB_OBJECT", 0, 126, [ Postgres; Sqlite ]
+                "ZEROBLOB JSONB", 1, 1, [ Sqlite ]
+                "JSONB_ARRAY", 0, 127, [ Sqlite ]
+                "JSONB_EXTRACT", 2, 127, [ Sqlite ]
+                "JSONB_PATCH", 2, 2, [ Sqlite ]
+                "JSONB_REMOVE", 1, 127, [ Sqlite ]
+                "JSONB_REPLACE", 3, 127, [ Sqlite ]
+                "UNHEX", 1, 2, [ MySQL; Sqlite ]
+                "FROM_BASE64 INET6_ATON INET6_NTOA IS_IPV4_COMPAT IS_IPV4_MAPPED", 1, 1, [ MySQL ]
+                "BIN_TO_UUID UUID_TO_BIN YEARWEEK", 1, 2, [ MySQL ]
+                "MAKE_SET", 2, Int32.MaxValue, [ MySQL ]
+                "PERIOD_ADD PERIOD_DIFF JSON_SCHEMA_VALID", 2, 2, [ MySQL ]
+                "TIME_TO_SEC TO_DAYS TO_SECONDS", 1, 1, [ MySQL ]
+                "JSON_SEARCH", 3, Int32.MaxValue, [ MySQL ]
+                "HEX_DECODE BASE64_DECODE CHAR_TO_UUID UUID_TO_CHAR", 1, 1, [ Firebird ]
+                "ST_GEOMCOLLFROMTEXT ST_GEOMCOLLFROMWKB ST_GEOMETRYCOLLECTIONFROMTEXT ST_GEOMETRYCOLLECTIONFROMWKB ST_GEOMETRYFROMTEXT ST_GEOMETRYFROMWKB ST_GEOMFROMGEOJSON ST_GEOMFROMTEXT ST_GEOMFROMWKB ST_LINEFROMTEXT ST_LINEFROMWKB ST_LINESTRINGFROMTEXT ST_LINESTRINGFROMWKB ST_MLINEFROMTEXT ST_MLINEFROMWKB ST_MPOINTFROMTEXT ST_MPOINTFROMWKB ST_MPOLYFROMTEXT ST_MPOLYFROMWKB ST_MULTILINESTRINGFROMTEXT ST_MULTILINESTRINGFROMWKB ST_MULTIPOINTFROMTEXT ST_MULTIPOINTFROMWKB ST_MULTIPOLYGONFROMTEXT ST_MULTIPOLYGONFROMWKB ST_POINTFROMTEXT ST_POINTFROMWKB ST_POLYFROMTEXT ST_POLYFROMWKB ST_POLYGONFROMTEXT ST_POLYGONFROMWKB", 1, 3, [ MySQL ]
+                "ST_ASBINARY ST_ASTEXT ST_ASWKB ST_ASWKT ST_LENGTH ST_SRID ST_X ST_Y", 1, 2, [ MySQL ]
+                "ST_AREA ST_CENTROID ST_CONVEXHULL ST_DIMENSION ST_ENDPOINT ST_ENVELOPE ST_EXTERIORRING ST_GEOMETRYTYPE ST_ISCLOSED ST_ISEMPTY ST_ISSIMPLE ST_ISVALID ST_NUMGEOMETRIES ST_NUMINTERIORRING ST_NUMINTERIORRINGS ST_NUMPOINTS ST_STARTPOINT ST_SWAPXY ST_VALIDATE", 1, 1, [ MySQL ]
+                "ST_DISTANCE ST_DISTANCE_SPHERE ST_FRECHETDISTANCE ST_HAUSDORFFDISTANCE", 2, 3, [ MySQL ]
+                "MBRCONTAINS MBRCOVEREDBY MBRCOVERS MBRDISJOINT MBREQUALS MBRINTERSECTS MBROVERLAPS MBRTOUCHES MBRWITHIN ST_CONTAINS ST_CROSSES ST_DIFFERENCE ST_DISJOINT ST_EQUALS ST_GEOMETRYN ST_INTERIORRINGN ST_INTERSECTION ST_INTERSECTS ST_LINEINTERPOLATEPOINT ST_LINEINTERPOLATEPOINTS ST_MAKEENVELOPE ST_OVERLAPS ST_POINTATDISTANCE ST_POINTN ST_SIMPLIFY ST_SYMDIFFERENCE ST_TOUCHES ST_UNION ST_WITHIN", 2, 2, [ MySQL ]
+                "ST_BUFFER", 2, 5, [ MySQL ]
+                "ADDTIME SUBTIME MAKEDATE ADDDATE SUBDATE", 2, 2, [ MySQL ]
+                "MAKETIME", 3, 3, [ MySQL ]
+                "FROM_DAYS SEC_TO_TIME", 1, 1, [ MySQL ]
+                "LAST_DAY", 1, 1, [ Oracle; MySQL ]
+                "ADD_MONTHS MONTHS_BETWEEN REMAINDER", 2, 2, [ Oracle ]
+                "HEXTORAW RAWTOHEX", 1, 1, [ Oracle ]
+                "ROUND_TIES_TO_EVEN", 1, 2, [ Oracle ]
+                "IF", 3, 3, [ Sqlite ]
+                "REGEXP_MATCH", 2, 3, [ Postgres ]
+                "TRIM_ARRAY", 2, 2, [ Postgres ]
+                "PARSE_IDENT", 1, 2, [ Postgres ]
+                "JSONB_SET_LAX", 3, 5, [ Postgres ]
+                "REVERSE COT", 1, 1, [ Postgres; Firebird; MySQL; MsSqlServer ] ] do
+              for name in names.Split(' ') -> name, (lo, hi, providers)
+          for KeyValue(name, (count, providers)) in aggregates -> name, (count, count, providers) ]
+        |> dict
+
+    let arity name provider =
+        let lo, hi, _ = contracts[name]
+        match name, provider with
+        | ("LPAD" | "RPAD"), SqlAgentToolType.MySQL -> 3, 3
+        | "LOG", (SqlAgentToolType.Oracle | SqlAgentToolType.Firebird) -> 2, 2
+        | "REGEXP_INSTR", SqlAgentToolType.MySQL -> 2, 6
+        | "REGEXP_SUBSTR", SqlAgentToolType.MySQL -> 2, 5
+        | "JSON_ARRAY_LENGTH", SqlAgentToolType.Postgres -> 1, 1
+        | ("JSON_TYPE" | "JSON_PRETTY"), SqlAgentToolType.MySQL -> 1, 1
+        | ("JSON_ARRAY" | "JSON_OBJECT" | "JSON_INSERT" | "JSON_REPLACE" | "JSON_REMOVE"), SqlAgentToolType.MySQL -> lo, Int32.MaxValue
+        | "DECODE", SqlAgentToolType.Oracle -> 3, 255
+        | "DECODE", SqlAgentToolType.Postgres -> 2, 2
+        | "CONCAT", SqlAgentToolType.Oracle -> 2, 2
+        | "CONCAT", SqlAgentToolType.MsSqlServer -> 2, 254
+        | "CONCAT_WS", SqlAgentToolType.MsSqlServer -> 3, 254
+        | ("CONCAT" | "CONCAT_WS"), SqlAgentToolType.Sqlite -> lo, 127
+        | ("CONCAT" | "CONCAT_WS" | "GREATEST" | "LEAST"), SqlAgentToolType.Postgres -> lo, 100
+        | ("GREATEST" | "LEAST"), SqlAgentToolType.MySQL -> 2, hi
+        | "UNHEX", SqlAgentToolType.MySQL -> 1, 1
+        | ("JSONB_SET" | "JSONB_INSERT"), SqlAgentToolType.Postgres -> 3, 4
+        | "JSONB_OBJECT", SqlAgentToolType.Postgres -> 1, 2
+        | "SET_BIT", SqlAgentToolType.Postgres -> 3, 3
+        | "CHAR", SqlAgentToolType.MsSqlServer -> 1, 1
+        | "TRUNC", SqlAgentToolType.Sqlite -> 1, 1
+        | _ -> lo, hi
+
+    let validPairs name provider count =
+        match name with
+        | "JSONB_OBJECT" when provider = Sqlite -> count % 2 = 0
+        | "JSONB_INSERT" | "JSONB_REPLACE" | "JSONB_SET" when provider = Sqlite -> count % 2 = 1
+        | "JSON_OBJECT" | "JSON_BUILD_OBJECT" | "JSONB_BUILD_OBJECT" -> count % 2 = 0
+        | "JSON_INSERT" | "JSON_REPLACE" | "JSON_ARRAY_APPEND" | "JSON_ARRAY_INSERT" -> count % 2 = 1
+        | _ -> true
+
+    let targetError (name: string) provider profile : string | null =
+        let _, _, providers = contracts[name]
+        let reason () = "SQL capability 'function." + name.ToLowerInvariant() + "' "
+        if not (List.contains provider providers) then reason () + "is unavailable for " + string provider + "."
+        elif provider = MsSqlServer && (match name with "BIT_COUNT" | "GET_BIT" | "SET_BIT" | "LEFT_SHIFT" | "RIGHT_SHIFT" -> true | _ -> false) then
+            if CapabilityProfile.profileAtLeast provider profile (Version(16,0)) then null
+            else reason () + "requires SQL Server 2022+."
+        elif provider = Postgres then
+            let since major : string | null =
+                let minimum = Version(major, 0)
+                if CapabilityProfile.profileAtLeast provider profile minimum then null
+                else reason () + "requires PostgreSQL " + string minimum + "+."
+            match name with
+            | "ERF" | "ERFC" | "TO_BIN" | "TO_OCT" | "UNICODE_ASSIGNED" -> since 17
+            | "BIT_XOR" -> since 14
+            | _ -> null
+        elif provider <> Sqlite then null
+        else
+            let since minor : string | null =
+                let minimum = Version(3, minor)
+                if CapabilityProfile.profileAtLeast provider profile minimum then null
+                else reason () + "requires SQLite " + string minimum + "+."
+            match name with
+            | "TOTAL" | "ZEROBLOB" -> null
+            | "UNHEX" -> since 42
+            | "CONCAT" | "CONCAT_WS" -> since 44
+            | "JSONB" | "JSONB_ARRAY" | "JSONB_OBJECT" | "JSONB_EXTRACT" | "JSONB_INSERT"
+            | "JSONB_PATCH" | "JSONB_REMOVE" | "JSONB_REPLACE" | "JSONB_SET" -> since 45
+            | "UNISTR" | "UNISTR_QUOTE" -> since 50
+            | "IF" -> since 48
+            | "IIF" -> since 32
+            | "JSON_ERROR_POSITION" -> since 42
+            | "JSON_PRETTY" -> since 46
+            | "JSON" | "JSON_ARRAY" | "JSON_OBJECT" | "JSON_ARRAY_LENGTH" | "JSON_INSERT" | "JSON_PATCH"
+            | "JSON_QUOTE" | "JSON_REMOVE" | "JSON_REPLACE" | "JSON_TYPE" | "JSON_VALID" -> since 38
+            | "SIGN" -> since 35
+            | "UNIXEPOCH" -> since 38
+            | "OCTET_LENGTH" | "TIMEDIFF" -> since 43
+            | "HEX" | "UNICODE" | "CHAR" | "TYPEOF" | "QUOTE" | "GLOB"
+            | "LIKELY" | "UNLIKELY" | "PRINTF" | "JULIANDAY" | "TIME" | "DATETIME" | "STRFTIME" -> null
+            | _ -> SqlMathCapabilityRules.targetError name provider profile
+
 module internal SqlWindowNullTreatmentCapabilityRules =
     let ValidationError(provider: SqlAgentToolType, profile: SqlProviderCapabilityProfile | null, side: string) : string | null =
         let minimum =
@@ -257,6 +519,8 @@ module internal SqlJsonCapabilityRules =
         | value -> raise (ArgumentOutOfRangeException("canonicalFunctionName", value, "Unsupported canonical JSON function."))
 
 module internal SqlWindowCapabilityRules =
+    let SupportsRangeOffset provider = provider <> SqlAgentToolType.MsSqlServer
+
     let OraclePeerFrameValidationError(provider, profile, side: string) : string | null =
         if provider = SqlAgentToolType.Oracle
            && CapabilityProfile.profileAtLeast SqlAgentToolType.Oracle profile (Version(21,0)) then null

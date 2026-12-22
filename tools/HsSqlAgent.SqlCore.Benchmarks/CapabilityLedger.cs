@@ -32,7 +32,7 @@ internal static class CapabilityLedger
             [SqlAgentToolType.MySQL] = new(8, 4),
             [SqlAgentToolType.Oracle] = new(26, 0),
             [SqlAgentToolType.Postgres] = new(17, 0),
-            [SqlAgentToolType.Sqlite] = new(3, 46, 0)
+            [SqlAgentToolType.Sqlite] = new(3, 50, 3)
         };
         if (!versions.Keys.ToHashSet().SetEquals(Enum.GetValues<SqlAgentToolType>()))
             throw new InvalidOperationException("Each provider needs a version probe.");

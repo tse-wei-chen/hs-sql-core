@@ -122,7 +122,7 @@ module private FunctionCatalog =
 
     let all =
         [ semantic SqlAgentToolType.Firebird "CHAR_LENGTH" SemanticFunction.StringLength 1 (Some 1)
-          semantic SqlAgentToolType.Firebird "CEIL" SemanticFunction.Ceiling 1 (Some 1)
+          semanticAlias SqlAgentToolType.Firebird "CEIL" ["CEILING"] SemanticFunction.Ceiling 1 (Some 1)
           semantic SqlAgentToolType.Firebird "COALESCE" SemanticFunction.Coalesce 2 None
           semantic SqlAgentToolType.Firebird "RAND" SemanticFunction.Random 0 (Some 0)
           template SqlAgentToolType.Firebird "CURRENT_TIMESTAMP" SemanticFunction.CurrentTimestamp 0 (Some 0) "@CurrentTimestamp"
@@ -139,8 +139,8 @@ module private FunctionCatalog =
           template SqlAgentToolType.MsSqlServer "STRING_AGG" SemanticFunction.StringAggregate 1 (Some 1) "STRING_AGG($1, ',')"
           semantic SqlAgentToolType.MsSqlServer "STRING_AGG" SemanticFunction.StringAggregate 2 (Some 2)
 
-          semantic SqlAgentToolType.MySQL "CHAR_LENGTH" SemanticFunction.StringLength 1 (Some 1)
-          semantic SqlAgentToolType.MySQL "CEIL" SemanticFunction.Ceiling 1 (Some 1)
+          semanticAlias SqlAgentToolType.MySQL "CHAR_LENGTH" ["CHARACTER_LENGTH"] SemanticFunction.StringLength 1 (Some 1)
+          semanticAlias SqlAgentToolType.MySQL "CEIL" ["CEILING"] SemanticFunction.Ceiling 1 (Some 1)
           semanticAlias SqlAgentToolType.MySQL "IFNULL" ["COALESCE"] SemanticFunction.Coalesce 2 (Some 2)
           semantic SqlAgentToolType.MySQL "COALESCE" SemanticFunction.Coalesce 3 None
           semantic SqlAgentToolType.MySQL "RAND" SemanticFunction.Random 0 (Some 0)
@@ -157,8 +157,8 @@ module private FunctionCatalog =
           template SqlAgentToolType.Oracle "LISTAGG" SemanticFunction.StringAggregate 1 (Some 1) "LISTAGG($1, ',')"
           semantic SqlAgentToolType.Oracle "LISTAGG" SemanticFunction.StringAggregate 2 (Some 2)
 
-          semantic SqlAgentToolType.Postgres "LENGTH" SemanticFunction.StringLength 1 (Some 1)
-          semantic SqlAgentToolType.Postgres "CEIL" SemanticFunction.Ceiling 1 (Some 1)
+          semanticAlias SqlAgentToolType.Postgres "LENGTH" ["CHAR_LENGTH"; "CHARACTER_LENGTH"] SemanticFunction.StringLength 1 (Some 1)
+          semanticAlias SqlAgentToolType.Postgres "CEIL" ["CEILING"] SemanticFunction.Ceiling 1 (Some 1)
           semantic SqlAgentToolType.Postgres "COALESCE" SemanticFunction.Coalesce 2 None
           semantic SqlAgentToolType.Postgres "RANDOM" SemanticFunction.Random 0 (Some 0)
           semantic SqlAgentToolType.Postgres "REPEAT" SemanticFunction.Repeat 2 (Some 2)
@@ -167,9 +167,10 @@ module private FunctionCatalog =
           semantic SqlAgentToolType.Postgres "STRING_AGG" SemanticFunction.StringAggregate 2 (Some 2)
 
           semantic SqlAgentToolType.Sqlite "LENGTH" SemanticFunction.StringLength 1 (Some 1)
-          semantic SqlAgentToolType.Sqlite "CEIL" SemanticFunction.Ceiling 1 (Some 1)
+          semanticAlias SqlAgentToolType.Sqlite "CEIL" ["CEILING"] SemanticFunction.Ceiling 1 (Some 1)
           semanticAlias SqlAgentToolType.Sqlite "SUBSTR" ["SUBSTRING"] SemanticFunction.Substring 2 (Some 3)
           semantic SqlAgentToolType.Sqlite "COALESCE" SemanticFunction.Coalesce 2 None
+          semantic SqlAgentToolType.Sqlite "IFNULL" SemanticFunction.Coalesce 2 (Some 2)
           semantic SqlAgentToolType.Sqlite "RANDOM" SemanticFunction.Random 0 (Some 0)
           template SqlAgentToolType.Sqlite "CURRENT_TIMESTAMP" SemanticFunction.CurrentTimestamp 0 (Some 0) "@CurrentTimestamp"
           semantic SqlAgentToolType.Sqlite "GROUP_CONCAT" SemanticFunction.StringAggregate 1 (Some 1)

@@ -87,6 +87,7 @@ module internal SqlCanonicalFunctionRegistry =
         let add (c: SqlCanonicalFunctionContract) = d[c.Name] <- c
         [ scalar "ABS" 1 1 true
           scalar "ROUND" 1 2 true
+          scalar "REPLACE" 2 3 false
           scalar "LOWER" 1 1 true
           scalar "UPPER" 1 1 true
           scalar "TRIM" 1 1 true
@@ -126,6 +127,12 @@ module internal SqlCanonicalFunctionRegistry =
           scalar "CORE_ORACLE_SYSDATE" 0 0 false
           SqlCanonicalFunctionContract("CORE_STRING_AGG",2,2,SqlCanonicalFunctionKind.Aggregate,false,true,false,false,false) ]
         |> List.iter add
+        for name in SqlMathCapabilityRules.unary do add (scalar name 1 1 true)
+
+        for KeyValue(name, (lo, hi, _)) in NativeFunctionRules.contracts do
+            if NativeFunctionRules.isAggregate name then
+                add (SqlCanonicalFunctionContract(name,lo,hi,SqlCanonicalFunctionKind.Aggregate,false,false,false,false,false))
+            else add (scalar name lo hi false)
 
         d["COUNT"].PlanShapeRules <-
             ImmutableArray.Create(
@@ -161,6 +168,11 @@ module internal SqlCanonicalFunctionRegistry =
         d["CORE_STRING_AGG"].PlanShapeRules <-
             ImmutableArray.Create(SqlCanonicalPlanShapeRule(SqlCanonicalPlanShapeValidationKind.LiteralStringRequired,1,null,"aggregate.string.dynamic_separator"))
         d
+
+    let DirectContracts() =
+        contracts.Values
+        |> Seq.filter (fun c -> c.IsDirectPortable)
+        |> Seq.sortBy (fun c -> c.Name)
 
     let Find(name: string) : SqlCanonicalFunctionContract | null =
         if String.IsNullOrWhiteSpace(name) then null

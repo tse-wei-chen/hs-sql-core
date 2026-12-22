@@ -4,7 +4,12 @@ Status: accepted for the breaking Core 0.4.0 release.
 
 ## Decision
 
-Keep one HsSqlCore.Compiler NuGet (net8.0/net10.0, FSharp.Core-only dependency).
+HsSqlCore.Compiler targets net8.0 and net10.0 and references FSharp.Core
+and HsSqlCore.Compiler.Abstractions. The latter publishes only dependency-free
+C# extension descriptors and registration interfaces. Optional packages such as
+HsSqlCore.Compiler.Postgres.Pgvector reference Abstractions independently.
+The application selects trusted packages and provides observed installation
+metadata. The compiler retains its own AST and compilation pipeline.
 Its authority is SQL grammar, typed semantics, capability interpretation,
 compile policies, immutable schema/evidence and validated command output.
 The Agent owns driver I/O, connection management, authorization, approval,

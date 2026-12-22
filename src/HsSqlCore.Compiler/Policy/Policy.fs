@@ -26,12 +26,16 @@ module internal RewritePolicy =
         { UpdateSafety: MutationSafety
           DeleteSafety: MutationSafety
           QueryRows: RowCap
-          NativeFunctionPolicy: SqlQueryNativeFunctionPolicy }
+          NativeFunctionPolicy: SqlQueryNativeFunctionPolicy
+          ExtensionFunctions: Collections.Immutable.ImmutableDictionary<string,SqlExtensionFunction> }
         member this.AllowUnboundedUpdate = this.UpdateSafety = AllowAllRows
         member this.AllowUnboundedDelete = this.DeleteSafety = AllowAllRows
         member this.QueryMaxRows = match this.QueryRows with Unlimited -> 0 | MaxRows count -> PositiveRowCount.value count
 
-    let safeDefaults = { UpdateSafety = RequirePredicate; DeleteSafety = RequirePredicate; QueryRows = Unlimited; NativeFunctionPolicy = SqlQueryNativeFunctionPolicy.PreserveCompilerGrammar }
+    let safeDefaults =
+        { UpdateSafety = RequirePredicate; DeleteSafety = RequirePredicate; QueryRows = Unlimited
+          NativeFunctionPolicy = SqlQueryNativeFunctionPolicy.PreserveCompilerGrammar
+          ExtensionFunctions = Collections.Immutable.ImmutableDictionary<string,SqlExtensionFunction>.Empty }
 
     let private diagnosticDataKey = "HsSqlAgent.SqlCore.Diagnostic"
 
