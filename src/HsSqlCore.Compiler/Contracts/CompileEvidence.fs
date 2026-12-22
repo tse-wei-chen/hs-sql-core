@@ -99,7 +99,7 @@ module internal CompileEvidenceBuilder =
         | SqlCapabilityStatus.Rejected -> SqlCompileCapabilityStatus.Rejected
         | value -> invalidOp ("Unknown capability status '" + string value + "'.")
 
-    let private capabilityEvidence side provider (profile: SqlProviderCapabilityProfile | null) =
+    let private buildCapabilityEvidence side provider (profile: SqlProviderCapabilityProfile | null) =
         SqlCapabilityMatrix.ForProvider(provider, profile).Capabilities
         |> Seq.sortWith (fun left right ->
             let idComparison = ordinalIgnoreCaseCompare left.Id right.Id
@@ -113,6 +113,22 @@ module internal CompileEvidenceBuilder =
                 capabilityStatus capability.Status,
                 capability.Detail))
         |> ImmutableArray.CreateRange
+
+    // Only the profile-free projection is constant. Never cache caller settings or
+    // the mutable array exposed by the public matrix through IReadOnlyList.
+    let private defaultCapabilities =
+        [ for provider in Enum.GetValues<SqlAgentToolType>() do
+              for side in [ SqlCompileCapabilitySide.Source; SqlCompileCapabilitySide.Target ] do
+                  yield struct (provider, side), lazy (buildCapabilityEvidence side provider null) ]
+        |> dict
+
+    let private capabilityEvidence side provider (profile: SqlProviderCapabilityProfile | null) =
+        match profile with
+        | null ->
+            match defaultCapabilities.TryGetValue(struct (provider, side)) with
+            | true, cached -> cached.Value
+            | _ -> buildCapabilityEvidence side provider null
+        | value -> buildCapabilityEvidence side provider value
 
     let private joinColumns (columns: ImmutableArray<string>) =
         if columns.IsDefaultOrEmpty then String.Empty

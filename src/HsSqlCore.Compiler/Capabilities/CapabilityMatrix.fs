@@ -28,8 +28,10 @@ type SqlCapabilityMatrix private () =
                     SqlWindowCapabilityRules.FunctionValidationError(c.Name, provider)
                 else null
             let detail =
-                sprintf "Core models %s as a %O function with %d to %d arguments. Argument, window and provider restrictions still apply."
-                    c.Name c.Kind c.MinArguments c.MaxArguments
+                "Core models " + c.Name + " as a " + string c.Kind + " function with "
+                + c.MinArguments.ToString(Globalization.CultureInfo.InvariantCulture) + " to "
+                + c.MaxArguments.ToString(Globalization.CultureInfo.InvariantCulture)
+                + " arguments. Argument, window and provider restrictions still apply."
             if provider = SqlAgentToolType.Firebird && (c.Name = "LTRIM" || c.Name = "RTRIM") then
                 yield SqlCapability(id, "function", SqlCapabilityStatus.Translated,
                     "Firebird uses TRIM with LEADING or TRAILING for a single unqualified argument.")
