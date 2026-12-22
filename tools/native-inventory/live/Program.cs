@@ -187,7 +187,17 @@ foreach (var (id,input) in new[] {
         parameter.Value = binding.Value ?? DBNull.Value;
         command.Parameters.Add(parameter);
     }
-    var result = await command.ExecuteScalarAsync();
+    object? result;
+    if (command is OracleCommand oracle && math.ContainsKey(id["function.".Length..]))
+    {
+        // Oracle NUMBER can exceed System.Decimal precision in ExecuteScalar's
+        // default conversion. Read the native value before comparing doubles.
+        await using var reader = await oracle.ExecuteReaderAsync();
+        if (!await reader.ReadAsync() || reader.IsDBNull(0)) throw new InvalidDataException(compiled.Sql);
+        result = reader.GetOracleDecimal(0).ToDouble();
+    }
+    else
+        result = await command.ExecuteScalarAsync();
     var correct = id switch
     {
         "function.floor" => Convert.ToDecimal(result) == -2,
