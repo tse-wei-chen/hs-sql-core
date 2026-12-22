@@ -1,4 +1,4 @@
-# Compiler capabilities 2026-12-22.8
+# Compiler capabilities 2026-12-22.9
 
 Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no declaration. See provider details below for restrictions. Regenerate with dotnet fsi tools/inventory.fsx --write after a Debug net10.0 build.
 
@@ -106,7 +106,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.dayofmonth | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.dayofweek | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.dayofyear | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
-| function.decode | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.decode | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.decompose | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.degrees | Rejected | Supported | Supported | Supported | Rejected | Rejected |
 | function.dense_rank | Supported | Supported | Supported | Supported | Supported | Supported |
@@ -399,12 +399,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L495](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L495)
-- `function.date_format` [ExpressionRules.fs L371](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L371)
-- `function.date_parse` [ExpressionRules.fs L375](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L375)
-- `function.json_extract` [ExpressionRules.fs L452](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L452)
-- `function.json_set` [ExpressionRules.fs L454](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L454)
-- `function.regex_match` [ExpressionRules.fs L348](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L348), [ExpressionRules.fs L354](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L354), [ExpressionRules.fs L355](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L355)
+- `function.current_time` [ExpressionRules.fs L498](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L498)
+- `function.date_format` [ExpressionRules.fs L374](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L374)
+- `function.date_parse` [ExpressionRules.fs L378](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L378)
+- `function.json_extract` [ExpressionRules.fs L455](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L455)
+- `function.json_set` [ExpressionRules.fs L457](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L457)
+- `function.regex_match` [ExpressionRules.fs L351](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L351), [ExpressionRules.fs L357](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L357), [ExpressionRules.fs L358](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L358)
 - `json.path.property_chain` [Renderer.fs L990](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L990), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
@@ -420,8 +420,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L615](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L615)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L55](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L55)
 - `sqlserver.with_update.from` [AggregateValidation.fs L542](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L542)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L600](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L600), [ExpressionRules.fs L603](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L603)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L310](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L310), [ExpressionRules.fs L315](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L315)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L603](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L603), [ExpressionRules.fs L606](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L606)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L313](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L313), [ExpressionRules.fs L318](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L318)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -1707,7 +1707,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.dayofmonth` (Rejected) SQL capability 'function.dayofmonth' is unavailable for Oracle.
 - `function.dayofweek` (Rejected) SQL capability 'function.dayofweek' is unavailable for Oracle.
 - `function.dayofyear` (Rejected) SQL capability 'function.dayofyear' is unavailable for Oracle.
-- `function.decode` (Rejected) SQL capability 'function.decode' is unavailable for Oracle.
+- `function.decode` (Supported) Native-only DECODE accepts 3 to 255 argument(s). Types and semantics follow the server.
 - `function.decompose` (Supported) Native-only DECOMPOSE accepts 1 argument(s). Types and semantics follow the server.
 - `function.degrees` (Rejected) SQL capability 'function.degrees' is unavailable for Oracle.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.

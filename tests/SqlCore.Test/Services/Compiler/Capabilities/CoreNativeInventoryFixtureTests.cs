@@ -76,6 +76,23 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData(3, true)]
+    [InlineData(4, true)]
+    [InlineData(255, true)]
+    [InlineData(2, false)]
+    [InlineData(256, false)]
+    public void OracleDecodeAcceptsSearchResultPairsAndOptionalDefault(int count, bool accepted)
+    {
+        var oracle = SqlAgentToolType.Oracle;
+        var expression = "DECODE(" + string.Join(", ", Enumerable.Repeat("value", count)) + ")";
+        if (accepted)
+            Assert.Contains("DECODE(", Compile(expression, oracle, oracle).Sql, StringComparison.OrdinalIgnoreCase);
+        else
+            Assert.Throws<SqlCompilationException>(() => Compile(expression, oracle, oracle));
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, oracle, SqlAgentToolType.Postgres));
+    }
+
+    [Theory]
     [InlineData("ERF", 1, true)]
     [InlineData("ERFC", 1, true)]
     [InlineData("TO_BIN", 1, true)]

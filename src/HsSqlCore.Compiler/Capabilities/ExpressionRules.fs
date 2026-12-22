@@ -130,7 +130,8 @@ module internal NativeFunctionRules =
                 "IIF", 3, 3, [ Sqlite ]
                 "ERF ERFC TO_BIN TO_OCT UNICODE_ASSIGNED PG_SIZE_BYTES PG_SIZE_PRETTY", 1, 1, [ Postgres ]
                 "XML_IS_WELL_FORMED XML_IS_WELL_FORMED_DOCUMENT XML_IS_WELL_FORMED_CONTENT", 1, 1, [ Postgres ]
-                "STARTS_WITH ENCODE DECODE GET_BYTE", 2, 2, [ Postgres ]
+                "STARTS_WITH ENCODE GET_BYTE", 2, 2, [ Postgres ]
+                "DECODE", 2, 255, [ Postgres; Oracle ]
                 "SET_BYTE", 3, 3, [ Postgres ]
                 "GET_BIT", 2, 2, [ Postgres; MsSqlServer ]
                 "JSON_VALUE STRING_ESCAPE LEFT_SHIFT RIGHT_SHIFT", 2, 2, [ MsSqlServer ]
@@ -158,6 +159,8 @@ module internal NativeFunctionRules =
         | "JSON_ARRAY_LENGTH", SqlAgentToolType.Postgres -> 1, 1
         | ("JSON_TYPE" | "JSON_PRETTY"), SqlAgentToolType.MySQL -> 1, 1
         | ("JSON_ARRAY" | "JSON_OBJECT" | "JSON_INSERT" | "JSON_REPLACE" | "JSON_REMOVE"), SqlAgentToolType.MySQL -> lo, Int32.MaxValue
+        | "DECODE", SqlAgentToolType.Oracle -> 3, 255
+        | "DECODE", SqlAgentToolType.Postgres -> 2, 2
         | "SET_BIT", SqlAgentToolType.Postgres -> 3, 3
         | "CHAR", SqlAgentToolType.MsSqlServer -> 1, 1
         | "TRUNC", SqlAgentToolType.Sqlite -> 1, 1
