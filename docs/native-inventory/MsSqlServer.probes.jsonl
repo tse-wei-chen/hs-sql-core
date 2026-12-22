@@ -1,0 +1,8 @@
+{"provider":"MsSqlServer","id":"function.coalesce","state":"NameOverlap","compiler":"Supported","profile":"16.0","profiled":"Supported","example":{"sql":"SELECT COALESCE(NULL, 7)","value":"7"},"refs":["live:5509"]}
+{"provider":"MsSqlServer","id":"function.floor","state":"ReviewCandidate","example":{"sql":"SELECT FLOOR(1.75)","value":"1"},"refs":["live:5510"]}
+{"provider":"MsSqlServer","id":"function.ltrim","state":"NameOverlap","compiler":"Supported","profile":"16.0","profiled":"Supported","example":{"sql":"SELECT LTRIM(' a')","value":"a"},"refs":["live:5511"]}
+{"provider":"MsSqlServer","id":"function.nth_value","state":"NameOverlap","compiler":"Rejected","profile":"16.0","profiled":"Rejected","example":{"sql":"SELECT NTH_VALUE(v, 1) OVER (ORDER BY v) FROM (SELECT 1 AS v) x","error":"'NTH_VALUE' is not a recognized built-in function name.\nIncorrect syntax near 'x'."},"refs":["live:5512"]}
+{"provider":"MsSqlServer","id":"function.replace","state":"ReviewCandidate","example":{"sql":"SELECT REPLACE('abc', 'b', 'x')","value":"axc"},"refs":["live:5513"]}
+{"provider":"MsSqlServer","id":"function.round","state":"NameOverlap","compiler":"Supported","profile":"16.0","profiled":"Supported","example":{"sql":"SELECT ROUND(1.75, 0)","value":"2.00"},"refs":["live:5514"]}
+{"provider":"MsSqlServer","id":"function.round.one_argument","state":"NameOverlap","compiler":"Translated","profile":"16.0","profiled":"Translated","example":{"sql":"SELECT ROUND(1.75)","error":"The round function requires 2 to 3 arguments."},"refs":["live:5515"]}
+{"provider":"MsSqlServer","id":"function.rtrim","state":"NameOverlap","compiler":"Supported","profile":"16.0","profiled":"Supported","example":{"sql":"SELECT RTRIM('a ')","value":"a"},"refs":["live:5516"]}
