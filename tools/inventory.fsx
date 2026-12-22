@@ -1,3 +1,4 @@
+#r "../src/HsSqlCore.Compiler/bin/Debug/net10.0/HsSqlCore.Compiler.Abstractions.dll"
 #r "../src/HsSqlCore.Compiler/bin/Debug/net10.0/HsSqlAgent.SqlCore.dll"
 open System
 open System.IO

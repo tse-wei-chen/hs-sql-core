@@ -8,17 +8,30 @@ For example, a PostgreSQL application can expose [pgvector's Euclidean distance 
 using HsSqlCore.Compiler;
 using HsSqlCore.Compiler.Core.Pipeline;
 using HsSqlCore.Compiler.Enums;
+using HsSqlCore.Compiler.Postgres.Pgvector;
 
 var pg = SqlAgentToolType.Postgres;
-var distance = new SqlExtensionFunction(
-    pg, "vector", "0.8.1", "ext_distance", "addons", "l2_distance", 2);
-var policy = new SqlExecutionPlanPolicy().WithExtensionFunctions(new[] { distance });
+var policy = new SqlExecutionPlanPolicy().UsePgvector("addons", "0.8.1");
 var command = SqlCoreFacade.CompileQuery(
-    "SELECT ext_distance(lhs, rhs) FROM vectors", pg, pg,
+    "SELECT ext_l2_distance(lhs, rhs) FROM vectors", pg, pg,
     new SqlPlanValidationContext("vector-search"), policy);
 ```
 
 The input columns must already have compatible types. The compiler resolves the alias to the qualified function `addons.l2_distance` and keeps the argument expressions in the normal parameterization pipeline.
+
+## Optional packages and composition
+
+Install `HsSqlCore.Compiler` and `HsSqlCore.Compiler.Postgres.Pgvector` in the application. Both depend on `HsSqlCore.Compiler.Abstractions`. Until publication, use the local packages as in the [package smoke test](../samples/ExtensionSmoke/ExtensionSmoke.csproj).
+
+To compose pgvector 0.8.0 or newer with a [custom extension](../src/HsSqlCore.Compiler.Abstractions/README.md), pass the observed schema and extension version.
+
+```csharp
+var combined = policy.WithExtension(myThirdPartyExtension);
+```
+
+An extension library needs only Abstractions. Implement `ISqlExtension` and register descriptors through the builder. The host executes that code at registration time, so use only trusted libraries. `WithExtension` merges bindings with those on the policy. `WithExtensionFunctions` replaces the entire set. Duplicate aliases are rejected.
+
+The pgvector package registers `ext_l2_distance`, `ext_cosine_distance`, `ext_inner_product`, `ext_vector_dims`, and `ext_vector_norm` in the observed schema. It does not discover the installation, validate overloads or types, install pgvector, or provide vector operators or types. The query-only and provider restrictions below apply equally to these bindings.
 
 ## Scope and limits
 
@@ -26,4 +39,4 @@ The input columns must already have compatible types. The compiler resolves the 
 - Source and target must both match the binding provider. The provider must support qualified function calls. Schema and function names are single unquoted ASCII identifiers subject to provider case folding. Raw SQL templates, type declarations, operator syntax such as `<=>`, aggregates, window functions and DML extension bindings are outside this API.
 - Registration supplies a name and an argument count. It does not prove argument types, privileges, purity or overload resolution. Keep the schema under trusted ownership and execute under a restricted role. A table whitelist or strict opaque-function policy can still reject the qualified call. Registration does not restrict other native calls permitted by the existing query policy.
 - The sorted manifest, including version and schema, contributes to the effective policy version and fingerprints. Rebuild it after a package upgrade or database switch. Keep separate policies for tenants with different installations.
-- CI installs the extension only in a dedicated PostgreSQL service. It checks that vectors `[0,0]` and `[3,4]` yield a distance of 5. The normal PostgreSQL inventory runs independently.
+- CI installs the extension only in a dedicated PostgreSQL service. It checks all five bindings using vectors `[1,0]` and `[4,4]`, including a Euclidean distance of 5. The normal PostgreSQL inventory runs independently.

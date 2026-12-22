@@ -137,6 +137,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../HsSqlCore.Compiler.Abstractions/HsSqlCore.Compiler.Abstractions.csproj" />
     <PackageReference Include="FSharp.Core" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
   </ItemGroup>

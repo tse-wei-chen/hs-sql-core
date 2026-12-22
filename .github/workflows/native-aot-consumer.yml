@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'src/HsSqlCore.Compiler/**'
+      - 'src/HsSqlCore.Compiler.Abstractions/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Pgvector/**'
       - 'samples/PackageSmoke/**'
       - '.github/workflows/native-aot-consumer.yml'
       - 'Directory.Packages.props'
@@ -49,6 +51,8 @@ jobs:
           echo "PACKAGE_VERSION=$prefix-$suffix" >> "$GITHUB_ENV"
           git rev-parse HEAD > artifacts/aot-consumer/revision.txt
           dotnet --info > artifacts/aot-consumer/dotnet-info.txt
+          dotnet pack "src/HsSqlCore.Compiler.Abstractions/HsSqlCore.Compiler.Abstractions.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
           dotnet pack "$project" -c Release --version-suffix "$suffix" -o artifacts/packages
       - name: Observe normal package consumer
         shell: bash

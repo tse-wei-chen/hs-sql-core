@@ -31,6 +31,8 @@ jobs:
           set -euo pipefail
           project=src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj
           suffix="ci.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
+          dotnet pack "src/HsSqlCore.Compiler.Abstractions/HsSqlCore.Compiler.Abstractions.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
           dotnet pack "$project" -c Release --version-suffix "$suffix" -o artifacts/packages
           python3 tools/verify-compiler-package.py artifacts/packages
       - name: Restore and run exact candidate on both frameworks

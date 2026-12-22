@@ -68,8 +68,8 @@ def verify_facade_docs(doc, tfm):
 
 
 def verify(directory):
-    package = one(directory, "HsSqlCore.Compiler.*.nupkg")
-    symbols = one(directory, "HsSqlCore.Compiler.*.snupkg")
+    package = one(directory, "HsSqlCore.Compiler.[0-9]*.nupkg")
+    symbols = one(directory, "HsSqlCore.Compiler.[0-9]*.snupkg")
     require(package.stem == symbols.stem, "Package and symbols versions differ")
     with ZipFile(package) as archive, ZipFile(symbols) as symbol_archive:
         names = set(archive.namelist())
@@ -101,8 +101,10 @@ def verify(directory):
                 {"net8.0", "net10.0"}, "Unexpected dependency target frameworks")
         for group in groups:
             deps = group.findall("{*}dependency")
-            require(len(deps) == 1 and deps[0].get("id") == "FSharp.Core"
-                    and bool(deps[0].get("version")),
+            require({d.get("id") for d in deps} == {"FSharp.Core", "HsSqlCore.Compiler.Abstractions"}
+                    and len(deps) == 2 and all(d.get("version") for d in deps)
+                    and all(d.get("version") == value("version") for d in deps
+                            if d.get("id") == "HsSqlCore.Compiler.Abstractions"),
                     f"Unexpected runtime dependencies for {group.get('targetFramework')}")
         expected = set()
         expected_symbols = set()
@@ -126,7 +128,32 @@ def verify(directory):
                 == expected_symbols, "Unexpected symbol files under lib/")
         require(not any(name.startswith(("runtimes/", "build/", "buildTransitive/", "tools/", "contentFiles/", "ref/"))
                         for name in names), "Unexpected package assets")
-    print(f"Verified {package.name} and {symbols.name}: net8.0/net10.0, XML, portable PDB, metadata, FSharp.Core-only dependencies")
+    version = package.stem.removeprefix("HsSqlCore.Compiler.")
+    for identity, dependencies in (("HsSqlCore.Compiler.Abstractions", set()),
+                                    ("HsSqlCore.Compiler.Postgres.Pgvector", {"HsSqlCore.Compiler.Abstractions"})):
+        path = directory / f"{identity}.{version}.nupkg"
+        symbol_path = directory / f"{identity}.{version}.snupkg"
+        require(path.is_file() and symbol_path.is_file(), f"Missing {identity} package or symbols")
+        with ZipFile(path) as archive, ZipFile(symbol_path) as symbol_archive:
+            require(archive.testzip() is None and symbol_archive.testzip() is None, f"Corrupt {identity} archive")
+            manifests = [n for n in archive.namelist() if n.endswith('.nuspec')]
+            require(len(manifests) == 1, f"Missing {identity} manifest")
+            metadata = ET.fromstring(archive.read(manifests[0])).find('{*}metadata')
+            require(metadata.findtext('{*}id') == identity and metadata.findtext('{*}version') == version,
+                    f"Incorrect {identity} identity or version")
+            groups = metadata.findall('{*}dependencies/{*}group')
+            require({g.get('targetFramework') for g in groups} == {'net8.0', 'net10.0'}, f"Incorrect {identity} frameworks")
+            for group in groups:
+                deps = group.findall('{*}dependency')
+                require(len(deps) == len(dependencies) and {d.get('id') for d in deps} == dependencies
+                        and all(d.get('version') == version for d in deps), f"Incorrect {identity} dependencies")
+            for tfm in ('net8.0', 'net10.0'):
+                dll = f'lib/{tfm}/{identity}.dll'
+                pdb = f'lib/{tfm}/{identity}.pdb'
+                require(dll in archive.namelist() and archive.read(dll)[:2] == b'MZ', f"Missing {dll}")
+                require(f'lib/{tfm}/{identity}.xml' in archive.namelist(), f"Missing {identity} XML docs")
+                require(pdb in symbol_archive.namelist() and symbol_archive.read(pdb)[:4] == b'BSJB', f"Missing {pdb}")
+    print(f"Verified all three packages and symbols at version {version}")
 
 
 if __name__ == "__main__":

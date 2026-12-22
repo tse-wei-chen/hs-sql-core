@@ -462,6 +462,7 @@ type ProviderSqlCapabilities(matrixVersion: string, provider: SqlAgentToolType, 
 
 namespace HsSqlCore.Compiler.Core.Pipeline
 
+open HsSqlCore.Compiler.Abstractions
 open System
 open System.Collections.Generic
 open System.Collections.Immutable
@@ -1378,27 +1379,20 @@ type SqlQueryNativeFunctionPolicy =
 [<Sealed>]
 type SqlExtensionFunction(provider: SqlAgentToolType, extensionName: string, version: string,
                           alias: string, schema: string, functionName: string, arity: int) =
+    let descriptor = SqlScalarFunction(alias, schema, functionName, arity)
     do
         if not (Enum.IsDefined provider) then invalidArg (nameof provider) "Unknown provider."
-        for key, value in [nameof alias,alias; nameof schema,schema; nameof functionName,functionName] do
-            if String.IsNullOrEmpty value || value.Length > 63 ||
-               not (Char.IsAsciiLetter value[0] || value[0] = '_') ||
-               not (value |> Seq.forall (fun c -> Char.IsAsciiLetterOrDigit c || c = '_')) then
-                invalidArg key "Expected a single ASCII SQL identifier of up to 63 characters."
-        if not (alias.StartsWith("ext_", StringComparison.OrdinalIgnoreCase)) || alias.Length = 4 then
-            invalidArg (nameof alias) "Extension aliases must start with ext_ and include a name."
         for key, value in [nameof extensionName,extensionName; nameof version,version] do
             if String.IsNullOrWhiteSpace value || value.Length > 128 ||
                not (value |> Seq.forall (fun c -> Char.IsAsciiLetterOrDigit c || "._-+".Contains(c))) then
                 invalidArg key "Expected an extension name or version."
-        if arity < 0 then invalidArg (nameof arity) "Arity must be nonnegative."
     member _.Provider = provider
     member _.ExtensionName = extensionName
     member _.Version = version
-    member _.Alias = alias.ToUpperInvariant()
-    member _.Schema = schema
-    member _.FunctionName = functionName
-    member _.Arity = arity
+    member _.Alias = descriptor.Alias
+    member _.Schema = descriptor.Schema
+    member _.FunctionName = descriptor.FunctionName
+    member _.Arity = descriptor.Arity
 
 [<Sealed>]
 type SqlExecutionPlanPolicy private (queryMaxRows: int, nativeFunctionPolicy: SqlQueryNativeFunctionPolicy,
@@ -1443,5 +1437,26 @@ type SqlExecutionPlanPolicy private (queryMaxRows: int, nativeFunctionPolicy: Sq
                     |> String.concat "\n"
                 "|extensions=" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(manifest)))
         SqlExecutionPlanPolicy(queryMaxRows, nativeFunctionPolicy, snapshot, suffix)
+    /// Merge a trusted package's declarations into a new policy. Registration
+    /// never mutates the input policy or installs process-wide bindings.
+    member this.WithExtension(extension: ISqlExtension) =
+        ArgumentNullException.ThrowIfNull(extension)
+        let key, name, version = extension.Provider, extension.Name, extension.Version
+        let provider =
+            Enum.GetValues<SqlAgentToolType>()
+            |> Array.tryFind (fun p -> String.Equals(string p, key, StringComparison.Ordinal))
+            |> Option.defaultWith (fun () -> invalidArg (nameof extension) "Unknown extension provider.")
+        let additions = ResizeArray<SqlExtensionFunction>()
+        extension.Register(
+            { new ISqlExtensionBuilder with
+                member _.AddFunction(item) =
+                    ArgumentNullException.ThrowIfNull(item)
+                    additions.Add(SqlExtensionFunction(provider, name, version, item.Alias, item.Schema, item.FunctionName, item.Arity)) })
+        if additions.Count = 0 then invalidArg (nameof extension) "An extension must register at least one function."
+        this.WithExtensionFunctions(Seq.append bindings.Values additions)
+
+    interface ISqlExtensionHost<SqlExecutionPlanPolicy> with
+        member this.WithExtension(extension) = this.WithExtension(extension)
+
     member _.RequireProvenMySqlNativeFunctions =
         nativeFunctionPolicy = SqlQueryNativeFunctionPolicy.RejectOpaqueQualifiedOrQuoted

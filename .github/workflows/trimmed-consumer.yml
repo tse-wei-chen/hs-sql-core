@@ -44,6 +44,8 @@ jobs:
           echo "PACKAGE_VERSION=$prefix-$suffix" >> "$GITHUB_ENV"
           git rev-parse HEAD > artifacts/trim-consumer/revision.txt
           dotnet --info > artifacts/trim-consumer/dotnet-info.txt
+          dotnet pack "src/HsSqlCore.Compiler.Abstractions/HsSqlCore.Compiler.Abstractions.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
           dotnet pack "$project" -c Release --version-suffix "$suffix" -o artifacts/packages
       - name: Observe untrimmed package consumer
         shell: bash
