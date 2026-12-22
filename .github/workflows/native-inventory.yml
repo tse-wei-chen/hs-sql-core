@@ -149,7 +149,7 @@ jobs:
         with:
           pattern: live-*
           path: artifacts/ci-live
-      - run: node --test tools/native-inventory/review-postgres.test.mjs
+      - run: node --test tools/native-inventory/review-postgres.test.mjs tools/native-inventory/review-mysql.test.mjs
       - run: node tools/native-inventory/compare.mjs
       - uses: actions/setup-dotnet@v4
         with:

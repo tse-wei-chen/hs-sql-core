@@ -78,9 +78,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.bin_not | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.bin_or | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.bin_shl | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
-| function.bin_shl_rot | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.bin_shr | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
-| function.bin_shr_rot | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.bin_to_num | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.bin_to_uuid | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.bin_xor | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
@@ -562,12 +560,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L560](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L560)
-- `function.date_format` [ExpressionRules.fs L436](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L436)
-- `function.date_parse` [ExpressionRules.fs L440](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L440)
-- `function.json_extract` [ExpressionRules.fs L517](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L517)
-- `function.json_set` [ExpressionRules.fs L519](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L519)
-- `function.regex_match` [ExpressionRules.fs L413](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L413), [ExpressionRules.fs L419](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L419), [ExpressionRules.fs L420](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L420)
+- `function.current_time` [ExpressionRules.fs L559](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L559)
+- `function.date_format` [ExpressionRules.fs L435](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L435)
+- `function.date_parse` [ExpressionRules.fs L439](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L439)
+- `function.json_extract` [ExpressionRules.fs L516](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L516)
+- `function.json_set` [ExpressionRules.fs L518](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L518)
+- `function.regex_match` [ExpressionRules.fs L412](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L412), [ExpressionRules.fs L418](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L418), [ExpressionRules.fs L419](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L419)
 - `json.path.property_chain` [Renderer.fs L990](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L990), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
@@ -583,8 +581,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L615](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L615)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L55](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L55)
 - `sqlserver.with_update.from` [AggregateValidation.fs L542](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L542)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L665](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L665), [ExpressionRules.fs L668](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L668)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L375](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L375), [ExpressionRules.fs L380](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L380)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L664](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L664), [ExpressionRules.fs L667](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L667)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L374](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L374), [ExpressionRules.fs L379](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L379)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -663,9 +661,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bin_not` (Supported) Native-only BIN_NOT accepts 1 argument(s). Types and semantics follow the server.
 - `function.bin_or` (Supported) Native-only BIN_OR accepts at least 2 argument(s). Types and semantics follow the server.
 - `function.bin_shl` (Supported) Native-only BIN_SHL accepts 2 argument(s). Types and semantics follow the server.
-- `function.bin_shl_rot` (Supported) Native-only BIN_SHL_ROT accepts 2 argument(s). Types and semantics follow the server.
 - `function.bin_shr` (Supported) Native-only BIN_SHR accepts 2 argument(s). Types and semantics follow the server.
-- `function.bin_shr_rot` (Supported) Native-only BIN_SHR_ROT accepts 2 argument(s). Types and semantics follow the server.
 - `function.bin_to_num` (Rejected) SQL capability 'function.bin_to_num' is unavailable for Firebird.
 - `function.bin_to_uuid` (Rejected) SQL capability 'function.bin_to_uuid' is unavailable for Firebird.
 - `function.bin_xor` (Supported) Native-only BIN_XOR accepts at least 2 argument(s). Types and semantics follow the server.
@@ -1219,9 +1215,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bin_not` (Rejected) SQL capability 'function.bin_not' is unavailable for MsSqlServer.
 - `function.bin_or` (Rejected) SQL capability 'function.bin_or' is unavailable for MsSqlServer.
 - `function.bin_shl` (Rejected) SQL capability 'function.bin_shl' is unavailable for MsSqlServer.
-- `function.bin_shl_rot` (Rejected) SQL capability 'function.bin_shl_rot' is unavailable for MsSqlServer.
 - `function.bin_shr` (Rejected) SQL capability 'function.bin_shr' is unavailable for MsSqlServer.
-- `function.bin_shr_rot` (Rejected) SQL capability 'function.bin_shr_rot' is unavailable for MsSqlServer.
 - `function.bin_to_num` (Rejected) SQL capability 'function.bin_to_num' is unavailable for MsSqlServer.
 - `function.bin_to_uuid` (Rejected) SQL capability 'function.bin_to_uuid' is unavailable for MsSqlServer.
 - `function.bin_xor` (Rejected) SQL capability 'function.bin_xor' is unavailable for MsSqlServer.
@@ -1775,9 +1769,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bin_not` (Rejected) SQL capability 'function.bin_not' is unavailable for MySQL.
 - `function.bin_or` (Rejected) SQL capability 'function.bin_or' is unavailable for MySQL.
 - `function.bin_shl` (Rejected) SQL capability 'function.bin_shl' is unavailable for MySQL.
-- `function.bin_shl_rot` (Rejected) SQL capability 'function.bin_shl_rot' is unavailable for MySQL.
 - `function.bin_shr` (Rejected) SQL capability 'function.bin_shr' is unavailable for MySQL.
-- `function.bin_shr_rot` (Rejected) SQL capability 'function.bin_shr_rot' is unavailable for MySQL.
 - `function.bin_to_num` (Rejected) SQL capability 'function.bin_to_num' is unavailable for MySQL.
 - `function.bin_to_uuid` (Supported) Native-only BIN_TO_UUID accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.bin_xor` (Rejected) SQL capability 'function.bin_xor' is unavailable for MySQL.
@@ -2331,9 +2323,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bin_not` (Rejected) SQL capability 'function.bin_not' is unavailable for Oracle.
 - `function.bin_or` (Rejected) SQL capability 'function.bin_or' is unavailable for Oracle.
 - `function.bin_shl` (Rejected) SQL capability 'function.bin_shl' is unavailable for Oracle.
-- `function.bin_shl_rot` (Rejected) SQL capability 'function.bin_shl_rot' is unavailable for Oracle.
 - `function.bin_shr` (Rejected) SQL capability 'function.bin_shr' is unavailable for Oracle.
-- `function.bin_shr_rot` (Rejected) SQL capability 'function.bin_shr_rot' is unavailable for Oracle.
 - `function.bin_to_num` (Supported) Native-only BIN_TO_NUM accepts 1 to 63 argument(s). Types and semantics follow the server.
 - `function.bin_to_uuid` (Rejected) SQL capability 'function.bin_to_uuid' is unavailable for Oracle.
 - `function.bin_xor` (Rejected) SQL capability 'function.bin_xor' is unavailable for Oracle.
@@ -2887,9 +2877,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bin_not` (Rejected) SQL capability 'function.bin_not' is unavailable for Postgres.
 - `function.bin_or` (Rejected) SQL capability 'function.bin_or' is unavailable for Postgres.
 - `function.bin_shl` (Rejected) SQL capability 'function.bin_shl' is unavailable for Postgres.
-- `function.bin_shl_rot` (Rejected) SQL capability 'function.bin_shl_rot' is unavailable for Postgres.
 - `function.bin_shr` (Rejected) SQL capability 'function.bin_shr' is unavailable for Postgres.
-- `function.bin_shr_rot` (Rejected) SQL capability 'function.bin_shr_rot' is unavailable for Postgres.
 - `function.bin_to_num` (Rejected) SQL capability 'function.bin_to_num' is unavailable for Postgres.
 - `function.bin_to_uuid` (Rejected) SQL capability 'function.bin_to_uuid' is unavailable for Postgres.
 - `function.bin_xor` (Rejected) SQL capability 'function.bin_xor' is unavailable for Postgres.
@@ -3443,9 +3431,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bin_not` (Rejected) SQL capability 'function.bin_not' is unavailable for Sqlite.
 - `function.bin_or` (Rejected) SQL capability 'function.bin_or' is unavailable for Sqlite.
 - `function.bin_shl` (Rejected) SQL capability 'function.bin_shl' is unavailable for Sqlite.
-- `function.bin_shl_rot` (Rejected) SQL capability 'function.bin_shl_rot' is unavailable for Sqlite.
 - `function.bin_shr` (Rejected) SQL capability 'function.bin_shr' is unavailable for Sqlite.
-- `function.bin_shr_rot` (Rejected) SQL capability 'function.bin_shr_rot' is unavailable for Sqlite.
 - `function.bin_to_num` (Rejected) SQL capability 'function.bin_to_num' is unavailable for Sqlite.
 - `function.bin_to_uuid` (Rejected) SQL capability 'function.bin_to_uuid' is unavailable for Sqlite.
 - `function.bin_xor` (Rejected) SQL capability 'function.bin_xor' is unavailable for Sqlite.

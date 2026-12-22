@@ -1,5 +1,6 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {reviewMySql} from './review-mysql.mjs'
 import {reviewPostgres} from './review-postgres.mjs'
 const read = file => readFileSync(file,'utf8').replace(/^\uFEFF/,'').trim().split(/\r?\n/).map(JSON.parse)
 const sources = JSON.parse(readFileSync(new URL('sources.json',import.meta.url)))
@@ -133,7 +134,8 @@ for (const [provider,[base]] of Object.entries(sources)) {
   const results = ids.map(id=>{
     const m=matrix.get(id)
     const refs=evidence.get(id) ?? []
-    const review = !m && provider === 'Postgres' ? reviewPostgres(refs, source, live) : undefined
+    const review = !m && provider === 'Postgres' ? reviewPostgres(refs, source, live)
+      : !m && provider === 'MySQL' ? reviewMySql(refs, source) : undefined
     // An unsupported spelling in one dialect must not disappear just because
     // another dialect added the same matrix ID.
     const rejectedName = id.startsWith('function.') && m?.profiledStatus === 'Rejected' &&

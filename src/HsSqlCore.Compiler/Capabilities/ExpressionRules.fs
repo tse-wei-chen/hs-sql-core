@@ -184,7 +184,6 @@ module internal NativeFunctionRules =
                 "HEXTORAW RAWTOHEX", 1, 1, [ Oracle ]
                 "ROUND_TIES_TO_EVEN", 1, 2, [ Oracle ]
                 "IF", 3, 3, [ Sqlite ]
-                "BIN_SHL_ROT BIN_SHR_ROT", 2, 2, [ Firebird ]
                 "REGEXP_MATCH", 2, 3, [ Postgres ]
                 "TRIM_ARRAY", 2, 2, [ Postgres ]
                 "PARSE_IDENT", 1, 2, [ Postgres ]

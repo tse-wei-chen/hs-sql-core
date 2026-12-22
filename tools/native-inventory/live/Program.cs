@@ -342,6 +342,7 @@ async Task VerifyCompiledAsync(string id, string input)
     }
     else
         result = await command.ExecuteScalarAsync();
+    if (result is DateOnly day) result = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
     if (result is DateTime date) result = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
     if (result is TimeSpan time) result = time.ToString("c", System.Globalization.CultureInfo.InvariantCulture);
     if (result is byte[] bytes) result = Convert.ToHexString(bytes);
