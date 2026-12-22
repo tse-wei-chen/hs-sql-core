@@ -1,0 +1,108 @@
+using System.Data.Common;
+using System.Text.Json;
+using FirebirdSql.Data.FirebirdClient;
+using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
+using MySql.Data.MySqlClient;
+using Npgsql;
+using Oracle.ManagedDataAccess.Client;
+
+var provider = args.Single();
+var connectionString = Environment.GetEnvironmentVariable("INVENTORY_CONNECTION");
+Func<DbConnection> create = provider switch
+{
+    "Postgres" => () => new NpgsqlConnection(connectionString),
+    "MySQL" => () => new MySqlConnection(connectionString),
+    "MsSqlServer" => () => new SqlConnection(connectionString),
+    "Firebird" => () => new FbConnection(connectionString),
+    "Oracle" => () => new OracleConnection(connectionString),
+    "Sqlite" => () => new SqliteConnection("Data Source=:memory:"),
+    _ => throw new ArgumentException(provider)
+};
+
+Dictionary<string,string> queries = provider switch
+{
+    "Postgres" => new()
+    {
+        ["routine"] = "select proname, prokind, pg_get_function_identity_arguments(oid) as args, pg_get_function_result(oid) as result from pg_proc where pronamespace='pg_catalog'::regnamespace",
+        ["operator"] = "select oprname, oprleft::regtype::text as lhs, oprright::regtype::text as rhs, oprresult::regtype::text as result from pg_operator",
+        ["cast"] = "select castsource::regtype::text as source_type, casttarget::regtype::text as target_type, castcontext from pg_cast",
+        ["type"] = "select typname, typtype from pg_type where typnamespace='pg_catalog'::regnamespace",
+        ["keyword"] = "select * from pg_get_keywords()"
+    },
+    "MySQL" => new()
+    {
+        ["keyword"] = "select * from information_schema.keywords",
+        ["collation"] = "select * from information_schema.collations",
+        ["engine"] = "select engine, support, transactions, savepoints from information_schema.engines"
+    },
+    "MsSqlServer" => new()
+    {
+        ["type"] = "select name, max_length, precision, scale from sys.types where is_user_defined=0",
+        ["system_object"] = "select schema_name(schema_id) as owner_name,name,type_desc from sys.system_objects",
+        ["collation"] = "select name from sys.fn_helpcollations()"
+    },
+    "Firebird" => new()
+    {
+        ["keyword"] = "select * from rdb$keywords",
+        ["type_code"] = "select rdb$field_name, rdb$type, rdb$type_name from rdb$types",
+        ["collation"] = "select rdb$collation_name, rdb$character_set_id from rdb$collations"
+    },
+    "Oracle" => new()
+    {
+        ["function"] = "select * from v$sqlfn_metadata",
+        ["argument"] = "select * from v$sqlfn_arg_metadata",
+        ["keyword"] = "select * from v$reserved_words"
+    },
+    _ => new()
+    {
+        ["function"] = "pragma function_list",
+        ["module"] = "pragma module_list",
+        ["collation"] = "pragma collation_list",
+        ["compile_option"] = "pragma compile_options",
+        ["pragma"] = "pragma pragma_list"
+    }
+};
+
+async Task<DbConnection> Connect()
+{
+    for (int attempt=1;;attempt++)
+    {
+        var db = create();
+        try
+        {
+            await db.OpenAsync();
+            return db;
+        }
+        catch (DbException) when (attempt < 50)
+        {
+            await db.DisposeAsync();
+            await Task.Delay(5000);
+        }
+    }
+}
+
+await using var connection = await Connect();
+var version = connection.ServerVersion;
+Console.WriteLine($"{provider} {version}");
+var lines = new List<string>();
+foreach (var (kind,sql) in queries)
+{
+    await using var command = connection.CreateCommand();
+    command.CommandText = sql;
+    await using var reader = await command.ExecuteReaderAsync();
+    int count = 0;
+    while (await reader.ReadAsync())
+    {
+        var fields = new Dictionary<string,string?>();
+        for (int i=0;i<reader.FieldCount;i++)
+            fields.Add(reader.GetName(i), reader.IsDBNull(i) ? null : Convert.ToString(reader.GetValue(i), System.Globalization.CultureInfo.InvariantCulture)?.TrimEnd());
+        lines.Add(JsonSerializer.Serialize(new { provider, version, kind, fields }));
+        count++;
+    }
+    if (count == 0) throw new InvalidDataException(kind);
+    Console.WriteLine($"{kind} {count}");
+}
+Directory.CreateDirectory("artifacts/native-live");
+lines.Sort(StringComparer.Ordinal);
+File.WriteAllLines($"artifacts/native-live/{provider}.jsonl",lines);

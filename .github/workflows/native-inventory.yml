@@ -1,0 +1,74 @@
+name: Native SQL inventory
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/native-inventory/**'
+      - '.github/workflows/native-inventory.yml'
+      - 'docs/capabilities.jsonl'
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node tools/native-inventory/extract.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-sources
+          path: artifacts/native-inventory
+          if-no-files-found: error
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: Postgres
+            image: postgres:17
+            port: 5432
+            options: -e POSTGRES_PASSWORD=Inventory_123!
+            connection: Host=127.0.0.1;Username=postgres;Password=Inventory_123!;Database=postgres;Pooling=false
+          - provider: MySQL
+            image: mysql:8.4
+            port: 3306
+            options: -e MYSQL_ROOT_PASSWORD=Inventory_123! -e MYSQL_ROOT_HOST=%
+            connection: Server=127.0.0.1;User ID=root;Password=Inventory_123!;Pooling=false;AllowPublicKeyRetrieval=true
+          - provider: MsSqlServer
+            image: mcr.microsoft.com/mssql/server:2022-latest
+            port: 1433
+            options: -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=Inventory_123!
+            connection: Server=127.0.0.1;User Id=sa;Password=Inventory_123!;TrustServerCertificate=true;Pooling=false
+          - provider: Firebird
+            image: firebirdsql/firebird:5.0.4-bookworm
+            port: 3050
+            options: -e FIREBIRD_ROOT_PASSWORD=Inventory_123! -e FIREBIRD_DATABASE=inventory.fdb
+            connection: DataSource=127.0.0.1;Database=/var/lib/firebird/data/inventory.fdb;User=SYSDBA;Password=Inventory_123!;Charset=UTF8;Pooling=false
+          - provider: Oracle
+            image: gvenzl/oracle-free:23.26.3-slim-faststart
+            port: 1521
+            options: -e ORACLE_PASSWORD=Inventory_123!
+            connection: User Id=system;Password=Inventory_123!;Data Source=127.0.0.1:1521/FREEPDB1;Pooling=false;Connection Timeout=5
+          - provider: Sqlite
+            connection: ':memory:'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - if: matrix.provider != 'Sqlite'
+        run: docker run -d --name inventory -p 127.0.0.1:${{ matrix.port }}:${{ matrix.port }} ${{ matrix.options }} ${{ matrix.image }}
+      - run: dotnet run --project tools/native-inventory/live -- ${{ matrix.provider }}
+        env:
+          INVENTORY_CONNECTION: ${{ matrix.connection }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-${{ matrix.provider }}
+          path: artifacts/native-live
+          if-no-files-found: error
