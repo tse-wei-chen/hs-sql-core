@@ -24,6 +24,7 @@ module internal NativeFunctionRules =
     let private aggregates =
         [ "STDDEV_POP STDDEV_SAMP VAR_POP VAR_SAMP", 1, [ Postgres; Oracle; MySQL; Firebird ]
           "STDDEV VARIANCE", 1, [ Postgres; Oracle; MySQL ]
+          "BIT_AND BIT_OR BIT_XOR", 1, [ Postgres; MySQL ]
           "STDEV STDEVP VAR VARP", 1, [ MsSqlServer ]
           "CORR COVAR_POP COVAR_SAMP REGR_AVGX REGR_AVGY REGR_COUNT REGR_INTERCEPT REGR_R2 REGR_SLOPE REGR_SXX REGR_SXY REGR_SYY", 2, [ Postgres; Oracle; Firebird ] ]
         |> List.collect (fun (names, count, providers) -> [ for name in names.Split(' ') -> name, (count, providers) ])
@@ -127,11 +128,16 @@ module internal NativeFunctionRules =
                 "JSON JSON_ERROR_POSITION UNISTR UNISTR_QUOTE", 1, 1, [ Sqlite ]
                 "JSON_PATCH", 2, 2, [ Sqlite ]
                 "IIF", 3, 3, [ Sqlite ]
-                "JSON_VALUE STRING_ESCAPE GET_BIT LEFT_SHIFT RIGHT_SHIFT", 2, 2, [ MsSqlServer ]
+                "ERF ERFC TO_BIN TO_OCT UNICODE_ASSIGNED PG_SIZE_BYTES PG_SIZE_PRETTY", 1, 1, [ Postgres ]
+                "XML_IS_WELL_FORMED XML_IS_WELL_FORMED_DOCUMENT XML_IS_WELL_FORMED_CONTENT", 1, 1, [ Postgres ]
+                "STARTS_WITH ENCODE DECODE GET_BYTE", 2, 2, [ Postgres ]
+                "SET_BYTE", 3, 3, [ Postgres ]
+                "GET_BIT", 2, 2, [ Postgres; MsSqlServer ]
+                "JSON_VALUE STRING_ESCAPE LEFT_SHIFT RIGHT_SHIFT", 2, 2, [ MsSqlServer ]
                 "JSON_QUERY", 1, 2, [ MsSqlServer ]
                 "JSON_MODIFY", 3, 3, [ MsSqlServer ]
                 "ISJSON", 1, 1, [ MsSqlServer ]
-                "SET_BIT", 2, 3, [ MsSqlServer ]
+                "SET_BIT", 2, 3, [ Postgres; MsSqlServer ]
                 "BASE64_ENCODE HEX_ENCODE UNICODE_CHAR UNICODE_VAL", 1, 1, [ Firebird ]
                 "BIN_TO_NUM", 1, 63, [ Oracle ]
                 "NANVL", 2, 2, [ Oracle ]
@@ -152,6 +158,7 @@ module internal NativeFunctionRules =
         | "JSON_ARRAY_LENGTH", SqlAgentToolType.Postgres -> 1, 1
         | ("JSON_TYPE" | "JSON_PRETTY"), SqlAgentToolType.MySQL -> 1, 1
         | ("JSON_ARRAY" | "JSON_OBJECT" | "JSON_INSERT" | "JSON_REPLACE" | "JSON_REMOVE"), SqlAgentToolType.MySQL -> lo, Int32.MaxValue
+        | "SET_BIT", SqlAgentToolType.Postgres -> 3, 3
         | "CHAR", SqlAgentToolType.MsSqlServer -> 1, 1
         | "TRUNC", SqlAgentToolType.Sqlite -> 1, 1
         | _ -> lo, hi
@@ -169,6 +176,15 @@ module internal NativeFunctionRules =
         elif provider = MsSqlServer && (match name with "BIT_COUNT" | "GET_BIT" | "SET_BIT" | "LEFT_SHIFT" | "RIGHT_SHIFT" -> true | _ -> false) then
             if CapabilityProfile.profileAtLeast provider profile (Version(16,0)) then null
             else reason () + "requires SQL Server 2022+."
+        elif provider = Postgres then
+            let since major : string | null =
+                let minimum = Version(major, 0)
+                if CapabilityProfile.profileAtLeast provider profile minimum then null
+                else reason () + "requires PostgreSQL " + string minimum + "+."
+            match name with
+            | "ERF" | "ERFC" | "TO_BIN" | "TO_OCT" | "UNICODE_ASSIGNED" -> since 17
+            | "BIT_XOR" -> since 14
+            | _ -> null
         elif provider <> Sqlite then null
         else
             let since minor : string | null =

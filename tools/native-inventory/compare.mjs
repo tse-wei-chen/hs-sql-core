@@ -1,5 +1,6 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {reviewPostgres} from './review-postgres.mjs'
 const read = file => readFileSync(file,'utf8').replace(/^\uFEFF/,'').trim().split(/\r?\n/).map(JSON.parse)
 const sources = JSON.parse(readFileSync(new URL('sources.json',import.meta.url)))
 const input = 'artifacts/native-inventory/'
@@ -66,6 +67,7 @@ for (const [provider,[base]] of Object.entries(sources)) {
   if (['Postgres','MySQL','Oracle','Firebird'].includes(provider))
     add([['stddev_pop',1],['stddev_samp',Math.SQRT2],['var_pop',1],['var_samp',2]])
   if (['Postgres','Oracle'].includes(provider)) add([['stddev',Math.SQRT2],['variance',2]])
+  if (['Postgres','MySQL'].includes(provider)) add([['bit_and',1],['bit_or',3],['bit_xor',2]])
   if (provider==='MySQL') add([['stddev',1],['variance',1]])
   if (['Postgres','Oracle','Firebird'].includes(provider))
     add([['corr',1],['covar_pop',2],['covar_samp',4],['regr_avgx',2],['regr_avgy',5],
@@ -113,12 +115,14 @@ for (const [provider,[base]] of Object.entries(sources)) {
   const results = ids.map(id=>{
     const m=matrix.get(id)
     const refs=evidence.get(id) ?? []
-    const state=!m ? 'ReviewCandidate' : refs.length ? 'NameOverlap' : 'NoMappedEvidence'
+    const review = !m && provider === 'Postgres' ? reviewPostgres(refs, source, live) : undefined
+    const state = m ? (refs.length ? 'NameOverlap' : 'NoMappedEvidence')
+      : review ? 'ReviewedCatalogRole' : 'ReviewCandidate'
     const probe = probes.get(id)
-    return {provider,id,state,compiler:m?.status,profile:m?.serverVersion,profiled:m?.profiledStatus,
+    return {provider,id,state,review,compiler:m?.status,profile:m?.serverVersion,profiled:m?.profiledStatus,
       example:probe && {sql:probe.sql,value:probe.value,error:probe.error},translation:translations.get(id),compiled:compiled.get(id),refs}
   })
-  const counts = Object.fromEntries(['ReviewCandidate','NameOverlap','NoMappedEvidence'].map(key=>
+  const counts = Object.fromEntries(['ReviewCandidate','ReviewedCatalogRole','NameOverlap','NoMappedEvidence'].map(key=>
     [key, results.filter(r=>r.state===key).length]))
   assert.equal(unmatched.length+results.reduce((n,r)=>n+r.refs.length,0),source.length+live.length)
   for (const [file,rows] of Object.entries({results,unmapped:unmatched}))

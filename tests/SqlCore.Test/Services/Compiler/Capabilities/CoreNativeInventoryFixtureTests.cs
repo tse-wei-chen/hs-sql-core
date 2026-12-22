@@ -74,4 +74,65 @@ public sealed class CoreNativeInventoryFixtureTests
         foreach (var target in Providers.Where(target => target != provider))
             Assert.Throws<SqlCompilationException>(() => Compile($"{name}(a, b)", provider, target));
     }
+
+    [Theory]
+    [InlineData("ERF", 1, true)]
+    [InlineData("ERFC", 1, true)]
+    [InlineData("TO_BIN", 1, true)]
+    [InlineData("TO_OCT", 1, true)]
+    [InlineData("UNICODE_ASSIGNED", 1, true)]
+    [InlineData("STARTS_WITH", 2, false)]
+    [InlineData("PG_SIZE_BYTES", 1, false)]
+    [InlineData("PG_SIZE_PRETTY", 1, false)]
+    [InlineData("XML_IS_WELL_FORMED", 1, false)]
+    [InlineData("XML_IS_WELL_FORMED_DOCUMENT", 1, false)]
+    [InlineData("XML_IS_WELL_FORMED_CONTENT", 1, false)]
+    [InlineData("ENCODE", 2, false)]
+    [InlineData("DECODE", 2, false)]
+    [InlineData("GET_BYTE", 2, false)]
+    [InlineData("SET_BYTE", 3, false)]
+    [InlineData("GET_BIT", 2, false)]
+    [InlineData("SET_BIT", 3, false)]
+    public void PostgresNativeScalarArityAndVersion(string name, int arity, bool requires17)
+    {
+        var pg = SqlAgentToolType.Postgres;
+        string Expression(int count) => name + "(" + string.Join(", ", Enumerable.Repeat("value", count)) + ")";
+        Assert.Contains(name + "(", Compile(Expression(arity), pg, pg).Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Throws<SqlCompilationException>(() => Compile(Expression(arity + 1), pg, pg));
+        if (requires17)
+        {
+            var parsed = SqlDocument.ParseQuery($"SELECT {Expression(arity)} FROM samples", pg);
+            Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(parsed, pg,
+                new SqlPlanValidationContext("native-inventory"), new SqlExecutionPlanPolicy(),
+                new SqlProviderCapabilityProfile(pg, new Version(16, 0))));
+        }
+        foreach (var target in Providers.Where(p => p != pg))
+            Assert.Throws<SqlCompilationException>(() => Compile(Expression(arity), pg, target));
+    }
+
+    [Theory]
+    [InlineData("BIT_AND", SqlAgentToolType.Postgres)]
+    [InlineData("BIT_OR", SqlAgentToolType.Postgres)]
+    [InlineData("BIT_XOR", SqlAgentToolType.Postgres)]
+    [InlineData("BIT_AND", SqlAgentToolType.MySQL)]
+    [InlineData("BIT_OR", SqlAgentToolType.MySQL)]
+    [InlineData("BIT_XOR", SqlAgentToolType.MySQL)]
+    public void BitAggregatesAreNativeUnary(string name, SqlAgentToolType provider)
+    {
+        Assert.Contains(name + "(", Compile($"{name}(value)", provider, provider).Sql, StringComparison.OrdinalIgnoreCase);
+        foreach (var invalid in new[] { $"{name}()", $"{name}(a, b)", $"{name}(DISTINCT value)", $"{name}(value) OVER ()" })
+            Assert.Throws<SqlCompilationException>(() => Compile(invalid, provider, provider));
+        foreach (var target in Providers.Where(p => p != provider))
+            Assert.Throws<SqlCompilationException>(() => Compile($"{name}(value)", provider, target));
+        if (name == "BIT_XOR" && provider == SqlAgentToolType.Postgres)
+        {
+            var parsed = SqlDocument.ParseQuery("SELECT BIT_XOR(value) FROM samples", provider);
+            Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(parsed, provider,
+                new SqlPlanValidationContext("native-inventory"), new SqlExecutionPlanPolicy(),
+                new SqlProviderCapabilityProfile(provider, new Version(13, 0))));
+            Assert.Contains("BIT_XOR(", SqlCoreFacade.CompileQuery(parsed, provider,
+                new SqlPlanValidationContext("native-inventory"), new SqlExecutionPlanPolicy(),
+                new SqlProviderCapabilityProfile(provider, new Version(14, 0))).Sql, StringComparison.OrdinalIgnoreCase);
+        }
+    }
 }

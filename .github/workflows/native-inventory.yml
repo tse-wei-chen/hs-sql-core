@@ -149,7 +149,9 @@ jobs:
         with:
           pattern: live-*
           path: artifacts/ci-live
+      - run: node --test tools/native-inventory/review-postgres.test.mjs
       - run: node tools/native-inventory/compare.mjs
+      - run: node docs/native-inventory/build-index.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: native-comparison

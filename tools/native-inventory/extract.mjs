@@ -81,6 +81,16 @@ function extract(p,file,text,add) {
     for (const m of text.matchAll(/^\{([\s\S]*?)\},\s*$/gm)) {
       const fields = Object.fromEntries([...m[1].matchAll(/(\w+)\s*=>\s*'((?:\\.|[^'\\])*)'/g)].map(x=>[x[1],x[2]]))
       if (!fields[key]) throw Error(file+' missing '+key+' '+m[0].slice(0,80))
+      // pg_proc.dat reserves missing descriptions for operator implementations.
+      // Keep only the role metadata, not the full upstream descriptions.
+      if (kind === 'routine') {
+        const desc = fields.descr
+        if (!/\bdescr\s*=>/.test(m[1])) fields.roleHint = 'operator'
+        else if (/^I\/O( typmod)?$/.test(desc)) fields.roleHint = 'type-io'
+        else if (/^aggregate .* function$/.test(desc)) fields.roleHint = 'aggregate-support'
+        else if (/^(less-equal-greater|hash|sort support|.*(?:GiST|GIN|BRIN|SP-GiST).* support)$/.test(desc))
+          fields.roleHint = 'access-method'
+      }
       delete fields.descr
       add(kind,fields[key],m.index,{fields})
     }

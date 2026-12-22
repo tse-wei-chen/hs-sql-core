@@ -35,7 +35,45 @@ Dictionary<string,string> queries = provider switch
 {
     "Postgres" => new()
     {
-        ["routine"] = "select proname, prokind, pg_get_function_identity_arguments(oid) as args, pg_get_function_result(oid) as result from pg_proc where pronamespace='pg_catalog'::regnamespace",
+        ["routine"] = """
+            with operator_roles as (
+              select oprcode as fn, string_agg(oid::text, ',' order by oid) as oids
+              from pg_operator group by oprcode
+            ), type_refs as (
+              select t.oid, r.fn from pg_type t
+              cross join lateral (values (t.typinput), (t.typoutput), (t.typreceive),
+                                         (t.typsend), (t.typmodin), (t.typmodout)) r(fn)
+              where r.fn <> 0
+            ), type_roles as (
+              select fn, string_agg(oid::text, ',' order by oid) as oids
+              from (select distinct fn, oid from type_refs) refs group by fn
+            ), aggregate_refs as (
+              select a.aggfnoid::oid as oid, r.fn from pg_aggregate a
+              cross join lateral (values (a.aggtransfn), (a.aggfinalfn), (a.aggcombinefn),
+                (a.aggserialfn), (a.aggdeserialfn), (a.aggmtransfn), (a.aggminvtransfn),
+                (a.aggmfinalfn)) r(fn) where r.fn <> 0
+            ), aggregate_roles as (
+              select fn, string_agg(oid::text, ',' order by oid) as oids
+              from (select distinct fn, oid from aggregate_refs) refs group by fn
+            ), amproc_roles as (
+              select amproc as fn, string_agg(oid::text, ',' order by oid) as oids
+              from pg_amproc group by amproc
+            )
+            select p.proname, p.prokind, pg_get_function_identity_arguments(p.oid) as args,
+              pg_get_function_result(p.oid) as result, p.oid,
+              coalesce((select string_agg(t.typname, ' ' order by a.n)
+                from unnest(p.proargtypes) with ordinality a(type_oid, n)
+                join pg_type t on t.oid = a.type_oid), '') as argtypes,
+              rt.typname as rettype, coalesce(o.oids, '') as operator_oids,
+              coalesce(t.oids, '') as type_oids, coalesce(g.oids, '') as aggregate_oids,
+              coalesce(m.oids, '') as amproc_oids
+            from pg_proc p join pg_type rt on rt.oid = p.prorettype
+            left join operator_roles o on o.fn = p.oid
+            left join type_roles t on t.fn = p.oid
+            left join aggregate_roles g on g.fn = p.oid
+            left join amproc_roles m on m.fn = p.oid
+            where p.pronamespace = 'pg_catalog'::regnamespace
+            """,
         ["operator"] = "select oprname, oprleft::regtype::text as lhs, oprright::regtype::text as rhs, oprresult::regtype::text as result from pg_operator",
         ["cast"] = "select castsource::regtype::text as source_type, casttarget::regtype::text as target_type, castcontext from pg_cast",
         ["type"] = "select typname, typtype from pg_type where typnamespace='pg_catalog'::regnamespace",
@@ -162,7 +200,7 @@ if (provider == "Firebird")
 var dialect = Enum.Parse<SqlAgentToolType>(provider);
 SqlProviderCapabilityProfile? profile = sqliteMath
     ? new(dialect, Version.Parse(version), null, null, new Dictionary<string,string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"]="1" })
-    : provider == "MsSqlServer" ? new(dialect, Version.Parse(version), null, null, null) : null;
+    : provider is "MsSqlServer" or "Postgres" ? new(dialect, Version.Parse(version.Split(' ')[0]), null, null, null) : null;
 var math = new Dictionary<string,double> {
     ["acos"]=Math.Acos(0.5), ["asin"]=Math.Asin(0.5), ["atan"]=Math.Atan(0.5), ["cos"]=Math.Cos(0.5),
     ["exp"]=Math.Exp(0.5), ["sin"]=Math.Sin(0.5), ["sqrt"]=Math.Sqrt(0.5), ["tan"]=Math.Tan(0.5)
@@ -217,6 +255,8 @@ if (provider is "Postgres" or "MySQL" or "Oracle" or "Firebird")
 if (provider is "Postgres" or "MySQL" or "Oracle")
     aggregates.AddRange(new[] { ("stddev", provider == "MySQL" ? 1.0 : Math.Sqrt(2)), ("variance", provider == "MySQL" ? 1.0 : 2.0) });
 if (provider == "MsSqlServer") aggregates.AddRange(new[] { ("stdev", Math.Sqrt(2)), ("stdevp", 1.0), ("var", 2.0), ("varp", 1.0) });
+if (provider is "Postgres" or "MySQL")
+    aggregates.AddRange(new[] { ("bit_and", 1.0), ("bit_or", 3.0), ("bit_xor", 2.0) });
 var pairAggregates = new List<(string Name, double Expected)>();
 if (provider is "Postgres" or "Oracle" or "Firebird")
     pairAggregates.AddRange(new[] { ("corr", 1.0), ("covar_pop", 2.0), ("covar_samp", 4.0),
@@ -269,6 +309,7 @@ async Task VerifyCompiledAsync(string id, string input)
     }
     else
         result = await command.ExecuteScalarAsync();
+    if (result is byte[] bytes) result = Convert.ToHexString(bytes);
     if (result is string[] texts) result = string.Join("|", texts);
     if (result is int[] integers) result = string.Join("|", integers);
     if (result is null or DBNull) throw new InvalidDataException(compiled.Sql + " returned NULL");

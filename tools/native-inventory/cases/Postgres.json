@@ -59,5 +59,22 @@
   "REGEXP_COUNT": ["'aba', 'a'",2],
   "REGEXP_INSTR": ["'abc', 'b'",2],
   "REGEXP_REPLACE": ["'abc', 'b', 'x'","axc"],
-  "REGEXP_SUBSTR": ["'abc', 'b'","b"]
+  "REGEXP_SUBSTR": ["'abc', 'b'","b"],
+  "ERF": ["0",0],
+  "ERFC": ["0",1],
+  "TO_BIN": ["CAST(10 AS INTEGER)","1010"],
+  "TO_OCT": ["CAST(10 AS INTEGER)","12"],
+  "UNICODE_ASSIGNED": ["'abc'","True"],
+  "STARTS_WITH": ["'abc', 'ab'","True"],
+  "PG_SIZE_BYTES": ["'2 kB'",2048],
+  "PG_SIZE_PRETTY": ["CAST(42 AS BIGINT)","42 bytes"],
+  "XML_IS_WELL_FORMED": ["'<a/>'","True"],
+  "XML_IS_WELL_FORMED_DOCUMENT": ["'<a/>'","True"],
+  "XML_IS_WELL_FORMED_CONTENT": ["'<a/><b/>'","True"],
+  "ENCODE": ["DECODE('6162', 'hex'), 'base64'","YWI="],
+  "DECODE": ["'6162', 'hex'","6162"],
+  "GET_BYTE": ["DECODE('6162', 'hex'), CAST(1 AS INTEGER)",98],
+  "SET_BYTE": ["DECODE('6162', 'hex'), CAST(1 AS INTEGER), CAST(255 AS INTEGER)","61FF"],
+  "GET_BIT": ["DECODE('01', 'hex'), CAST(0 AS BIGINT)",1],
+  "SET_BIT": ["DECODE('00', 'hex'), CAST(0 AS BIGINT), CAST(1 AS INTEGER)","01"]
 }
