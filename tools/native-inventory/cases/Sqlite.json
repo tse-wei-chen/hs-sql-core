@@ -40,5 +40,6 @@
   "JSONB_PATCH": ["JSONB_OBJECT(), JSONB_OBJECT()","0C"],
   "JSONB_REMOVE": ["JSONB_ARRAY(1), '$[0]'","0B"],
   "JSONB_REPLACE": ["JSONB_ARRAY(1), '$[0]', 2","2B1332"],
-  "JSONB_SET": ["JSONB_ARRAY(), '$[0]', 1","2B1331"]
+  "JSONB_SET": ["JSONB_ARRAY(), '$[0]', 1","2B1331"],
+  "IF": ["1, 'a', 'b'","a"]
 }

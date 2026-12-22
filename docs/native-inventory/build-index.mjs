@@ -4,6 +4,7 @@ const jsonl = path => { const text = readFileSync(path,'utf8').trim(); return te
 const comparison = 'artifacts/native-comparison/'
 const stats = JSON.parse(readFileSync(comparison+'summary.json'))
 const candidates = new Map()
+const excluded = []
 const reviewed = []
 const assessments = []
 const save=(filename,items)=>writeFileSync(new URL(filename,import.meta.url),items.map(r=>JSON.stringify(r)+'\n').join(''))
@@ -32,7 +33,7 @@ for (const summary of stats) {
   assert.equal(assessed.size,checks.length)
   assert.equal(assessed.size,summary.ReviewCandidate)
   const ids = new Set()
-  const states = ['ReviewCandidate','ReviewedCatalogRole','NameOverlap','NoMappedEvidence']
+  const states = ['ReviewCandidate','ReviewedCatalogRole','VerifiedForm','ExcludedSideEffect','NameOverlap','NoMappedEvidence']
   for (const row of results) {
     const {id,state,refs} = row
     assert.equal(row.provider,provider)
@@ -40,6 +41,10 @@ for (const summary of stats) {
     ids.add(id)
     assert(states.includes(state), provider+' unexpected state '+state)
     assert(Array.isArray(refs), provider+' missing refs '+id)
+    if (state==='ExcludedSideEffect') {
+      assert(row.exclusion && refs.length && !row.compiled)
+      excluded.push(row)
+    }
     if (state==='ReviewedCatalogRole') {
       assert(Array.isArray(row.review) && row.review.length > 0, provider+' missing review '+id)
       reviewed.push(row)
@@ -98,4 +103,5 @@ writeFileSync(new URL('assessments.json',import.meta.url),readFileSync(compariso
 reviewed.sort((a,b)=>a.provider.localeCompare(b.provider) || a.id.localeCompare(b.id))
 assert.equal(reviewed.length,stats.reduce((sum,r)=>sum+(r.ReviewedCatalogRole ?? 0),0))
 save('reviewed.jsonl',reviewed)
+save('excluded.jsonl',excluded)
 writeFileSync(new URL('summary.json',import.meta.url),JSON.stringify(stats,null,2)+'\n')

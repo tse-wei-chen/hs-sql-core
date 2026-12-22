@@ -94,6 +94,7 @@ module internal RewriteQueryPolicy =
             "JSON_EXTRACT_PATH"; "JSONB_EXTRACT_PATH"; "JSONB_SET"; "JSONB_INSERT"
             "JSONB_OBJECT"; "JSONB_PRETTY"; "REGEXP_SPLIT_TO_ARRAY"
             "BOOL_AND"; "BOOL_OR"; "EVERY"; "ARRAY_AGG"
+            "REGEXP_MATCH"; "TRIM_ARRAY"; "PARSE_IDENT"; "JSONB_SET_LAX"
             "BIT_AND"; "BIT_OR"; "BIT_XOR"
             "MD5"; "ENCODE"; "DECODE"
             "DATE_TRUNC"; "DATE_PART"; "MAKE_DATE"; "MAKE_TIME"

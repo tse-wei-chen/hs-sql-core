@@ -247,9 +247,23 @@ if (provider is "Oracle" or "MySQL" or "MsSqlServer") Add("soundex", "'Robert'",
 if (provider is "MySQL" or "MsSqlServer") Add("space", "3", "   ");
 if (provider == "MsSqlServer") Add("datalength", "CAST('abc' AS VARCHAR(10))", 3.0);
 // Fixture arguments already include any provider-specific casts.
+using var translated = JsonDocument.Parse(File.ReadAllText("tools/native-inventory/translated.json"));
+var forms = new Dictionary<string, (string Sql, object Expected)>();
+if (translated.RootElement.TryGetProperty(provider, out var examples))
+{
+    foreach (var item in examples.EnumerateObject())
+    {
+        var value = item.Value[1];
+        forms.Add("function." + item.Name, (item.Value[0].GetString()!,
+            value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetDouble()));
+    }
+}
+var wrappers = new Dictionary<string, string>();
 using var cases = JsonDocument.Parse(File.ReadAllText($"tools/native-inventory/cases/{provider}.json"));
 foreach (var item in cases.RootElement.EnumerateObject())
 {
+    if (item.Value.GetArrayLength() == 3)
+        wrappers.Add(item.Name.ToLowerInvariant(), item.Value[2].GetString()!);
     var expected = item.Value[1];
     extra.Add((item.Name.ToLowerInvariant(), item.Value[0].GetString()!,
         expected.ValueKind == JsonValueKind.String ? expected.GetString()! : expected.GetDouble()));
@@ -274,6 +288,7 @@ if (provider is "Postgres" or "Oracle" or "Firebird")
         ("regr_avgx", 2.0), ("regr_avgy", 5.0), ("regr_count", 2.0), ("regr_intercept", 1.0),
         ("regr_r2", 1.0), ("regr_slope", 2.0), ("regr_sxx", 2.0), ("regr_sxy", 4.0), ("regr_syy", 8.0) });
 var expectedExtra = extra.ToDictionary(x => "function." + x.Name, x => x.Expected);
+foreach (var (id, form) in forms) expectedExtra.Add(id, form.Expected);
 foreach (var (name, expected) in aggregates) expectedExtra.Add("function." + name, expected);
 foreach (var (name, _, expected) in specialAggregates) expectedExtra.Add("function." + name, expected);
 foreach (var (name, expected) in pairAggregates) expectedExtra.Add("function." + name, expected);
@@ -287,7 +302,12 @@ foreach (var (id,input) in new[] {
         ? "SELECT REPLACE(CAST('abc' AS VARCHAR(10)), CAST('b' AS VARCHAR(1)), CAST('x' AS VARCHAR(1)))"
         : "SELECT REPLACE('abc', 'b', 'x')")
 }.Concat(math.Keys.Select(name => ("function."+name, $"SELECT {name}({argument})")))
- .Concat(extra.Select(x => ("function." + x.Name, $"SELECT {x.Name}({x.Args})")))
+ .Concat(forms.Select(pair => (pair.Key, pair.Value.Sql)))
+ .Concat(extra.Select(x => {
+    var expression = $"{x.Name}({x.Args})";
+    if (wrappers.TryGetValue(x.Name, out var wrapper)) expression = $"{wrapper}({expression})";
+    return ("function." + x.Name, "SELECT " + expression);
+ }))
  .Concat(aggregates.Select(x => ("function." + x.Name, $"SELECT {x.Name}(x) FROM (SELECT CAST(1 AS {aggregateType}) AS x{aggregateSource} UNION ALL SELECT CAST(3 AS {aggregateType}) AS x{aggregateSource}) t")))
  .Concat(specialAggregates.Select(x => ("function." + x.Name, $"SELECT {x.Name}({x.Argument}) FROM (SELECT CAST(1 AS {aggregateType}) AS x{aggregateSource} UNION ALL SELECT CAST(3 AS {aggregateType}) AS x{aggregateSource}) t")))
  .Concat(pairAggregates.Select(x => ("function." + x.Name, $"SELECT {x.Name}(y, x) FROM (SELECT CAST(1 AS INTEGER) AS x, CAST(3 AS INTEGER) AS y{aggregateSource} UNION ALL SELECT CAST(3 AS INTEGER) AS x, CAST(7 AS INTEGER) AS y{aggregateSource}) t"))))
@@ -322,6 +342,8 @@ async Task VerifyCompiledAsync(string id, string input)
     }
     else
         result = await command.ExecuteScalarAsync();
+    if (result is DateTime date) result = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    if (result is TimeSpan time) result = time.ToString("c", System.Globalization.CultureInfo.InvariantCulture);
     if (result is byte[] bytes) result = Convert.ToHexString(bytes);
     if (result is string[] texts) result = string.Join("|", texts);
     if (result is int[] integers) result = string.Join("|", integers);

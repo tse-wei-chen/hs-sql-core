@@ -1,0 +1,208 @@
+{
+  "Postgres": {
+    "ceil": [
+      "SELECT CEIL(1.5)",
+      2
+    ],
+    "length": [
+      "SELECT LENGTH('abc')",
+      3
+    ],
+    "repeat": [
+      "SELECT REPEAT('a', CAST(3 AS INTEGER))",
+      "aaa"
+    ],
+    "string_agg": [
+      "SELECT STRING_AGG(v, ',') FROM (SELECT 'a' AS v) t",
+      "a"
+    ],
+    "strpos": [
+      "SELECT STRPOS('abc', 'b')",
+      2
+    ],
+    "ceiling": [
+      "SELECT CEILING(1.5)",
+      2
+    ],
+    "character_length": [
+      "SELECT CHARACTER_LENGTH('abc')",
+      3
+    ],
+    "char_length": [
+      "SELECT CHAR_LENGTH('abc')",
+      3
+    ],
+    "extract": [
+      "SELECT EXTRACT(YEAR FROM TO_DATE('2024-01-02', 'YYYY-MM-DD'))",
+      2024
+    ],
+    "date_part": [
+      "SELECT DATE_PART('year', TO_DATE('2024-01-02', 'YYYY-MM-DD'))",
+      2024
+    ],
+    "to_date": [
+      "SELECT TO_DATE('2024-01-02', 'YYYY-MM-DD')",
+      "2024-01-02"
+    ]
+  },
+  "MySQL": {
+    "cast": [
+      "SELECT CAST('7' AS DECIMAL(8,2))",
+      7
+    ],
+    "ceil": [
+      "SELECT CEIL(1.5)",
+      2
+    ],
+    "char_length": [
+      "SELECT CHAR_LENGTH('abc')",
+      3
+    ],
+    "group_concat": [
+      "SELECT GROUP_CONCAT(v) FROM (SELECT 'a' AS v) t",
+      "a"
+    ],
+    "ifnull": [
+      "SELECT IFNULL(NULL, 7)",
+      7
+    ],
+    "instr": [
+      "SELECT INSTR('abc', 'b')",
+      2
+    ],
+    "json_extract": [
+      "SELECT JSON_EXTRACT('{\"a\":1}', '$.a')",
+      "1"
+    ],
+    "locate": [
+      "SELECT LOCATE('b', 'abc')",
+      2
+    ],
+    "regexp_like": [
+      "SELECT REGEXP_LIKE('abc', 'b')",
+      1
+    ],
+    "ceiling": [
+      "SELECT CEILING(1.5)",
+      2
+    ],
+    "character_length": [
+      "SELECT CHARACTER_LENGTH('abc')",
+      3
+    ],
+    "json_set": [
+      "SELECT JSON_SET('{}', '$.a', 1)",
+      "{\"a\": 1}"
+    ],
+    "datediff": [
+      "SELECT DATEDIFF('2024-01-04', '2024-01-01')",
+      3
+    ],
+    "extract": [
+      "SELECT EXTRACT(YEAR FROM '2024-01-02')",
+      2024
+    ],
+    "date_format": [
+      "SELECT DATE_FORMAT('2024-01-02', '%Y-%m-%d')",
+      "2024-01-02"
+    ]
+  },
+  "Sqlite": {
+    "ceil": [
+      "SELECT CEIL(1.5)",
+      2
+    ],
+    "group_concat": [
+      "SELECT GROUP_CONCAT(v) FROM (SELECT 'a' AS v) t",
+      "a"
+    ],
+    "instr": [
+      "SELECT INSTR('abc', 'b')",
+      2
+    ],
+    "json_extract": [
+      "SELECT JSON_EXTRACT('{\"a\":1}', '$.a')",
+      1
+    ],
+    "json_set": [
+      "SELECT JSON_SET('{}', '$.a', 1)",
+      "{\"a\":1}"
+    ],
+    "length": [
+      "SELECT LENGTH('abc')",
+      3
+    ],
+    "substr": [
+      "SELECT SUBSTR('abc', 2, 1)",
+      "b"
+    ],
+    "substring": [
+      "SELECT SUBSTRING('abc', 2, 1)",
+      "b"
+    ],
+    "ceiling": [
+      "SELECT CEILING(1.5)",
+      2
+    ],
+    "ifnull": [
+      "SELECT IFNULL(NULL, 7)",
+      7
+    ],
+    "date": [
+      "SELECT DATE('2024-01-01')",
+      "2024-01-01"
+    ]
+  },
+  "Firebird": {
+    "ceil": [
+      "SELECT CEIL(CAST(1.5 AS DECIMAL(8,2)))",
+      2
+    ],
+    "ceiling": [
+      "SELECT CEILING(CAST(1.5 AS DECIMAL(8,2)))",
+      2
+    ],
+    "dateadd": [
+      "SELECT DATEADD(DAY, 1, CAST('2024-01-02' AS DATE))",
+      "2024-01-03"
+    ],
+    "datediff": [
+      "SELECT DATEDIFF(DAY, CAST('2024-01-02' AS DATE), CAST('2024-01-04' AS DATE))",
+      2
+    ]
+  },
+  "Oracle": {
+    "cast": [
+      "SELECT CAST('7' AS INTEGER)",
+      7
+    ],
+    "ceil": [
+      "SELECT CEIL(1.5)",
+      2
+    ],
+    "instr": [
+      "SELECT INSTR('abc', 'b')",
+      2
+    ],
+    "length": [
+      "SELECT LENGTH('abc')",
+      3
+    ],
+    "listagg": [
+      "SELECT LISTAGG(v, ',') FROM (SELECT 'a' AS v FROM dual) t",
+      "a"
+    ],
+    "nvl": [
+      "SELECT NVL(NULL, 7)",
+      7
+    ],
+    "extract": [
+      "SELECT EXTRACT(YEAR FROM TO_DATE('2024-01-02', 'YYYY-MM-DD'))",
+      2024
+    ],
+    "to_date": [
+      "SELECT TO_DATE('2024-01-02', 'YYYY-MM-DD')",
+      "2024-01-02"
+    ]
+  }
+}

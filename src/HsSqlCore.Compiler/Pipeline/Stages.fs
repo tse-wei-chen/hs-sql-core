@@ -389,6 +389,11 @@ module internal RewriteStages =
                     compilationError (
                         "Unsupported source function canonicalization kind '" + string value + "' for function '" + sourceName + "'.")
 
+            | None when sourceName = "DATE" && sourceTool = SqlAgentToolType.Sqlite ->
+                if targetTool <> sourceTool || arguments.Length <> 1 then
+                    compilationError "SQLite DATE requires one argument and a SQLite target."
+                FunctionCall { call with Name = FunctionName.create "DATE"; Arguments = arguments }
+
             | None when sourceName = "DATE" && sourceTool = SqlAgentToolType.MySQL ->
                 if arguments.Length <> 1 then
                     compilationError "MySQL DATE(expr) requires exactly 1 argument."

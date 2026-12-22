@@ -87,5 +87,9 @@
   "JSONB_INSERT": ["JSONB_BUILD_ARRAY(), STRING_TO_ARRAY('0', ','), JSONB_BUILD_ARRAY(1)","[[1]]"],
   "JSONB_OBJECT": ["STRING_TO_ARRAY('a,1', ',')","{\"a\": \"1\"}"],
   "JSONB_PRETTY": ["TO_JSONB(CAST(1 AS INTEGER))","1"],
-  "REGEXP_SPLIT_TO_ARRAY": ["'a,b', ','","a|b"]
+  "REGEXP_SPLIT_TO_ARRAY": ["'a,b', ','","a|b"],
+  "REGEXP_MATCH": ["'abc', '(b)'","b"],
+  "TRIM_ARRAY": ["STRING_TO_ARRAY('a,b,c', ','), CAST(1 AS INTEGER)","a|b"],
+  "PARSE_IDENT": ["'foo.bar'","foo|bar"],
+  "JSONB_SET_LAX": ["JSONB_BUILD_OBJECT(), STRING_TO_ARRAY('a', ','), TO_JSONB(CAST(1 AS INTEGER))","{\"a\": 1}"]
 }

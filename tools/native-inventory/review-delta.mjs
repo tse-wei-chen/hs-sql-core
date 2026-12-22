@@ -33,23 +33,24 @@ function snapshot(directory) {
 const [base,head] = process.argv.slice(2)
 assert(base && head, 'Pass the baseline and current native-comparison directories')
 const old = snapshot(base), current = snapshot(head)
-const roles = {}, compiled = [], unresolved = []
+const excluded = [], roles = {}, compiled = [], unresolved = []
 for (const key of old.pending) {
   if (current.pending.has(key)) continue
   const row = current.pairs.get(key)
-  if (row?.state === 'ReviewedCatalogRole' && row.review?.length) {
+  if (row?.state === 'ExcludedSideEffect' && row.exclusion && !row.compiled) excluded.push(key)
+  else if (row?.state === 'ReviewedCatalogRole' && row.review?.length) {
     const role = [...new Set(row.review.map(entry=>entry.role))].sort().join('+')
     roles[role] = (roles[role] ?? 0)+1
-  } else if (row?.state === 'NameOverlap' && row.compiled?.id === row.id &&
+  } else if (['NameOverlap','VerifiedForm'].includes(row?.state) && row.compiled?.id === row.id &&
       row.compiled.provider === row.provider && row.compiled.sql && row.compiled.value != null)
     compiled.push(key)
   else unresolved.push(key)
 }
 const added = [...current.pending].filter(key=>!old.pending.has(key))
 const reviewed = Object.values(roles).reduce((a,b)=>a+b,0)
-assert.equal(old.pending.size+added.length, current.pending.size+reviewed+compiled.length+unresolved.length)
+assert.equal(old.pending.size+added.length, current.pending.size+reviewed+excluded.length+compiled.length+unresolved.length)
 console.log(JSON.stringify({
   before:old.pending.size, after:current.pending.size, distinctBefore:old.ids.size,
-  distinctAfter:current.ids.size, reviewed, roles, compiled, added, unresolved,
+  distinctAfter:current.ids.size, reviewed, roles, excluded, compiled, added, unresolved,
   verifiedNetReduction:reviewed+compiled.length-added.length
 },null,2))

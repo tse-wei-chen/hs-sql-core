@@ -81,10 +81,17 @@ for (const [provider,[base]] of Object.entries(sources)) {
     assert(entry, provider+' missing '+name)
     assert.equal(Object.hasOwn(cases,name), entry.profiledStatus === 'Supported', provider+' fixture coverage '+name)
   }
-  for (const [name,[args,value]] of Object.entries(cases)) {
+  const forms = JSON.parse(readFileSync(new URL('./translated.json',import.meta.url)))[provider] ?? {}
+  for (const [key,[input,value]] of Object.entries(forms)) {
+    assert.equal(compiled.get('function.'+key)?.input,input)
+    assert(!expected.has(key))
+    expected.set(key,value)
+  }
+  for (const [name,[args,value,wrapper]] of Object.entries(cases)) {
     const key = name.toLowerCase()
     assert(!expected.has(key))
-    assert.equal(compiled.get('function.'+key)?.input, 'SELECT '+key+'('+args+')', provider+' '+name)
+    const call = key+'('+args+')'
+    assert.equal(compiled.get('function.'+key)?.input, 'SELECT '+(wrapper ? wrapper+'('+call+')' : call), provider+' '+name)
     expected.set(key,value)
   }
   const baseline = ['floor','replace','acos','asin','atan','cos','exp','sin','sqrt','tan']
@@ -98,7 +105,7 @@ for (const [provider,[base]] of Object.entries(sources)) {
   }
   assert.equal(Number(compiled.get('function.floor').value),-2)
   assert.equal(compiled.get('function.replace').value,'axc')
-  for (const id of compiled.keys()) assert(matrix.has(id),provider+' missing '+id)
+  for (const id of compiled.keys()) assert(matrix.has(id) || Object.hasOwn(forms,id.slice(9)),provider+' missing '+id)
   assert.equal(translations.size,provider==='Firebird' ? 2 : 0)
   if (provider!=='MsSqlServer') assert.equal(Number(probes.get('function.nth_value').value),1)
   assert.equal(probes.size,8)
@@ -115,6 +122,14 @@ for (const [provider,[base]] of Object.entries(sources)) {
     }
   }
   const ids = [...new Set([...matrix.keys(),...evidence.keys()])].sort()
+  const exclusions = new Map()
+  for (const {reason,names} of JSON.parse(readFileSync(new URL('./exclusions.json',import.meta.url)))[provider] ?? []) {
+    for (const name of names) {
+      const id = 'function.'+name
+      assert(reason && evidence.has(id) && !compiled.has(id) && !exclusions.has(id), provider+' invalid exclusion '+id)
+      exclusions.set(id,reason)
+    }
+  }
   const results = ids.map(id=>{
     const m=matrix.get(id)
     const refs=evidence.get(id) ?? []
@@ -126,13 +141,15 @@ for (const [provider,[base]] of Object.entries(sources)) {
         const [origin,line] = ref.split(':')
         return ['routine','function'].includes((origin==='live'?live:source)[Number(line)-1].kind)
       })
-    const state = m && !rejectedName ? (refs.length ? 'NameOverlap' : 'NoMappedEvidence')
+    const exclusion = exclusions.get(id)
+    if (exclusion) assert(!m || rejectedName, provider+id)
+    const state = exclusion ? "ExcludedSideEffect" : compiled.has(id) && !m ? 'VerifiedForm' : m && !rejectedName ? (refs.length ? 'NameOverlap' : 'NoMappedEvidence')
       : review ? 'ReviewedCatalogRole' : 'ReviewCandidate'
     const probe = probes.get(id)
-    return {provider,id,state,review,compiler:m?.status,profile:m?.serverVersion,profiled:m?.profiledStatus,
+    return {provider,id,state,review,exclusion,compiler:m?.status,profile:m?.serverVersion,profiled:m?.profiledStatus,
       example:probe && {sql:probe.sql,value:probe.value,error:probe.error},translation:translations.get(id),compiled:compiled.get(id),refs}
   })
-  const counts = Object.fromEntries(['ReviewCandidate','ReviewedCatalogRole','NameOverlap','NoMappedEvidence'].map(key=>
+  const counts = Object.fromEntries(['ReviewCandidate','ReviewedCatalogRole','VerifiedForm','ExcludedSideEffect','NameOverlap','NoMappedEvidence'].map(key=>
     [key, results.filter(r=>r.state===key).length]))
   assert.equal(unmatched.length+results.reduce((n,r)=>n+r.refs.length,0),source.length+live.length)
   for (const [file,rows] of Object.entries({results,unmapped:unmatched}))
