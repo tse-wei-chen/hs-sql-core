@@ -1,6 +1,6 @@
 # Six-provider SQL inventory
 
-[CI evidence for this snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51103905486) · [Source revisions](../../tools/native-inventory/sources.json) · [SHA-256 manifest](../../tools/native-inventory/sha256.json) · [Comparison totals](summary.json) · [Compiler matrix](../compiler-matrix.md)
+[CI evidence for this snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51109539263) · [Source revisions](../../tools/native-inventory/sources.json) · [SHA-256 manifest](../../tools/native-inventory/sha256.json) · [Comparison totals](summary.json) · [Compiler matrix](../compiler-matrix.md)
 
 Each provider index groups names by kind. The `source` and `live` arrays point to one-based lines in that provider's raw JSONL artifacts. Repeated names can have different argument signatures, conditions or grammar alternatives. Probe files preserve SQL, observed results and errors.
 
@@ -16,27 +16,33 @@ Each provider index groups names by kind. The `source` and `live` arrays point t
 
 ## Review queue
 
-[review.jsonl](review.jsonl) groups 2,364 provider candidates into 2,291 distinct IDs, ordered by provider count and ID. The counts indicate evidence availability only. For instance, the SQL Server system object catalog does not enumerate all scalar built-ins.
+[review.jsonl](review.jsonl) groups 2,100 provider candidates into 2,059 distinct IDs, ordered by provider count and ID. The counts indicate evidence availability only. For instance, the SQL Server system object catalog does not enumerate all scalar built-ins.
 
-### Changes since [the previous snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51099261141)
+### Changes since [the previous snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51103905486)
 
-The queue fell from 2,398 to 2,364 provider/ID pairs. [The audit](review-delta.json) records 60 formerly pending pairs with compiled database results and 26 additional pairs that now require attention. All 60 removals have execution evidence. An unsupported function on one engine can share a name with a supported function on another. Such rejected names stay in the queue when catalog or source evidence exists and no compiled example succeeded.
+The queue fell from 2,364 to 2,100 provider/ID pairs. [The audit](review-delta.json) records 162 previously pending pairs with successful compiled examples, 59 internal MySQL registrations, 43 side-effect exclusions and 0 new candidates. Only the first group contributes execution evidence. Rejected spellings remain pending even if another provider supports the same name.
 
 ### Offline compiler assessment
 
-[Assessment totals](assessments.json) and [all inputs and outcomes](assessments.jsonl) cover 2,792 queries for all 2,364 remaining provider/ID pairs. Every row links back to its source and live evidence. These probes do not open a database connection.
+[Assessment totals](assessments.json) and [all inputs and outcomes](assessments.jsonl) cover 2,332 queries for all 2,100 remaining provider/ID pairs. Every row links back to its source and live evidence. These probes do not open a database connection.
 
 | Outcome | Pairs | Interpretation |
 |---|---:|---|
-| Unregistered | 2,254 | All sampled calls reached Core's missing-function diagnostic for the requested name. |
-| Compiled | 50 | At least one query compiled. Check the emitted SQL and execute a controlled example before claiming runtime support. |
-| CompileRejected | 36 | Core rejected the sampled calls for another reason, including dialect and profile requirements. |
+| Unregistered | 2,029 | All sampled calls reached Core's missing-function diagnostic for the requested name. |
+| Compiled | 10 | At least one query compiled. Check the emitted SQL and execute a controlled example before claiming runtime support. |
+| CompileRejected | 37 | Core rejected the sampled calls for another reason, including dialect and profile requirements. |
 | ParseRejected | 14 | The query parser rejected the sampled syntax. |
 | DdlRejected | 4 | The DDL compiler rejected the sample statement. |
 | ScriptUnsupported | 3 | The script parser classified the statement as unsupported. |
 | MixedRejections | 3 | Different samples failed at different stages. |
 
 The [probe generator](../../tools/native-inventory/assess.mjs) samples catalog argument counts, registration minima and a few syntax-specific examples. It tries zero through three arguments when counts are unavailable. The default profile, placeholder column types and syntax choices limit the findings. A missing registration does not establish that a catalog entry is a public SQL function or that all overloads fail. Internal names, optional modules and stateful operations require separate review. Only explicit fixtures go to the live databases.
+
+### Exclusions and internal functions
+
+[Side-effect exclusions](excluded.jsonl) retain provider-specific evidence and reasons for omitting sequence changes, locks, administrative operations, large object writes and extension loading. The [exact names](../../tools/native-inventory/exclusions.json) are checked against the inventory. Unlisted functions still require review.
+
+MySQL entries in [reviewed.jsonl](reviewed.jsonl) must have only internal function factories in the pinned `sql/item_create.cc`. A public registration or live catalog reference keeps the name pending.
 
 ### PostgreSQL catalog review
 
@@ -50,9 +56,9 @@ Catalog roles are separate from compiler support. Some routines can also be invo
 
 ## Compiled examples
 
-The six jobs executed 544 compiler-generated commands in total. The `compiled` object in each probe file records the input, SQL, result, engine version and SQLite math build flag. These tests cover one example per function and target.
+The six jobs executed 706 compiler-generated commands in total. The `compiled` object in each probe file records the input, SQL, result, engine version and SQLite math build flag. These tests cover one example per function and target.
 
-A [separate pgvector job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51103905486) verified [host-supplied extension bindings](../extension-functions.md) against the pgvector service. Its data stays outside the baseline and review queue.
+A [separate pgvector job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51109539263) verified [host-supplied extension bindings](../extension-functions.md) against the pgvector service. Its data stays outside the baseline and review queue.
 
 - `FLOOR(-1.75)` uses PostgreSQL input and returns -2 on every target. SQLite needs a [3.35+ build](https://www.sqlite.org/releaselog/3_35_0.html) with [math functions enabled](https://www.sqlite.org/lang_mathfunc.html). Set the target profile's `SQLITE_ENABLE_MATH_FUNCTIONS` entry in `SessionSettings` to `"1"` only after establishing this build option. The live tool checks `PRAGMA compile_options` for `ENABLE_MATH_FUNCTIONS`. The default and version-only profiles lack this evidence, which explains their rejection even when the example runs.
 - `ACOS`, `ASIN`, `ATAN`, `COS`, `EXP`, `SIN`, `SQRT` and `TAN` have the same SQLite requirements. The examples use 0.5 and compare results with .NET Math using an absolute tolerance of 1e-9. Out-of-domain behavior and numeric coercions follow the target engine.
@@ -63,7 +69,7 @@ A [separate pgvector job](https://github.com/tse-wei-chen/hs-sql-core/actions/ru
 - Static extraction reads 20 pinned files. The scanner removes semantic actions and comments, splits outer grammar alternatives and retains nested groups. SQLite Lemon rules use one entry per production. Registration macros can include optional builds, tests and placeholders. Counts guard against drift but cannot prove exhaustive extraction.
 - SQL Server uses Microsoft's parser and AST definitions. Oracle uses a community grammar. Neither exposes the server's complete internal grammar. MySQL and Firebird catalog queries supplement their source registries. SQL Server system objects, PostgreSQL internal routines and Oracle metadata may contain internal names.
 - Runtime versions are captured in [summary.json](summary.json). SQLite's bundled library, container patch levels and Oracle's reported server version can differ from source revisions or compiler profiles. The evidence is specific to the installed build and configuration.
-- Comparison runs only after all six source and catalog extracts. It matches function names and a small explicit set of grammar aliases. `NameOverlap` indicates a shared ID. `ReviewCandidate` marks a name needing review, including a rejected provider spelling without compiled evidence. `ReviewedCatalogRole` indicates a confirmed PostgreSQL role. `NoMappedEvidence` indicates a matrix row without a mapped input. Inputs with no mapping retain their line and kind in the unmapped artifact and have no ID in the index. Neither matches nor misses establish behavioral equivalence or implementation gaps.
+- Comparison runs only after all six source and catalog extracts. It matches function names and a small explicit set of grammar aliases. `NameOverlap` indicates a shared ID. `ReviewCandidate` marks a name needing review, including a rejected provider spelling without compiled evidence. `ReviewedCatalogRole` indicates a confirmed PostgreSQL role or MySQL internal registration. `ExcludedSideEffect` records an explicit exclusion. `VerifiedForm` records an executed [SQL form](../../tools/native-inventory/translated.json) without a separate matrix ID. `NoMappedEvidence` indicates a matrix row without a mapped input. Inputs with no mapping retain their line and kind in the unmapped artifact and have no ID in the index. Neither matches nor misses establish behavioral equivalence or implementation gaps.
 - Raw examples use isolated databases and fixed statements. An error applies to that statement. SQL Server's unary ROUND is lowered to an explicit scale of zero. Firebird uses directional TRIM for unqualified unary LTRIM and RTRIM. Compiler tests check generated SQL separately from the engine examples.
 
 ## Reproduce
@@ -72,12 +78,12 @@ Run the [workflow](../../.github/workflows/native-inventory.yml) on a branch by 
 
 ```sh
 node tools/native-inventory/extract.mjs
-gh run download 51103905486 -p 'live-*' -D artifacts/ci-live
+gh run download 51109539263 -p 'live-*' -D artifacts/ci-live
 node tools/native-inventory/compare.mjs
 dotnet build tools/native-inventory/live/Live.csproj
 node tools/native-inventory/assess.mjs
 node docs/native-inventory/build-index.mjs
-gh run download 51099261141 -n native-comparison -D artifacts/baseline-comparison
+gh run download 51103905486 -n native-comparison -D artifacts/baseline-comparison
 node tools/native-inventory/review-delta.mjs artifacts/baseline-comparison artifacts/native-comparison
 ```
 

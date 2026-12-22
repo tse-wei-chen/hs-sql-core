@@ -52,5 +52,5 @@ assert.equal(old.pending.size+added.length, current.pending.size+reviewed+exclud
 console.log(JSON.stringify({
   before:old.pending.size, after:current.pending.size, distinctBefore:old.ids.size,
   distinctAfter:current.ids.size, reviewed, roles, excluded, compiled, added, unresolved,
-  verifiedNetReduction:reviewed+compiled.length-added.length
+  verifiedNetReduction:reviewed+excluded.length+compiled.length-added.length
 },null,2))
