@@ -1,27 +1,16 @@
 # HS SQL Core
 
-Compile SQL into parameterized commands or analyze a script without connecting to a database.
-HS SQL Core is an F# library for .NET 8 and .NET 10 with a C# API.
+Compile SQL into parameterized commands, preview schema changes and analyze scripts without a database connection. HS SQL Core is written in F# and exposes a C# API for .NET 8 and .NET 10.
 
-It supports PostgreSQL, MySQL, SQL Server, Oracle, SQLite and Firebird.
-You can use the same dialect for input and output, or choose another target
-when the compiler can preserve the meaning of the statement.
+Supported dialects include PostgreSQL, MySQL, SQL Server, Oracle, SQLite and Firebird. You can compile for the input dialect or choose a different target when the compiler can preserve the statement’s meaning.
 
-## Install
+## Quick start
 
-```shell
+```sh
 dotnet add package HsSqlCore.Compiler
 ```
 
-This installs the current stable version from [NuGet](https://www.nuget.org/packages/HsSqlCore.Compiler). Pin an explicit package version when reproducible restores are required.
-
-## Compile a query
-
-The example uses the 0.4.0 namespaces. For 0.3.0, use the
-`HsSqlAgent.SqlCore` prefix in place of `HsSqlCore.Compiler` in each import.
-
-This example allows access to the `users` table and compiles a PostgreSQL query.
-The result keeps the value `1` in the parameter collection, separate from the SQL text.
+This example uses the 0.4.0 API. Check [NuGet](https://www.nuget.org/packages/HsSqlCore.Compiler) for published versions. For unpublished builds, use a local package source.
 
 ```csharp
 using System;
@@ -47,73 +36,53 @@ foreach (var parameter in command.Parameters)
     Console.WriteLine(parameter.Value);
 ```
 
-Your application supplies the database driver, checks permissions and executes
-the command. You can also inspect the compiled result without executing it.
+The first dialect describes the input and the second selects the target. The example prints the SQL followed by the filter value `1` and row limit `20`.
 
-The compiler depends on `HsSqlCore.Compiler.Abstractions`. The optional PostgreSQL packages for pgvector, pg_trgm, fuzzystrmatch, unaccent, cube, earthdistance, ltree and hstore use the same contracts. See [registering extension functions](docs/extension-functions.md) for setup and package availability.
+```sql
+SELECT "id" FROM "users" WHERE ("id" = @p0) LIMIT @p1
+```
+Your application authorizes access, binds the parameters and executes the SQL with its own driver.
 
-The compilation APIs do not open database connections. The legacy host-facing
-`SqliteUpdateFromKeyAssurance.VerifyLive` and `SqlServerCteUniqueKeyAssurance.VerifyLive`
-APIs are explicit exceptions: they read a caller-owned open connection to mint
-live evidence. SQLite catalog observations are isolated from proof validation;
-the evidence constructor remains private. The host must still revalidate the
-proof in the execution environment and enforce authorization. These APIs remain
-in the driver-free compiler assembly and perform I/O through the host.
+[Runnable C# sample](samples/PackageSmoke) · [Mutations, DDL and script analysis](src/HsSqlCore.Compiler/README.md) · [Dialect and API reference](docs/compiler-api.md)
 
-## What can I do with the compiler?
+## Choose a package
 
-| Task | API |
+| Package and usage | Use it for |
 | --- | --- |
-| Validate a query and bind literal values | `CompileQuery` |
-| Compile supported inserts, updates and deletes | `CompileDml` |
-| Inspect the expected effect of a schema change | `CompileDdl`, `PreviewDdl` |
-| Trace dependencies and schema changes across a script | `ParseScript`, `AnalyzeScript` |
+| [HsSqlCore.Compiler](src/HsSqlCore.Compiler/README.md) | Compile SQL and inspect statements, plans and scripts |
+| [HsSqlCore.Compiler.Abstractions](src/HsSqlCore.Compiler.Abstractions/README.md) | Write an extension library without taking a compiler dependency |
 
-A statement can parse successfully and still fail compilation. Support depends
-on the source and target dialects, database versions and available schema information.
-When the compiler cannot verify a transformation, it rejects the statement.
+For PostgreSQL, add only the packages you need alongside `HsSqlCore.Compiler`. Each link includes installation, registration and a query example.
 
-[Dialect and API reference](https://github.com/tse-wei-chen/hs-sql-core/blob/main/src/HsSqlCore.Compiler/README.md) · [Runnable C# example](https://github.com/tse-wei-chen/hs-sql-core/tree/main/samples/PackageSmoke) · [Build and test](https://github.com/tse-wei-chen/hs-sql-core/blob/main/CONTRIBUTING.md)
+| Optional package | PostgreSQL extension | Use it for |
+| --- | --- | --- |
+| [HsSqlCore.Compiler.Postgres.Pgvector](src/HsSqlCore.Compiler.Postgres.Pgvector/README.md) | `vector` | Vector distance, inner product and dimensions |
+| [HsSqlCore.Compiler.Postgres.PgTrgm](src/HsSqlCore.Compiler.Postgres.PgTrgm/README.md) | `pg_trgm` | Trigram similarity and word matching |
+| [HsSqlCore.Compiler.Postgres.Fuzzystrmatch](src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/README.md) | `fuzzystrmatch` | Edit distance and phonetic matching |
+| [HsSqlCore.Compiler.Postgres.Unaccent](src/HsSqlCore.Compiler.Postgres.Unaccent/README.md) | `unaccent` | Accent removal |
+| [HsSqlCore.Compiler.Postgres.Cube](src/HsSqlCore.Compiler.Postgres.Cube/README.md) | `cube` | Multidimensional points and boxes |
+| [HsSqlCore.Compiler.Postgres.Earthdistance](src/HsSqlCore.Compiler.Postgres.Earthdistance/README.md) | `earthdistance` | Geographic distance and coordinate conversion |
+| [HsSqlCore.Compiler.Postgres.Ltree](src/HsSqlCore.Compiler.Postgres.Ltree/README.md) | `ltree` | Hierarchical paths |
+| [HsSqlCore.Compiler.Postgres.Hstore](src/HsSqlCore.Compiler.Postgres.Hstore/README.md) | `hstore` | Key-value lookups and JSON conversion |
 
-## Compiler and host package boundary
+[Combine packages and verify installations](docs/extension-functions.md) · [Extension sample](samples/ExtensionSmoke)
 
-See [the architecture decision](docs/architecture/compiler-host-boundary.md)
-for the release boundary, legacy API inventory, live-proof requirements and
-Core-first downstream upgrade sequence.
+## Check SQL support
 
-## Public API compatibility
+| Question | Where to look |
+| --- | --- |
+| Can I compile this feature for my target? | [Compiler matrix](docs/compiler-matrix.md) lists default support and rejection reasons by dialect. |
+| Does a version or profile change the result? | [Capability ledger](docs/capabilities.jsonl) records the default and profiled results for each provider and ID. |
+| Which queries ran on a real server? | [Six-engine inventory](docs/native-inventory/README.md) links to tested versions, compiled examples, observed results and remaining candidates. |
 
-**0.4.0 breaks source and binary compatibility with 0.1–0.3.** Move connection,
-metadata and execution contracts into the host. Replace query builder DTOs
-with SQL or immutable `SqlDocument` instances. Use `SqlCoreFacade.CompileQuery` and
-`SqlCoreFacade.CompileDml` in place of instance compilers. Obtain try results
-from the facade. Replace
-the namespace prefix `HsSqlAgent.SqlCore` with `HsSqlCore.Compiler` and
-rebuild all consumers, including plugins. The assembly file remains
-`HsSqlAgent.SqlCore.dll`.
+These reports measure different things. One successful query covers a particular input and server configuration. Engine catalogs include internal routines and omit some SQL syntax, so dividing the example count by the catalog size would give a misleading coverage percentage.
 
-CI compares both target frameworks against the [0.4.0 document API](https://github.com/tse-wei-chen/hs-sql-core/commit/a7eab23ffae89ab4f930b7b33de51912ec221547).
-ApiCompat checks for breaking changes, including public parameter renames,
-without a suppression list. The baseline is a development commit.
+## Development and upgrades
 
-Both pull-request package validation and the NuGet publication workflow restore
-the exact locally packed candidate into an isolated NuGet cache, compare the
-restored package bytes, and execute the same standalone six-dialect C# consumer
-on .NET 8 and .NET 10. Publication must pass this consumer gate before acquiring
-NuGet credentials. Agent applications should upgrade against the released
-compiler version rather than temporary project references.
+- [Build, test and contribute](CONTRIBUTING.md)
+- [Compiler and host responsibilities](docs/architecture/compiler-host-boundary.md)
+- [Release compatibility and migration](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md)
 
-Separate tests cover SQL semantics, diagnostics, execution policy and runtime behavior.
+**0.4.0 breaks source and binary compatibility with 0.1–0.3.** Replace the old `HsSqlAgent.SqlCore` package and namespace prefix with `HsSqlCore.Compiler` and rebuild consumers. Reference only one of the two packages because they share the same assembly name.
 
-## Release changes and migration
-
-See the [Current release compatibility and migration guide](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md)
-for the capability changes, safety contract differences and Core-first upgrade
-sequence. A version in source is a candidate until published on NuGet.
-
-## Upgrading from HsSqlAgent.SqlCore
-
-Replace the old package reference with `HsSqlCore.Compiler`. Change the prefix of all
-`HsSqlAgent.SqlCore` imports to `HsSqlCore.Compiler` and rebuild your application. Both packages provide the same assembly, so reference only one.
-
-Licensed under [Apache 2.0](https://github.com/tse-wei-chen/hs-sql-core/blob/main/LICENSE).
+[Apache 2.0 license](LICENSE)

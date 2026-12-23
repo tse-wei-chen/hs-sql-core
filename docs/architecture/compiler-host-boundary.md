@@ -30,7 +30,7 @@ unrestricted behavior: the host must supply authorization when required.
 
 ## Removed host contracts
 
-Core 0.4.0 removes the nine [host contracts](../../src/HsSqlCore.Compiler/README.md#contract-ownership-and-migration).
+Core 0.4.0 removes the nine [host contracts](../compiler-api.md#contract-ownership-and-migration).
 No forwarding assembly or replacement runtime package is provided.
 Hosts own connection settings, connection tests, provider metadata mapping,
 execution policy, result collection and command execution. The two live
