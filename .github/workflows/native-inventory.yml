@@ -10,6 +10,9 @@ on:
       - 'src/HsSqlCore.Compiler/Capabilities/**'
       - 'src/HsSqlCore.Compiler.Abstractions/**'
       - 'src/HsSqlCore.Compiler.Postgres.Pgvector/**'
+      - 'src/HsSqlCore.Compiler.Postgres.PgTrgm/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Unaccent/**'
       - 'src/HsSqlCore.Compiler/Contracts/ClrContracts.fs'
 permissions:
   contents: read
@@ -18,7 +21,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')) }}
 
 jobs:
-  pgvector:
+  postgres-extensions:
     needs: compiler
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -42,10 +45,16 @@ jobs:
           docker exec -i ${{ job.services.vector.id }} psql -v ON_ERROR_STOP=1 -U postgres <<'SQL'
           CREATE SCHEMA addons;
           CREATE EXTENSION vector WITH SCHEMA addons;
+          CREATE SCHEMA spelling;
+          CREATE EXTENSION pg_trgm WITH SCHEMA addons;
+          CREATE EXTENSION fuzzystrmatch WITH SCHEMA spelling;
+          CREATE EXTENSION unaccent WITH SCHEMA spelling;
+          CREATE TABLE words(original text, normalized text, surname text, limit_value integer);
+          INSERT INTO words VALUES ('caf' || chr(233), 'cafe', 'Smith', 3);
           CREATE TABLE vectors(lhs addons.vector(2), rhs addons.vector(2));
           INSERT INTO vectors VALUES ('[1,0]', '[4,4]');
           SQL
-      - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll pgvector
+      - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll postgres-extensions
         env:
           INVENTORY_CONNECTION: Host=127.0.0.1;Username=postgres;Password=Inventory_123!;Database=postgres
   compiler:

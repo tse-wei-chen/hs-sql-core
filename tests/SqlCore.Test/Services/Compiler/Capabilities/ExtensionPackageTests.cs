@@ -1,6 +1,9 @@
 using HsSqlCore.Compiler;
 using HsSqlCore.Compiler.Abstractions;
 using HsSqlCore.Compiler.Postgres.Pgvector;
+using HsSqlCore.Compiler.Postgres.Fuzzystrmatch;
+using HsSqlCore.Compiler.Postgres.PgTrgm;
+using HsSqlCore.Compiler.Postgres.Unaccent;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Capabilities;
@@ -62,12 +65,41 @@ public sealed class ExtensionPackageTests
     }
 
     [Fact]
+    public void TextPackagesComposeWithVectorAndPreserveIsolation()
+    {
+        const string sql = "SELECT ext_similarity(ext_unaccent(a), b), ext_levenshtein(a,b), ext_vector_dims(v) FROM items";
+        var original = new SqlExecutionPlanPolicy().UsePgvector("vectors", "0.8.1");
+        var policy = original.UsePgTrgm("trigrams", "1.6")
+            .UseFuzzystrmatch("spelling", "1.2").UseUnaccent("accents", "1.1");
+        Assert.Equal(17, policy.ExtensionFunctions.Count);
+        Assert.Equal(new[] { "fuzzystrmatch", "pg_trgm", "unaccent", "vector" },
+            policy.ExtensionFunctions.Values.Select(binding => binding.ExtensionName).Distinct().Order(StringComparer.Ordinal));
+        var plan = Run(policy, sql);
+        Assert.Contains("trigrams.similarity(accents.unaccent(", plan.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("spelling.levenshtein(", plan.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("vectors.vector_dims(", plan.Sql, StringComparison.OrdinalIgnoreCase);
+        var reversed = original.UseUnaccent("accents", "1.1")
+            .UseFuzzystrmatch("spelling", "1.2").UsePgTrgm("trigrams", "1.6");
+        Assert.Equal(plan.PlanFingerprint, Run(reversed, sql).PlanFingerprint);
+        Assert.Throws<SqlCompilationException>(() => Run(original, sql));
+        Assert.Throws<SqlCompilationException>(() => Run(policy, "SELECT ext_levenshtein(a,b,c,d,e) FROM items"));
+        Assert.Throws<SqlCompilationException>(() => Run(policy, "SELECT ext_unaccent(a,b) FROM items"));
+        Assert.Throws<ArgumentException>(() => policy.UsePgTrgm("other", "1.6"));
+        Assert.Throws<ArgumentException>(() => original.UseUnaccent("accents", "1.0"));
+        Assert.Throws<ArgumentException>(() => original.UseFuzzystrmatch("spelling", "1.1"));
+        Assert.Throws<ArgumentException>(() => original.UsePgTrgm("trigrams", "1.5"));
+    }
+
+    [Fact]
     public void PackageAssembliesDoNotReferenceCompilerOrFSharpCore()
     {
         Assert.DoesNotContain(typeof(SqlExecutionPlanPolicy).Assembly.GetReferencedAssemblies(),
             reference => reference.Name == typeof(PgvectorExtension).Assembly.GetName().Name);
-        foreach (var assembly in new[] { typeof(ISqlExtension).Assembly, typeof(HsSqlCore.Compiler.Postgres.Pgvector.PgvectorExtension).Assembly })
+        foreach (var assembly in new[] { typeof(ISqlExtension).Assembly, typeof(PgvectorExtension).Assembly,
+                     typeof(PgTrgmExtension).Assembly, typeof(UnaccentExtension).Assembly, typeof(FuzzystrmatchExtension).Assembly })
         {
+            Assert.DoesNotContain(typeof(SqlExecutionPlanPolicy).Assembly.GetReferencedAssemblies(),
+                reference => assembly != typeof(ISqlExtension).Assembly && reference.Name == assembly.GetName().Name);
             var names = assembly.GetReferencedAssemblies().Select(reference => reference.Name).ToArray();
             Assert.DoesNotContain("HsSqlCore.Compiler", names);
             Assert.DoesNotContain("HsSqlAgent.SqlCore", names);

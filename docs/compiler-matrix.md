@@ -1,4 +1,4 @@
-# Compiler capabilities 2026-12-23.1
+# Compiler capabilities 2026-12-23.2
 
 Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no declaration. See provider details below for restrictions. Regenerate with dotnet fsi tools/inventory.fsx --write after a Debug net10.0 build.
 
@@ -42,6 +42,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.add_months | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.adddate | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.addtime | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.area | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_agg | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_append | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_cat | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -56,6 +57,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.array_replace | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_to_json | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_to_string | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.array_to_tsvector | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_upper | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.ascii | Rejected | Supported | Supported | Supported | Supported | Rejected |
 | function.ascii_char | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
@@ -91,15 +93,21 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.bit_xor | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.bit_xor_agg | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.bitand | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.bitor | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.bitxor | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.bool_and | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.bool_or | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.box | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.btrim | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.cardinality | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.cbrt | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.center | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.char | Supported | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.char_to_uuid | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.chr | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
+| function.circle | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.coalesce | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.coercibility | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.compose | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.concat | Rejected | Supported | Supported | Supported | Supported | Rejected |
 | function.concat_ws | Rejected | Supported | Supported | Supported | Rejected | Rejected |
@@ -117,6 +125,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.cume_dist | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.datalength | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.datetime | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.dayname | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.dayofmonth | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.dayofweek | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.dayofyear | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -124,6 +133,8 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.decompose | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.degrees | Rejected | Supported | Supported | Supported | Rejected | Rejected |
 | function.dense_rank | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.diagonal | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.diameter | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.difference | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.div | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.elt | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -138,13 +149,19 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.find_in_set | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.first_value | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.floor | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.format_bytes | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.format_pico_time | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.from_base64 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.from_days | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.from_unixtime | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.gcd | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.get_bit | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.get_byte | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.glob | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.greatest | Rejected | Supported | Supported | Rejected | Supported | Rejected |
+| function.gtid_subset | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.gtid_subtract | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.height | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.hex | Supported | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.hex_decode | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.hex_encode | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
@@ -160,14 +177,21 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.instr4 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.instrb | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.instrc | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.int4range | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.int8range | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.is_ipv4 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.is_ipv4_compat | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.is_ipv4_mapped | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.is_ipv6 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.is_uuid | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.isdate | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
+| function.isempty | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.ishorizontal | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.isjson | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.isnumeric | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
+| function.isparallel | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.isperp | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.isvertical | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.json | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.json_array | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_array_append | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -184,6 +208,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.json_insert | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_keys | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_length | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.json_merge | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_merge_patch | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_merge_preserve | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_modify | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
@@ -238,12 +263,16 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.lengthb | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.lengthc | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.likely | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.line | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.ln | Rejected | Supported | Supported | Rejected | Supported | Supported |
 | function.log | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.log10 | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.log2 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.lower | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.lower_inc | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.lower_inf | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.lpad | Rejected | Supported | Supported | Rejected | Supported | Supported |
+| function.lseg | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.ltrim | Supported | Supported | Supported | Supported | Supported | Translated |
 | function.make_set | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.makedate | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -266,15 +295,24 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.min_scale | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.minvalue | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.mod | Rejected | Supported | Supported | Rejected | Supported | Supported |
+| function.monthname | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.months_between | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.nanvl | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.nchar | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.nchr | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.nls_charset_id | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.nls_charset_name | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.nls_initcap | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.nls_lower | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.nls_upper | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.npoints | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.nth_value | Supported | Supported | Supported | Rejected | Supported | Supported |
 | function.ntile | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.nullif | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.num_nonnulls | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.num_nulls | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.numnode | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.numrange | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.nvl2 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.oct | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.octet_length | Rejected | Supported | Supported | Rejected | Rejected | Supported |
@@ -288,6 +326,9 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.pg_size_bytes | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_size_pretty | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pi | Rejected | Supported | Supported | Supported | Rejected | Supported |
+| function.plainto_tsquery | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.point | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.polygon | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pow | Rejected | Supported | Supported | Rejected | Rejected | Rejected |
 | function.power | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.printf | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -299,8 +340,11 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.quoted_identifier | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.quotename | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.radians | Rejected | Supported | Supported | Supported | Rejected | Rejected |
+| function.radius | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.range_merge | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.rank | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.rawtohex | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.rawtonhex | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.regexp_count | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.regexp_instr | Rejected | Supported | Supported | Rejected | Supported | Rejected |
 | function.regexp_match | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -331,10 +375,14 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.sec_to_time | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.set_bit | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.set_byte | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.sha | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.sha1 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.sha2 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.sign | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.sin | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.sind | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.sinh | Rejected | Supported | Rejected | Rejected | Supported | Supported |
+| function.slope | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.soundex | Rejected | Rejected | Supported | Supported | Supported | Rejected |
 | function.space | Rejected | Rejected | Supported | Supported | Rejected | Rejected |
 | function.split_part | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -430,10 +478,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.stddev_samp | Rejected | Supported | Supported | Rejected | Supported | Supported |
 | function.stdev | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.stdevp | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
+| function.str_to_date | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.strcmp | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.strftime | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.string_escape | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.string_to_array | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.strip | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.stuff | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.subdate | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.substr2 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
@@ -447,6 +497,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.tand | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.tanh | Rejected | Supported | Rejected | Rejected | Supported | Supported |
 | function.time | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.time_format | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.time_to_sec | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.timediff | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.to_base64 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -460,12 +511,16 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.to_number | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.to_oct | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.to_seconds | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.to_single_byte | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.to_tsvector | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.total | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.translate | Rejected | Supported | Rejected | Supported | Supported | Rejected |
 | function.trim | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.trim_array | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.trim_scale | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.trunc | Rejected | Supported | Rejected | Rejected | Supported | Supported |
+| function.ts_delete | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.tsvector_to_array | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.typeof | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.ucase | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.unhex | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -478,6 +533,8 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.unixepoch | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.unlikely | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.upper | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.upper_inc | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.upper_inf | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.uuid_to_bin | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.uuid_to_char | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.var | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
@@ -485,8 +542,10 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.var_samp | Rejected | Supported | Supported | Rejected | Supported | Supported |
 | function.variance | Rejected | Supported | Supported | Rejected | Supported | Rejected |
 | function.varp | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
+| function.vsize | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.weekday | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.weekofyear | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.width | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.width_bucket | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xml_is_well_formed | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xml_is_well_formed_content | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -560,12 +619,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L559](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L559)
-- `function.date_format` [ExpressionRules.fs L435](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L435)
-- `function.date_parse` [ExpressionRules.fs L439](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L439)
-- `function.json_extract` [ExpressionRules.fs L516](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L516)
-- `function.json_set` [ExpressionRules.fs L518](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L518)
-- `function.regex_match` [ExpressionRules.fs L412](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L412), [ExpressionRules.fs L418](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L418), [ExpressionRules.fs L419](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L419)
+- `function.current_time` [ExpressionRules.fs L573](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L573)
+- `function.date_format` [ExpressionRules.fs L449](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L449)
+- `function.date_parse` [ExpressionRules.fs L453](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L453)
+- `function.json_extract` [ExpressionRules.fs L530](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L530)
+- `function.json_set` [ExpressionRules.fs L532](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L532)
+- `function.regex_match` [ExpressionRules.fs L426](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L426), [ExpressionRules.fs L432](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L432), [ExpressionRules.fs L433](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L433)
 - `json.path.property_chain` [Renderer.fs L990](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L990), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
@@ -581,8 +640,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L615](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L615)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L55](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L55)
 - `sqlserver.with_update.from` [AggregateValidation.fs L542](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L542)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L664](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L664), [ExpressionRules.fs L667](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L667)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L374](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L374), [ExpressionRules.fs L379](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L379)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L678](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L678), [ExpressionRules.fs L681](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L681)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L388](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L388), [ExpressionRules.fs L393](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L393)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -625,6 +684,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.add_months` (Rejected) SQL capability 'function.add_months' is unavailable for Firebird.
 - `function.adddate` (Rejected) SQL capability 'function.adddate' is unavailable for Firebird.
 - `function.addtime` (Rejected) SQL capability 'function.addtime' is unavailable for Firebird.
+- `function.area` (Rejected) SQL capability 'function.area' is unavailable for Firebird.
 - `function.array_agg` (Rejected) SQL capability 'function.array_agg' is unavailable for Firebird.
 - `function.array_append` (Rejected) SQL capability 'function.array_append' is unavailable for Firebird.
 - `function.array_cat` (Rejected) SQL capability 'function.array_cat' is unavailable for Firebird.
@@ -639,6 +699,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_replace` (Rejected) SQL capability 'function.array_replace' is unavailable for Firebird.
 - `function.array_to_json` (Rejected) SQL capability 'function.array_to_json' is unavailable for Firebird.
 - `function.array_to_string` (Rejected) SQL capability 'function.array_to_string' is unavailable for Firebird.
+- `function.array_to_tsvector` (Rejected) SQL capability 'function.array_to_tsvector' is unavailable for Firebird.
 - `function.array_upper` (Rejected) SQL capability 'function.array_upper' is unavailable for Firebird.
 - `function.ascii` (Rejected) SQL capability 'function.ascii' is unavailable for Firebird.
 - `function.ascii_char` (Supported) Native-only ASCII_CHAR accepts 1 argument(s). Types and semantics follow the server.
@@ -674,15 +735,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bit_xor` (Rejected) SQL capability 'function.bit_xor' is unavailable for Firebird.
 - `function.bit_xor_agg` (Rejected) SQL capability 'function.bit_xor_agg' is unavailable for Firebird.
 - `function.bitand` (Rejected) SQL capability 'function.bitand' is unavailable for Firebird.
+- `function.bitor` (Rejected) SQL capability 'function.bitor' is unavailable for Firebird.
+- `function.bitxor` (Rejected) SQL capability 'function.bitxor' is unavailable for Firebird.
 - `function.bool_and` (Rejected) SQL capability 'function.bool_and' is unavailable for Firebird.
 - `function.bool_or` (Rejected) SQL capability 'function.bool_or' is unavailable for Firebird.
+- `function.box` (Rejected) SQL capability 'function.box' is unavailable for Firebird.
 - `function.btrim` (Rejected) SQL capability 'function.btrim' is unavailable for Firebird.
 - `function.cardinality` (Rejected) SQL capability 'function.cardinality' is unavailable for Firebird.
 - `function.cbrt` (Rejected) SQL capability 'function.cbrt' is unavailable for Firebird.
+- `function.center` (Rejected) SQL capability 'function.center' is unavailable for Firebird.
 - `function.char` (Rejected) SQL capability 'function.char' is unavailable for Firebird.
 - `function.char_to_uuid` (Supported) Native-only CHAR_TO_UUID accepts 1 argument(s). Types and semantics follow the server.
 - `function.chr` (Rejected) SQL capability 'function.chr' is unavailable for Firebird.
+- `function.circle` (Rejected) SQL capability 'function.circle' is unavailable for Firebird.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.coercibility` (Rejected) SQL capability 'function.coercibility' is unavailable for Firebird.
 - `function.compose` (Rejected) SQL capability 'function.compose' is unavailable for Firebird.
 - `function.concat` (Rejected) SQL capability 'function.concat' is unavailable for Firebird.
 - `function.concat_ws` (Rejected) SQL capability 'function.concat_ws' is unavailable for Firebird.
@@ -700,6 +767,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.datalength` (Rejected) SQL capability 'function.datalength' is unavailable for Firebird.
 - `function.datetime` (Rejected) SQL capability 'function.datetime' is unavailable for Firebird.
+- `function.dayname` (Rejected) SQL capability 'function.dayname' is unavailable for Firebird.
 - `function.dayofmonth` (Rejected) SQL capability 'function.dayofmonth' is unavailable for Firebird.
 - `function.dayofweek` (Rejected) SQL capability 'function.dayofweek' is unavailable for Firebird.
 - `function.dayofyear` (Rejected) SQL capability 'function.dayofyear' is unavailable for Firebird.
@@ -707,6 +775,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.decompose` (Rejected) SQL capability 'function.decompose' is unavailable for Firebird.
 - `function.degrees` (Rejected) SQL capability 'function.degrees' is unavailable for Firebird.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.diagonal` (Rejected) SQL capability 'function.diagonal' is unavailable for Firebird.
+- `function.diameter` (Rejected) SQL capability 'function.diameter' is unavailable for Firebird.
 - `function.difference` (Rejected) SQL capability 'function.difference' is unavailable for Firebird.
 - `function.div` (Rejected) SQL capability 'function.div' is unavailable for Firebird.
 - `function.elt` (Rejected) SQL capability 'function.elt' is unavailable for Firebird.
@@ -721,13 +791,19 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.find_in_set` (Rejected) SQL capability 'function.find_in_set' is unavailable for Firebird.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.floor` (Supported) Core models FLOOR as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.format_bytes` (Rejected) SQL capability 'function.format_bytes' is unavailable for Firebird.
+- `function.format_pico_time` (Rejected) SQL capability 'function.format_pico_time' is unavailable for Firebird.
 - `function.from_base64` (Rejected) SQL capability 'function.from_base64' is unavailable for Firebird.
 - `function.from_days` (Rejected) SQL capability 'function.from_days' is unavailable for Firebird.
+- `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for Firebird.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for Firebird.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' is unavailable for Firebird.
 - `function.get_byte` (Rejected) SQL capability 'function.get_byte' is unavailable for Firebird.
 - `function.glob` (Rejected) SQL capability 'function.glob' is unavailable for Firebird.
 - `function.greatest` (Rejected) SQL capability 'function.greatest' is unavailable for Firebird.
+- `function.gtid_subset` (Rejected) SQL capability 'function.gtid_subset' is unavailable for Firebird.
+- `function.gtid_subtract` (Rejected) SQL capability 'function.gtid_subtract' is unavailable for Firebird.
+- `function.height` (Rejected) SQL capability 'function.height' is unavailable for Firebird.
 - `function.hex` (Rejected) SQL capability 'function.hex' is unavailable for Firebird.
 - `function.hex_decode` (Supported) Native-only HEX_DECODE accepts 1 argument(s). Types and semantics follow the server.
 - `function.hex_encode` (Supported) Native-only HEX_ENCODE accepts 1 argument(s). Types and semantics follow the server.
@@ -743,14 +819,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.instr4` (Rejected) SQL capability 'function.instr4' is unavailable for Firebird.
 - `function.instrb` (Rejected) SQL capability 'function.instrb' is unavailable for Firebird.
 - `function.instrc` (Rejected) SQL capability 'function.instrc' is unavailable for Firebird.
+- `function.int4range` (Rejected) SQL capability 'function.int4range' is unavailable for Firebird.
+- `function.int8range` (Rejected) SQL capability 'function.int8range' is unavailable for Firebird.
 - `function.is_ipv4` (Rejected) SQL capability 'function.is_ipv4' is unavailable for Firebird.
 - `function.is_ipv4_compat` (Rejected) SQL capability 'function.is_ipv4_compat' is unavailable for Firebird.
 - `function.is_ipv4_mapped` (Rejected) SQL capability 'function.is_ipv4_mapped' is unavailable for Firebird.
 - `function.is_ipv6` (Rejected) SQL capability 'function.is_ipv6' is unavailable for Firebird.
 - `function.is_uuid` (Rejected) SQL capability 'function.is_uuid' is unavailable for Firebird.
 - `function.isdate` (Rejected) SQL capability 'function.isdate' is unavailable for Firebird.
+- `function.isempty` (Rejected) SQL capability 'function.isempty' is unavailable for Firebird.
+- `function.ishorizontal` (Rejected) SQL capability 'function.ishorizontal' is unavailable for Firebird.
 - `function.isjson` (Rejected) SQL capability 'function.isjson' is unavailable for Firebird.
 - `function.isnumeric` (Rejected) SQL capability 'function.isnumeric' is unavailable for Firebird.
+- `function.isparallel` (Rejected) SQL capability 'function.isparallel' is unavailable for Firebird.
+- `function.isperp` (Rejected) SQL capability 'function.isperp' is unavailable for Firebird.
+- `function.isvertical` (Rejected) SQL capability 'function.isvertical' is unavailable for Firebird.
 - `function.json` (Rejected) SQL capability 'function.json' is unavailable for Firebird.
 - `function.json_array` (Rejected) SQL capability 'function.json_array' is unavailable for Firebird.
 - `function.json_array_append` (Rejected) SQL capability 'function.json_array_append' is unavailable for Firebird.
@@ -767,6 +850,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_insert` (Rejected) SQL capability 'function.json_insert' is unavailable for Firebird.
 - `function.json_keys` (Rejected) SQL capability 'function.json_keys' is unavailable for Firebird.
 - `function.json_length` (Rejected) SQL capability 'function.json_length' is unavailable for Firebird.
+- `function.json_merge` (Rejected) SQL capability 'function.json_merge' is unavailable for Firebird.
 - `function.json_merge_patch` (Rejected) SQL capability 'function.json_merge_patch' is unavailable for Firebird.
 - `function.json_merge_preserve` (Rejected) SQL capability 'function.json_merge_preserve' is unavailable for Firebird.
 - `function.json_modify` (Rejected) SQL capability 'function.json_modify' is unavailable for Firebird.
@@ -821,12 +905,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.lengthb` (Rejected) SQL capability 'function.lengthb' is unavailable for Firebird.
 - `function.lengthc` (Rejected) SQL capability 'function.lengthc' is unavailable for Firebird.
 - `function.likely` (Rejected) SQL capability 'function.likely' is unavailable for Firebird.
+- `function.line` (Rejected) SQL capability 'function.line' is unavailable for Firebird.
 - `function.ln` (Supported) Native-only LN accepts 1 argument(s). Types and semantics follow the server.
 - `function.log` (Supported) Native-only LOG accepts 2 argument(s). Base and argument order follow the server.
 - `function.log10` (Supported) Native-only LOG10 accepts 1 argument(s). Types and semantics follow the server.
 - `function.log2` (Rejected) SQL capability 'function.log2' is unavailable for Firebird.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lower_inc` (Rejected) SQL capability 'function.lower_inc' is unavailable for Firebird.
+- `function.lower_inf` (Rejected) SQL capability 'function.lower_inf' is unavailable for Firebird.
 - `function.lpad` (Supported) Native-only LPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.lseg` (Rejected) SQL capability 'function.lseg' is unavailable for Firebird.
 - `function.ltrim` (Translated) Firebird uses TRIM with LEADING or TRAILING for a single unqualified argument.
 - `function.make_set` (Rejected) SQL capability 'function.make_set' is unavailable for Firebird.
 - `function.makedate` (Rejected) SQL capability 'function.makedate' is unavailable for Firebird.
@@ -849,15 +937,24 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.min_scale` (Rejected) SQL capability 'function.min_scale' is unavailable for Firebird.
 - `function.minvalue` (Supported) Native-only MINVALUE accepts at least 1 argument(s). Types and semantics follow the server.
 - `function.mod` (Supported) Native-only MOD accepts 2 argument(s). Types and semantics follow the server.
+- `function.monthname` (Rejected) SQL capability 'function.monthname' is unavailable for Firebird.
 - `function.months_between` (Rejected) SQL capability 'function.months_between' is unavailable for Firebird.
 - `function.nanvl` (Rejected) SQL capability 'function.nanvl' is unavailable for Firebird.
 - `function.nchar` (Rejected) SQL capability 'function.nchar' is unavailable for Firebird.
 - `function.nchr` (Rejected) SQL capability 'function.nchr' is unavailable for Firebird.
+- `function.nls_charset_id` (Rejected) SQL capability 'function.nls_charset_id' is unavailable for Firebird.
+- `function.nls_charset_name` (Rejected) SQL capability 'function.nls_charset_name' is unavailable for Firebird.
+- `function.nls_initcap` (Rejected) SQL capability 'function.nls_initcap' is unavailable for Firebird.
+- `function.nls_lower` (Rejected) SQL capability 'function.nls_lower' is unavailable for Firebird.
+- `function.nls_upper` (Rejected) SQL capability 'function.nls_upper' is unavailable for Firebird.
+- `function.npoints` (Rejected) SQL capability 'function.npoints' is unavailable for Firebird.
 - `function.nth_value` (Supported) Core models NTH_VALUE as a Window function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.num_nonnulls` (Rejected) SQL capability 'function.num_nonnulls' is unavailable for Firebird.
 - `function.num_nulls` (Rejected) SQL capability 'function.num_nulls' is unavailable for Firebird.
+- `function.numnode` (Rejected) SQL capability 'function.numnode' is unavailable for Firebird.
+- `function.numrange` (Rejected) SQL capability 'function.numrange' is unavailable for Firebird.
 - `function.nvl2` (Rejected) SQL capability 'function.nvl2' is unavailable for Firebird.
 - `function.oct` (Rejected) SQL capability 'function.oct' is unavailable for Firebird.
 - `function.octet_length` (Supported) Native-only OCTET_LENGTH accepts 1 argument(s). Types and semantics follow the server.
@@ -871,6 +968,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_size_bytes` (Rejected) SQL capability 'function.pg_size_bytes' is unavailable for Firebird.
 - `function.pg_size_pretty` (Rejected) SQL capability 'function.pg_size_pretty' is unavailable for Firebird.
 - `function.pi` (Supported) Native-only PI accepts 0 argument(s). Types and semantics follow the server.
+- `function.plainto_tsquery` (Rejected) SQL capability 'function.plainto_tsquery' is unavailable for Firebird.
+- `function.point` (Rejected) SQL capability 'function.point' is unavailable for Firebird.
+- `function.polygon` (Rejected) SQL capability 'function.polygon' is unavailable for Firebird.
 - `function.pow` (Rejected) SQL capability 'function.pow' is unavailable for Firebird.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for Firebird.
@@ -882,8 +982,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
 - `function.quotename` (Rejected) SQL capability 'function.quotename' is unavailable for Firebird.
 - `function.radians` (Rejected) SQL capability 'function.radians' is unavailable for Firebird.
+- `function.radius` (Rejected) SQL capability 'function.radius' is unavailable for Firebird.
+- `function.range_merge` (Rejected) SQL capability 'function.range_merge' is unavailable for Firebird.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rawtohex` (Rejected) SQL capability 'function.rawtohex' is unavailable for Firebird.
+- `function.rawtonhex` (Rejected) SQL capability 'function.rawtonhex' is unavailable for Firebird.
 - `function.regexp_count` (Rejected) SQL capability 'function.regexp_count' is unavailable for Firebird.
 - `function.regexp_instr` (Rejected) SQL capability 'function.regexp_instr' is unavailable for Firebird.
 - `function.regexp_match` (Rejected) SQL capability 'function.regexp_match' is unavailable for Firebird.
@@ -914,10 +1017,14 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sec_to_time` (Rejected) SQL capability 'function.sec_to_time' is unavailable for Firebird.
 - `function.set_bit` (Rejected) SQL capability 'function.set_bit' is unavailable for Firebird.
 - `function.set_byte` (Rejected) SQL capability 'function.set_byte' is unavailable for Firebird.
+- `function.sha` (Rejected) SQL capability 'function.sha' is unavailable for Firebird.
+- `function.sha1` (Rejected) SQL capability 'function.sha1' is unavailable for Firebird.
+- `function.sha2` (Rejected) SQL capability 'function.sha2' is unavailable for Firebird.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sind` (Rejected) SQL capability 'function.sind' is unavailable for Firebird.
 - `function.sinh` (Supported) Native-only SINH accepts 1 argument(s). Types and semantics follow the server.
+- `function.slope` (Rejected) SQL capability 'function.slope' is unavailable for Firebird.
 - `function.soundex` (Rejected) SQL capability 'function.soundex' is unavailable for Firebird.
 - `function.space` (Rejected) SQL capability 'function.space' is unavailable for Firebird.
 - `function.split_part` (Rejected) SQL capability 'function.split_part' is unavailable for Firebird.
@@ -1013,10 +1120,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.stddev_samp` (Supported) Native-only STDDEV_SAMP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.stdev` (Rejected) SQL capability 'function.stdev' is unavailable for Firebird.
 - `function.stdevp` (Rejected) SQL capability 'function.stdevp' is unavailable for Firebird.
+- `function.str_to_date` (Rejected) SQL capability 'function.str_to_date' is unavailable for Firebird.
 - `function.strcmp` (Rejected) SQL capability 'function.strcmp' is unavailable for Firebird.
 - `function.strftime` (Rejected) SQL capability 'function.strftime' is unavailable for Firebird.
 - `function.string_escape` (Rejected) SQL capability 'function.string_escape' is unavailable for Firebird.
 - `function.string_to_array` (Rejected) SQL capability 'function.string_to_array' is unavailable for Firebird.
+- `function.strip` (Rejected) SQL capability 'function.strip' is unavailable for Firebird.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for Firebird.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for Firebird.
 - `function.substr2` (Rejected) SQL capability 'function.substr2' is unavailable for Firebird.
@@ -1030,6 +1139,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.tand` (Rejected) SQL capability 'function.tand' is unavailable for Firebird.
 - `function.tanh` (Supported) Native-only TANH accepts 1 argument(s). Types and semantics follow the server.
 - `function.time` (Rejected) SQL capability 'function.time' is unavailable for Firebird.
+- `function.time_format` (Rejected) SQL capability 'function.time_format' is unavailable for Firebird.
 - `function.time_to_sec` (Rejected) SQL capability 'function.time_to_sec' is unavailable for Firebird.
 - `function.timediff` (Rejected) SQL capability 'function.timediff' is unavailable for Firebird.
 - `function.to_base64` (Rejected) SQL capability 'function.to_base64' is unavailable for Firebird.
@@ -1043,12 +1153,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.to_number` (Rejected) SQL capability 'function.to_number' is unavailable for Firebird.
 - `function.to_oct` (Rejected) SQL capability 'function.to_oct' is unavailable for Firebird.
 - `function.to_seconds` (Rejected) SQL capability 'function.to_seconds' is unavailable for Firebird.
+- `function.to_single_byte` (Rejected) SQL capability 'function.to_single_byte' is unavailable for Firebird.
+- `function.to_tsvector` (Rejected) SQL capability 'function.to_tsvector' is unavailable for Firebird.
 - `function.total` (Rejected) SQL capability 'function.total' is unavailable for Firebird.
 - `function.translate` (Rejected) SQL capability 'function.translate' is unavailable for Firebird.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim_array` (Rejected) SQL capability 'function.trim_array' is unavailable for Firebird.
 - `function.trim_scale` (Rejected) SQL capability 'function.trim_scale' is unavailable for Firebird.
 - `function.trunc` (Supported) Native-only TRUNC accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.ts_delete` (Rejected) SQL capability 'function.ts_delete' is unavailable for Firebird.
+- `function.tsvector_to_array` (Rejected) SQL capability 'function.tsvector_to_array' is unavailable for Firebird.
 - `function.typeof` (Rejected) SQL capability 'function.typeof' is unavailable for Firebird.
 - `function.ucase` (Rejected) SQL capability 'function.ucase' is unavailable for Firebird.
 - `function.unhex` (Rejected) SQL capability 'function.unhex' is unavailable for Firebird.
@@ -1061,6 +1175,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.unixepoch` (Rejected) SQL capability 'function.unixepoch' is unavailable for Firebird.
 - `function.unlikely` (Rejected) SQL capability 'function.unlikely' is unavailable for Firebird.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.upper_inc` (Rejected) SQL capability 'function.upper_inc' is unavailable for Firebird.
+- `function.upper_inf` (Rejected) SQL capability 'function.upper_inf' is unavailable for Firebird.
 - `function.uuid_to_bin` (Rejected) SQL capability 'function.uuid_to_bin' is unavailable for Firebird.
 - `function.uuid_to_char` (Supported) Native-only UUID_TO_CHAR accepts 1 argument(s). Types and semantics follow the server.
 - `function.var` (Rejected) SQL capability 'function.var' is unavailable for Firebird.
@@ -1068,8 +1184,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.var_samp` (Supported) Native-only VAR_SAMP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.variance` (Rejected) SQL capability 'function.variance' is unavailable for Firebird.
 - `function.varp` (Rejected) SQL capability 'function.varp' is unavailable for Firebird.
+- `function.vsize` (Rejected) SQL capability 'function.vsize' is unavailable for Firebird.
 - `function.weekday` (Rejected) SQL capability 'function.weekday' is unavailable for Firebird.
 - `function.weekofyear` (Rejected) SQL capability 'function.weekofyear' is unavailable for Firebird.
+- `function.width` (Rejected) SQL capability 'function.width' is unavailable for Firebird.
 - `function.width_bucket` (Rejected) SQL capability 'function.width_bucket' is unavailable for Firebird.
 - `function.xml_is_well_formed` (Rejected) SQL capability 'function.xml_is_well_formed' is unavailable for Firebird.
 - `function.xml_is_well_formed_content` (Rejected) SQL capability 'function.xml_is_well_formed_content' is unavailable for Firebird.
@@ -1179,6 +1297,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.add_months` (Rejected) SQL capability 'function.add_months' is unavailable for MsSqlServer.
 - `function.adddate` (Rejected) SQL capability 'function.adddate' is unavailable for MsSqlServer.
 - `function.addtime` (Rejected) SQL capability 'function.addtime' is unavailable for MsSqlServer.
+- `function.area` (Rejected) SQL capability 'function.area' is unavailable for MsSqlServer.
 - `function.array_agg` (Rejected) SQL capability 'function.array_agg' is unavailable for MsSqlServer.
 - `function.array_append` (Rejected) SQL capability 'function.array_append' is unavailable for MsSqlServer.
 - `function.array_cat` (Rejected) SQL capability 'function.array_cat' is unavailable for MsSqlServer.
@@ -1193,6 +1312,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_replace` (Rejected) SQL capability 'function.array_replace' is unavailable for MsSqlServer.
 - `function.array_to_json` (Rejected) SQL capability 'function.array_to_json' is unavailable for MsSqlServer.
 - `function.array_to_string` (Rejected) SQL capability 'function.array_to_string' is unavailable for MsSqlServer.
+- `function.array_to_tsvector` (Rejected) SQL capability 'function.array_to_tsvector' is unavailable for MsSqlServer.
 - `function.array_upper` (Rejected) SQL capability 'function.array_upper' is unavailable for MsSqlServer.
 - `function.ascii` (Supported) Native-only ASCII accepts 1 argument(s). Types and semantics follow the server.
 - `function.ascii_char` (Rejected) SQL capability 'function.ascii_char' is unavailable for MsSqlServer.
@@ -1228,15 +1348,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bit_xor` (Rejected) SQL capability 'function.bit_xor' is unavailable for MsSqlServer.
 - `function.bit_xor_agg` (Rejected) SQL capability 'function.bit_xor_agg' is unavailable for MsSqlServer.
 - `function.bitand` (Rejected) SQL capability 'function.bitand' is unavailable for MsSqlServer.
+- `function.bitor` (Rejected) SQL capability 'function.bitor' is unavailable for MsSqlServer.
+- `function.bitxor` (Rejected) SQL capability 'function.bitxor' is unavailable for MsSqlServer.
 - `function.bool_and` (Rejected) SQL capability 'function.bool_and' is unavailable for MsSqlServer.
 - `function.bool_or` (Rejected) SQL capability 'function.bool_or' is unavailable for MsSqlServer.
+- `function.box` (Rejected) SQL capability 'function.box' is unavailable for MsSqlServer.
 - `function.btrim` (Rejected) SQL capability 'function.btrim' is unavailable for MsSqlServer.
 - `function.cardinality` (Rejected) SQL capability 'function.cardinality' is unavailable for MsSqlServer.
 - `function.cbrt` (Rejected) SQL capability 'function.cbrt' is unavailable for MsSqlServer.
+- `function.center` (Rejected) SQL capability 'function.center' is unavailable for MsSqlServer.
 - `function.char` (Supported) Native-only CHAR accepts 1 argument(s). Types and semantics follow the server.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for MsSqlServer.
 - `function.chr` (Rejected) SQL capability 'function.chr' is unavailable for MsSqlServer.
+- `function.circle` (Rejected) SQL capability 'function.circle' is unavailable for MsSqlServer.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.coercibility` (Rejected) SQL capability 'function.coercibility' is unavailable for MsSqlServer.
 - `function.compose` (Rejected) SQL capability 'function.compose' is unavailable for MsSqlServer.
 - `function.concat` (Supported) Native-only CONCAT accepts 2 to 254 argument(s). Types and semantics follow the server.
 - `function.concat_ws` (Supported) Native-only CONCAT_WS accepts 3 to 254 argument(s). Types and semantics follow the server.
@@ -1254,6 +1380,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.datalength` (Supported) Native-only DATALENGTH accepts 1 argument(s). Types and semantics follow the server.
 - `function.datetime` (Rejected) SQL capability 'function.datetime' is unavailable for MsSqlServer.
+- `function.dayname` (Rejected) SQL capability 'function.dayname' is unavailable for MsSqlServer.
 - `function.dayofmonth` (Rejected) SQL capability 'function.dayofmonth' is unavailable for MsSqlServer.
 - `function.dayofweek` (Rejected) SQL capability 'function.dayofweek' is unavailable for MsSqlServer.
 - `function.dayofyear` (Rejected) SQL capability 'function.dayofyear' is unavailable for MsSqlServer.
@@ -1261,6 +1388,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.decompose` (Rejected) SQL capability 'function.decompose' is unavailable for MsSqlServer.
 - `function.degrees` (Supported) Native-only DEGREES accepts 1 argument(s). Types and semantics follow the server.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.diagonal` (Rejected) SQL capability 'function.diagonal' is unavailable for MsSqlServer.
+- `function.diameter` (Rejected) SQL capability 'function.diameter' is unavailable for MsSqlServer.
 - `function.difference` (Supported) Native-only DIFFERENCE accepts 2 argument(s). Types and semantics follow the server.
 - `function.div` (Rejected) SQL capability 'function.div' is unavailable for MsSqlServer.
 - `function.elt` (Rejected) SQL capability 'function.elt' is unavailable for MsSqlServer.
@@ -1275,13 +1404,19 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.find_in_set` (Rejected) SQL capability 'function.find_in_set' is unavailable for MsSqlServer.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.floor` (Supported) Core models FLOOR as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.format_bytes` (Rejected) SQL capability 'function.format_bytes' is unavailable for MsSqlServer.
+- `function.format_pico_time` (Rejected) SQL capability 'function.format_pico_time' is unavailable for MsSqlServer.
 - `function.from_base64` (Rejected) SQL capability 'function.from_base64' is unavailable for MsSqlServer.
 - `function.from_days` (Rejected) SQL capability 'function.from_days' is unavailable for MsSqlServer.
+- `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for MsSqlServer.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for MsSqlServer.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' requires SQL Server 2022+.
 - `function.get_byte` (Rejected) SQL capability 'function.get_byte' is unavailable for MsSqlServer.
 - `function.glob` (Rejected) SQL capability 'function.glob' is unavailable for MsSqlServer.
 - `function.greatest` (Rejected) SQL capability 'function.greatest' is unavailable for MsSqlServer.
+- `function.gtid_subset` (Rejected) SQL capability 'function.gtid_subset' is unavailable for MsSqlServer.
+- `function.gtid_subtract` (Rejected) SQL capability 'function.gtid_subtract' is unavailable for MsSqlServer.
+- `function.height` (Rejected) SQL capability 'function.height' is unavailable for MsSqlServer.
 - `function.hex` (Rejected) SQL capability 'function.hex' is unavailable for MsSqlServer.
 - `function.hex_decode` (Rejected) SQL capability 'function.hex_decode' is unavailable for MsSqlServer.
 - `function.hex_encode` (Rejected) SQL capability 'function.hex_encode' is unavailable for MsSqlServer.
@@ -1297,14 +1432,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.instr4` (Rejected) SQL capability 'function.instr4' is unavailable for MsSqlServer.
 - `function.instrb` (Rejected) SQL capability 'function.instrb' is unavailable for MsSqlServer.
 - `function.instrc` (Rejected) SQL capability 'function.instrc' is unavailable for MsSqlServer.
+- `function.int4range` (Rejected) SQL capability 'function.int4range' is unavailable for MsSqlServer.
+- `function.int8range` (Rejected) SQL capability 'function.int8range' is unavailable for MsSqlServer.
 - `function.is_ipv4` (Rejected) SQL capability 'function.is_ipv4' is unavailable for MsSqlServer.
 - `function.is_ipv4_compat` (Rejected) SQL capability 'function.is_ipv4_compat' is unavailable for MsSqlServer.
 - `function.is_ipv4_mapped` (Rejected) SQL capability 'function.is_ipv4_mapped' is unavailable for MsSqlServer.
 - `function.is_ipv6` (Rejected) SQL capability 'function.is_ipv6' is unavailable for MsSqlServer.
 - `function.is_uuid` (Rejected) SQL capability 'function.is_uuid' is unavailable for MsSqlServer.
 - `function.isdate` (Supported) Native-only ISDATE accepts 1 argument(s). Types and semantics follow the server.
+- `function.isempty` (Rejected) SQL capability 'function.isempty' is unavailable for MsSqlServer.
+- `function.ishorizontal` (Rejected) SQL capability 'function.ishorizontal' is unavailable for MsSqlServer.
 - `function.isjson` (Supported) Native-only ISJSON accepts 1 argument(s). Types and semantics follow the server.
 - `function.isnumeric` (Supported) Native-only ISNUMERIC accepts 1 argument(s). Types and semantics follow the server.
+- `function.isparallel` (Rejected) SQL capability 'function.isparallel' is unavailable for MsSqlServer.
+- `function.isperp` (Rejected) SQL capability 'function.isperp' is unavailable for MsSqlServer.
+- `function.isvertical` (Rejected) SQL capability 'function.isvertical' is unavailable for MsSqlServer.
 - `function.json` (Rejected) SQL capability 'function.json' is unavailable for MsSqlServer.
 - `function.json_array` (Rejected) SQL capability 'function.json_array' is unavailable for MsSqlServer.
 - `function.json_array_append` (Rejected) SQL capability 'function.json_array_append' is unavailable for MsSqlServer.
@@ -1321,6 +1463,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_insert` (Rejected) SQL capability 'function.json_insert' is unavailable for MsSqlServer.
 - `function.json_keys` (Rejected) SQL capability 'function.json_keys' is unavailable for MsSqlServer.
 - `function.json_length` (Rejected) SQL capability 'function.json_length' is unavailable for MsSqlServer.
+- `function.json_merge` (Rejected) SQL capability 'function.json_merge' is unavailable for MsSqlServer.
 - `function.json_merge_patch` (Rejected) SQL capability 'function.json_merge_patch' is unavailable for MsSqlServer.
 - `function.json_merge_preserve` (Rejected) SQL capability 'function.json_merge_preserve' is unavailable for MsSqlServer.
 - `function.json_modify` (Supported) Native-only JSON_MODIFY accepts 3 argument(s). Types and semantics follow the server.
@@ -1375,12 +1518,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.lengthb` (Rejected) SQL capability 'function.lengthb' is unavailable for MsSqlServer.
 - `function.lengthc` (Rejected) SQL capability 'function.lengthc' is unavailable for MsSqlServer.
 - `function.likely` (Rejected) SQL capability 'function.likely' is unavailable for MsSqlServer.
+- `function.line` (Rejected) SQL capability 'function.line' is unavailable for MsSqlServer.
 - `function.ln` (Rejected) SQL capability 'function.ln' is unavailable for MsSqlServer.
 - `function.log` (Supported) Native-only LOG accepts 1 to 2 argument(s). Base and argument order follow the server.
 - `function.log10` (Supported) Native-only LOG10 accepts 1 argument(s). Types and semantics follow the server.
 - `function.log2` (Rejected) SQL capability 'function.log2' is unavailable for MsSqlServer.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lower_inc` (Rejected) SQL capability 'function.lower_inc' is unavailable for MsSqlServer.
+- `function.lower_inf` (Rejected) SQL capability 'function.lower_inf' is unavailable for MsSqlServer.
 - `function.lpad` (Rejected) SQL capability 'function.lpad' is unavailable for MsSqlServer.
+- `function.lseg` (Rejected) SQL capability 'function.lseg' is unavailable for MsSqlServer.
 - `function.ltrim` (Supported) Core models LTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.make_set` (Rejected) SQL capability 'function.make_set' is unavailable for MsSqlServer.
 - `function.makedate` (Rejected) SQL capability 'function.makedate' is unavailable for MsSqlServer.
@@ -1403,15 +1550,24 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.min_scale` (Rejected) SQL capability 'function.min_scale' is unavailable for MsSqlServer.
 - `function.minvalue` (Rejected) SQL capability 'function.minvalue' is unavailable for MsSqlServer.
 - `function.mod` (Rejected) SQL capability 'function.mod' is unavailable for MsSqlServer.
+- `function.monthname` (Rejected) SQL capability 'function.monthname' is unavailable for MsSqlServer.
 - `function.months_between` (Rejected) SQL capability 'function.months_between' is unavailable for MsSqlServer.
 - `function.nanvl` (Rejected) SQL capability 'function.nanvl' is unavailable for MsSqlServer.
 - `function.nchar` (Supported) Native-only NCHAR accepts 1 argument(s). Types and semantics follow the server.
 - `function.nchr` (Rejected) SQL capability 'function.nchr' is unavailable for MsSqlServer.
+- `function.nls_charset_id` (Rejected) SQL capability 'function.nls_charset_id' is unavailable for MsSqlServer.
+- `function.nls_charset_name` (Rejected) SQL capability 'function.nls_charset_name' is unavailable for MsSqlServer.
+- `function.nls_initcap` (Rejected) SQL capability 'function.nls_initcap' is unavailable for MsSqlServer.
+- `function.nls_lower` (Rejected) SQL capability 'function.nls_lower' is unavailable for MsSqlServer.
+- `function.nls_upper` (Rejected) SQL capability 'function.nls_upper' is unavailable for MsSqlServer.
+- `function.npoints` (Rejected) SQL capability 'function.npoints' is unavailable for MsSqlServer.
 - `function.nth_value` (Rejected) SQL capability 'function.nth_value' is not supported by provider MsSqlServer for this Core plan.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.num_nonnulls` (Rejected) SQL capability 'function.num_nonnulls' is unavailable for MsSqlServer.
 - `function.num_nulls` (Rejected) SQL capability 'function.num_nulls' is unavailable for MsSqlServer.
+- `function.numnode` (Rejected) SQL capability 'function.numnode' is unavailable for MsSqlServer.
+- `function.numrange` (Rejected) SQL capability 'function.numrange' is unavailable for MsSqlServer.
 - `function.nvl2` (Rejected) SQL capability 'function.nvl2' is unavailable for MsSqlServer.
 - `function.oct` (Rejected) SQL capability 'function.oct' is unavailable for MsSqlServer.
 - `function.octet_length` (Rejected) SQL capability 'function.octet_length' is unavailable for MsSqlServer.
@@ -1425,6 +1581,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_size_bytes` (Rejected) SQL capability 'function.pg_size_bytes' is unavailable for MsSqlServer.
 - `function.pg_size_pretty` (Rejected) SQL capability 'function.pg_size_pretty' is unavailable for MsSqlServer.
 - `function.pi` (Supported) Native-only PI accepts 0 argument(s). Types and semantics follow the server.
+- `function.plainto_tsquery` (Rejected) SQL capability 'function.plainto_tsquery' is unavailable for MsSqlServer.
+- `function.point` (Rejected) SQL capability 'function.point' is unavailable for MsSqlServer.
+- `function.polygon` (Rejected) SQL capability 'function.polygon' is unavailable for MsSqlServer.
 - `function.pow` (Rejected) SQL capability 'function.pow' is unavailable for MsSqlServer.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for MsSqlServer.
@@ -1436,8 +1595,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
 - `function.quotename` (Supported) Native-only QUOTENAME accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.radians` (Supported) Native-only RADIANS accepts 1 argument(s). Types and semantics follow the server.
+- `function.radius` (Rejected) SQL capability 'function.radius' is unavailable for MsSqlServer.
+- `function.range_merge` (Rejected) SQL capability 'function.range_merge' is unavailable for MsSqlServer.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rawtohex` (Rejected) SQL capability 'function.rawtohex' is unavailable for MsSqlServer.
+- `function.rawtonhex` (Rejected) SQL capability 'function.rawtonhex' is unavailable for MsSqlServer.
 - `function.regexp_count` (Rejected) SQL capability 'function.regexp_count' is unavailable for MsSqlServer.
 - `function.regexp_instr` (Rejected) SQL capability 'function.regexp_instr' is unavailable for MsSqlServer.
 - `function.regexp_match` (Rejected) SQL capability 'function.regexp_match' is unavailable for MsSqlServer.
@@ -1468,10 +1630,14 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sec_to_time` (Rejected) SQL capability 'function.sec_to_time' is unavailable for MsSqlServer.
 - `function.set_bit` (Rejected) SQL capability 'function.set_bit' requires SQL Server 2022+.
 - `function.set_byte` (Rejected) SQL capability 'function.set_byte' is unavailable for MsSqlServer.
+- `function.sha` (Rejected) SQL capability 'function.sha' is unavailable for MsSqlServer.
+- `function.sha1` (Rejected) SQL capability 'function.sha1' is unavailable for MsSqlServer.
+- `function.sha2` (Rejected) SQL capability 'function.sha2' is unavailable for MsSqlServer.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sind` (Rejected) SQL capability 'function.sind' is unavailable for MsSqlServer.
 - `function.sinh` (Rejected) SQL capability 'function.sinh' is unavailable for MsSqlServer.
+- `function.slope` (Rejected) SQL capability 'function.slope' is unavailable for MsSqlServer.
 - `function.soundex` (Supported) Native-only SOUNDEX accepts 1 argument(s). Types and semantics follow the server.
 - `function.space` (Supported) Native-only SPACE accepts 1 argument(s). Types and semantics follow the server.
 - `function.split_part` (Rejected) SQL capability 'function.split_part' is unavailable for MsSqlServer.
@@ -1567,10 +1733,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.stddev_samp` (Rejected) SQL capability 'function.stddev_samp' is unavailable for MsSqlServer.
 - `function.stdev` (Supported) Native-only STDEV accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.stdevp` (Supported) Native-only STDEVP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
+- `function.str_to_date` (Rejected) SQL capability 'function.str_to_date' is unavailable for MsSqlServer.
 - `function.strcmp` (Rejected) SQL capability 'function.strcmp' is unavailable for MsSqlServer.
 - `function.strftime` (Rejected) SQL capability 'function.strftime' is unavailable for MsSqlServer.
 - `function.string_escape` (Supported) Native-only STRING_ESCAPE accepts 2 argument(s). Types and semantics follow the server.
 - `function.string_to_array` (Rejected) SQL capability 'function.string_to_array' is unavailable for MsSqlServer.
+- `function.strip` (Rejected) SQL capability 'function.strip' is unavailable for MsSqlServer.
 - `function.stuff` (Supported) Native-only STUFF accepts 4 argument(s). Types and semantics follow the server.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for MsSqlServer.
 - `function.substr2` (Rejected) SQL capability 'function.substr2' is unavailable for MsSqlServer.
@@ -1584,6 +1752,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.tand` (Rejected) SQL capability 'function.tand' is unavailable for MsSqlServer.
 - `function.tanh` (Rejected) SQL capability 'function.tanh' is unavailable for MsSqlServer.
 - `function.time` (Rejected) SQL capability 'function.time' is unavailable for MsSqlServer.
+- `function.time_format` (Rejected) SQL capability 'function.time_format' is unavailable for MsSqlServer.
 - `function.time_to_sec` (Rejected) SQL capability 'function.time_to_sec' is unavailable for MsSqlServer.
 - `function.timediff` (Rejected) SQL capability 'function.timediff' is unavailable for MsSqlServer.
 - `function.to_base64` (Rejected) SQL capability 'function.to_base64' is unavailable for MsSqlServer.
@@ -1597,12 +1766,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.to_number` (Rejected) SQL capability 'function.to_number' is unavailable for MsSqlServer.
 - `function.to_oct` (Rejected) SQL capability 'function.to_oct' is unavailable for MsSqlServer.
 - `function.to_seconds` (Rejected) SQL capability 'function.to_seconds' is unavailable for MsSqlServer.
+- `function.to_single_byte` (Rejected) SQL capability 'function.to_single_byte' is unavailable for MsSqlServer.
+- `function.to_tsvector` (Rejected) SQL capability 'function.to_tsvector' is unavailable for MsSqlServer.
 - `function.total` (Rejected) SQL capability 'function.total' is unavailable for MsSqlServer.
 - `function.translate` (Supported) Native-only TRANSLATE accepts 3 argument(s). Types and semantics follow the server.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim_array` (Rejected) SQL capability 'function.trim_array' is unavailable for MsSqlServer.
 - `function.trim_scale` (Rejected) SQL capability 'function.trim_scale' is unavailable for MsSqlServer.
 - `function.trunc` (Rejected) SQL capability 'function.trunc' is unavailable for MsSqlServer.
+- `function.ts_delete` (Rejected) SQL capability 'function.ts_delete' is unavailable for MsSqlServer.
+- `function.tsvector_to_array` (Rejected) SQL capability 'function.tsvector_to_array' is unavailable for MsSqlServer.
 - `function.typeof` (Rejected) SQL capability 'function.typeof' is unavailable for MsSqlServer.
 - `function.ucase` (Rejected) SQL capability 'function.ucase' is unavailable for MsSqlServer.
 - `function.unhex` (Rejected) SQL capability 'function.unhex' is unavailable for MsSqlServer.
@@ -1615,6 +1788,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.unixepoch` (Rejected) SQL capability 'function.unixepoch' is unavailable for MsSqlServer.
 - `function.unlikely` (Rejected) SQL capability 'function.unlikely' is unavailable for MsSqlServer.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.upper_inc` (Rejected) SQL capability 'function.upper_inc' is unavailable for MsSqlServer.
+- `function.upper_inf` (Rejected) SQL capability 'function.upper_inf' is unavailable for MsSqlServer.
 - `function.uuid_to_bin` (Rejected) SQL capability 'function.uuid_to_bin' is unavailable for MsSqlServer.
 - `function.uuid_to_char` (Rejected) SQL capability 'function.uuid_to_char' is unavailable for MsSqlServer.
 - `function.var` (Supported) Native-only VAR accepts 1 expression(s) without DISTINCT, FILTER or OVER.
@@ -1622,8 +1797,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.var_samp` (Rejected) SQL capability 'function.var_samp' is unavailable for MsSqlServer.
 - `function.variance` (Rejected) SQL capability 'function.variance' is unavailable for MsSqlServer.
 - `function.varp` (Supported) Native-only VARP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
+- `function.vsize` (Rejected) SQL capability 'function.vsize' is unavailable for MsSqlServer.
 - `function.weekday` (Rejected) SQL capability 'function.weekday' is unavailable for MsSqlServer.
 - `function.weekofyear` (Rejected) SQL capability 'function.weekofyear' is unavailable for MsSqlServer.
+- `function.width` (Rejected) SQL capability 'function.width' is unavailable for MsSqlServer.
 - `function.width_bucket` (Rejected) SQL capability 'function.width_bucket' is unavailable for MsSqlServer.
 - `function.xml_is_well_formed` (Rejected) SQL capability 'function.xml_is_well_formed' is unavailable for MsSqlServer.
 - `function.xml_is_well_formed_content` (Rejected) SQL capability 'function.xml_is_well_formed_content' is unavailable for MsSqlServer.
@@ -1733,6 +1910,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.add_months` (Rejected) SQL capability 'function.add_months' is unavailable for MySQL.
 - `function.adddate` (Supported) Native-only ADDDATE accepts 2 argument(s). Types and semantics follow the server.
 - `function.addtime` (Supported) Native-only ADDTIME accepts 2 argument(s). Types and semantics follow the server.
+- `function.area` (Rejected) SQL capability 'function.area' is unavailable for MySQL.
 - `function.array_agg` (Rejected) SQL capability 'function.array_agg' is unavailable for MySQL.
 - `function.array_append` (Rejected) SQL capability 'function.array_append' is unavailable for MySQL.
 - `function.array_cat` (Rejected) SQL capability 'function.array_cat' is unavailable for MySQL.
@@ -1747,6 +1925,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_replace` (Rejected) SQL capability 'function.array_replace' is unavailable for MySQL.
 - `function.array_to_json` (Rejected) SQL capability 'function.array_to_json' is unavailable for MySQL.
 - `function.array_to_string` (Rejected) SQL capability 'function.array_to_string' is unavailable for MySQL.
+- `function.array_to_tsvector` (Rejected) SQL capability 'function.array_to_tsvector' is unavailable for MySQL.
 - `function.array_upper` (Rejected) SQL capability 'function.array_upper' is unavailable for MySQL.
 - `function.ascii` (Supported) Native-only ASCII accepts 1 argument(s). Types and semantics follow the server.
 - `function.ascii_char` (Rejected) SQL capability 'function.ascii_char' is unavailable for MySQL.
@@ -1782,15 +1961,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bit_xor` (Supported) Native-only BIT_XOR accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.bit_xor_agg` (Rejected) SQL capability 'function.bit_xor_agg' is unavailable for MySQL.
 - `function.bitand` (Rejected) SQL capability 'function.bitand' is unavailable for MySQL.
+- `function.bitor` (Rejected) SQL capability 'function.bitor' is unavailable for MySQL.
+- `function.bitxor` (Rejected) SQL capability 'function.bitxor' is unavailable for MySQL.
 - `function.bool_and` (Rejected) SQL capability 'function.bool_and' is unavailable for MySQL.
 - `function.bool_or` (Rejected) SQL capability 'function.bool_or' is unavailable for MySQL.
+- `function.box` (Rejected) SQL capability 'function.box' is unavailable for MySQL.
 - `function.btrim` (Rejected) SQL capability 'function.btrim' is unavailable for MySQL.
 - `function.cardinality` (Rejected) SQL capability 'function.cardinality' is unavailable for MySQL.
 - `function.cbrt` (Rejected) SQL capability 'function.cbrt' is unavailable for MySQL.
+- `function.center` (Rejected) SQL capability 'function.center' is unavailable for MySQL.
 - `function.char` (Rejected) SQL capability 'function.char' is unavailable for MySQL.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for MySQL.
 - `function.chr` (Rejected) SQL capability 'function.chr' is unavailable for MySQL.
+- `function.circle` (Rejected) SQL capability 'function.circle' is unavailable for MySQL.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.coercibility` (Supported) Native-only COERCIBILITY accepts 1 argument(s). Types and semantics follow the server.
 - `function.compose` (Rejected) SQL capability 'function.compose' is unavailable for MySQL.
 - `function.concat` (Supported) Native-only CONCAT accepts at least 1 argument(s). Types and semantics follow the server.
 - `function.concat_ws` (Supported) Native-only CONCAT_WS accepts at least 2 argument(s). Types and semantics follow the server.
@@ -1808,6 +1993,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.datalength` (Rejected) SQL capability 'function.datalength' is unavailable for MySQL.
 - `function.datetime` (Rejected) SQL capability 'function.datetime' is unavailable for MySQL.
+- `function.dayname` (Supported) Native-only DAYNAME accepts 1 argument(s). Types and semantics follow the server.
 - `function.dayofmonth` (Supported) Native-only DAYOFMONTH accepts 1 argument(s). Types and semantics follow the server.
 - `function.dayofweek` (Supported) Native-only DAYOFWEEK accepts 1 argument(s). Types and semantics follow the server.
 - `function.dayofyear` (Supported) Native-only DAYOFYEAR accepts 1 argument(s). Types and semantics follow the server.
@@ -1815,6 +2001,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.decompose` (Rejected) SQL capability 'function.decompose' is unavailable for MySQL.
 - `function.degrees` (Supported) Native-only DEGREES accepts 1 argument(s). Types and semantics follow the server.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.diagonal` (Rejected) SQL capability 'function.diagonal' is unavailable for MySQL.
+- `function.diameter` (Rejected) SQL capability 'function.diameter' is unavailable for MySQL.
 - `function.difference` (Rejected) SQL capability 'function.difference' is unavailable for MySQL.
 - `function.div` (Rejected) SQL capability 'function.div' is unavailable for MySQL.
 - `function.elt` (Supported) Native-only ELT accepts at least 2 argument(s). Types and semantics follow the server.
@@ -1829,13 +2017,19 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.find_in_set` (Supported) Native-only FIND_IN_SET accepts 2 argument(s). Types and semantics follow the server.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.floor` (Supported) Core models FLOOR as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.format_bytes` (Supported) Native-only FORMAT_BYTES accepts 1 argument(s). Types and semantics follow the server.
+- `function.format_pico_time` (Supported) Native-only FORMAT_PICO_TIME accepts 1 argument(s). Types and semantics follow the server.
 - `function.from_base64` (Supported) Native-only FROM_BASE64 accepts 1 argument(s). Types and semantics follow the server.
 - `function.from_days` (Supported) Native-only FROM_DAYS accepts 1 argument(s). Types and semantics follow the server.
+- `function.from_unixtime` (Supported) Native-only FROM_UNIXTIME accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for MySQL.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' is unavailable for MySQL.
 - `function.get_byte` (Rejected) SQL capability 'function.get_byte' is unavailable for MySQL.
 - `function.glob` (Rejected) SQL capability 'function.glob' is unavailable for MySQL.
 - `function.greatest` (Supported) Native-only GREATEST accepts at least 2 argument(s). Types and semantics follow the server.
+- `function.gtid_subset` (Supported) Native-only GTID_SUBSET accepts 2 argument(s). Types and semantics follow the server.
+- `function.gtid_subtract` (Supported) Native-only GTID_SUBTRACT accepts 2 argument(s). Types and semantics follow the server.
+- `function.height` (Rejected) SQL capability 'function.height' is unavailable for MySQL.
 - `function.hex` (Supported) Native-only HEX accepts 1 argument(s). Types and semantics follow the server.
 - `function.hex_decode` (Rejected) SQL capability 'function.hex_decode' is unavailable for MySQL.
 - `function.hex_encode` (Rejected) SQL capability 'function.hex_encode' is unavailable for MySQL.
@@ -1851,14 +2045,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.instr4` (Rejected) SQL capability 'function.instr4' is unavailable for MySQL.
 - `function.instrb` (Rejected) SQL capability 'function.instrb' is unavailable for MySQL.
 - `function.instrc` (Rejected) SQL capability 'function.instrc' is unavailable for MySQL.
+- `function.int4range` (Rejected) SQL capability 'function.int4range' is unavailable for MySQL.
+- `function.int8range` (Rejected) SQL capability 'function.int8range' is unavailable for MySQL.
 - `function.is_ipv4` (Supported) Native-only IS_IPV4 accepts 1 argument(s). Types and semantics follow the server.
 - `function.is_ipv4_compat` (Supported) Native-only IS_IPV4_COMPAT accepts 1 argument(s). Types and semantics follow the server.
 - `function.is_ipv4_mapped` (Supported) Native-only IS_IPV4_MAPPED accepts 1 argument(s). Types and semantics follow the server.
 - `function.is_ipv6` (Supported) Native-only IS_IPV6 accepts 1 argument(s). Types and semantics follow the server.
 - `function.is_uuid` (Supported) Native-only IS_UUID accepts 1 argument(s). Types and semantics follow the server.
 - `function.isdate` (Rejected) SQL capability 'function.isdate' is unavailable for MySQL.
+- `function.isempty` (Rejected) SQL capability 'function.isempty' is unavailable for MySQL.
+- `function.ishorizontal` (Rejected) SQL capability 'function.ishorizontal' is unavailable for MySQL.
 - `function.isjson` (Rejected) SQL capability 'function.isjson' is unavailable for MySQL.
 - `function.isnumeric` (Rejected) SQL capability 'function.isnumeric' is unavailable for MySQL.
+- `function.isparallel` (Rejected) SQL capability 'function.isparallel' is unavailable for MySQL.
+- `function.isperp` (Rejected) SQL capability 'function.isperp' is unavailable for MySQL.
+- `function.isvertical` (Rejected) SQL capability 'function.isvertical' is unavailable for MySQL.
 - `function.json` (Rejected) SQL capability 'function.json' is unavailable for MySQL.
 - `function.json_array` (Supported) Native-only JSON_ARRAY accepts at least 0 argument(s). Types and semantics follow the server.
 - `function.json_array_append` (Supported) Native-only JSON_ARRAY_APPEND accepts at least 3 arguments with complete key/value or path/value pairs.
@@ -1875,6 +2076,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_insert` (Supported) Native-only JSON_INSERT accepts at least 3 arguments with complete key/value or path/value pairs.
 - `function.json_keys` (Supported) Native-only JSON_KEYS accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.json_length` (Supported) Native-only JSON_LENGTH accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.json_merge` (Supported) Native-only JSON_MERGE accepts 2 to 255 argument(s). Types and semantics follow the server.
 - `function.json_merge_patch` (Supported) Native-only JSON_MERGE_PATCH accepts at least 2 argument(s). Types and semantics follow the server.
 - `function.json_merge_preserve` (Supported) Native-only JSON_MERGE_PRESERVE accepts at least 2 argument(s). Types and semantics follow the server.
 - `function.json_modify` (Rejected) SQL capability 'function.json_modify' is unavailable for MySQL.
@@ -1929,12 +2131,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.lengthb` (Rejected) SQL capability 'function.lengthb' is unavailable for MySQL.
 - `function.lengthc` (Rejected) SQL capability 'function.lengthc' is unavailable for MySQL.
 - `function.likely` (Rejected) SQL capability 'function.likely' is unavailable for MySQL.
+- `function.line` (Rejected) SQL capability 'function.line' is unavailable for MySQL.
 - `function.ln` (Supported) Native-only LN accepts 1 argument(s). Types and semantics follow the server.
 - `function.log` (Supported) Native-only LOG accepts 1 to 2 argument(s). Base and argument order follow the server.
 - `function.log10` (Supported) Native-only LOG10 accepts 1 argument(s). Types and semantics follow the server.
 - `function.log2` (Supported) Native-only LOG2 accepts 1 argument(s). Types and semantics follow the server.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lower_inc` (Rejected) SQL capability 'function.lower_inc' is unavailable for MySQL.
+- `function.lower_inf` (Rejected) SQL capability 'function.lower_inf' is unavailable for MySQL.
 - `function.lpad` (Supported) Native-only LPAD accepts 3 argument(s). Types and semantics follow the server.
+- `function.lseg` (Rejected) SQL capability 'function.lseg' is unavailable for MySQL.
 - `function.ltrim` (Supported) Core models LTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.make_set` (Supported) Native-only MAKE_SET accepts at least 2 argument(s). Types and semantics follow the server.
 - `function.makedate` (Supported) Native-only MAKEDATE accepts 2 argument(s). Types and semantics follow the server.
@@ -1957,15 +2163,24 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.min_scale` (Rejected) SQL capability 'function.min_scale' is unavailable for MySQL.
 - `function.minvalue` (Rejected) SQL capability 'function.minvalue' is unavailable for MySQL.
 - `function.mod` (Supported) Native-only MOD accepts 2 argument(s). Types and semantics follow the server.
+- `function.monthname` (Supported) Native-only MONTHNAME accepts 1 argument(s). Types and semantics follow the server.
 - `function.months_between` (Rejected) SQL capability 'function.months_between' is unavailable for MySQL.
 - `function.nanvl` (Rejected) SQL capability 'function.nanvl' is unavailable for MySQL.
 - `function.nchar` (Rejected) SQL capability 'function.nchar' is unavailable for MySQL.
 - `function.nchr` (Rejected) SQL capability 'function.nchr' is unavailable for MySQL.
+- `function.nls_charset_id` (Rejected) SQL capability 'function.nls_charset_id' is unavailable for MySQL.
+- `function.nls_charset_name` (Rejected) SQL capability 'function.nls_charset_name' is unavailable for MySQL.
+- `function.nls_initcap` (Rejected) SQL capability 'function.nls_initcap' is unavailable for MySQL.
+- `function.nls_lower` (Rejected) SQL capability 'function.nls_lower' is unavailable for MySQL.
+- `function.nls_upper` (Rejected) SQL capability 'function.nls_upper' is unavailable for MySQL.
+- `function.npoints` (Rejected) SQL capability 'function.npoints' is unavailable for MySQL.
 - `function.nth_value` (Supported) Core models NTH_VALUE as a Window function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.num_nonnulls` (Rejected) SQL capability 'function.num_nonnulls' is unavailable for MySQL.
 - `function.num_nulls` (Rejected) SQL capability 'function.num_nulls' is unavailable for MySQL.
+- `function.numnode` (Rejected) SQL capability 'function.numnode' is unavailable for MySQL.
+- `function.numrange` (Rejected) SQL capability 'function.numrange' is unavailable for MySQL.
 - `function.nvl2` (Rejected) SQL capability 'function.nvl2' is unavailable for MySQL.
 - `function.oct` (Supported) Native-only OCT accepts 1 argument(s). Types and semantics follow the server.
 - `function.octet_length` (Supported) Native-only OCTET_LENGTH accepts 1 argument(s). Types and semantics follow the server.
@@ -1979,6 +2194,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_size_bytes` (Rejected) SQL capability 'function.pg_size_bytes' is unavailable for MySQL.
 - `function.pg_size_pretty` (Rejected) SQL capability 'function.pg_size_pretty' is unavailable for MySQL.
 - `function.pi` (Supported) Native-only PI accepts 0 argument(s). Types and semantics follow the server.
+- `function.plainto_tsquery` (Rejected) SQL capability 'function.plainto_tsquery' is unavailable for MySQL.
+- `function.point` (Rejected) SQL capability 'function.point' is unavailable for MySQL.
+- `function.polygon` (Rejected) SQL capability 'function.polygon' is unavailable for MySQL.
 - `function.pow` (Supported) Native-only POW accepts 2 argument(s). Types and semantics follow the server.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for MySQL.
@@ -1990,8 +2208,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
 - `function.quotename` (Rejected) SQL capability 'function.quotename' is unavailable for MySQL.
 - `function.radians` (Supported) Native-only RADIANS accepts 1 argument(s). Types and semantics follow the server.
+- `function.radius` (Rejected) SQL capability 'function.radius' is unavailable for MySQL.
+- `function.range_merge` (Rejected) SQL capability 'function.range_merge' is unavailable for MySQL.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rawtohex` (Rejected) SQL capability 'function.rawtohex' is unavailable for MySQL.
+- `function.rawtonhex` (Rejected) SQL capability 'function.rawtonhex' is unavailable for MySQL.
 - `function.regexp_count` (Rejected) SQL capability 'function.regexp_count' is unavailable for MySQL.
 - `function.regexp_instr` (Supported) Native-only REGEXP_INSTR accepts 2 to 6 argument(s). Types and semantics follow the server.
 - `function.regexp_match` (Rejected) SQL capability 'function.regexp_match' is unavailable for MySQL.
@@ -2022,10 +2243,14 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sec_to_time` (Supported) Native-only SEC_TO_TIME accepts 1 argument(s). Types and semantics follow the server.
 - `function.set_bit` (Rejected) SQL capability 'function.set_bit' is unavailable for MySQL.
 - `function.set_byte` (Rejected) SQL capability 'function.set_byte' is unavailable for MySQL.
+- `function.sha` (Supported) Native-only SHA accepts 1 argument(s). Types and semantics follow the server.
+- `function.sha1` (Supported) Native-only SHA1 accepts 1 argument(s). Types and semantics follow the server.
+- `function.sha2` (Supported) Native-only SHA2 accepts 2 argument(s). Types and semantics follow the server.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sind` (Rejected) SQL capability 'function.sind' is unavailable for MySQL.
 - `function.sinh` (Rejected) SQL capability 'function.sinh' is unavailable for MySQL.
+- `function.slope` (Rejected) SQL capability 'function.slope' is unavailable for MySQL.
 - `function.soundex` (Supported) Native-only SOUNDEX accepts 1 argument(s). Types and semantics follow the server.
 - `function.space` (Supported) Native-only SPACE accepts 1 argument(s). Types and semantics follow the server.
 - `function.split_part` (Rejected) SQL capability 'function.split_part' is unavailable for MySQL.
@@ -2121,10 +2346,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.stddev_samp` (Supported) Native-only STDDEV_SAMP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.stdev` (Rejected) SQL capability 'function.stdev' is unavailable for MySQL.
 - `function.stdevp` (Rejected) SQL capability 'function.stdevp' is unavailable for MySQL.
+- `function.str_to_date` (Supported) Native-only STR_TO_DATE accepts 2 argument(s). Types and semantics follow the server.
 - `function.strcmp` (Supported) Native-only STRCMP accepts 2 argument(s). Types and semantics follow the server.
 - `function.strftime` (Rejected) SQL capability 'function.strftime' is unavailable for MySQL.
 - `function.string_escape` (Rejected) SQL capability 'function.string_escape' is unavailable for MySQL.
 - `function.string_to_array` (Rejected) SQL capability 'function.string_to_array' is unavailable for MySQL.
+- `function.strip` (Rejected) SQL capability 'function.strip' is unavailable for MySQL.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for MySQL.
 - `function.subdate` (Supported) Native-only SUBDATE accepts 2 argument(s). Types and semantics follow the server.
 - `function.substr2` (Rejected) SQL capability 'function.substr2' is unavailable for MySQL.
@@ -2138,6 +2365,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.tand` (Rejected) SQL capability 'function.tand' is unavailable for MySQL.
 - `function.tanh` (Rejected) SQL capability 'function.tanh' is unavailable for MySQL.
 - `function.time` (Rejected) SQL capability 'function.time' is unavailable for MySQL.
+- `function.time_format` (Supported) Native-only TIME_FORMAT accepts 2 argument(s). Types and semantics follow the server.
 - `function.time_to_sec` (Supported) Native-only TIME_TO_SEC accepts 1 argument(s). Types and semantics follow the server.
 - `function.timediff` (Rejected) SQL capability 'function.timediff' is unavailable for MySQL.
 - `function.to_base64` (Supported) Native-only TO_BASE64 accepts 1 argument(s). Types and semantics follow the server.
@@ -2151,12 +2379,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.to_number` (Rejected) SQL capability 'function.to_number' is unavailable for MySQL.
 - `function.to_oct` (Rejected) SQL capability 'function.to_oct' is unavailable for MySQL.
 - `function.to_seconds` (Supported) Native-only TO_SECONDS accepts 1 argument(s). Types and semantics follow the server.
+- `function.to_single_byte` (Rejected) SQL capability 'function.to_single_byte' is unavailable for MySQL.
+- `function.to_tsvector` (Rejected) SQL capability 'function.to_tsvector' is unavailable for MySQL.
 - `function.total` (Rejected) SQL capability 'function.total' is unavailable for MySQL.
 - `function.translate` (Rejected) SQL capability 'function.translate' is unavailable for MySQL.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim_array` (Rejected) SQL capability 'function.trim_array' is unavailable for MySQL.
 - `function.trim_scale` (Rejected) SQL capability 'function.trim_scale' is unavailable for MySQL.
 - `function.trunc` (Rejected) SQL capability 'function.trunc' is unavailable for MySQL.
+- `function.ts_delete` (Rejected) SQL capability 'function.ts_delete' is unavailable for MySQL.
+- `function.tsvector_to_array` (Rejected) SQL capability 'function.tsvector_to_array' is unavailable for MySQL.
 - `function.typeof` (Rejected) SQL capability 'function.typeof' is unavailable for MySQL.
 - `function.ucase` (Supported) Native-only UCASE accepts 1 argument(s). Types and semantics follow the server.
 - `function.unhex` (Supported) Native-only UNHEX accepts 1 argument(s). Types and semantics follow the server.
@@ -2169,6 +2401,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.unixepoch` (Rejected) SQL capability 'function.unixepoch' is unavailable for MySQL.
 - `function.unlikely` (Rejected) SQL capability 'function.unlikely' is unavailable for MySQL.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.upper_inc` (Rejected) SQL capability 'function.upper_inc' is unavailable for MySQL.
+- `function.upper_inf` (Rejected) SQL capability 'function.upper_inf' is unavailable for MySQL.
 - `function.uuid_to_bin` (Supported) Native-only UUID_TO_BIN accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.uuid_to_char` (Rejected) SQL capability 'function.uuid_to_char' is unavailable for MySQL.
 - `function.var` (Rejected) SQL capability 'function.var' is unavailable for MySQL.
@@ -2176,8 +2410,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.var_samp` (Supported) Native-only VAR_SAMP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.variance` (Supported) Native-only VARIANCE accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.varp` (Rejected) SQL capability 'function.varp' is unavailable for MySQL.
+- `function.vsize` (Rejected) SQL capability 'function.vsize' is unavailable for MySQL.
 - `function.weekday` (Supported) Native-only WEEKDAY accepts 1 argument(s). Types and semantics follow the server.
 - `function.weekofyear` (Supported) Native-only WEEKOFYEAR accepts 1 argument(s). Types and semantics follow the server.
+- `function.width` (Rejected) SQL capability 'function.width' is unavailable for MySQL.
 - `function.width_bucket` (Rejected) SQL capability 'function.width_bucket' is unavailable for MySQL.
 - `function.xml_is_well_formed` (Rejected) SQL capability 'function.xml_is_well_formed' is unavailable for MySQL.
 - `function.xml_is_well_formed_content` (Rejected) SQL capability 'function.xml_is_well_formed_content' is unavailable for MySQL.
@@ -2287,6 +2523,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.add_months` (Supported) Native-only ADD_MONTHS accepts 2 argument(s). Types and semantics follow the server.
 - `function.adddate` (Rejected) SQL capability 'function.adddate' is unavailable for Oracle.
 - `function.addtime` (Rejected) SQL capability 'function.addtime' is unavailable for Oracle.
+- `function.area` (Rejected) SQL capability 'function.area' is unavailable for Oracle.
 - `function.array_agg` (Rejected) SQL capability 'function.array_agg' is unavailable for Oracle.
 - `function.array_append` (Rejected) SQL capability 'function.array_append' is unavailable for Oracle.
 - `function.array_cat` (Rejected) SQL capability 'function.array_cat' is unavailable for Oracle.
@@ -2301,6 +2538,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_replace` (Rejected) SQL capability 'function.array_replace' is unavailable for Oracle.
 - `function.array_to_json` (Rejected) SQL capability 'function.array_to_json' is unavailable for Oracle.
 - `function.array_to_string` (Rejected) SQL capability 'function.array_to_string' is unavailable for Oracle.
+- `function.array_to_tsvector` (Rejected) SQL capability 'function.array_to_tsvector' is unavailable for Oracle.
 - `function.array_upper` (Rejected) SQL capability 'function.array_upper' is unavailable for Oracle.
 - `function.ascii` (Supported) Native-only ASCII accepts 1 argument(s). Types and semantics follow the server.
 - `function.ascii_char` (Rejected) SQL capability 'function.ascii_char' is unavailable for Oracle.
@@ -2336,15 +2574,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bit_xor` (Rejected) SQL capability 'function.bit_xor' is unavailable for Oracle.
 - `function.bit_xor_agg` (Supported) Native-only BIT_XOR_AGG accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.bitand` (Supported) Native-only BITAND accepts 2 argument(s). Types and semantics follow the server.
+- `function.bitor` (Supported) Native-only BITOR accepts 2 argument(s). Types and semantics follow the server.
+- `function.bitxor` (Supported) Native-only BITXOR accepts 2 argument(s). Types and semantics follow the server.
 - `function.bool_and` (Rejected) SQL capability 'function.bool_and' is unavailable for Oracle.
 - `function.bool_or` (Rejected) SQL capability 'function.bool_or' is unavailable for Oracle.
+- `function.box` (Rejected) SQL capability 'function.box' is unavailable for Oracle.
 - `function.btrim` (Rejected) SQL capability 'function.btrim' is unavailable for Oracle.
 - `function.cardinality` (Rejected) SQL capability 'function.cardinality' is unavailable for Oracle.
 - `function.cbrt` (Rejected) SQL capability 'function.cbrt' is unavailable for Oracle.
+- `function.center` (Rejected) SQL capability 'function.center' is unavailable for Oracle.
 - `function.char` (Rejected) SQL capability 'function.char' is unavailable for Oracle.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for Oracle.
 - `function.chr` (Supported) Native-only CHR accepts 1 argument(s). Types and semantics follow the server.
+- `function.circle` (Rejected) SQL capability 'function.circle' is unavailable for Oracle.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.coercibility` (Rejected) SQL capability 'function.coercibility' is unavailable for Oracle.
 - `function.compose` (Supported) Native-only COMPOSE accepts 1 argument(s). Types and semantics follow the server.
 - `function.concat` (Supported) Native-only CONCAT accepts 2 argument(s). Types and semantics follow the server.
 - `function.concat_ws` (Rejected) SQL capability 'function.concat_ws' is unavailable for Oracle.
@@ -2362,6 +2606,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.datalength` (Rejected) SQL capability 'function.datalength' is unavailable for Oracle.
 - `function.datetime` (Rejected) SQL capability 'function.datetime' is unavailable for Oracle.
+- `function.dayname` (Rejected) SQL capability 'function.dayname' is unavailable for Oracle.
 - `function.dayofmonth` (Rejected) SQL capability 'function.dayofmonth' is unavailable for Oracle.
 - `function.dayofweek` (Rejected) SQL capability 'function.dayofweek' is unavailable for Oracle.
 - `function.dayofyear` (Rejected) SQL capability 'function.dayofyear' is unavailable for Oracle.
@@ -2369,6 +2614,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.decompose` (Supported) Native-only DECOMPOSE accepts 1 argument(s). Types and semantics follow the server.
 - `function.degrees` (Rejected) SQL capability 'function.degrees' is unavailable for Oracle.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.diagonal` (Rejected) SQL capability 'function.diagonal' is unavailable for Oracle.
+- `function.diameter` (Rejected) SQL capability 'function.diameter' is unavailable for Oracle.
 - `function.difference` (Rejected) SQL capability 'function.difference' is unavailable for Oracle.
 - `function.div` (Rejected) SQL capability 'function.div' is unavailable for Oracle.
 - `function.elt` (Rejected) SQL capability 'function.elt' is unavailable for Oracle.
@@ -2383,13 +2630,19 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.find_in_set` (Rejected) SQL capability 'function.find_in_set' is unavailable for Oracle.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.floor` (Supported) Core models FLOOR as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.format_bytes` (Rejected) SQL capability 'function.format_bytes' is unavailable for Oracle.
+- `function.format_pico_time` (Rejected) SQL capability 'function.format_pico_time' is unavailable for Oracle.
 - `function.from_base64` (Rejected) SQL capability 'function.from_base64' is unavailable for Oracle.
 - `function.from_days` (Rejected) SQL capability 'function.from_days' is unavailable for Oracle.
+- `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for Oracle.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for Oracle.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' is unavailable for Oracle.
 - `function.get_byte` (Rejected) SQL capability 'function.get_byte' is unavailable for Oracle.
 - `function.glob` (Rejected) SQL capability 'function.glob' is unavailable for Oracle.
 - `function.greatest` (Supported) Native-only GREATEST accepts at least 1 argument(s). Types and semantics follow the server.
+- `function.gtid_subset` (Rejected) SQL capability 'function.gtid_subset' is unavailable for Oracle.
+- `function.gtid_subtract` (Rejected) SQL capability 'function.gtid_subtract' is unavailable for Oracle.
+- `function.height` (Rejected) SQL capability 'function.height' is unavailable for Oracle.
 - `function.hex` (Rejected) SQL capability 'function.hex' is unavailable for Oracle.
 - `function.hex_decode` (Rejected) SQL capability 'function.hex_decode' is unavailable for Oracle.
 - `function.hex_encode` (Rejected) SQL capability 'function.hex_encode' is unavailable for Oracle.
@@ -2405,14 +2658,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.instr4` (Supported) Native-only INSTR4 accepts 2 to 4 argument(s). Types and semantics follow the server.
 - `function.instrb` (Supported) Native-only INSTRB accepts 2 to 4 argument(s). Types and semantics follow the server.
 - `function.instrc` (Supported) Native-only INSTRC accepts 2 to 4 argument(s). Types and semantics follow the server.
+- `function.int4range` (Rejected) SQL capability 'function.int4range' is unavailable for Oracle.
+- `function.int8range` (Rejected) SQL capability 'function.int8range' is unavailable for Oracle.
 - `function.is_ipv4` (Rejected) SQL capability 'function.is_ipv4' is unavailable for Oracle.
 - `function.is_ipv4_compat` (Rejected) SQL capability 'function.is_ipv4_compat' is unavailable for Oracle.
 - `function.is_ipv4_mapped` (Rejected) SQL capability 'function.is_ipv4_mapped' is unavailable for Oracle.
 - `function.is_ipv6` (Rejected) SQL capability 'function.is_ipv6' is unavailable for Oracle.
 - `function.is_uuid` (Rejected) SQL capability 'function.is_uuid' is unavailable for Oracle.
 - `function.isdate` (Rejected) SQL capability 'function.isdate' is unavailable for Oracle.
+- `function.isempty` (Rejected) SQL capability 'function.isempty' is unavailable for Oracle.
+- `function.ishorizontal` (Rejected) SQL capability 'function.ishorizontal' is unavailable for Oracle.
 - `function.isjson` (Rejected) SQL capability 'function.isjson' is unavailable for Oracle.
 - `function.isnumeric` (Rejected) SQL capability 'function.isnumeric' is unavailable for Oracle.
+- `function.isparallel` (Rejected) SQL capability 'function.isparallel' is unavailable for Oracle.
+- `function.isperp` (Rejected) SQL capability 'function.isperp' is unavailable for Oracle.
+- `function.isvertical` (Rejected) SQL capability 'function.isvertical' is unavailable for Oracle.
 - `function.json` (Rejected) SQL capability 'function.json' is unavailable for Oracle.
 - `function.json_array` (Rejected) SQL capability 'function.json_array' is unavailable for Oracle.
 - `function.json_array_append` (Rejected) SQL capability 'function.json_array_append' is unavailable for Oracle.
@@ -2429,6 +2689,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_insert` (Rejected) SQL capability 'function.json_insert' is unavailable for Oracle.
 - `function.json_keys` (Rejected) SQL capability 'function.json_keys' is unavailable for Oracle.
 - `function.json_length` (Rejected) SQL capability 'function.json_length' is unavailable for Oracle.
+- `function.json_merge` (Rejected) SQL capability 'function.json_merge' is unavailable for Oracle.
 - `function.json_merge_patch` (Rejected) SQL capability 'function.json_merge_patch' is unavailable for Oracle.
 - `function.json_merge_preserve` (Rejected) SQL capability 'function.json_merge_preserve' is unavailable for Oracle.
 - `function.json_modify` (Rejected) SQL capability 'function.json_modify' is unavailable for Oracle.
@@ -2483,12 +2744,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.lengthb` (Supported) Native-only LENGTHB accepts 1 argument(s). Types and semantics follow the server.
 - `function.lengthc` (Supported) Native-only LENGTHC accepts 1 argument(s). Types and semantics follow the server.
 - `function.likely` (Rejected) SQL capability 'function.likely' is unavailable for Oracle.
+- `function.line` (Rejected) SQL capability 'function.line' is unavailable for Oracle.
 - `function.ln` (Supported) Native-only LN accepts 1 argument(s). Types and semantics follow the server.
 - `function.log` (Supported) Native-only LOG accepts 2 argument(s). Base and argument order follow the server.
 - `function.log10` (Rejected) SQL capability 'function.log10' is unavailable for Oracle.
 - `function.log2` (Rejected) SQL capability 'function.log2' is unavailable for Oracle.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lower_inc` (Rejected) SQL capability 'function.lower_inc' is unavailable for Oracle.
+- `function.lower_inf` (Rejected) SQL capability 'function.lower_inf' is unavailable for Oracle.
 - `function.lpad` (Supported) Native-only LPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.lseg` (Rejected) SQL capability 'function.lseg' is unavailable for Oracle.
 - `function.ltrim` (Supported) Core models LTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.make_set` (Rejected) SQL capability 'function.make_set' is unavailable for Oracle.
 - `function.makedate` (Rejected) SQL capability 'function.makedate' is unavailable for Oracle.
@@ -2511,15 +2776,24 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.min_scale` (Rejected) SQL capability 'function.min_scale' is unavailable for Oracle.
 - `function.minvalue` (Rejected) SQL capability 'function.minvalue' is unavailable for Oracle.
 - `function.mod` (Supported) Native-only MOD accepts 2 argument(s). Types and semantics follow the server.
+- `function.monthname` (Rejected) SQL capability 'function.monthname' is unavailable for Oracle.
 - `function.months_between` (Supported) Native-only MONTHS_BETWEEN accepts 2 argument(s). Types and semantics follow the server.
 - `function.nanvl` (Supported) Native-only NANVL accepts 2 argument(s). Types and semantics follow the server.
 - `function.nchar` (Rejected) SQL capability 'function.nchar' is unavailable for Oracle.
 - `function.nchr` (Supported) Native-only NCHR accepts 1 argument(s). Types and semantics follow the server.
+- `function.nls_charset_id` (Supported) Native-only NLS_CHARSET_ID accepts 1 argument(s). Types and semantics follow the server.
+- `function.nls_charset_name` (Supported) Native-only NLS_CHARSET_NAME accepts 1 argument(s). Types and semantics follow the server.
+- `function.nls_initcap` (Supported) Native-only NLS_INITCAP accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.nls_lower` (Supported) Native-only NLS_LOWER accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.nls_upper` (Supported) Native-only NLS_UPPER accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.npoints` (Rejected) SQL capability 'function.npoints' is unavailable for Oracle.
 - `function.nth_value` (Supported) Core models NTH_VALUE as a Window function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.num_nonnulls` (Rejected) SQL capability 'function.num_nonnulls' is unavailable for Oracle.
 - `function.num_nulls` (Rejected) SQL capability 'function.num_nulls' is unavailable for Oracle.
+- `function.numnode` (Rejected) SQL capability 'function.numnode' is unavailable for Oracle.
+- `function.numrange` (Rejected) SQL capability 'function.numrange' is unavailable for Oracle.
 - `function.nvl2` (Supported) Native-only NVL2 accepts 3 argument(s). Types and semantics follow the server.
 - `function.oct` (Rejected) SQL capability 'function.oct' is unavailable for Oracle.
 - `function.octet_length` (Rejected) SQL capability 'function.octet_length' is unavailable for Oracle.
@@ -2533,6 +2807,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_size_bytes` (Rejected) SQL capability 'function.pg_size_bytes' is unavailable for Oracle.
 - `function.pg_size_pretty` (Rejected) SQL capability 'function.pg_size_pretty' is unavailable for Oracle.
 - `function.pi` (Rejected) SQL capability 'function.pi' is unavailable for Oracle.
+- `function.plainto_tsquery` (Rejected) SQL capability 'function.plainto_tsquery' is unavailable for Oracle.
+- `function.point` (Rejected) SQL capability 'function.point' is unavailable for Oracle.
+- `function.polygon` (Rejected) SQL capability 'function.polygon' is unavailable for Oracle.
 - `function.pow` (Rejected) SQL capability 'function.pow' is unavailable for Oracle.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for Oracle.
@@ -2544,8 +2821,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
 - `function.quotename` (Rejected) SQL capability 'function.quotename' is unavailable for Oracle.
 - `function.radians` (Rejected) SQL capability 'function.radians' is unavailable for Oracle.
+- `function.radius` (Rejected) SQL capability 'function.radius' is unavailable for Oracle.
+- `function.range_merge` (Rejected) SQL capability 'function.range_merge' is unavailable for Oracle.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rawtohex` (Supported) Native-only RAWTOHEX accepts 1 argument(s). Types and semantics follow the server.
+- `function.rawtonhex` (Supported) Native-only RAWTONHEX accepts 1 argument(s). Types and semantics follow the server.
 - `function.regexp_count` (Supported) Native-only REGEXP_COUNT accepts 2 to 4 argument(s). Types and semantics follow the server.
 - `function.regexp_instr` (Supported) Native-only REGEXP_INSTR accepts 2 to 7 argument(s). Types and semantics follow the server.
 - `function.regexp_match` (Rejected) SQL capability 'function.regexp_match' is unavailable for Oracle.
@@ -2576,10 +2856,14 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sec_to_time` (Rejected) SQL capability 'function.sec_to_time' is unavailable for Oracle.
 - `function.set_bit` (Rejected) SQL capability 'function.set_bit' is unavailable for Oracle.
 - `function.set_byte` (Rejected) SQL capability 'function.set_byte' is unavailable for Oracle.
+- `function.sha` (Rejected) SQL capability 'function.sha' is unavailable for Oracle.
+- `function.sha1` (Rejected) SQL capability 'function.sha1' is unavailable for Oracle.
+- `function.sha2` (Rejected) SQL capability 'function.sha2' is unavailable for Oracle.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sind` (Rejected) SQL capability 'function.sind' is unavailable for Oracle.
 - `function.sinh` (Supported) Native-only SINH accepts 1 argument(s). Types and semantics follow the server.
+- `function.slope` (Rejected) SQL capability 'function.slope' is unavailable for Oracle.
 - `function.soundex` (Supported) Native-only SOUNDEX accepts 1 argument(s). Types and semantics follow the server.
 - `function.space` (Rejected) SQL capability 'function.space' is unavailable for Oracle.
 - `function.split_part` (Rejected) SQL capability 'function.split_part' is unavailable for Oracle.
@@ -2675,10 +2959,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.stddev_samp` (Supported) Native-only STDDEV_SAMP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.stdev` (Rejected) SQL capability 'function.stdev' is unavailable for Oracle.
 - `function.stdevp` (Rejected) SQL capability 'function.stdevp' is unavailable for Oracle.
+- `function.str_to_date` (Rejected) SQL capability 'function.str_to_date' is unavailable for Oracle.
 - `function.strcmp` (Rejected) SQL capability 'function.strcmp' is unavailable for Oracle.
 - `function.strftime` (Rejected) SQL capability 'function.strftime' is unavailable for Oracle.
 - `function.string_escape` (Rejected) SQL capability 'function.string_escape' is unavailable for Oracle.
 - `function.string_to_array` (Rejected) SQL capability 'function.string_to_array' is unavailable for Oracle.
+- `function.strip` (Rejected) SQL capability 'function.strip' is unavailable for Oracle.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for Oracle.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for Oracle.
 - `function.substr2` (Supported) Native-only SUBSTR2 accepts 2 to 3 argument(s). Types and semantics follow the server.
@@ -2692,6 +2978,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.tand` (Rejected) SQL capability 'function.tand' is unavailable for Oracle.
 - `function.tanh` (Supported) Native-only TANH accepts 1 argument(s). Types and semantics follow the server.
 - `function.time` (Rejected) SQL capability 'function.time' is unavailable for Oracle.
+- `function.time_format` (Rejected) SQL capability 'function.time_format' is unavailable for Oracle.
 - `function.time_to_sec` (Rejected) SQL capability 'function.time_to_sec' is unavailable for Oracle.
 - `function.timediff` (Rejected) SQL capability 'function.timediff' is unavailable for Oracle.
 - `function.to_base64` (Rejected) SQL capability 'function.to_base64' is unavailable for Oracle.
@@ -2705,12 +2992,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.to_number` (Supported) Native-only TO_NUMBER accepts 1 to 3 argument(s). Types and semantics follow the server.
 - `function.to_oct` (Rejected) SQL capability 'function.to_oct' is unavailable for Oracle.
 - `function.to_seconds` (Rejected) SQL capability 'function.to_seconds' is unavailable for Oracle.
+- `function.to_single_byte` (Supported) Native-only TO_SINGLE_BYTE accepts 1 argument(s). Types and semantics follow the server.
+- `function.to_tsvector` (Rejected) SQL capability 'function.to_tsvector' is unavailable for Oracle.
 - `function.total` (Rejected) SQL capability 'function.total' is unavailable for Oracle.
 - `function.translate` (Supported) Native-only TRANSLATE accepts 3 argument(s). Types and semantics follow the server.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim_array` (Rejected) SQL capability 'function.trim_array' is unavailable for Oracle.
 - `function.trim_scale` (Rejected) SQL capability 'function.trim_scale' is unavailable for Oracle.
 - `function.trunc` (Supported) Native-only TRUNC accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.ts_delete` (Rejected) SQL capability 'function.ts_delete' is unavailable for Oracle.
+- `function.tsvector_to_array` (Rejected) SQL capability 'function.tsvector_to_array' is unavailable for Oracle.
 - `function.typeof` (Rejected) SQL capability 'function.typeof' is unavailable for Oracle.
 - `function.ucase` (Rejected) SQL capability 'function.ucase' is unavailable for Oracle.
 - `function.unhex` (Rejected) SQL capability 'function.unhex' is unavailable for Oracle.
@@ -2723,6 +3014,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.unixepoch` (Rejected) SQL capability 'function.unixepoch' is unavailable for Oracle.
 - `function.unlikely` (Rejected) SQL capability 'function.unlikely' is unavailable for Oracle.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.upper_inc` (Rejected) SQL capability 'function.upper_inc' is unavailable for Oracle.
+- `function.upper_inf` (Rejected) SQL capability 'function.upper_inf' is unavailable for Oracle.
 - `function.uuid_to_bin` (Rejected) SQL capability 'function.uuid_to_bin' is unavailable for Oracle.
 - `function.uuid_to_char` (Rejected) SQL capability 'function.uuid_to_char' is unavailable for Oracle.
 - `function.var` (Rejected) SQL capability 'function.var' is unavailable for Oracle.
@@ -2730,8 +3023,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.var_samp` (Supported) Native-only VAR_SAMP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.variance` (Supported) Native-only VARIANCE accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.varp` (Rejected) SQL capability 'function.varp' is unavailable for Oracle.
+- `function.vsize` (Supported) Native-only VSIZE accepts 1 argument(s). Types and semantics follow the server.
 - `function.weekday` (Rejected) SQL capability 'function.weekday' is unavailable for Oracle.
 - `function.weekofyear` (Rejected) SQL capability 'function.weekofyear' is unavailable for Oracle.
+- `function.width` (Rejected) SQL capability 'function.width' is unavailable for Oracle.
 - `function.width_bucket` (Rejected) SQL capability 'function.width_bucket' is unavailable for Oracle.
 - `function.xml_is_well_formed` (Rejected) SQL capability 'function.xml_is_well_formed' is unavailable for Oracle.
 - `function.xml_is_well_formed_content` (Rejected) SQL capability 'function.xml_is_well_formed_content' is unavailable for Oracle.
@@ -2841,6 +3136,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.add_months` (Rejected) SQL capability 'function.add_months' is unavailable for Postgres.
 - `function.adddate` (Rejected) SQL capability 'function.adddate' is unavailable for Postgres.
 - `function.addtime` (Rejected) SQL capability 'function.addtime' is unavailable for Postgres.
+- `function.area` (Supported) Native-only AREA accepts 1 argument(s). Types and semantics follow the server.
 - `function.array_agg` (Supported) Native-only ARRAY_AGG accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.array_append` (Supported) Native-only ARRAY_APPEND accepts 2 argument(s). Types and semantics follow the server.
 - `function.array_cat` (Supported) Native-only ARRAY_CAT accepts 2 argument(s). Types and semantics follow the server.
@@ -2855,6 +3151,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_replace` (Supported) Native-only ARRAY_REPLACE accepts 3 argument(s). Types and semantics follow the server.
 - `function.array_to_json` (Supported) Native-only ARRAY_TO_JSON accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.array_to_string` (Supported) Native-only ARRAY_TO_STRING accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.array_to_tsvector` (Supported) Native-only ARRAY_TO_TSVECTOR accepts 1 argument(s). Types and semantics follow the server.
 - `function.array_upper` (Supported) Native-only ARRAY_UPPER accepts 2 argument(s). Types and semantics follow the server.
 - `function.ascii` (Supported) Native-only ASCII accepts 1 argument(s). Types and semantics follow the server.
 - `function.ascii_char` (Rejected) SQL capability 'function.ascii_char' is unavailable for Postgres.
@@ -2890,15 +3187,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bit_xor` (Rejected) SQL capability 'function.bit_xor' requires PostgreSQL 14.0+.
 - `function.bit_xor_agg` (Rejected) SQL capability 'function.bit_xor_agg' is unavailable for Postgres.
 - `function.bitand` (Rejected) SQL capability 'function.bitand' is unavailable for Postgres.
+- `function.bitor` (Rejected) SQL capability 'function.bitor' is unavailable for Postgres.
+- `function.bitxor` (Rejected) SQL capability 'function.bitxor' is unavailable for Postgres.
 - `function.bool_and` (Supported) Native-only BOOL_AND accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.bool_or` (Supported) Native-only BOOL_OR accepts 1 expression(s) without DISTINCT, FILTER or OVER.
+- `function.box` (Supported) Native-only BOX accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.btrim` (Supported) Native-only BTRIM accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.cardinality` (Supported) Native-only CARDINALITY accepts 1 argument(s). Types and semantics follow the server.
 - `function.cbrt` (Supported) Native-only CBRT accepts 1 argument(s). Types and semantics follow the server.
+- `function.center` (Supported) Native-only CENTER accepts 1 argument(s). Types and semantics follow the server.
 - `function.char` (Rejected) SQL capability 'function.char' is unavailable for Postgres.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for Postgres.
 - `function.chr` (Supported) Native-only CHR accepts 1 argument(s). Types and semantics follow the server.
+- `function.circle` (Supported) Native-only CIRCLE accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.coercibility` (Rejected) SQL capability 'function.coercibility' is unavailable for Postgres.
 - `function.compose` (Rejected) SQL capability 'function.compose' is unavailable for Postgres.
 - `function.concat` (Supported) Native-only CONCAT accepts 1 to 100 argument(s). Types and semantics follow the server.
 - `function.concat_ws` (Supported) Native-only CONCAT_WS accepts 2 to 100 argument(s). Types and semantics follow the server.
@@ -2916,6 +3219,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.datalength` (Rejected) SQL capability 'function.datalength' is unavailable for Postgres.
 - `function.datetime` (Rejected) SQL capability 'function.datetime' is unavailable for Postgres.
+- `function.dayname` (Rejected) SQL capability 'function.dayname' is unavailable for Postgres.
 - `function.dayofmonth` (Rejected) SQL capability 'function.dayofmonth' is unavailable for Postgres.
 - `function.dayofweek` (Rejected) SQL capability 'function.dayofweek' is unavailable for Postgres.
 - `function.dayofyear` (Rejected) SQL capability 'function.dayofyear' is unavailable for Postgres.
@@ -2923,6 +3227,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.decompose` (Rejected) SQL capability 'function.decompose' is unavailable for Postgres.
 - `function.degrees` (Supported) Native-only DEGREES accepts 1 argument(s). Types and semantics follow the server.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.diagonal` (Supported) Native-only DIAGONAL accepts 1 argument(s). Types and semantics follow the server.
+- `function.diameter` (Supported) Native-only DIAMETER accepts 1 argument(s). Types and semantics follow the server.
 - `function.difference` (Rejected) SQL capability 'function.difference' is unavailable for Postgres.
 - `function.div` (Supported) Native-only DIV accepts 2 argument(s). Types and semantics follow the server.
 - `function.elt` (Rejected) SQL capability 'function.elt' is unavailable for Postgres.
@@ -2937,13 +3243,19 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.find_in_set` (Rejected) SQL capability 'function.find_in_set' is unavailable for Postgres.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.floor` (Supported) Core models FLOOR as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.format_bytes` (Rejected) SQL capability 'function.format_bytes' is unavailable for Postgres.
+- `function.format_pico_time` (Rejected) SQL capability 'function.format_pico_time' is unavailable for Postgres.
 - `function.from_base64` (Rejected) SQL capability 'function.from_base64' is unavailable for Postgres.
 - `function.from_days` (Rejected) SQL capability 'function.from_days' is unavailable for Postgres.
+- `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for Postgres.
 - `function.gcd` (Supported) Native-only GCD accepts 2 argument(s). Types and semantics follow the server.
 - `function.get_bit` (Supported) Native-only GET_BIT accepts 2 argument(s). Types and semantics follow the server.
 - `function.get_byte` (Supported) Native-only GET_BYTE accepts 2 argument(s). Types and semantics follow the server.
 - `function.glob` (Rejected) SQL capability 'function.glob' is unavailable for Postgres.
 - `function.greatest` (Supported) Native-only GREATEST accepts 1 to 100 argument(s). Types and semantics follow the server.
+- `function.gtid_subset` (Rejected) SQL capability 'function.gtid_subset' is unavailable for Postgres.
+- `function.gtid_subtract` (Rejected) SQL capability 'function.gtid_subtract' is unavailable for Postgres.
+- `function.height` (Supported) Native-only HEIGHT accepts 1 argument(s). Types and semantics follow the server.
 - `function.hex` (Rejected) SQL capability 'function.hex' is unavailable for Postgres.
 - `function.hex_decode` (Rejected) SQL capability 'function.hex_decode' is unavailable for Postgres.
 - `function.hex_encode` (Rejected) SQL capability 'function.hex_encode' is unavailable for Postgres.
@@ -2959,14 +3271,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.instr4` (Rejected) SQL capability 'function.instr4' is unavailable for Postgres.
 - `function.instrb` (Rejected) SQL capability 'function.instrb' is unavailable for Postgres.
 - `function.instrc` (Rejected) SQL capability 'function.instrc' is unavailable for Postgres.
+- `function.int4range` (Supported) Native-only INT4RANGE accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.int8range` (Supported) Native-only INT8RANGE accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.is_ipv4` (Rejected) SQL capability 'function.is_ipv4' is unavailable for Postgres.
 - `function.is_ipv4_compat` (Rejected) SQL capability 'function.is_ipv4_compat' is unavailable for Postgres.
 - `function.is_ipv4_mapped` (Rejected) SQL capability 'function.is_ipv4_mapped' is unavailable for Postgres.
 - `function.is_ipv6` (Rejected) SQL capability 'function.is_ipv6' is unavailable for Postgres.
 - `function.is_uuid` (Rejected) SQL capability 'function.is_uuid' is unavailable for Postgres.
 - `function.isdate` (Rejected) SQL capability 'function.isdate' is unavailable for Postgres.
+- `function.isempty` (Supported) Native-only ISEMPTY accepts 1 argument(s). Types and semantics follow the server.
+- `function.ishorizontal` (Supported) Native-only ISHORIZONTAL accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.isjson` (Rejected) SQL capability 'function.isjson' is unavailable for Postgres.
 - `function.isnumeric` (Rejected) SQL capability 'function.isnumeric' is unavailable for Postgres.
+- `function.isparallel` (Supported) Native-only ISPARALLEL accepts 2 argument(s). Types and semantics follow the server.
+- `function.isperp` (Supported) Native-only ISPERP accepts 2 argument(s). Types and semantics follow the server.
+- `function.isvertical` (Supported) Native-only ISVERTICAL accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.json` (Rejected) SQL capability 'function.json' is unavailable for Postgres.
 - `function.json_array` (Rejected) SQL capability 'function.json_array' is unavailable for Postgres.
 - `function.json_array_append` (Rejected) SQL capability 'function.json_array_append' is unavailable for Postgres.
@@ -2983,6 +3302,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_insert` (Rejected) SQL capability 'function.json_insert' is unavailable for Postgres.
 - `function.json_keys` (Rejected) SQL capability 'function.json_keys' is unavailable for Postgres.
 - `function.json_length` (Rejected) SQL capability 'function.json_length' is unavailable for Postgres.
+- `function.json_merge` (Rejected) SQL capability 'function.json_merge' is unavailable for Postgres.
 - `function.json_merge_patch` (Rejected) SQL capability 'function.json_merge_patch' is unavailable for Postgres.
 - `function.json_merge_preserve` (Rejected) SQL capability 'function.json_merge_preserve' is unavailable for Postgres.
 - `function.json_modify` (Rejected) SQL capability 'function.json_modify' is unavailable for Postgres.
@@ -3037,12 +3357,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.lengthb` (Rejected) SQL capability 'function.lengthb' is unavailable for Postgres.
 - `function.lengthc` (Rejected) SQL capability 'function.lengthc' is unavailable for Postgres.
 - `function.likely` (Rejected) SQL capability 'function.likely' is unavailable for Postgres.
+- `function.line` (Supported) Native-only LINE accepts 2 argument(s). Types and semantics follow the server.
 - `function.ln` (Supported) Native-only LN accepts 1 argument(s). Types and semantics follow the server.
 - `function.log` (Supported) Native-only LOG accepts 1 to 2 argument(s). Base and argument order follow the server.
 - `function.log10` (Supported) Native-only LOG10 accepts 1 argument(s). Types and semantics follow the server.
 - `function.log2` (Rejected) SQL capability 'function.log2' is unavailable for Postgres.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lower_inc` (Supported) Native-only LOWER_INC accepts 1 argument(s). Types and semantics follow the server.
+- `function.lower_inf` (Supported) Native-only LOWER_INF accepts 1 argument(s). Types and semantics follow the server.
 - `function.lpad` (Supported) Native-only LPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.lseg` (Supported) Native-only LSEG accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.ltrim` (Supported) Core models LTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.make_set` (Rejected) SQL capability 'function.make_set' is unavailable for Postgres.
 - `function.makedate` (Rejected) SQL capability 'function.makedate' is unavailable for Postgres.
@@ -3065,15 +3389,24 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.min_scale` (Supported) Native-only MIN_SCALE accepts 1 argument(s). Types and semantics follow the server.
 - `function.minvalue` (Rejected) SQL capability 'function.minvalue' is unavailable for Postgres.
 - `function.mod` (Supported) Native-only MOD accepts 2 argument(s). Types and semantics follow the server.
+- `function.monthname` (Rejected) SQL capability 'function.monthname' is unavailable for Postgres.
 - `function.months_between` (Rejected) SQL capability 'function.months_between' is unavailable for Postgres.
 - `function.nanvl` (Rejected) SQL capability 'function.nanvl' is unavailable for Postgres.
 - `function.nchar` (Rejected) SQL capability 'function.nchar' is unavailable for Postgres.
 - `function.nchr` (Rejected) SQL capability 'function.nchr' is unavailable for Postgres.
+- `function.nls_charset_id` (Rejected) SQL capability 'function.nls_charset_id' is unavailable for Postgres.
+- `function.nls_charset_name` (Rejected) SQL capability 'function.nls_charset_name' is unavailable for Postgres.
+- `function.nls_initcap` (Rejected) SQL capability 'function.nls_initcap' is unavailable for Postgres.
+- `function.nls_lower` (Rejected) SQL capability 'function.nls_lower' is unavailable for Postgres.
+- `function.nls_upper` (Rejected) SQL capability 'function.nls_upper' is unavailable for Postgres.
+- `function.npoints` (Supported) Native-only NPOINTS accepts 1 argument(s). Types and semantics follow the server.
 - `function.nth_value` (Supported) Core models NTH_VALUE as a Window function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.num_nonnulls` (Supported) Native-only NUM_NONNULLS accepts 1 to 100 argument(s). Types and semantics follow the server.
 - `function.num_nulls` (Supported) Native-only NUM_NULLS accepts 1 to 100 argument(s). Types and semantics follow the server.
+- `function.numnode` (Supported) Native-only NUMNODE accepts 1 argument(s). Types and semantics follow the server.
+- `function.numrange` (Supported) Native-only NUMRANGE accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.nvl2` (Rejected) SQL capability 'function.nvl2' is unavailable for Postgres.
 - `function.oct` (Rejected) SQL capability 'function.oct' is unavailable for Postgres.
 - `function.octet_length` (Supported) Native-only OCTET_LENGTH accepts 1 argument(s). Types and semantics follow the server.
@@ -3087,6 +3420,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_size_bytes` (Supported) Native-only PG_SIZE_BYTES accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_size_pretty` (Supported) Native-only PG_SIZE_PRETTY accepts 1 argument(s). Types and semantics follow the server.
 - `function.pi` (Supported) Native-only PI accepts 0 argument(s). Types and semantics follow the server.
+- `function.plainto_tsquery` (Supported) Native-only PLAINTO_TSQUERY accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.point` (Supported) Native-only POINT accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.polygon` (Supported) Native-only POLYGON accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.pow` (Supported) Native-only POW accepts 2 argument(s). Types and semantics follow the server.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for Postgres.
@@ -3098,8 +3434,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
 - `function.quotename` (Rejected) SQL capability 'function.quotename' is unavailable for Postgres.
 - `function.radians` (Supported) Native-only RADIANS accepts 1 argument(s). Types and semantics follow the server.
+- `function.radius` (Supported) Native-only RADIUS accepts 1 argument(s). Types and semantics follow the server.
+- `function.range_merge` (Supported) Native-only RANGE_MERGE accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rawtohex` (Rejected) SQL capability 'function.rawtohex' is unavailable for Postgres.
+- `function.rawtonhex` (Rejected) SQL capability 'function.rawtonhex' is unavailable for Postgres.
 - `function.regexp_count` (Supported) Native-only REGEXP_COUNT accepts 2 to 4 argument(s). Types and semantics follow the server.
 - `function.regexp_instr` (Supported) Native-only REGEXP_INSTR accepts 2 to 7 argument(s). Types and semantics follow the server.
 - `function.regexp_match` (Supported) Native-only REGEXP_MATCH accepts 2 to 3 argument(s). Types and semantics follow the server.
@@ -3130,10 +3469,14 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sec_to_time` (Rejected) SQL capability 'function.sec_to_time' is unavailable for Postgres.
 - `function.set_bit` (Supported) Native-only SET_BIT accepts 3 argument(s). Types and semantics follow the server.
 - `function.set_byte` (Supported) Native-only SET_BYTE accepts 3 argument(s). Types and semantics follow the server.
+- `function.sha` (Rejected) SQL capability 'function.sha' is unavailable for Postgres.
+- `function.sha1` (Rejected) SQL capability 'function.sha1' is unavailable for Postgres.
+- `function.sha2` (Rejected) SQL capability 'function.sha2' is unavailable for Postgres.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sind` (Supported) Native-only SIND accepts 1 argument(s). Types and semantics follow the server.
 - `function.sinh` (Supported) Native-only SINH accepts 1 argument(s). Types and semantics follow the server.
+- `function.slope` (Supported) Native-only SLOPE accepts 2 argument(s). Types and semantics follow the server.
 - `function.soundex` (Rejected) SQL capability 'function.soundex' is unavailable for Postgres.
 - `function.space` (Rejected) SQL capability 'function.space' is unavailable for Postgres.
 - `function.split_part` (Supported) Native-only SPLIT_PART accepts 3 argument(s). Types and semantics follow the server.
@@ -3229,10 +3572,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.stddev_samp` (Supported) Native-only STDDEV_SAMP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.stdev` (Rejected) SQL capability 'function.stdev' is unavailable for Postgres.
 - `function.stdevp` (Rejected) SQL capability 'function.stdevp' is unavailable for Postgres.
+- `function.str_to_date` (Rejected) SQL capability 'function.str_to_date' is unavailable for Postgres.
 - `function.strcmp` (Rejected) SQL capability 'function.strcmp' is unavailable for Postgres.
 - `function.strftime` (Rejected) SQL capability 'function.strftime' is unavailable for Postgres.
 - `function.string_escape` (Rejected) SQL capability 'function.string_escape' is unavailable for Postgres.
 - `function.string_to_array` (Supported) Native-only STRING_TO_ARRAY accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.strip` (Supported) Native-only STRIP accepts 1 argument(s). Types and semantics follow the server.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for Postgres.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for Postgres.
 - `function.substr2` (Rejected) SQL capability 'function.substr2' is unavailable for Postgres.
@@ -3246,6 +3591,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.tand` (Supported) Native-only TAND accepts 1 argument(s). Types and semantics follow the server.
 - `function.tanh` (Supported) Native-only TANH accepts 1 argument(s). Types and semantics follow the server.
 - `function.time` (Rejected) SQL capability 'function.time' is unavailable for Postgres.
+- `function.time_format` (Rejected) SQL capability 'function.time_format' is unavailable for Postgres.
 - `function.time_to_sec` (Rejected) SQL capability 'function.time_to_sec' is unavailable for Postgres.
 - `function.timediff` (Rejected) SQL capability 'function.timediff' is unavailable for Postgres.
 - `function.to_base64` (Rejected) SQL capability 'function.to_base64' is unavailable for Postgres.
@@ -3259,12 +3605,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.to_number` (Rejected) SQL capability 'function.to_number' is unavailable for Postgres.
 - `function.to_oct` (Rejected) SQL capability 'function.to_oct' requires PostgreSQL 17.0+.
 - `function.to_seconds` (Rejected) SQL capability 'function.to_seconds' is unavailable for Postgres.
+- `function.to_single_byte` (Rejected) SQL capability 'function.to_single_byte' is unavailable for Postgres.
+- `function.to_tsvector` (Supported) Native-only TO_TSVECTOR accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.total` (Rejected) SQL capability 'function.total' is unavailable for Postgres.
 - `function.translate` (Supported) Native-only TRANSLATE accepts 3 argument(s). Types and semantics follow the server.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim_array` (Supported) Native-only TRIM_ARRAY accepts 2 argument(s). Types and semantics follow the server.
 - `function.trim_scale` (Supported) Native-only TRIM_SCALE accepts 1 argument(s). Types and semantics follow the server.
 - `function.trunc` (Supported) Native-only TRUNC accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.ts_delete` (Supported) Native-only TS_DELETE accepts 2 argument(s). Types and semantics follow the server.
+- `function.tsvector_to_array` (Supported) Native-only TSVECTOR_TO_ARRAY accepts 1 argument(s). Types and semantics follow the server.
 - `function.typeof` (Rejected) SQL capability 'function.typeof' is unavailable for Postgres.
 - `function.ucase` (Rejected) SQL capability 'function.ucase' is unavailable for Postgres.
 - `function.unhex` (Rejected) SQL capability 'function.unhex' is unavailable for Postgres.
@@ -3277,6 +3627,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.unixepoch` (Rejected) SQL capability 'function.unixepoch' is unavailable for Postgres.
 - `function.unlikely` (Rejected) SQL capability 'function.unlikely' is unavailable for Postgres.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.upper_inc` (Supported) Native-only UPPER_INC accepts 1 argument(s). Types and semantics follow the server.
+- `function.upper_inf` (Supported) Native-only UPPER_INF accepts 1 argument(s). Types and semantics follow the server.
 - `function.uuid_to_bin` (Rejected) SQL capability 'function.uuid_to_bin' is unavailable for Postgres.
 - `function.uuid_to_char` (Rejected) SQL capability 'function.uuid_to_char' is unavailable for Postgres.
 - `function.var` (Rejected) SQL capability 'function.var' is unavailable for Postgres.
@@ -3284,8 +3636,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.var_samp` (Supported) Native-only VAR_SAMP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.variance` (Supported) Native-only VARIANCE accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.varp` (Rejected) SQL capability 'function.varp' is unavailable for Postgres.
+- `function.vsize` (Rejected) SQL capability 'function.vsize' is unavailable for Postgres.
 - `function.weekday` (Rejected) SQL capability 'function.weekday' is unavailable for Postgres.
 - `function.weekofyear` (Rejected) SQL capability 'function.weekofyear' is unavailable for Postgres.
+- `function.width` (Supported) Native-only WIDTH accepts 1 argument(s). Types and semantics follow the server.
 - `function.width_bucket` (Supported) Native-only WIDTH_BUCKET accepts 4 argument(s). Types and semantics follow the server.
 - `function.xml_is_well_formed` (Supported) Native-only XML_IS_WELL_FORMED accepts 1 argument(s). Types and semantics follow the server.
 - `function.xml_is_well_formed_content` (Supported) Native-only XML_IS_WELL_FORMED_CONTENT accepts 1 argument(s). Types and semantics follow the server.
@@ -3395,6 +3749,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.add_months` (Rejected) SQL capability 'function.add_months' is unavailable for Sqlite.
 - `function.adddate` (Rejected) SQL capability 'function.adddate' is unavailable for Sqlite.
 - `function.addtime` (Rejected) SQL capability 'function.addtime' is unavailable for Sqlite.
+- `function.area` (Rejected) SQL capability 'function.area' is unavailable for Sqlite.
 - `function.array_agg` (Rejected) SQL capability 'function.array_agg' is unavailable for Sqlite.
 - `function.array_append` (Rejected) SQL capability 'function.array_append' is unavailable for Sqlite.
 - `function.array_cat` (Rejected) SQL capability 'function.array_cat' is unavailable for Sqlite.
@@ -3409,6 +3764,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_replace` (Rejected) SQL capability 'function.array_replace' is unavailable for Sqlite.
 - `function.array_to_json` (Rejected) SQL capability 'function.array_to_json' is unavailable for Sqlite.
 - `function.array_to_string` (Rejected) SQL capability 'function.array_to_string' is unavailable for Sqlite.
+- `function.array_to_tsvector` (Rejected) SQL capability 'function.array_to_tsvector' is unavailable for Sqlite.
 - `function.array_upper` (Rejected) SQL capability 'function.array_upper' is unavailable for Sqlite.
 - `function.ascii` (Rejected) SQL capability 'function.ascii' is unavailable for Sqlite.
 - `function.ascii_char` (Rejected) SQL capability 'function.ascii_char' is unavailable for Sqlite.
@@ -3444,15 +3800,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bit_xor` (Rejected) SQL capability 'function.bit_xor' is unavailable for Sqlite.
 - `function.bit_xor_agg` (Rejected) SQL capability 'function.bit_xor_agg' is unavailable for Sqlite.
 - `function.bitand` (Rejected) SQL capability 'function.bitand' is unavailable for Sqlite.
+- `function.bitor` (Rejected) SQL capability 'function.bitor' is unavailable for Sqlite.
+- `function.bitxor` (Rejected) SQL capability 'function.bitxor' is unavailable for Sqlite.
 - `function.bool_and` (Rejected) SQL capability 'function.bool_and' is unavailable for Sqlite.
 - `function.bool_or` (Rejected) SQL capability 'function.bool_or' is unavailable for Sqlite.
+- `function.box` (Rejected) SQL capability 'function.box' is unavailable for Sqlite.
 - `function.btrim` (Rejected) SQL capability 'function.btrim' is unavailable for Sqlite.
 - `function.cardinality` (Rejected) SQL capability 'function.cardinality' is unavailable for Sqlite.
 - `function.cbrt` (Rejected) SQL capability 'function.cbrt' is unavailable for Sqlite.
+- `function.center` (Rejected) SQL capability 'function.center' is unavailable for Sqlite.
 - `function.char` (Supported) Native-only CHAR accepts 1 to 127 argument(s). Types and semantics follow the server.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for Sqlite.
 - `function.chr` (Rejected) SQL capability 'function.chr' is unavailable for Sqlite.
+- `function.circle` (Rejected) SQL capability 'function.circle' is unavailable for Sqlite.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
+- `function.coercibility` (Rejected) SQL capability 'function.coercibility' is unavailable for Sqlite.
 - `function.compose` (Rejected) SQL capability 'function.compose' is unavailable for Sqlite.
 - `function.concat` (Rejected) SQL capability 'function.concat' requires SQLite 3.44+.
 - `function.concat_ws` (Rejected) SQL capability 'function.concat_ws' requires SQLite 3.44+.
@@ -3470,6 +3832,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.datalength` (Rejected) SQL capability 'function.datalength' is unavailable for Sqlite.
 - `function.datetime` (Supported) Native-only DATETIME accepts 1 to 127 argument(s). Types and semantics follow the server.
+- `function.dayname` (Rejected) SQL capability 'function.dayname' is unavailable for Sqlite.
 - `function.dayofmonth` (Rejected) SQL capability 'function.dayofmonth' is unavailable for Sqlite.
 - `function.dayofweek` (Rejected) SQL capability 'function.dayofweek' is unavailable for Sqlite.
 - `function.dayofyear` (Rejected) SQL capability 'function.dayofyear' is unavailable for Sqlite.
@@ -3477,6 +3840,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.decompose` (Rejected) SQL capability 'function.decompose' is unavailable for Sqlite.
 - `function.degrees` (Rejected) SQL capability 'function.degrees' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.diagonal` (Rejected) SQL capability 'function.diagonal' is unavailable for Sqlite.
+- `function.diameter` (Rejected) SQL capability 'function.diameter' is unavailable for Sqlite.
 - `function.difference` (Rejected) SQL capability 'function.difference' is unavailable for Sqlite.
 - `function.div` (Rejected) SQL capability 'function.div' is unavailable for Sqlite.
 - `function.elt` (Rejected) SQL capability 'function.elt' is unavailable for Sqlite.
@@ -3491,13 +3856,19 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.find_in_set` (Rejected) SQL capability 'function.find_in_set' is unavailable for Sqlite.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.floor` (Rejected) SQL capability 'function.floor' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.format_bytes` (Rejected) SQL capability 'function.format_bytes' is unavailable for Sqlite.
+- `function.format_pico_time` (Rejected) SQL capability 'function.format_pico_time' is unavailable for Sqlite.
 - `function.from_base64` (Rejected) SQL capability 'function.from_base64' is unavailable for Sqlite.
 - `function.from_days` (Rejected) SQL capability 'function.from_days' is unavailable for Sqlite.
+- `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for Sqlite.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for Sqlite.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' is unavailable for Sqlite.
 - `function.get_byte` (Rejected) SQL capability 'function.get_byte' is unavailable for Sqlite.
 - `function.glob` (Supported) Native-only GLOB accepts 2 argument(s). Types and semantics follow the server.
 - `function.greatest` (Rejected) SQL capability 'function.greatest' is unavailable for Sqlite.
+- `function.gtid_subset` (Rejected) SQL capability 'function.gtid_subset' is unavailable for Sqlite.
+- `function.gtid_subtract` (Rejected) SQL capability 'function.gtid_subtract' is unavailable for Sqlite.
+- `function.height` (Rejected) SQL capability 'function.height' is unavailable for Sqlite.
 - `function.hex` (Supported) Native-only HEX accepts 1 argument(s). Types and semantics follow the server.
 - `function.hex_decode` (Rejected) SQL capability 'function.hex_decode' is unavailable for Sqlite.
 - `function.hex_encode` (Rejected) SQL capability 'function.hex_encode' is unavailable for Sqlite.
@@ -3513,14 +3884,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.instr4` (Rejected) SQL capability 'function.instr4' is unavailable for Sqlite.
 - `function.instrb` (Rejected) SQL capability 'function.instrb' is unavailable for Sqlite.
 - `function.instrc` (Rejected) SQL capability 'function.instrc' is unavailable for Sqlite.
+- `function.int4range` (Rejected) SQL capability 'function.int4range' is unavailable for Sqlite.
+- `function.int8range` (Rejected) SQL capability 'function.int8range' is unavailable for Sqlite.
 - `function.is_ipv4` (Rejected) SQL capability 'function.is_ipv4' is unavailable for Sqlite.
 - `function.is_ipv4_compat` (Rejected) SQL capability 'function.is_ipv4_compat' is unavailable for Sqlite.
 - `function.is_ipv4_mapped` (Rejected) SQL capability 'function.is_ipv4_mapped' is unavailable for Sqlite.
 - `function.is_ipv6` (Rejected) SQL capability 'function.is_ipv6' is unavailable for Sqlite.
 - `function.is_uuid` (Rejected) SQL capability 'function.is_uuid' is unavailable for Sqlite.
 - `function.isdate` (Rejected) SQL capability 'function.isdate' is unavailable for Sqlite.
+- `function.isempty` (Rejected) SQL capability 'function.isempty' is unavailable for Sqlite.
+- `function.ishorizontal` (Rejected) SQL capability 'function.ishorizontal' is unavailable for Sqlite.
 - `function.isjson` (Rejected) SQL capability 'function.isjson' is unavailable for Sqlite.
 - `function.isnumeric` (Rejected) SQL capability 'function.isnumeric' is unavailable for Sqlite.
+- `function.isparallel` (Rejected) SQL capability 'function.isparallel' is unavailable for Sqlite.
+- `function.isperp` (Rejected) SQL capability 'function.isperp' is unavailable for Sqlite.
+- `function.isvertical` (Rejected) SQL capability 'function.isvertical' is unavailable for Sqlite.
 - `function.json` (Rejected) SQL capability 'function.json' requires SQLite 3.38+.
 - `function.json_array` (Rejected) SQL capability 'function.json_array' requires SQLite 3.38+.
 - `function.json_array_append` (Rejected) SQL capability 'function.json_array_append' is unavailable for Sqlite.
@@ -3537,6 +3915,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_insert` (Rejected) SQL capability 'function.json_insert' requires SQLite 3.38+.
 - `function.json_keys` (Rejected) SQL capability 'function.json_keys' is unavailable for Sqlite.
 - `function.json_length` (Rejected) SQL capability 'function.json_length' is unavailable for Sqlite.
+- `function.json_merge` (Rejected) SQL capability 'function.json_merge' is unavailable for Sqlite.
 - `function.json_merge_patch` (Rejected) SQL capability 'function.json_merge_patch' is unavailable for Sqlite.
 - `function.json_merge_preserve` (Rejected) SQL capability 'function.json_merge_preserve' is unavailable for Sqlite.
 - `function.json_modify` (Rejected) SQL capability 'function.json_modify' is unavailable for Sqlite.
@@ -3591,12 +3970,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.lengthb` (Rejected) SQL capability 'function.lengthb' is unavailable for Sqlite.
 - `function.lengthc` (Rejected) SQL capability 'function.lengthc' is unavailable for Sqlite.
 - `function.likely` (Supported) Native-only LIKELY accepts 1 argument(s). Types and semantics follow the server.
+- `function.line` (Rejected) SQL capability 'function.line' is unavailable for Sqlite.
 - `function.ln` (Rejected) SQL capability 'function.ln' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.log` (Rejected) SQL capability 'function.log' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.log10` (Rejected) SQL capability 'function.log10' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.log2` (Rejected) SQL capability 'function.log2' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lower_inc` (Rejected) SQL capability 'function.lower_inc' is unavailable for Sqlite.
+- `function.lower_inf` (Rejected) SQL capability 'function.lower_inf' is unavailable for Sqlite.
 - `function.lpad` (Rejected) SQL capability 'function.lpad' is unavailable for Sqlite.
+- `function.lseg` (Rejected) SQL capability 'function.lseg' is unavailable for Sqlite.
 - `function.ltrim` (Supported) Core models LTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.make_set` (Rejected) SQL capability 'function.make_set' is unavailable for Sqlite.
 - `function.makedate` (Rejected) SQL capability 'function.makedate' is unavailable for Sqlite.
@@ -3619,15 +4002,24 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.min_scale` (Rejected) SQL capability 'function.min_scale' is unavailable for Sqlite.
 - `function.minvalue` (Rejected) SQL capability 'function.minvalue' is unavailable for Sqlite.
 - `function.mod` (Rejected) SQL capability 'function.mod' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.monthname` (Rejected) SQL capability 'function.monthname' is unavailable for Sqlite.
 - `function.months_between` (Rejected) SQL capability 'function.months_between' is unavailable for Sqlite.
 - `function.nanvl` (Rejected) SQL capability 'function.nanvl' is unavailable for Sqlite.
 - `function.nchar` (Rejected) SQL capability 'function.nchar' is unavailable for Sqlite.
 - `function.nchr` (Rejected) SQL capability 'function.nchr' is unavailable for Sqlite.
+- `function.nls_charset_id` (Rejected) SQL capability 'function.nls_charset_id' is unavailable for Sqlite.
+- `function.nls_charset_name` (Rejected) SQL capability 'function.nls_charset_name' is unavailable for Sqlite.
+- `function.nls_initcap` (Rejected) SQL capability 'function.nls_initcap' is unavailable for Sqlite.
+- `function.nls_lower` (Rejected) SQL capability 'function.nls_lower' is unavailable for Sqlite.
+- `function.nls_upper` (Rejected) SQL capability 'function.nls_upper' is unavailable for Sqlite.
+- `function.npoints` (Rejected) SQL capability 'function.npoints' is unavailable for Sqlite.
 - `function.nth_value` (Supported) Core models NTH_VALUE as a Window function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.ntile` (Supported) Core models NTILE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.nullif` (Supported) Core models NULLIF as a Scalar function with 2 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.num_nonnulls` (Rejected) SQL capability 'function.num_nonnulls' is unavailable for Sqlite.
 - `function.num_nulls` (Rejected) SQL capability 'function.num_nulls' is unavailable for Sqlite.
+- `function.numnode` (Rejected) SQL capability 'function.numnode' is unavailable for Sqlite.
+- `function.numrange` (Rejected) SQL capability 'function.numrange' is unavailable for Sqlite.
 - `function.nvl2` (Rejected) SQL capability 'function.nvl2' is unavailable for Sqlite.
 - `function.oct` (Rejected) SQL capability 'function.oct' is unavailable for Sqlite.
 - `function.octet_length` (Rejected) SQL capability 'function.octet_length' requires SQLite 3.43+.
@@ -3641,6 +4033,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_size_bytes` (Rejected) SQL capability 'function.pg_size_bytes' is unavailable for Sqlite.
 - `function.pg_size_pretty` (Rejected) SQL capability 'function.pg_size_pretty' is unavailable for Sqlite.
 - `function.pi` (Rejected) SQL capability 'function.pi' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.plainto_tsquery` (Rejected) SQL capability 'function.plainto_tsquery' is unavailable for Sqlite.
+- `function.point` (Rejected) SQL capability 'function.point' is unavailable for Sqlite.
+- `function.polygon` (Rejected) SQL capability 'function.polygon' is unavailable for Sqlite.
 - `function.pow` (Rejected) SQL capability 'function.pow' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.power` (Rejected) SQL capability 'function.power' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.printf` (Supported) Native-only PRINTF accepts 1 to 127 argument(s). Types and semantics follow the server.
@@ -3652,8 +4047,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.quoted_identifier` (Supported) Provider-native quoted function identifiers preserve per-part quote intent and case-sensitive identity for same-provider compilation. Cross-provider quoted function identity remains fail-closed because delimiter, case-folding, and namespace semantics are provider-bound.
 - `function.quotename` (Rejected) SQL capability 'function.quotename' is unavailable for Sqlite.
 - `function.radians` (Rejected) SQL capability 'function.radians' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.radius` (Rejected) SQL capability 'function.radius' is unavailable for Sqlite.
+- `function.range_merge` (Rejected) SQL capability 'function.range_merge' is unavailable for Sqlite.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.rawtohex` (Rejected) SQL capability 'function.rawtohex' is unavailable for Sqlite.
+- `function.rawtonhex` (Rejected) SQL capability 'function.rawtonhex' is unavailable for Sqlite.
 - `function.regexp_count` (Rejected) SQL capability 'function.regexp_count' is unavailable for Sqlite.
 - `function.regexp_instr` (Rejected) SQL capability 'function.regexp_instr' is unavailable for Sqlite.
 - `function.regexp_match` (Rejected) SQL capability 'function.regexp_match' is unavailable for Sqlite.
@@ -3684,10 +4082,14 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sec_to_time` (Rejected) SQL capability 'function.sec_to_time' is unavailable for Sqlite.
 - `function.set_bit` (Rejected) SQL capability 'function.set_bit' is unavailable for Sqlite.
 - `function.set_byte` (Rejected) SQL capability 'function.set_byte' is unavailable for Sqlite.
+- `function.sha` (Rejected) SQL capability 'function.sha' is unavailable for Sqlite.
+- `function.sha1` (Rejected) SQL capability 'function.sha1' is unavailable for Sqlite.
+- `function.sha2` (Rejected) SQL capability 'function.sha2' is unavailable for Sqlite.
 - `function.sign` (Rejected) SQL capability 'function.sign' requires SQLite 3.35+.
 - `function.sin` (Rejected) SQL capability 'function.sin' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.sind` (Rejected) SQL capability 'function.sind' is unavailable for Sqlite.
 - `function.sinh` (Rejected) SQL capability 'function.sinh' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.slope` (Rejected) SQL capability 'function.slope' is unavailable for Sqlite.
 - `function.soundex` (Rejected) SQL capability 'function.soundex' is unavailable for Sqlite.
 - `function.space` (Rejected) SQL capability 'function.space' is unavailable for Sqlite.
 - `function.split_part` (Rejected) SQL capability 'function.split_part' is unavailable for Sqlite.
@@ -3783,10 +4185,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.stddev_samp` (Rejected) SQL capability 'function.stddev_samp' is unavailable for Sqlite.
 - `function.stdev` (Rejected) SQL capability 'function.stdev' is unavailable for Sqlite.
 - `function.stdevp` (Rejected) SQL capability 'function.stdevp' is unavailable for Sqlite.
+- `function.str_to_date` (Rejected) SQL capability 'function.str_to_date' is unavailable for Sqlite.
 - `function.strcmp` (Rejected) SQL capability 'function.strcmp' is unavailable for Sqlite.
 - `function.strftime` (Supported) Native-only STRFTIME accepts 2 to 127 argument(s). Types and semantics follow the server.
 - `function.string_escape` (Rejected) SQL capability 'function.string_escape' is unavailable for Sqlite.
 - `function.string_to_array` (Rejected) SQL capability 'function.string_to_array' is unavailable for Sqlite.
+- `function.strip` (Rejected) SQL capability 'function.strip' is unavailable for Sqlite.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for Sqlite.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for Sqlite.
 - `function.substr2` (Rejected) SQL capability 'function.substr2' is unavailable for Sqlite.
@@ -3800,6 +4204,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.tand` (Rejected) SQL capability 'function.tand' is unavailable for Sqlite.
 - `function.tanh` (Rejected) SQL capability 'function.tanh' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.time` (Supported) Native-only TIME accepts 1 to 127 argument(s). Types and semantics follow the server.
+- `function.time_format` (Rejected) SQL capability 'function.time_format' is unavailable for Sqlite.
 - `function.time_to_sec` (Rejected) SQL capability 'function.time_to_sec' is unavailable for Sqlite.
 - `function.timediff` (Rejected) SQL capability 'function.timediff' requires SQLite 3.43+.
 - `function.to_base64` (Rejected) SQL capability 'function.to_base64' is unavailable for Sqlite.
@@ -3813,12 +4218,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.to_number` (Rejected) SQL capability 'function.to_number' is unavailable for Sqlite.
 - `function.to_oct` (Rejected) SQL capability 'function.to_oct' is unavailable for Sqlite.
 - `function.to_seconds` (Rejected) SQL capability 'function.to_seconds' is unavailable for Sqlite.
+- `function.to_single_byte` (Rejected) SQL capability 'function.to_single_byte' is unavailable for Sqlite.
+- `function.to_tsvector` (Rejected) SQL capability 'function.to_tsvector' is unavailable for Sqlite.
 - `function.total` (Supported) Native-only TOTAL accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.translate` (Rejected) SQL capability 'function.translate' is unavailable for Sqlite.
 - `function.trim` (Supported) Core models TRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.trim_array` (Rejected) SQL capability 'function.trim_array' is unavailable for Sqlite.
 - `function.trim_scale` (Rejected) SQL capability 'function.trim_scale' is unavailable for Sqlite.
 - `function.trunc` (Rejected) SQL capability 'function.trunc' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
+- `function.ts_delete` (Rejected) SQL capability 'function.ts_delete' is unavailable for Sqlite.
+- `function.tsvector_to_array` (Rejected) SQL capability 'function.tsvector_to_array' is unavailable for Sqlite.
 - `function.typeof` (Supported) Native-only TYPEOF accepts 1 argument(s). Types and semantics follow the server.
 - `function.ucase` (Rejected) SQL capability 'function.ucase' is unavailable for Sqlite.
 - `function.unhex` (Rejected) SQL capability 'function.unhex' requires SQLite 3.42+.
@@ -3831,6 +4240,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.unixepoch` (Rejected) SQL capability 'function.unixepoch' requires SQLite 3.38+.
 - `function.unlikely` (Supported) Native-only UNLIKELY accepts 1 argument(s). Types and semantics follow the server.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.upper_inc` (Rejected) SQL capability 'function.upper_inc' is unavailable for Sqlite.
+- `function.upper_inf` (Rejected) SQL capability 'function.upper_inf' is unavailable for Sqlite.
 - `function.uuid_to_bin` (Rejected) SQL capability 'function.uuid_to_bin' is unavailable for Sqlite.
 - `function.uuid_to_char` (Rejected) SQL capability 'function.uuid_to_char' is unavailable for Sqlite.
 - `function.var` (Rejected) SQL capability 'function.var' is unavailable for Sqlite.
@@ -3838,8 +4249,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.var_samp` (Rejected) SQL capability 'function.var_samp' is unavailable for Sqlite.
 - `function.variance` (Rejected) SQL capability 'function.variance' is unavailable for Sqlite.
 - `function.varp` (Rejected) SQL capability 'function.varp' is unavailable for Sqlite.
+- `function.vsize` (Rejected) SQL capability 'function.vsize' is unavailable for Sqlite.
 - `function.weekday` (Rejected) SQL capability 'function.weekday' is unavailable for Sqlite.
 - `function.weekofyear` (Rejected) SQL capability 'function.weekofyear' is unavailable for Sqlite.
+- `function.width` (Rejected) SQL capability 'function.width' is unavailable for Sqlite.
 - `function.width_bucket` (Rejected) SQL capability 'function.width_bucket' is unavailable for Sqlite.
 - `function.xml_is_well_formed` (Rejected) SQL capability 'function.xml_is_well_formed' is unavailable for Sqlite.
 - `function.xml_is_well_formed_content` (Rejected) SQL capability 'function.xml_is_well_formed_content' is unavailable for Sqlite.

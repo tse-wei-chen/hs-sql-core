@@ -20,7 +20,7 @@ if (provider == "--assess")
     return;
 }
 var connectionString = Environment.GetEnvironmentVariable("INVENTORY_CONNECTION");
-if (provider == "pgvector")
+if (provider is "pgvector" or "postgres-extensions")
 {
     await VectorExample.Run(connectionString);
     return;

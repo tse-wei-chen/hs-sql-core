@@ -6,6 +6,9 @@ on:
       - 'src/HsSqlCore.Compiler/**'
       - 'src/HsSqlCore.Compiler.Abstractions/**'
       - 'src/HsSqlCore.Compiler.Postgres.Pgvector/**'
+      - 'src/HsSqlCore.Compiler.Postgres.PgTrgm/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Unaccent/**'
       - 'samples/PackageSmoke/**'
       - '.github/workflows/native-aot-consumer.yml'
       - 'Directory.Packages.props'
@@ -60,6 +63,9 @@ jobs:
           dotnet --info > artifacts/aot-consumer/dotnet-info.txt
           dotnet pack "src/HsSqlCore.Compiler.Abstractions/HsSqlCore.Compiler.Abstractions.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
           dotnet pack "src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.PgTrgm/HsSqlCore.Compiler.Postgres.PgTrgm.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/HsSqlCore.Compiler.Postgres.Fuzzystrmatch.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Unaccent/HsSqlCore.Compiler.Postgres.Unaccent.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
           dotnet pack "$project" -c Release --version-suffix "$suffix" -o artifacts/packages
       - name: Observe normal package consumer
         shell: bash

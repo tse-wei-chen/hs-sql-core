@@ -50,7 +50,7 @@ foreach (var parameter in command.Parameters)
 Your application supplies the database driver, checks permissions and executes
 the command. You can also inspect the compiled result without executing it.
 
-The compiler depends on `HsSqlCore.Compiler.Abstractions`. The optional `HsSqlCore.Compiler.Postgres.Pgvector` package uses the same contracts. See [registering extension functions](docs/extension-functions.md) for setup and package availability.
+The compiler depends on `HsSqlCore.Compiler.Abstractions`. The optional PostgreSQL packages for pgvector, pg_trgm, fuzzystrmatch and unaccent use the same contracts. See [registering extension functions](docs/extension-functions.md) for setup and package availability.
 
 The compilation APIs do not open database connections. The legacy host-facing
 `SqliteUpdateFromKeyAssurance.VerifyLive` and `SqlServerCteUniqueKeyAssurance.VerifyLive`

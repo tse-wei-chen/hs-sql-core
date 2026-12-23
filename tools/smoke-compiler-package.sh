@@ -34,9 +34,11 @@ done
 sample=samples/ExtensionSmoke/ExtensionSmoke.csproj
 dotnet restore "$sample" -p:SqlCorePackageVersion="$version" \
     --source "$package_directory" --source https://api.nuget.org/v3/index.json --no-cache
-id=HsSqlCore.Compiler.Postgres.Pgvector
-lower="${id,,}"
-cmp "$package_directory/$id.$version.nupkg" "$NUGET_PACKAGES/$lower/$cache_version/$lower.$cache_version.nupkg"
+for extension in Pgvector PgTrgm Fuzzystrmatch Unaccent; do
+    id=HsSqlCore.Compiler.Postgres.$extension
+    lower="${id,,}"
+    cmp "$package_directory/$id.$version.nupkg" "$NUGET_PACKAGES/$lower/$cache_version/$lower.$cache_version.nupkg"
+done
 for framework in net8.0 net10.0; do
     dotnet run --project "$sample" --framework "$framework" \
         -p:SqlCorePackageVersion="$version" --no-restore

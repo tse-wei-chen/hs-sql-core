@@ -172,5 +172,19 @@
   "ST_POINTATDISTANCE": ["ST_GeomFromText('LINESTRING(0 0,3 4)'), 2.5",1.5,"ST_X"],
   "ST_LINEINTERPOLATEPOINTS": ["ST_GeomFromText('LINESTRING(0 0,3 4)'), 0.5",2,"ST_NUMGEOMETRIES"],
   "ST_MAKEENVELOPE": ["ST_GeomFromText('POINT(1 2)'), ST_GeomFromText('POINT(3 4)')",4,"ST_AREA"],
-  "ST_BUFFER": ["ST_GeomFromText('POINT(1 2)'), 1",2,"ST_DIMENSION"]
+  "ST_BUFFER": ["ST_GeomFromText('POINT(1 2)'), 1",2,"ST_DIMENSION"],
+  "DAYNAME": ["'2024-01-15'","Monday"],
+  "MONTHNAME": ["'2024-01-15'","January"],
+  "COERCIBILITY": ["'abc'",4],
+  "FORMAT_BYTES": ["1024","1.00 KiB"],
+  "FORMAT_PICO_TIME": ["1000000000","1.00 ms"],
+  "SHA": ["'abc'","a9993e364706816aba3e25717850c26c9cd0d89d"],
+  "SHA1": ["'abc'","a9993e364706816aba3e25717850c26c9cd0d89d"],
+  "GTID_SUBSET": ["'', ''",1],
+  "GTID_SUBTRACT": ["'', ''",""],
+  "TIME_FORMAT": ["'12:34:56', '%H:%i'","12:34"],
+  "STR_TO_DATE": ["'2024-01-15', '%Y-%m-%d'","2024-01-15"],
+  "SHA2": ["'abc', 256","ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"],
+  "FROM_UNIXTIME": ["0, '%Y'","1970"],
+  "JSON_MERGE": ["'[]', '[1]'","[1]"]
 }

@@ -130,7 +130,10 @@ def verify(directory):
                         for name in names), "Unexpected package assets")
     version = package.stem.removeprefix("HsSqlCore.Compiler.")
     for identity, dependencies in (("HsSqlCore.Compiler.Abstractions", set()),
-                                    ("HsSqlCore.Compiler.Postgres.Pgvector", {"HsSqlCore.Compiler.Abstractions"})):
+                                    ("HsSqlCore.Compiler.Postgres.Pgvector", {"HsSqlCore.Compiler.Abstractions"}),
+                                    ("HsSqlCore.Compiler.Postgres.PgTrgm", {"HsSqlCore.Compiler.Abstractions"}),
+                                    ("HsSqlCore.Compiler.Postgres.Fuzzystrmatch", {"HsSqlCore.Compiler.Abstractions"}),
+                                    ("HsSqlCore.Compiler.Postgres.Unaccent", {"HsSqlCore.Compiler.Abstractions"})):
         path = directory / f"{identity}.{version}.nupkg"
         symbol_path = directory / f"{identity}.{version}.snupkg"
         require(path.is_file() and symbol_path.is_file(), f"Missing {identity} package or symbols")

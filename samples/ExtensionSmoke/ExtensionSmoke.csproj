@@ -10,5 +10,8 @@
   <ItemGroup>
     <PackageReference Include="HsSqlCore.Compiler" Version="$(SqlCorePackageVersion)" />
     <PackageReference Include="HsSqlCore.Compiler.Postgres.Pgvector" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.PgTrgm" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Fuzzystrmatch" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Unaccent" Version="$(SqlCorePackageVersion)" />
   </ItemGroup>
 </Project>

@@ -36,5 +36,15 @@
   "HEXTORAW": ["'616263'","616263"],
   "RAWTOHEX": ["HEXTORAW('616263')","616263"],
   "REMAINDER": ["7, 3",1],
-  "ROUND_TIES_TO_EVEN": ["2.5",2]
+  "ROUND_TIES_TO_EVEN": ["2.5",2],
+  "NLS_INITCAP": ["'hello'","Hello"],
+  "NLS_UPPER": ["'abc'","ABC"],
+  "NLS_LOWER": ["'ABC'","abc"],
+  "NLS_CHARSET_ID": ["'AL32UTF8'",873],
+  "NLS_CHARSET_NAME": ["873","AL32UTF8"],
+  "VSIZE": ["'abc'",3],
+  "RAWTONHEX": ["HEXTORAW('616263')","616263"],
+  "TO_SINGLE_BYTE": ["'abc'","abc"],
+  "BITOR": ["5, 3",7],
+  "BITXOR": ["5, 3",6]
 }

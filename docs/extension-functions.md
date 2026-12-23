@@ -23,6 +23,29 @@ The input columns must already have compatible types. The compiler resolves the 
 
 Install `HsSqlCore.Compiler` and `HsSqlCore.Compiler.Postgres.Pgvector` in the application. Both depend on `HsSqlCore.Compiler.Abstractions`. Until publication, use the local packages as in the [package smoke test](../samples/ExtensionSmoke/ExtensionSmoke.csproj).
 
+## Combining PostgreSQL packages
+
+Each package references only the shared abstractions. Install the packages needed by the host. Use the schema and version observed in the target database.
+
+| Package suffix under `HsSqlCore.Compiler.Postgres` | Extension | Minimum accepted version | Bindings |
+|---|---|---|---:|
+| [Pgvector](../src/HsSqlCore.Compiler.Postgres.Pgvector) | vector | 0.8.0 | 5 |
+| [PgTrgm](../src/HsSqlCore.Compiler.Postgres.PgTrgm) | pg_trgm | 1.6 | 4 |
+| [Fuzzystrmatch](../src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch) | fuzzystrmatch | 1.2 | 7 |
+| [Unaccent](../src/HsSqlCore.Compiler.Postgres.Unaccent) | unaccent | 1.1 | 1 |
+
+```csharp
+using HsSqlCore.Compiler.Postgres.PgTrgm;
+using HsSqlCore.Compiler.Postgres.Fuzzystrmatch;
+using HsSqlCore.Compiler.Postgres.Unaccent;
+
+var combined = policy.UsePgTrgm("addons", "1.6")
+    .UseFuzzystrmatch("spelling", "1.2")
+    .UseUnaccent("spelling", "1.1");
+```
+
+The [live test](../tools/native-inventory/live/VectorExample.cs) verifies extension ownership and argument types before executing all 17 bindings. It composes `ext_similarity(ext_unaccent(original), normalized)` across schemas. Each alias selects one arity. For example, `ext_levenshtein` takes two text arguments. The host remains responsible for checking types and overloads.
+
 To compose pgvector 0.8.0 or newer with a [custom extension](../src/HsSqlCore.Compiler.Abstractions/README.md), pass the observed schema and extension version.
 
 ```csharp
