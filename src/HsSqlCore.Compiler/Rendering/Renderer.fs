@@ -897,7 +897,13 @@ module internal RewriteRenderer =
                    && not (FunctionName.requiresNativeIdentifierSemantics call.Name) then
                     args + ", 0"
                 else args
-            nativeName + "(" + (if call.IsDistinct then "DISTINCT " else "") + ordinaryArgs + ")"
+            // Unqualified type keywords can be parsed as type modifiers instead of calls.
+            let ordinaryName =
+                match ctx.Provider, dispatchName with
+                | PostgreSql, ("NUMERIC" | "TIMESTAMP" | "INTERVAL" | "BIT" | "CHAR") ->
+                    "pg_catalog." + nativeName
+                | _ -> nativeName
+            ordinaryName + "(" + (if call.IsDistinct then "DISTINCT " else "") + ordinaryArgs + ")"
 
         match dispatchName with
         | "LTRIM" | "RTRIM" when ctx.Provider = Firebird && call.Arguments.Length = 1

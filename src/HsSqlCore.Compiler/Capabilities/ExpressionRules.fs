@@ -105,7 +105,7 @@ module internal NativeFunctionRules =
                 "PATINDEX DIFFERENCE ATN2", 2, 2, [ MsSqlServer ]
                 "STUFF", 4, 4, [ MsSqlServer ]
                 "QUOTENAME", 1, 2, [ MsSqlServer ]
-                "CHAR", 1, 127, [ Sqlite; MsSqlServer ]
+                "CHAR", 1, 127, [ Sqlite; MsSqlServer; Postgres ]
                 "TYPEOF LIKELY UNLIKELY", 1, 1, [ Sqlite ]
                 "GLOB", 2, 2, [ Sqlite ]
                 "TIMEDIFF", 2, 2, [ Sqlite; MySQL ]
@@ -114,8 +114,10 @@ module internal NativeFunctionRules =
                 "DIV GCD LCM", 2, 2, [ Postgres ]
                 "FACTORIAL TO_HEX", 1, 1, [ Postgres ]
                 "NUM_NONNULLS NUM_NULLS", 1, 100, [ Postgres ]
-                "STRING_TO_ARRAY ARRAY_POSITION ARRAY_TO_STRING", 2, 3, [ Postgres ]
-                "ARRAY_LENGTH ARRAY_LOWER ARRAY_UPPER ARRAY_APPEND ARRAY_PREPEND ARRAY_CAT ARRAY_REMOVE ARRAY_POSITIONS", 2, 2, [ Postgres ]
+                "ARRAY_POSITION ARRAY_TO_STRING", 2, 3, [ Postgres; Oracle ]
+                "STRING_TO_ARRAY", 2, 3, [ Postgres ]
+                "ARRAY_APPEND ARRAY_PREPEND ARRAY_CAT ARRAY_REMOVE", 2, 2, [ Postgres; Oracle ]
+                "ARRAY_LENGTH ARRAY_LOWER ARRAY_UPPER ARRAY_POSITIONS", 2, 2, [ Postgres ]
                 "ARRAY_DIMS ARRAY_NDIMS CARDINALITY", 1, 1, [ Postgres ]
                 "ARRAY_REPLACE", 3, 3, [ Postgres ]
                 "ARRAY_TO_JSON", 1, 2, [ Postgres ]
@@ -144,7 +146,8 @@ module internal NativeFunctionRules =
                 "JSON_KEYS JSON_LENGTH", 1, 2, [ MySQL ]
                 "JSON_OVERLAPS", 2, 2, [ MySQL ]
                 "JSON_MERGE JSON_MERGE_PATCH JSON_MERGE_PRESERVE", 2, Int32.MaxValue, [ MySQL ]
-                "JSON JSON_ERROR_POSITION UNISTR_QUOTE", 1, 1, [ Sqlite ]
+                "JSON", 1, 1, [ Sqlite; Oracle ]
+                "JSON_ERROR_POSITION UNISTR_QUOTE", 1, 1, [ Sqlite ]
                 "UNISTR", 1, 1, [ Sqlite; Postgres; Oracle ]
                 "JSON_PATCH", 2, 2, [ Sqlite ]
                 "IIF", 3, 3, [ Sqlite ]
@@ -260,14 +263,17 @@ module internal NativeFunctionRules =
                 "TOTALORDER", 2, 2, [ Firebird ]
                 "SQLITE_COMPILEOPTION_USED", 1, 1, [ Sqlite ]
                 "BOOL INT2 INT4 INT8 FLOAT4 FLOAT8 OID TEXT NAME MONEY CIDR MACADDR MACADDR8 XID PG_LSN PG_SNAPSHOT_XMIN PG_SNAPSHOT_XMAX TXID_SNAPSHOT_XMIN TXID_SNAPSHOT_XMAX XMLCOMMENT XMLTEXT XML PG_TYPEOF PG_BASETYPE TO_REGTYPE PG_TYPE_IS_VISIBLE PG_TABLE_IS_VISIBLE PG_FUNCTION_IS_VISIBLE PG_OPERATOR_IS_VISIBLE PG_COLLATION_IS_VISIBLE PG_TS_CONFIG_IS_VISIBLE PG_TS_DICT_IS_VISIBLE TO_REGCLASS TO_REGNAMESPACE TO_REGPROCEDURE TO_REGOPERATOR TO_REGCOLLATION", 1, 1, [ Postgres ]
-                "NUMERIC TIMESTAMP TIMESTAMPTZ IS_NORMALIZED NORMALIZE", 1, 2, [ Postgres ]
+                "INTERVAL NUMERIC TIMESTAMP TIMESTAMPTZ IS_NORMALIZED NORMALIZE", 1, 2, [ Postgres ]
                 "CASHLARGER CASHSMALLER XID8_LARGER XID8_SMALLER PG_LSN_LARGER PG_LSN_SMALLER PG_VISIBLE_IN_SNAPSHOT TXID_VISIBLE_IN_SNAPSHOT JSONB_PATH_EXISTS_OPR JSONB_PATH_MATCH_OPR FORMAT_TYPE TIMETZ_LARGER TIMETZ_SMALLER", 2, 2, [ Postgres ]
                 "ARRAY_FILL SETWEIGHT BIT", 2, 3, [ Postgres ]
                 "PG_COLLATION_FOR", 1, 1, [ Postgres ]
                 "OVERLAPS", 4, 4, [ Postgres ]
                 "TO_TIMESTAMP_TZ", 1, 3, [ Oracle ]
                 "SYS_EXTRACT_UTC TO_UTC_TIMESTAMP_TZ TO_CLOB TO_NCLOB TO_BLOB TO_BOOLEAN JSON_SERIALIZE VECTOR_SERIALIZE VECTOR_SPARSE_DIMENSION_COUNT VECTOR_SPARSE_MAX_DIMENSION_POSITION ARRAY_SIZE ARRAY_MAX ARRAY_MIN ARRAY_DISTINCT ARRAY_SORT ARRAY_COMPACT ARRAY_FLATTEN", 1, 1, [ Oracle ]
-                "JSON_EQUAL ARRAY_CONTAINS ARRAY_INTERSECT ARRAY_UNION ARRAY_EXCEPT ARRAY_OVERLAP", 2, 2, [ Oracle ]
+                "ARRAY_CONSTRUCT ARRAY_CONSTRUCT_COMPACT", 1, Int32.MaxValue, [ Oracle ]
+                "ARRAY_INSERT ARRAY_SLICE", 3, 3, [ Oracle ]
+                "ARRAY_GENERATE_RANGE", 2, 3, [ Oracle ]
+                "ARRAY_REMOVE_AT ARRAY_COMPARE JSON_EQUAL ARRAY_CONTAINS ARRAY_INTERSECT ARRAY_UNION ARRAY_EXCEPT ARRAY_OVERLAP", 2, 2, [ Oracle ]
                 "ST_GEOMCOLLFROMTXT", 1, 3, [ MySQL ]
                 "ST_BUFFER_STRATEGY", 1, 2, [ MySQL ]
                 "NAME_CONST", 2, 2, [ MySQL ]
@@ -308,7 +314,7 @@ module internal NativeFunctionRules =
         | ("JSONB_SET" | "JSONB_INSERT"), SqlAgentToolType.Postgres -> 3, 4
         | "JSONB_OBJECT", SqlAgentToolType.Postgres -> 1, 2
         | "SET_BIT", SqlAgentToolType.Postgres -> 3, 3
-        | "CHAR", SqlAgentToolType.MsSqlServer -> 1, 1
+        | "CHAR", (SqlAgentToolType.MsSqlServer | SqlAgentToolType.Postgres) -> 1, 1
         | "TRUNC", SqlAgentToolType.Sqlite -> 1, 1
         | _ -> lo, hi
 
@@ -330,6 +336,11 @@ module internal NativeFunctionRules =
             else reason () + "requires SQL Server 2022+."
         elif provider = Oracle then
             match name with
+            | "ARRAY_SIZE" | "ARRAY_MAX" | "ARRAY_MIN" | "ARRAY_DISTINCT" | "ARRAY_SORT" | "ARRAY_COMPACT"
+            | "ARRAY_FLATTEN" | "ARRAY_CONTAINS" | "ARRAY_INTERSECT" | "ARRAY_UNION" | "ARRAY_EXCEPT"
+            | "ARRAY_OVERLAP" | "ARRAY_CONSTRUCT" | "ARRAY_CONSTRUCT_COMPACT" | "ARRAY_GENERATE_RANGE"
+            | "ARRAY_INSERT" | "ARRAY_SLICE" | "ARRAY_REMOVE_AT" | "ARRAY_COMPARE" | "ARRAY_APPEND" | "ARRAY_CAT"
+            | "ARRAY_PREPEND" | "ARRAY_POSITION" | "ARRAY_REMOVE" | "ARRAY_TO_STRING" | "JSON"
             | "TO_BOOLEAN" | "VECTOR_SERIALIZE" | "VECTOR_SPARSE_DIMENSION_COUNT" | "VECTOR_SPARSE_MAX_DIMENSION_POSITION"
             | "IS_UUID" | "JSON_SCALAR"
             | "UUID_TO_RAW" | "RAW_TO_UUID" | "VECTOR" | "VECTOR_DIMENSION_COUNT" | "VECTOR_DIMENSION_FORMAT"

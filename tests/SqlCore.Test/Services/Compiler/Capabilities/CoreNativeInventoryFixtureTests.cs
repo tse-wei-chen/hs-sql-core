@@ -74,6 +74,12 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData(SqlAgentToolType.Postgres, "CONVERT(v,v)")]
     [InlineData(SqlAgentToolType.Oracle, "CONVERT(v)")]
     [InlineData(SqlAgentToolType.MySQL, "JSON_OBJECT(v)")]
+    [InlineData(SqlAgentToolType.Sqlite, "LIKE(v)")]
+    [InlineData(SqlAgentToolType.Sqlite, "LIKE(v, v, v, v)")]
+    [InlineData(SqlAgentToolType.Postgres, "BITAND(v)")]
+    [InlineData(SqlAgentToolType.Postgres, "ARRAY_FILL(v)")]
+    [InlineData(SqlAgentToolType.Postgres, "PG_VISIBLE_IN_SNAPSHOT(v)")]
+    [InlineData(SqlAgentToolType.Oracle, "TO_TIMESTAMP_TZ(v,v,v,v)")]
     public void RejectsInvalidNativeShape(SqlAgentToolType provider, string expression) =>
         Assert.Throws<SqlCompilationException>(() => Compile(expression, provider, provider));
 
@@ -103,6 +109,9 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData("PG_SNAPSHOT_XMIN", 13)]
+    [InlineData("PG_SNAPSHOT_XMAX", 13)]
+    [InlineData("PG_BASETYPE", 17)]
     [InlineData("UUID_EXTRACT_VERSION", 17)]
     [InlineData("UUID_EXTRACT_TIMESTAMP", 17)]
     [InlineData("ANY_VALUE", 16)]
@@ -119,6 +128,17 @@ public sealed class CoreNativeInventoryFixtureTests
             new SqlProviderCapabilityProfile(pg, new Version(major, 0)));
         Assert.Throws<SqlCompilationException>(() => At(minimum - 1));
         Assert.Contains(name + "(", At(minimum).Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void SqliteLikeFunctionAndInfixPredicateRemainDistinct()
+    {
+        const SqlAgentToolType sqlite = SqlAgentToolType.Sqlite;
+        var command = SqlCoreFacade.CompileQuery(
+            "SELECT LIKE('ab%', name), LIKE('ab!%', name, '!') FROM samples WHERE name LIKE 'ab%'",
+            sqlite, sqlite, new SqlPlanValidationContext("native-inventory"), new SqlExecutionPlanPolicy());
+        Assert.Contains("LIKE(", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(" LIKE ", command.Sql, StringComparison.OrdinalIgnoreCase);
     }
 
     public static IEnumerable<object[]> RegressionAggregates()

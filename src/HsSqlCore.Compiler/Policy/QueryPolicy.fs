@@ -129,6 +129,7 @@ module internal RewriteQueryPolicy =
             "POPEN"; "BOUND_BOX"; "MULTIRANGE"; "TSQUERY_PHRASE"; "TS_RANK"
             "TS_RANK_CD"; "TS_HEADLINE"; "TO_ASCII"; "RANGE_AGG"; "RANGE_INTERSECT_AGG"
             "ANY_VALUE"; "BIT_COUNT"; "UNISTR"; "TO_NUMBER"; "JSON_OBJECT"
+            "INTERVAL"; "CHAR"
             "BOOL"; "INT2"; "INT4"; "INT8"; "FLOAT4"
             "FLOAT8"; "OID"; "TEXT"; "NAME"; "MONEY"
             "CIDR"; "MACADDR"; "MACADDR8"; "XID"; "PG_LSN"

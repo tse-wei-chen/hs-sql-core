@@ -354,6 +354,8 @@ async Task VerifyCompiledAsync(string id, string input)
         result = (double)decFloat.Coefficient * Math.Pow(10, decFloat.Exponent);
     if (result is DateOnly day) result = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
     if (result is DateTime date) result = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    if (result is DateTimeOffset offset && id is ("function.timetz_larger" or "function.timetz_smaller"))
+        result = offset.ToString("HH:mm:ss zzz", System.Globalization.CultureInfo.InvariantCulture);
     if (result is TimeOnly clock) result = clock.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
     if (result is TimeSpan time) result = time.ToString("c", System.Globalization.CultureInfo.InvariantCulture);
     if (result is byte[] bytes) result = Convert.ToHexString(bytes);

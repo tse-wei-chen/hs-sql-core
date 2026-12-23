@@ -979,6 +979,7 @@ module internal RewriteParser =
                   AggregateOrderBy = []
                   AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
                   AggregateSeparator = None }
+        | Keyword "INTERVAL" when isSymbol '(' (cursor.Peek 1) -> parseKeywordFunctionExpression cursor
         | Keyword "INTERVAL" ->
             requireSourceCapability cursor.Current cursor.SourceExpressions.IntervalLiteral
             cursor.Advance()

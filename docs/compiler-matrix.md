@@ -51,35 +51,42 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.array_agg | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_append | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_cat | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
-| function.array_compact | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
-| function.array_contains | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.array_compact | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.array_compare | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.array_construct | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.array_construct_compact | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.array_contains | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.array_dims | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
-| function.array_distinct | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
-| function.array_except | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.array_distinct | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.array_except | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.array_fill | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
-| function.array_flatten | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
-| function.array_intersect | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.array_flatten | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.array_generate_range | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.array_insert | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.array_intersect | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.array_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_length | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_lower | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
-| function.array_max | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
-| function.array_min | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.array_max | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.array_min | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.array_ndims | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
-| function.array_overlap | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.array_overlap | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.array_position | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_positions | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_prepend | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_remove | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.array_remove_at | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.array_replace | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_sample | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.array_shuffle | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
-| function.array_size | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.array_size | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.array_slice | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.array_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
-| function.array_sort | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.array_sort | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.array_to_json | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_to_string | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_to_tsvector | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
-| function.array_union | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.array_union | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.array_upper | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.ascii | Rejected | Supported | Supported | Supported | Supported | Rejected |
 | function.ascii_char | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
@@ -134,7 +141,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.cashsmaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.cbrt | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.center | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
-| function.char | Supported | Rejected | Rejected | Supported | Rejected | Rejected |
+| function.char | Supported | Supported | Rejected | Supported | Rejected | Rejected |
 | function.char_to_uuid | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.chr | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.cidr | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -267,6 +274,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.int8range_canonical | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.int8range_subdiff | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.int8smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.interval | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.interval_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.interval_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.is_ipv4 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -913,13 +921,13 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L674](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L674)
-- `function.date_format` [ExpressionRules.fs L550](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L550)
-- `function.date_parse` [ExpressionRules.fs L554](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L554)
-- `function.json_extract` [ExpressionRules.fs L631](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L631)
-- `function.json_set` [ExpressionRules.fs L633](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L633)
-- `function.regex_match` [ExpressionRules.fs L527](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L527), [ExpressionRules.fs L533](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L533), [ExpressionRules.fs L534](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L534)
-- `json.path.property_chain` [Renderer.fs L990](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L990), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
+- `function.current_time` [ExpressionRules.fs L685](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L685)
+- `function.date_format` [ExpressionRules.fs L561](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L561)
+- `function.date_parse` [ExpressionRules.fs L565](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L565)
+- `function.json_extract` [ExpressionRules.fs L642](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L642)
+- `function.json_set` [ExpressionRules.fs L644](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L644)
+- `function.regex_match` [ExpressionRules.fs L538](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L538), [ExpressionRules.fs L544](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L544), [ExpressionRules.fs L545](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L545)
+- `json.path.property_chain` [Renderer.fs L996](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L996), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
 - `mysql.with_delete.using` [AggregateValidation.fs L628](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L628)
@@ -934,8 +942,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L615](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L615)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L55](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L55)
 - `sqlserver.with_update.from` [AggregateValidation.fs L542](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L542)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L779](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L779), [ExpressionRules.fs L782](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L782)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L489](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L489), [ExpressionRules.fs L494](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L494)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L790](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L790), [ExpressionRules.fs L793](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L793)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L500](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L500), [ExpressionRules.fs L505](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L505)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -988,12 +996,17 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_append` (Rejected) SQL capability 'function.array_append' is unavailable for Firebird.
 - `function.array_cat` (Rejected) SQL capability 'function.array_cat' is unavailable for Firebird.
 - `function.array_compact` (Rejected) SQL capability 'function.array_compact' is unavailable for Firebird.
+- `function.array_compare` (Rejected) SQL capability 'function.array_compare' is unavailable for Firebird.
+- `function.array_construct` (Rejected) SQL capability 'function.array_construct' is unavailable for Firebird.
+- `function.array_construct_compact` (Rejected) SQL capability 'function.array_construct_compact' is unavailable for Firebird.
 - `function.array_contains` (Rejected) SQL capability 'function.array_contains' is unavailable for Firebird.
 - `function.array_dims` (Rejected) SQL capability 'function.array_dims' is unavailable for Firebird.
 - `function.array_distinct` (Rejected) SQL capability 'function.array_distinct' is unavailable for Firebird.
 - `function.array_except` (Rejected) SQL capability 'function.array_except' is unavailable for Firebird.
 - `function.array_fill` (Rejected) SQL capability 'function.array_fill' is unavailable for Firebird.
 - `function.array_flatten` (Rejected) SQL capability 'function.array_flatten' is unavailable for Firebird.
+- `function.array_generate_range` (Rejected) SQL capability 'function.array_generate_range' is unavailable for Firebird.
+- `function.array_insert` (Rejected) SQL capability 'function.array_insert' is unavailable for Firebird.
 - `function.array_intersect` (Rejected) SQL capability 'function.array_intersect' is unavailable for Firebird.
 - `function.array_larger` (Rejected) SQL capability 'function.array_larger' is unavailable for Firebird.
 - `function.array_length` (Rejected) SQL capability 'function.array_length' is unavailable for Firebird.
@@ -1006,10 +1019,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_positions` (Rejected) SQL capability 'function.array_positions' is unavailable for Firebird.
 - `function.array_prepend` (Rejected) SQL capability 'function.array_prepend' is unavailable for Firebird.
 - `function.array_remove` (Rejected) SQL capability 'function.array_remove' is unavailable for Firebird.
+- `function.array_remove_at` (Rejected) SQL capability 'function.array_remove_at' is unavailable for Firebird.
 - `function.array_replace` (Rejected) SQL capability 'function.array_replace' is unavailable for Firebird.
 - `function.array_sample` (Rejected) SQL capability 'function.array_sample' is unavailable for Firebird.
 - `function.array_shuffle` (Rejected) SQL capability 'function.array_shuffle' is unavailable for Firebird.
 - `function.array_size` (Rejected) SQL capability 'function.array_size' is unavailable for Firebird.
+- `function.array_slice` (Rejected) SQL capability 'function.array_slice' is unavailable for Firebird.
 - `function.array_smaller` (Rejected) SQL capability 'function.array_smaller' is unavailable for Firebird.
 - `function.array_sort` (Rejected) SQL capability 'function.array_sort' is unavailable for Firebird.
 - `function.array_to_json` (Rejected) SQL capability 'function.array_to_json' is unavailable for Firebird.
@@ -1203,6 +1218,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.int8range_canonical` (Rejected) SQL capability 'function.int8range_canonical' is unavailable for Firebird.
 - `function.int8range_subdiff` (Rejected) SQL capability 'function.int8range_subdiff' is unavailable for Firebird.
 - `function.int8smaller` (Rejected) SQL capability 'function.int8smaller' is unavailable for Firebird.
+- `function.interval` (Rejected) SQL capability 'function.interval' is unavailable for Firebird.
 - `function.interval_larger` (Rejected) SQL capability 'function.interval_larger' is unavailable for Firebird.
 - `function.interval_smaller` (Rejected) SQL capability 'function.interval_smaller' is unavailable for Firebird.
 - `function.is_ipv4` (Rejected) SQL capability 'function.is_ipv4' is unavailable for Firebird.
@@ -1895,12 +1911,17 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_append` (Rejected) SQL capability 'function.array_append' is unavailable for MsSqlServer.
 - `function.array_cat` (Rejected) SQL capability 'function.array_cat' is unavailable for MsSqlServer.
 - `function.array_compact` (Rejected) SQL capability 'function.array_compact' is unavailable for MsSqlServer.
+- `function.array_compare` (Rejected) SQL capability 'function.array_compare' is unavailable for MsSqlServer.
+- `function.array_construct` (Rejected) SQL capability 'function.array_construct' is unavailable for MsSqlServer.
+- `function.array_construct_compact` (Rejected) SQL capability 'function.array_construct_compact' is unavailable for MsSqlServer.
 - `function.array_contains` (Rejected) SQL capability 'function.array_contains' is unavailable for MsSqlServer.
 - `function.array_dims` (Rejected) SQL capability 'function.array_dims' is unavailable for MsSqlServer.
 - `function.array_distinct` (Rejected) SQL capability 'function.array_distinct' is unavailable for MsSqlServer.
 - `function.array_except` (Rejected) SQL capability 'function.array_except' is unavailable for MsSqlServer.
 - `function.array_fill` (Rejected) SQL capability 'function.array_fill' is unavailable for MsSqlServer.
 - `function.array_flatten` (Rejected) SQL capability 'function.array_flatten' is unavailable for MsSqlServer.
+- `function.array_generate_range` (Rejected) SQL capability 'function.array_generate_range' is unavailable for MsSqlServer.
+- `function.array_insert` (Rejected) SQL capability 'function.array_insert' is unavailable for MsSqlServer.
 - `function.array_intersect` (Rejected) SQL capability 'function.array_intersect' is unavailable for MsSqlServer.
 - `function.array_larger` (Rejected) SQL capability 'function.array_larger' is unavailable for MsSqlServer.
 - `function.array_length` (Rejected) SQL capability 'function.array_length' is unavailable for MsSqlServer.
@@ -1913,10 +1934,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_positions` (Rejected) SQL capability 'function.array_positions' is unavailable for MsSqlServer.
 - `function.array_prepend` (Rejected) SQL capability 'function.array_prepend' is unavailable for MsSqlServer.
 - `function.array_remove` (Rejected) SQL capability 'function.array_remove' is unavailable for MsSqlServer.
+- `function.array_remove_at` (Rejected) SQL capability 'function.array_remove_at' is unavailable for MsSqlServer.
 - `function.array_replace` (Rejected) SQL capability 'function.array_replace' is unavailable for MsSqlServer.
 - `function.array_sample` (Rejected) SQL capability 'function.array_sample' is unavailable for MsSqlServer.
 - `function.array_shuffle` (Rejected) SQL capability 'function.array_shuffle' is unavailable for MsSqlServer.
 - `function.array_size` (Rejected) SQL capability 'function.array_size' is unavailable for MsSqlServer.
+- `function.array_slice` (Rejected) SQL capability 'function.array_slice' is unavailable for MsSqlServer.
 - `function.array_smaller` (Rejected) SQL capability 'function.array_smaller' is unavailable for MsSqlServer.
 - `function.array_sort` (Rejected) SQL capability 'function.array_sort' is unavailable for MsSqlServer.
 - `function.array_to_json` (Rejected) SQL capability 'function.array_to_json' is unavailable for MsSqlServer.
@@ -2110,6 +2133,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.int8range_canonical` (Rejected) SQL capability 'function.int8range_canonical' is unavailable for MsSqlServer.
 - `function.int8range_subdiff` (Rejected) SQL capability 'function.int8range_subdiff' is unavailable for MsSqlServer.
 - `function.int8smaller` (Rejected) SQL capability 'function.int8smaller' is unavailable for MsSqlServer.
+- `function.interval` (Rejected) SQL capability 'function.interval' is unavailable for MsSqlServer.
 - `function.interval_larger` (Rejected) SQL capability 'function.interval_larger' is unavailable for MsSqlServer.
 - `function.interval_smaller` (Rejected) SQL capability 'function.interval_smaller' is unavailable for MsSqlServer.
 - `function.is_ipv4` (Rejected) SQL capability 'function.is_ipv4' is unavailable for MsSqlServer.
@@ -2802,12 +2826,17 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_append` (Rejected) SQL capability 'function.array_append' is unavailable for MySQL.
 - `function.array_cat` (Rejected) SQL capability 'function.array_cat' is unavailable for MySQL.
 - `function.array_compact` (Rejected) SQL capability 'function.array_compact' is unavailable for MySQL.
+- `function.array_compare` (Rejected) SQL capability 'function.array_compare' is unavailable for MySQL.
+- `function.array_construct` (Rejected) SQL capability 'function.array_construct' is unavailable for MySQL.
+- `function.array_construct_compact` (Rejected) SQL capability 'function.array_construct_compact' is unavailable for MySQL.
 - `function.array_contains` (Rejected) SQL capability 'function.array_contains' is unavailable for MySQL.
 - `function.array_dims` (Rejected) SQL capability 'function.array_dims' is unavailable for MySQL.
 - `function.array_distinct` (Rejected) SQL capability 'function.array_distinct' is unavailable for MySQL.
 - `function.array_except` (Rejected) SQL capability 'function.array_except' is unavailable for MySQL.
 - `function.array_fill` (Rejected) SQL capability 'function.array_fill' is unavailable for MySQL.
 - `function.array_flatten` (Rejected) SQL capability 'function.array_flatten' is unavailable for MySQL.
+- `function.array_generate_range` (Rejected) SQL capability 'function.array_generate_range' is unavailable for MySQL.
+- `function.array_insert` (Rejected) SQL capability 'function.array_insert' is unavailable for MySQL.
 - `function.array_intersect` (Rejected) SQL capability 'function.array_intersect' is unavailable for MySQL.
 - `function.array_larger` (Rejected) SQL capability 'function.array_larger' is unavailable for MySQL.
 - `function.array_length` (Rejected) SQL capability 'function.array_length' is unavailable for MySQL.
@@ -2820,10 +2849,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_positions` (Rejected) SQL capability 'function.array_positions' is unavailable for MySQL.
 - `function.array_prepend` (Rejected) SQL capability 'function.array_prepend' is unavailable for MySQL.
 - `function.array_remove` (Rejected) SQL capability 'function.array_remove' is unavailable for MySQL.
+- `function.array_remove_at` (Rejected) SQL capability 'function.array_remove_at' is unavailable for MySQL.
 - `function.array_replace` (Rejected) SQL capability 'function.array_replace' is unavailable for MySQL.
 - `function.array_sample` (Rejected) SQL capability 'function.array_sample' is unavailable for MySQL.
 - `function.array_shuffle` (Rejected) SQL capability 'function.array_shuffle' is unavailable for MySQL.
 - `function.array_size` (Rejected) SQL capability 'function.array_size' is unavailable for MySQL.
+- `function.array_slice` (Rejected) SQL capability 'function.array_slice' is unavailable for MySQL.
 - `function.array_smaller` (Rejected) SQL capability 'function.array_smaller' is unavailable for MySQL.
 - `function.array_sort` (Rejected) SQL capability 'function.array_sort' is unavailable for MySQL.
 - `function.array_to_json` (Rejected) SQL capability 'function.array_to_json' is unavailable for MySQL.
@@ -3017,6 +3048,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.int8range_canonical` (Rejected) SQL capability 'function.int8range_canonical' is unavailable for MySQL.
 - `function.int8range_subdiff` (Rejected) SQL capability 'function.int8range_subdiff' is unavailable for MySQL.
 - `function.int8smaller` (Rejected) SQL capability 'function.int8smaller' is unavailable for MySQL.
+- `function.interval` (Rejected) SQL capability 'function.interval' is unavailable for MySQL.
 - `function.interval_larger` (Rejected) SQL capability 'function.interval_larger' is unavailable for MySQL.
 - `function.interval_smaller` (Rejected) SQL capability 'function.interval_smaller' is unavailable for MySQL.
 - `function.is_ipv4` (Supported) Native-only IS_IPV4 accepts 1 argument(s). Types and semantics follow the server.
@@ -3706,37 +3738,44 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.approx_median` (Supported) Native-only APPROX_MEDIAN accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.area` (Rejected) SQL capability 'function.area' is unavailable for Oracle.
 - `function.array_agg` (Rejected) SQL capability 'function.array_agg' is unavailable for Oracle.
-- `function.array_append` (Rejected) SQL capability 'function.array_append' is unavailable for Oracle.
-- `function.array_cat` (Rejected) SQL capability 'function.array_cat' is unavailable for Oracle.
-- `function.array_compact` (Supported) Native-only ARRAY_COMPACT accepts 1 argument(s). Types and semantics follow the server.
-- `function.array_contains` (Supported) Native-only ARRAY_CONTAINS accepts 2 argument(s). Types and semantics follow the server.
+- `function.array_append` (Rejected) SQL capability 'function.array_append' requires the tested Oracle 23.26+ profile.
+- `function.array_cat` (Rejected) SQL capability 'function.array_cat' requires the tested Oracle 23.26+ profile.
+- `function.array_compact` (Rejected) SQL capability 'function.array_compact' requires the tested Oracle 23.26+ profile.
+- `function.array_compare` (Rejected) SQL capability 'function.array_compare' requires the tested Oracle 23.26+ profile.
+- `function.array_construct` (Rejected) SQL capability 'function.array_construct' requires the tested Oracle 23.26+ profile.
+- `function.array_construct_compact` (Rejected) SQL capability 'function.array_construct_compact' requires the tested Oracle 23.26+ profile.
+- `function.array_contains` (Rejected) SQL capability 'function.array_contains' requires the tested Oracle 23.26+ profile.
 - `function.array_dims` (Rejected) SQL capability 'function.array_dims' is unavailable for Oracle.
-- `function.array_distinct` (Supported) Native-only ARRAY_DISTINCT accepts 1 argument(s). Types and semantics follow the server.
-- `function.array_except` (Supported) Native-only ARRAY_EXCEPT accepts 2 argument(s). Types and semantics follow the server.
+- `function.array_distinct` (Rejected) SQL capability 'function.array_distinct' requires the tested Oracle 23.26+ profile.
+- `function.array_except` (Rejected) SQL capability 'function.array_except' requires the tested Oracle 23.26+ profile.
 - `function.array_fill` (Rejected) SQL capability 'function.array_fill' is unavailable for Oracle.
-- `function.array_flatten` (Supported) Native-only ARRAY_FLATTEN accepts 1 argument(s). Types and semantics follow the server.
-- `function.array_intersect` (Supported) Native-only ARRAY_INTERSECT accepts 2 argument(s). Types and semantics follow the server.
+- `function.array_flatten` (Rejected) SQL capability 'function.array_flatten' requires the tested Oracle 23.26+ profile.
+- `function.array_generate_range` (Rejected) SQL capability 'function.array_generate_range' requires the tested Oracle 23.26+ profile.
+- `function.array_insert` (Rejected) SQL capability 'function.array_insert' requires the tested Oracle 23.26+ profile.
+- `function.array_intersect` (Rejected) SQL capability 'function.array_intersect' requires the tested Oracle 23.26+ profile.
 - `function.array_larger` (Rejected) SQL capability 'function.array_larger' is unavailable for Oracle.
 - `function.array_length` (Rejected) SQL capability 'function.array_length' is unavailable for Oracle.
 - `function.array_lower` (Rejected) SQL capability 'function.array_lower' is unavailable for Oracle.
-- `function.array_max` (Supported) Native-only ARRAY_MAX accepts 1 argument(s). Types and semantics follow the server.
-- `function.array_min` (Supported) Native-only ARRAY_MIN accepts 1 argument(s). Types and semantics follow the server.
+- `function.array_max` (Rejected) SQL capability 'function.array_max' requires the tested Oracle 23.26+ profile.
+- `function.array_min` (Rejected) SQL capability 'function.array_min' requires the tested Oracle 23.26+ profile.
 - `function.array_ndims` (Rejected) SQL capability 'function.array_ndims' is unavailable for Oracle.
-- `function.array_overlap` (Supported) Native-only ARRAY_OVERLAP accepts 2 argument(s). Types and semantics follow the server.
-- `function.array_position` (Rejected) SQL capability 'function.array_position' is unavailable for Oracle.
+- `function.array_overlap` (Rejected) SQL capability 'function.array_overlap' requires the tested Oracle 23.26+ profile.
+- `function.array_position` (Rejected) SQL capability 'function.array_position' requires the tested Oracle 23.26+ profile.
 - `function.array_positions` (Rejected) SQL capability 'function.array_positions' is unavailable for Oracle.
-- `function.array_prepend` (Rejected) SQL capability 'function.array_prepend' is unavailable for Oracle.
-- `function.array_remove` (Rejected) SQL capability 'function.array_remove' is unavailable for Oracle.
+- `function.array_prepend` (Rejected) SQL capability 'function.array_prepend' requires the tested Oracle 23.26+ profile.
+- `function.array_remove` (Rejected) SQL capability 'function.array_remove' requires the tested Oracle 23.26+ profile.
+- `function.array_remove_at` (Rejected) SQL capability 'function.array_remove_at' requires the tested Oracle 23.26+ profile.
 - `function.array_replace` (Rejected) SQL capability 'function.array_replace' is unavailable for Oracle.
 - `function.array_sample` (Rejected) SQL capability 'function.array_sample' is unavailable for Oracle.
 - `function.array_shuffle` (Rejected) SQL capability 'function.array_shuffle' is unavailable for Oracle.
-- `function.array_size` (Supported) Native-only ARRAY_SIZE accepts 1 argument(s). Types and semantics follow the server.
+- `function.array_size` (Rejected) SQL capability 'function.array_size' requires the tested Oracle 23.26+ profile.
+- `function.array_slice` (Rejected) SQL capability 'function.array_slice' requires the tested Oracle 23.26+ profile.
 - `function.array_smaller` (Rejected) SQL capability 'function.array_smaller' is unavailable for Oracle.
-- `function.array_sort` (Supported) Native-only ARRAY_SORT accepts 1 argument(s). Types and semantics follow the server.
+- `function.array_sort` (Rejected) SQL capability 'function.array_sort' requires the tested Oracle 23.26+ profile.
 - `function.array_to_json` (Rejected) SQL capability 'function.array_to_json' is unavailable for Oracle.
-- `function.array_to_string` (Rejected) SQL capability 'function.array_to_string' is unavailable for Oracle.
+- `function.array_to_string` (Rejected) SQL capability 'function.array_to_string' requires the tested Oracle 23.26+ profile.
 - `function.array_to_tsvector` (Rejected) SQL capability 'function.array_to_tsvector' is unavailable for Oracle.
-- `function.array_union` (Supported) Native-only ARRAY_UNION accepts 2 argument(s). Types and semantics follow the server.
+- `function.array_union` (Rejected) SQL capability 'function.array_union' requires the tested Oracle 23.26+ profile.
 - `function.array_upper` (Rejected) SQL capability 'function.array_upper' is unavailable for Oracle.
 - `function.ascii` (Supported) Native-only ASCII accepts 1 argument(s). Types and semantics follow the server.
 - `function.ascii_char` (Rejected) SQL capability 'function.ascii_char' is unavailable for Oracle.
@@ -3924,6 +3963,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.int8range_canonical` (Rejected) SQL capability 'function.int8range_canonical' is unavailable for Oracle.
 - `function.int8range_subdiff` (Rejected) SQL capability 'function.int8range_subdiff' is unavailable for Oracle.
 - `function.int8smaller` (Rejected) SQL capability 'function.int8smaller' is unavailable for Oracle.
+- `function.interval` (Rejected) SQL capability 'function.interval' is unavailable for Oracle.
 - `function.interval_larger` (Rejected) SQL capability 'function.interval_larger' is unavailable for Oracle.
 - `function.interval_smaller` (Rejected) SQL capability 'function.interval_smaller' is unavailable for Oracle.
 - `function.is_ipv4` (Rejected) SQL capability 'function.is_ipv4' is unavailable for Oracle.
@@ -3943,7 +3983,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.isparallel` (Rejected) SQL capability 'function.isparallel' is unavailable for Oracle.
 - `function.isperp` (Rejected) SQL capability 'function.isperp' is unavailable for Oracle.
 - `function.isvertical` (Rejected) SQL capability 'function.isvertical' is unavailable for Oracle.
-- `function.json` (Rejected) SQL capability 'function.json' is unavailable for Oracle.
+- `function.json` (Rejected) SQL capability 'function.json' requires the tested Oracle 23.26+ profile.
 - `function.json_agg` (Rejected) SQL capability 'function.json_agg' is unavailable for Oracle.
 - `function.json_agg_strict` (Rejected) SQL capability 'function.json_agg_strict' is unavailable for Oracle.
 - `function.json_array` (Supported) Native-only JSON_ARRAY accepts 0 to 127 argument(s). Types and semantics follow the server.
@@ -4616,12 +4656,17 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_append` (Supported) Native-only ARRAY_APPEND accepts 2 argument(s). Types and semantics follow the server.
 - `function.array_cat` (Supported) Native-only ARRAY_CAT accepts 2 argument(s). Types and semantics follow the server.
 - `function.array_compact` (Rejected) SQL capability 'function.array_compact' is unavailable for Postgres.
+- `function.array_compare` (Rejected) SQL capability 'function.array_compare' is unavailable for Postgres.
+- `function.array_construct` (Rejected) SQL capability 'function.array_construct' is unavailable for Postgres.
+- `function.array_construct_compact` (Rejected) SQL capability 'function.array_construct_compact' is unavailable for Postgres.
 - `function.array_contains` (Rejected) SQL capability 'function.array_contains' is unavailable for Postgres.
 - `function.array_dims` (Supported) Native-only ARRAY_DIMS accepts 1 argument(s). Types and semantics follow the server.
 - `function.array_distinct` (Rejected) SQL capability 'function.array_distinct' is unavailable for Postgres.
 - `function.array_except` (Rejected) SQL capability 'function.array_except' is unavailable for Postgres.
 - `function.array_fill` (Supported) Native-only ARRAY_FILL accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.array_flatten` (Rejected) SQL capability 'function.array_flatten' is unavailable for Postgres.
+- `function.array_generate_range` (Rejected) SQL capability 'function.array_generate_range' is unavailable for Postgres.
+- `function.array_insert` (Rejected) SQL capability 'function.array_insert' is unavailable for Postgres.
 - `function.array_intersect` (Rejected) SQL capability 'function.array_intersect' is unavailable for Postgres.
 - `function.array_larger` (Supported) Native-only ARRAY_LARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.array_length` (Supported) Native-only ARRAY_LENGTH accepts 2 argument(s). Types and semantics follow the server.
@@ -4634,10 +4679,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_positions` (Supported) Native-only ARRAY_POSITIONS accepts 2 argument(s). Types and semantics follow the server.
 - `function.array_prepend` (Supported) Native-only ARRAY_PREPEND accepts 2 argument(s). Types and semantics follow the server.
 - `function.array_remove` (Supported) Native-only ARRAY_REMOVE accepts 2 argument(s). Types and semantics follow the server.
+- `function.array_remove_at` (Rejected) SQL capability 'function.array_remove_at' is unavailable for Postgres.
 - `function.array_replace` (Supported) Native-only ARRAY_REPLACE accepts 3 argument(s). Types and semantics follow the server.
 - `function.array_sample` (Rejected) SQL capability 'function.array_sample' requires PostgreSQL 16.0+.
 - `function.array_shuffle` (Rejected) SQL capability 'function.array_shuffle' requires PostgreSQL 16.0+.
 - `function.array_size` (Rejected) SQL capability 'function.array_size' is unavailable for Postgres.
+- `function.array_slice` (Rejected) SQL capability 'function.array_slice' is unavailable for Postgres.
 - `function.array_smaller` (Supported) Native-only ARRAY_SMALLER accepts 2 argument(s). Types and semantics follow the server.
 - `function.array_sort` (Rejected) SQL capability 'function.array_sort' is unavailable for Postgres.
 - `function.array_to_json` (Supported) Native-only ARRAY_TO_JSON accepts 1 to 2 argument(s). Types and semantics follow the server.
@@ -4698,7 +4745,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.cashsmaller` (Supported) Native-only CASHSMALLER accepts 2 argument(s). Types and semantics follow the server.
 - `function.cbrt` (Supported) Native-only CBRT accepts 1 argument(s). Types and semantics follow the server.
 - `function.center` (Supported) Native-only CENTER accepts 1 argument(s). Types and semantics follow the server.
-- `function.char` (Rejected) SQL capability 'function.char' is unavailable for Postgres.
+- `function.char` (Supported) Native-only CHAR accepts 1 argument(s). Types and semantics follow the server.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for Postgres.
 - `function.chr` (Supported) Native-only CHR accepts 1 argument(s). Types and semantics follow the server.
 - `function.cidr` (Supported) Native-only CIDR accepts 1 argument(s). Types and semantics follow the server.
@@ -4831,6 +4878,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.int8range_canonical` (Supported) Native-only INT8RANGE_CANONICAL accepts 1 argument(s). Types and semantics follow the server.
 - `function.int8range_subdiff` (Supported) Native-only INT8RANGE_SUBDIFF accepts 2 argument(s). Types and semantics follow the server.
 - `function.int8smaller` (Supported) Native-only INT8SMALLER accepts 2 argument(s). Types and semantics follow the server.
+- `function.interval` (Supported) Native-only INTERVAL accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.interval_larger` (Supported) Native-only INTERVAL_LARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.interval_smaller` (Supported) Native-only INTERVAL_SMALLER accepts 2 argument(s). Types and semantics follow the server.
 - `function.is_ipv4` (Rejected) SQL capability 'function.is_ipv4' is unavailable for Postgres.
@@ -5523,12 +5571,17 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_append` (Rejected) SQL capability 'function.array_append' is unavailable for Sqlite.
 - `function.array_cat` (Rejected) SQL capability 'function.array_cat' is unavailable for Sqlite.
 - `function.array_compact` (Rejected) SQL capability 'function.array_compact' is unavailable for Sqlite.
+- `function.array_compare` (Rejected) SQL capability 'function.array_compare' is unavailable for Sqlite.
+- `function.array_construct` (Rejected) SQL capability 'function.array_construct' is unavailable for Sqlite.
+- `function.array_construct_compact` (Rejected) SQL capability 'function.array_construct_compact' is unavailable for Sqlite.
 - `function.array_contains` (Rejected) SQL capability 'function.array_contains' is unavailable for Sqlite.
 - `function.array_dims` (Rejected) SQL capability 'function.array_dims' is unavailable for Sqlite.
 - `function.array_distinct` (Rejected) SQL capability 'function.array_distinct' is unavailable for Sqlite.
 - `function.array_except` (Rejected) SQL capability 'function.array_except' is unavailable for Sqlite.
 - `function.array_fill` (Rejected) SQL capability 'function.array_fill' is unavailable for Sqlite.
 - `function.array_flatten` (Rejected) SQL capability 'function.array_flatten' is unavailable for Sqlite.
+- `function.array_generate_range` (Rejected) SQL capability 'function.array_generate_range' is unavailable for Sqlite.
+- `function.array_insert` (Rejected) SQL capability 'function.array_insert' is unavailable for Sqlite.
 - `function.array_intersect` (Rejected) SQL capability 'function.array_intersect' is unavailable for Sqlite.
 - `function.array_larger` (Rejected) SQL capability 'function.array_larger' is unavailable for Sqlite.
 - `function.array_length` (Rejected) SQL capability 'function.array_length' is unavailable for Sqlite.
@@ -5541,10 +5594,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.array_positions` (Rejected) SQL capability 'function.array_positions' is unavailable for Sqlite.
 - `function.array_prepend` (Rejected) SQL capability 'function.array_prepend' is unavailable for Sqlite.
 - `function.array_remove` (Rejected) SQL capability 'function.array_remove' is unavailable for Sqlite.
+- `function.array_remove_at` (Rejected) SQL capability 'function.array_remove_at' is unavailable for Sqlite.
 - `function.array_replace` (Rejected) SQL capability 'function.array_replace' is unavailable for Sqlite.
 - `function.array_sample` (Rejected) SQL capability 'function.array_sample' is unavailable for Sqlite.
 - `function.array_shuffle` (Rejected) SQL capability 'function.array_shuffle' is unavailable for Sqlite.
 - `function.array_size` (Rejected) SQL capability 'function.array_size' is unavailable for Sqlite.
+- `function.array_slice` (Rejected) SQL capability 'function.array_slice' is unavailable for Sqlite.
 - `function.array_smaller` (Rejected) SQL capability 'function.array_smaller' is unavailable for Sqlite.
 - `function.array_sort` (Rejected) SQL capability 'function.array_sort' is unavailable for Sqlite.
 - `function.array_to_json` (Rejected) SQL capability 'function.array_to_json' is unavailable for Sqlite.
@@ -5738,6 +5793,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.int8range_canonical` (Rejected) SQL capability 'function.int8range_canonical' is unavailable for Sqlite.
 - `function.int8range_subdiff` (Rejected) SQL capability 'function.int8range_subdiff' is unavailable for Sqlite.
 - `function.int8smaller` (Rejected) SQL capability 'function.int8smaller' is unavailable for Sqlite.
+- `function.interval` (Rejected) SQL capability 'function.interval' is unavailable for Sqlite.
 - `function.interval_larger` (Rejected) SQL capability 'function.interval_larger' is unavailable for Sqlite.
 - `function.interval_smaller` (Rejected) SQL capability 'function.interval_smaller' is unavailable for Sqlite.
 - `function.is_ipv4` (Rejected) SQL capability 'function.is_ipv4' is unavailable for Sqlite.
