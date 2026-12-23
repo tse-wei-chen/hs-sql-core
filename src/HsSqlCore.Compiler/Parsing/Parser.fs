@@ -988,6 +988,7 @@ module internal RewriteParser =
         | Keyword "CASE" -> parseCase cursor
         | Keyword "CAST" -> parseCast cursor
         | Keyword "EXTRACT" -> parseExtract cursor
+        | Keyword "LIKE" when isSymbol '(' (cursor.Peek 1) -> parseKeywordFunctionExpression cursor
         | Keyword "LEFT" when isSymbol '(' (cursor.Peek 1) -> parseKeywordFunctionExpression cursor
         | Keyword "RIGHT" when isSymbol '(' (cursor.Peek 1) -> parseKeywordFunctionExpression cursor
         | Keyword "EXISTS" ->

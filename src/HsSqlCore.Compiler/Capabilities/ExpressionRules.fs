@@ -37,6 +37,7 @@ module internal NativeFunctionRules =
           "ANY_VALUE", 1, [ Postgres; Oracle ]
           "STATS_MODE APPROX_MEDIAN", 1, [ Oracle ]
           "ST_COLLECT", 1, [ MySQL ]
+          "XMLAGG", 1, [ Postgres ]
           "TOTAL", 1, [ Sqlite ]
           "BOOL_AND BOOL_OR EVERY ARRAY_AGG", 1, [ Postgres ]
           "BIT_AND BIT_OR BIT_XOR", 1, [ Postgres; MySQL ]
@@ -98,7 +99,7 @@ module internal NativeFunctionRules =
                 "ASCIISTR LENGTHB LENGTHC LENGTH2 LENGTH4 NCHR COMPOSE", 1, 1, [ Oracle ]
                 "INSTRB INSTRC INSTR2 INSTR4", 2, 4, [ Oracle ]
                 "SUBSTRB SUBSTRC SUBSTR2 SUBSTR4", 2, 3, [ Oracle ]
-                "BITAND", 2, 2, [ Oracle ]
+                "BITAND", 2, 2, [ Oracle; Postgres ]
                 "NVL2", 3, 3, [ Oracle ]
                 "NCHAR ISNUMERIC ISDATE SQUARE", 1, 1, [ MsSqlServer ]
                 "PATINDEX DIFFERENCE ATN2", 2, 2, [ MsSqlServer ]
@@ -205,7 +206,7 @@ module internal NativeFunctionRules =
                 "FROM_UNIXTIME", 1, 2, [ MySQL ]
                 "NLS_INITCAP NLS_UPPER NLS_LOWER", 1, 2, [ Oracle ]
                 "NLS_CHARSET_ID NLS_CHARSET_NAME VSIZE RAWTONHEX TO_SINGLE_BYTE", 1, 1, [ Oracle ]
-                "BITOR BITXOR", 2, 2, [ Oracle ]
+                "BITOR BITXOR", 2, 2, [ Oracle; Postgres ]
                 "POINT BOX CIRCLE LSEG POLYGON ISHORIZONTAL ISVERTICAL", 1, 2, [ Postgres ]
                 "LINE SLOPE ISPARALLEL ISPERP", 2, 2, [ Postgres ]
                 "AREA WIDTH HEIGHT DIAMETER RADIUS NPOINTS CENTER DIAGONAL ISEMPTY LOWER_INC UPPER_INC LOWER_INF UPPER_INF", 1, 1, [ Postgres ]
@@ -258,6 +259,20 @@ module internal NativeFunctionRules =
                 "UNIX_TIMESTAMP", 1, 1, [ MySQL ]
                 "TOTALORDER", 2, 2, [ Firebird ]
                 "SQLITE_COMPILEOPTION_USED", 1, 1, [ Sqlite ]
+                "BOOL INT2 INT4 INT8 FLOAT4 FLOAT8 OID TEXT NAME MONEY CIDR MACADDR MACADDR8 XID PG_LSN PG_SNAPSHOT_XMIN PG_SNAPSHOT_XMAX TXID_SNAPSHOT_XMIN TXID_SNAPSHOT_XMAX XMLCOMMENT XMLTEXT XML PG_TYPEOF PG_BASETYPE TO_REGTYPE PG_TYPE_IS_VISIBLE PG_TABLE_IS_VISIBLE PG_FUNCTION_IS_VISIBLE PG_OPERATOR_IS_VISIBLE PG_COLLATION_IS_VISIBLE PG_TS_CONFIG_IS_VISIBLE PG_TS_DICT_IS_VISIBLE TO_REGCLASS TO_REGNAMESPACE TO_REGPROCEDURE TO_REGOPERATOR TO_REGCOLLATION", 1, 1, [ Postgres ]
+                "NUMERIC TIMESTAMP TIMESTAMPTZ IS_NORMALIZED NORMALIZE", 1, 2, [ Postgres ]
+                "CASHLARGER CASHSMALLER XID8_LARGER XID8_SMALLER PG_LSN_LARGER PG_LSN_SMALLER PG_VISIBLE_IN_SNAPSHOT TXID_VISIBLE_IN_SNAPSHOT JSONB_PATH_EXISTS_OPR JSONB_PATH_MATCH_OPR FORMAT_TYPE TIMETZ_LARGER TIMETZ_SMALLER", 2, 2, [ Postgres ]
+                "ARRAY_FILL SETWEIGHT BIT", 2, 3, [ Postgres ]
+                "PG_COLLATION_FOR", 1, 1, [ Postgres ]
+                "OVERLAPS", 4, 4, [ Postgres ]
+                "TO_TIMESTAMP_TZ", 1, 3, [ Oracle ]
+                "SYS_EXTRACT_UTC TO_UTC_TIMESTAMP_TZ TO_CLOB TO_NCLOB TO_BLOB TO_BOOLEAN JSON_SERIALIZE VECTOR_SERIALIZE VECTOR_SPARSE_DIMENSION_COUNT VECTOR_SPARSE_MAX_DIMENSION_POSITION ARRAY_SIZE ARRAY_MAX ARRAY_MIN ARRAY_DISTINCT ARRAY_SORT ARRAY_COMPACT ARRAY_FLATTEN", 1, 1, [ Oracle ]
+                "JSON_EQUAL ARRAY_CONTAINS ARRAY_INTERSECT ARRAY_UNION ARRAY_EXCEPT ARRAY_OVERLAP", 2, 2, [ Oracle ]
+                "ST_GEOMCOLLFROMTXT", 1, 3, [ MySQL ]
+                "ST_BUFFER_STRATEGY", 1, 2, [ MySQL ]
+                "NAME_CONST", 2, 2, [ MySQL ]
+                "RANDOMBLOB", 1, 1, [ Sqlite ]
+                "LIKE", 2, 3, [ Sqlite ]
                 "REGEXP_MATCH", 2, 3, [ Postgres ]
                 "TRIM_ARRAY", 2, 2, [ Postgres ]
                 "PARSE_IDENT", 1, 2, [ Postgres ]
@@ -315,6 +330,7 @@ module internal NativeFunctionRules =
             else reason () + "requires SQL Server 2022+."
         elif provider = Oracle then
             match name with
+            | "TO_BOOLEAN" | "VECTOR_SERIALIZE" | "VECTOR_SPARSE_DIMENSION_COUNT" | "VECTOR_SPARSE_MAX_DIMENSION_POSITION"
             | "IS_UUID" | "JSON_SCALAR"
             | "UUID_TO_RAW" | "RAW_TO_UUID" | "VECTOR" | "VECTOR_DIMENSION_COUNT" | "VECTOR_DIMENSION_FORMAT"
             | "VECTOR_NORM" | "VECTOR_DISTANCE" | "L1_DISTANCE" | "L2_DISTANCE" | "INNER_PRODUCT" | "COSINE_DISTANCE" ->
@@ -327,14 +343,16 @@ module internal NativeFunctionRules =
                 if CapabilityProfile.profileAtLeast provider profile minimum then null
                 else reason () + "requires PostgreSQL " + string minimum + "+."
             match name with
-            | "UUID_EXTRACT_TIMESTAMP" | "UUID_EXTRACT_VERSION"
+            | "PG_BASETYPE" | "UUID_EXTRACT_TIMESTAMP" | "UUID_EXTRACT_VERSION"
             | "ERF" | "ERFC" | "TO_BIN" | "TO_OCT" | "UNICODE_ASSIGNED" -> since 17
             | "ANY_VALUE" | "DATE_ADD" | "DATE_SUBTRACT" | "ARRAY_SAMPLE" | "ARRAY_SHUFFLE"
             | "JSON_AGG_STRICT" | "JSONB_AGG_STRICT" | "JSON_OBJECT_AGG_STRICT" | "JSON_OBJECT_AGG_UNIQUE" | "JSON_OBJECT_AGG_UNIQUE_STRICT" | "JSONB_OBJECT_AGG_STRICT" | "JSONB_OBJECT_AGG_UNIQUE" | "JSONB_OBJECT_AGG_UNIQUE_STRICT" -> since 16
             | "BIT_COUNT" | "UNISTR" | "MULTIRANGE" | "RANGE_AGG" | "RANGE_INTERSECT_AGG"
             | "INT4MULTIRANGE" | "INT8MULTIRANGE" | "NUMMULTIRANGE" | "DATEMULTIRANGE"
             | "TSMULTIRANGE" | "TSTZMULTIRANGE" | "DATE_BIN" | "BIT_XOR" -> since 14
+            | "NORMALIZE" | "IS_NORMALIZED" | "PG_SNAPSHOT_XMIN" | "PG_SNAPSHOT_XMAX" | "PG_VISIBLE_IN_SNAPSHOT"
             | "JSONB_PATH_EXISTS_TZ" | "JSONB_PATH_MATCH_TZ" | "JSONB_PATH_QUERY_ARRAY_TZ" | "JSONB_PATH_QUERY_FIRST_TZ" -> since 13
+            | "JSONB_PATH_EXISTS_OPR" | "JSONB_PATH_MATCH_OPR"
             | "JSONB_PATH_EXISTS" | "JSONB_PATH_MATCH" | "JSONB_PATH_QUERY_ARRAY" | "JSONB_PATH_QUERY_FIRST" -> since 12
             | _ -> null
         elif provider <> Sqlite then null
@@ -363,7 +381,7 @@ module internal NativeFunctionRules =
             | "UNIXEPOCH" -> since 38
             | "OCTET_LENGTH" | "TIMEDIFF" -> since 43
             | "HEX" | "UNICODE" | "CHAR" | "TYPEOF" | "QUOTE" | "GLOB"
-            | "SQLITE_COMPILEOPTION_USED" | "LIKELY" | "UNLIKELY" | "PRINTF" | "JULIANDAY" | "TIME" | "DATETIME" | "STRFTIME" -> null
+            | "LIKE" | "RANDOMBLOB" | "SQLITE_COMPILEOPTION_USED" | "LIKELY" | "UNLIKELY" | "PRINTF" | "JULIANDAY" | "TIME" | "DATETIME" | "STRFTIME" -> null
             | _ -> SqlMathCapabilityRules.targetError name provider profile
 
 module internal SqlWindowNullTreatmentCapabilityRules =
