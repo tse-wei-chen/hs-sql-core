@@ -30,9 +30,13 @@ module internal NativeFunctionRules =
           "JSON_OBJECT_AGG JSON_OBJECT_AGG_STRICT JSON_OBJECT_AGG_UNIQUE JSON_OBJECT_AGG_UNIQUE_STRICT JSONB_OBJECT_AGG JSONB_OBJECT_AGG_STRICT JSONB_OBJECT_AGG_UNIQUE JSONB_OBJECT_AGG_UNIQUE_STRICT", 2, [ Postgres ]
           "JSON_GROUP_ARRAY JSONB_GROUP_ARRAY", 1, [ Sqlite ]
           "JSON_GROUP_OBJECT JSONB_GROUP_OBJECT", 2, [ Sqlite ]
-          "JSON_ARRAYAGG", 1, [ MySQL ]
+          "JSON_ARRAYAGG", 1, [ MySQL; Oracle ]
           "JSON_OBJECTAGG", 2, [ MySQL ]
           "APPROX_COUNT_DISTINCT", 1, [ Oracle ]
+          "RANGE_AGG RANGE_INTERSECT_AGG", 1, [ Postgres ]
+          "ANY_VALUE", 1, [ Postgres; Oracle ]
+          "STATS_MODE APPROX_MEDIAN", 1, [ Oracle ]
+          "ST_COLLECT", 1, [ MySQL ]
           "TOTAL", 1, [ Sqlite ]
           "BOOL_AND BOOL_OR EVERY ARRAY_AGG", 1, [ Postgres ]
           "BIT_AND BIT_OR BIT_XOR", 1, [ Postgres; MySQL ]
@@ -81,7 +85,7 @@ module internal NativeFunctionRules =
                 "ACOSD ASIND ATAND COSD COTD SIND TAND CBRT SCALE MIN_SCALE TRIM_SCALE", 1, 1, [ Postgres ]
                 "QUOTE_IDENT QUOTE_LITERAL QUOTE_NULLABLE", 1, 1, [ Postgres ]
                 "ATAN2D", 2, 2, [ Postgres ]
-                "WIDTH_BUCKET", 4, 4, [ Postgres ]
+                "WIDTH_BUCKET", 4, 4, [ Postgres; Oracle ]
                 "BTRIM", 1, 2, [ Postgres ]
                 "SPLIT_PART", 3, 3, [ Postgres ]
                 "BIN OCT ORD CRC32 LCASE UCASE TO_BASE64", 1, 1, [ MySQL ]
@@ -102,7 +106,8 @@ module internal NativeFunctionRules =
                 "QUOTENAME", 1, 2, [ MsSqlServer ]
                 "CHAR", 1, 127, [ Sqlite; MsSqlServer ]
                 "TYPEOF LIKELY UNLIKELY", 1, 1, [ Sqlite ]
-                "GLOB TIMEDIFF", 2, 2, [ Sqlite ]
+                "GLOB", 2, 2, [ Sqlite ]
+                "TIMEDIFF", 2, 2, [ Sqlite; MySQL ]
                 "PRINTF JULIANDAY TIME DATETIME UNIXEPOCH", 1, 127, [ Sqlite ]
                 "STRFTIME", 2, 127, [ Sqlite ]
                 "DIV GCD LCM", 2, 2, [ Postgres ]
@@ -120,10 +125,12 @@ module internal NativeFunctionRules =
                 "REGEXP_INSTR", 2, 7, [ Postgres; Oracle; MySQL ]
                 "REGEXP_REPLACE", 3, 6, [ Postgres; Oracle; MySQL ]
                 "REGEXP_SUBSTR", 2, 6, [ Postgres; Oracle; MySQL ]
-                "BIT_COUNT", 1, 1, [ MySQL; MsSqlServer ]
-                "INET_ATON INET_NTOA IS_IPV4 IS_IPV6 IS_UUID", 1, 1, [ MySQL ]
+                "BIT_COUNT", 1, 1, [ MySQL; MsSqlServer; Postgres ]
+                "INET_ATON INET_NTOA IS_IPV4 IS_IPV6", 1, 1, [ MySQL ]
+                "IS_UUID", 1, 1, [ MySQL; Oracle ]
                 "EXPORT_SET", 3, 5, [ MySQL ]
-                "JSON_ARRAY JSON_OBJECT", 0, 127, [ Sqlite; MySQL ]
+                "JSON_ARRAY", 0, 127, [ Sqlite; MySQL; Oracle ]
+                "JSON_OBJECT", 0, 127, [ Sqlite; MySQL; Postgres ]
                 "JSON_ARRAY_LENGTH", 1, 2, [ Sqlite; Postgres ]
                 "JSON_QUOTE JSON_VALID", 1, 1, [ Sqlite; MySQL ]
                 "JSON_TYPE JSON_PRETTY", 1, 2, [ Sqlite; MySQL ]
@@ -136,7 +143,8 @@ module internal NativeFunctionRules =
                 "JSON_KEYS JSON_LENGTH", 1, 2, [ MySQL ]
                 "JSON_OVERLAPS", 2, 2, [ MySQL ]
                 "JSON_MERGE JSON_MERGE_PATCH JSON_MERGE_PRESERVE", 2, Int32.MaxValue, [ MySQL ]
-                "JSON JSON_ERROR_POSITION UNISTR UNISTR_QUOTE", 1, 1, [ Sqlite ]
+                "JSON JSON_ERROR_POSITION UNISTR_QUOTE", 1, 1, [ Sqlite ]
+                "UNISTR", 1, 1, [ Sqlite; Postgres; Oracle ]
                 "JSON_PATCH", 2, 2, [ Sqlite ]
                 "IIF", 3, 3, [ Sqlite ]
                 "ERF ERFC TO_BIN TO_OCT UNICODE_ASSIGNED PG_SIZE_BYTES PG_SIZE_PRETTY", 1, 1, [ Postgres ]
@@ -153,7 +161,8 @@ module internal NativeFunctionRules =
                 "BASE64_ENCODE HEX_ENCODE UNICODE_CHAR UNICODE_VAL", 1, 1, [ Firebird ]
                 "BIN_TO_NUM", 1, 63, [ Oracle ]
                 "NANVL", 2, 2, [ Oracle ]
-                "TO_NUMBER TO_BINARY_DOUBLE TO_BINARY_FLOAT", 1, 3, [ Oracle ]
+                "TO_BINARY_DOUBLE TO_BINARY_FLOAT", 1, 3, [ Oracle ]
+                "TO_NUMBER TO_CHAR", 1, 3, [ Oracle; Postgres ]
                 "DECOMPOSE", 1, 1, [ Oracle ]
                 "CONCAT", 1, Int32.MaxValue, [ Oracle; MySQL; Postgres; Sqlite; MsSqlServer ]
                 "CONCAT_WS", 2, Int32.MaxValue, [ MySQL; Postgres; Sqlite; MsSqlServer ]
@@ -215,8 +224,8 @@ module internal NativeFunctionRules =
                 "MAKE_INTERVAL", 0, 7, [ Postgres ]
                 "AGE PHRASETO_TSQUERY WEBSEARCH_TO_TSQUERY TO_TSQUERY", 1, 2, [ Postgres ]
                 "DATE_ADD DATE_SUBTRACT DATE_TRUNC DATERANGE TSRANGE TSTZRANGE JSON_TO_TSVECTOR JSONB_TO_TSVECTOR", 2, 3, [ Postgres ]
-                "TO_CHAR CONVERT_FROM CONVERT_TO", 2, 2, [ Postgres ]
-                "CONVERT", 3, 3, [ Postgres ]
+                "CONVERT_FROM CONVERT_TO", 2, 2, [ Postgres ]
+                "CONVERT", 2, 3, [ Postgres; Oracle ]
                 "INT4MULTIRANGE INT8MULTIRANGE NUMMULTIRANGE DATEMULTIRANGE TSMULTIRANGE TSTZMULTIRANGE", 0, 100, [ Postgres ]
                 "ARRAY_SHUFFLE PATH ISOPEN ISCLOSED", 1, 1, [ Postgres ]
                 "ARRAY_SAMPLE", 2, 2, [ Postgres ]
@@ -231,6 +240,24 @@ module internal NativeFunctionRules =
                 "L1_DISTANCE L2_DISTANCE INNER_PRODUCT COSINE_DISTANCE VECTOR_DISTANCE", 2, 2, [ Oracle ]
                 "NORMALIZE_DECFLOAT", 1, 1, [ Firebird ]
                 "COMPARE_DECFLOAT QUANTIZE", 2, 2, [ Firebird ]
+                "INT2LARGER INT2SMALLER INT4LARGER INT4SMALLER INT8LARGER INT8SMALLER FLOAT4LARGER FLOAT4SMALLER FLOAT8LARGER FLOAT8SMALLER NUMERIC_LARGER NUMERIC_SMALLER OIDLARGER OIDSMALLER TEXT_LARGER TEXT_SMALLER BPCHAR_LARGER BPCHAR_SMALLER DATE_LARGER DATE_SMALLER TIMESTAMP_LARGER TIMESTAMP_SMALLER TIMESTAMPTZ_LARGER TIMESTAMPTZ_SMALLER TIME_LARGER TIME_SMALLER ARRAY_LARGER ARRAY_SMALLER NETWORK_LARGER NETWORK_SMALLER INTERVAL_LARGER INTERVAL_SMALLER INT4RANGE_SUBDIFF INT8RANGE_SUBDIFF NUMRANGE_SUBDIFF DATERANGE_SUBDIFF TSRANGE_SUBDIFF TSTZRANGE_SUBDIFF NUMERIC_DIV_TRUNC NUMERIC_LOG", 2, 2, [ Postgres ]
+                "XPATH_EXISTS", 2, 3, [ Postgres ]
+                "INT4INC INT8INC INT8DEC NUMERIC_INC NUMERIC_EXP NUMERIC_LN NUMERIC_SQRT DEXP DLOG1 DLOG10 DROUND DTRUNC TEXTLEN INT4RANGE_CANONICAL INT8RANGE_CANONICAL DATERANGE_CANONICAL UUID_EXTRACT_VERSION UUID_EXTRACT_TIMESTAMP PCLOSE POPEN BOUND_BOX MULTIRANGE", 1, 1, [ Postgres ]
+                "TSQUERY_PHRASE", 2, 3, [ Postgres ]
+                "TS_RANK TS_RANK_CD TS_HEADLINE", 2, 4, [ Postgres ]
+                "TO_ASCII", 1, 2, [ Postgres ]
+                "TO_TIMESTAMP", 2, 2, [ Postgres; Oracle ]
+                "TO_MULTI_BYTE TO_DSINTERVAL TO_YMINTERVAL TZ_OFFSET BITMAP_BIT_POSITION BITMAP_BUCKET_NUMBER JSON_SCALAR", 1, 1, [ Oracle ]
+                "NEXT_DAY NUMTODSINTERVAL NUMTOYMINTERVAL NLS_CHARSET_DECL_LEN JSON_MERGEPATCH", 2, 2, [ Oracle ]
+                "TO_NCHAR", 1, 3, [ Oracle ]
+                "DUMP", 1, 4, [ Oracle ]
+                "NEW_TIME", 3, 3, [ Oracle ]
+                "JSON_SCHEMA_VALIDATION_REPORT EXTRACTVALUE", 2, 2, [ MySQL ]
+                "UPDATEXML", 3, 3, [ MySQL ]
+                "ST_ASGEOJSON", 1, 3, [ MySQL ]
+                "UNIX_TIMESTAMP", 1, 1, [ MySQL ]
+                "TOTALORDER", 2, 2, [ Firebird ]
+                "SQLITE_COMPILEOPTION_USED", 1, 1, [ Sqlite ]
                 "REGEXP_MATCH", 2, 3, [ Postgres ]
                 "TRIM_ARRAY", 2, 2, [ Postgres ]
                 "PARSE_IDENT", 1, 2, [ Postgres ]
@@ -247,6 +274,9 @@ module internal NativeFunctionRules =
         | "LOG", (SqlAgentToolType.Oracle | SqlAgentToolType.Firebird) -> 2, 2
         | "REGEXP_INSTR", SqlAgentToolType.MySQL -> 2, 6
         | "REGEXP_SUBSTR", SqlAgentToolType.MySQL -> 2, 5
+        | ("TO_NUMBER" | "TO_CHAR"), SqlAgentToolType.Postgres -> 2, 2
+        | "CONVERT", SqlAgentToolType.Postgres -> 3, 3
+        | "JSON_OBJECT", SqlAgentToolType.Postgres -> 1, 2
         | "JSON_ARRAY_LENGTH", SqlAgentToolType.Postgres -> 1, 1
         | ("JSON_TYPE" | "JSON_PRETTY"), SqlAgentToolType.MySQL -> 1, 1
         | ("JSON_ARRAY" | "JSON_OBJECT" | "JSON_INSERT" | "JSON_REPLACE" | "JSON_REMOVE"), SqlAgentToolType.MySQL -> lo, Int32.MaxValue
@@ -268,6 +298,7 @@ module internal NativeFunctionRules =
 
     let validPairs name provider count =
         match name with
+        | "JSON_OBJECT" when provider = Postgres -> true
         | "JSONB_OBJECT" when provider = Sqlite -> count % 2 = 0
         | "JSONB_INSERT" | "JSONB_REPLACE" | "JSONB_SET" when provider = Sqlite -> count % 2 = 1
         | "JSON_OBJECT" | "JSON_BUILD_OBJECT" | "JSONB_BUILD_OBJECT" -> count % 2 = 0
@@ -283,6 +314,7 @@ module internal NativeFunctionRules =
             else reason () + "requires SQL Server 2022+."
         elif provider = Oracle then
             match name with
+            | "IS_UUID" | "JSON_SCALAR"
             | "UUID_TO_RAW" | "RAW_TO_UUID" | "VECTOR" | "VECTOR_DIMENSION_COUNT" | "VECTOR_DIMENSION_FORMAT"
             | "VECTOR_NORM" | "VECTOR_DISTANCE" | "L1_DISTANCE" | "L2_DISTANCE" | "INNER_PRODUCT" | "COSINE_DISTANCE" ->
                 if CapabilityProfile.profileAtLeast provider profile (Version(23,26)) then null
@@ -294,9 +326,11 @@ module internal NativeFunctionRules =
                 if CapabilityProfile.profileAtLeast provider profile minimum then null
                 else reason () + "requires PostgreSQL " + string minimum + "+."
             match name with
+            | "UUID_EXTRACT_TIMESTAMP" | "UUID_EXTRACT_VERSION"
             | "ERF" | "ERFC" | "TO_BIN" | "TO_OCT" | "UNICODE_ASSIGNED" -> since 17
-            | "DATE_ADD" | "DATE_SUBTRACT" | "ARRAY_SAMPLE" | "ARRAY_SHUFFLE"
+            | "ANY_VALUE" | "DATE_ADD" | "DATE_SUBTRACT" | "ARRAY_SAMPLE" | "ARRAY_SHUFFLE"
             | "JSON_AGG_STRICT" | "JSONB_AGG_STRICT" | "JSON_OBJECT_AGG_STRICT" | "JSON_OBJECT_AGG_UNIQUE" | "JSON_OBJECT_AGG_UNIQUE_STRICT" | "JSONB_OBJECT_AGG_STRICT" | "JSONB_OBJECT_AGG_UNIQUE" | "JSONB_OBJECT_AGG_UNIQUE_STRICT" -> since 16
+            | "BIT_COUNT" | "UNISTR" | "MULTIRANGE" | "RANGE_AGG" | "RANGE_INTERSECT_AGG"
             | "INT4MULTIRANGE" | "INT8MULTIRANGE" | "NUMMULTIRANGE" | "DATEMULTIRANGE"
             | "TSMULTIRANGE" | "TSTZMULTIRANGE" | "DATE_BIN" | "BIT_XOR" -> since 14
             | "JSONB_PATH_EXISTS_TZ" | "JSONB_PATH_MATCH_TZ" | "JSONB_PATH_QUERY_ARRAY_TZ" | "JSONB_PATH_QUERY_FIRST_TZ" -> since 13
@@ -328,7 +362,7 @@ module internal NativeFunctionRules =
             | "UNIXEPOCH" -> since 38
             | "OCTET_LENGTH" | "TIMEDIFF" -> since 43
             | "HEX" | "UNICODE" | "CHAR" | "TYPEOF" | "QUOTE" | "GLOB"
-            | "LIKELY" | "UNLIKELY" | "PRINTF" | "JULIANDAY" | "TIME" | "DATETIME" | "STRFTIME" -> null
+            | "SQLITE_COMPILEOPTION_USED" | "LIKELY" | "UNLIKELY" | "PRINTF" | "JULIANDAY" | "TIME" | "DATETIME" | "STRFTIME" -> null
             | _ -> SqlMathCapabilityRules.targetError name provider profile
 
 module internal SqlWindowNullTreatmentCapabilityRules =

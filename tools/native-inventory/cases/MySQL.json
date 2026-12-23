@@ -200,5 +200,12 @@
   "ST_LONGITUDE": ["ST_GEOMFROMTEXT('POINT(10 20)', 4326)",20],
   "ST_GEOHASH": ["0, 0, 1","s"],
   "JSON_ARRAYAGG": ["1","[1]"],
-  "JSON_OBJECTAGG": ["'a', 1","{\"a\": 1}"]
+  "JSON_OBJECTAGG": ["'a', 1","{\"a\": 1}"],
+  "JSON_SCHEMA_VALIDATION_REPORT": ["'{\"type\":\"integer\"}', '1'","{\"valid\": true}"],
+  "EXTRACTVALUE": ["'<a>hello</a>', '/a'","hello"],
+  "UPDATEXML": ["'<a>hello</a>', '/a', '<a>bye</a>'","<a>bye</a>"],
+  "ST_ASGEOJSON": ["ST_GEOMFROMTEXT('POINT(1 2)')","{\"type\": \"Point\", \"coordinates\": [1, 2]}"],
+  "UNIX_TIMESTAMP": ["FROM_UNIXTIME(123)",123],
+  "ST_COLLECT": ["ST_GEOMFROMTEXT('POINT(1 2)')","MULTIPOINT((1 2))","ST_ASTEXT"],
+  "TIMEDIFF": ["'12:00:00', '10:00:00'","02:00:00"]
 }

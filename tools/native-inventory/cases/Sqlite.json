@@ -46,5 +46,6 @@
   "JSONB_GROUP_ARRAY": ["1","2B1331"],
   "JSON_GROUP_OBJECT": ["'a', 1","{\"a\":1}"],
   "JSONB_GROUP_OBJECT": ["'a', 1","4C17611331"],
-  "SUBTYPE": ["1",0]
+  "SUBTYPE": ["1",0],
+  "SQLITE_COMPILEOPTION_USED": ["'ENABLE_MATH_FUNCTIONS'",1]
 }
