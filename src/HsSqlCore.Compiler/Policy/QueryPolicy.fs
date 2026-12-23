@@ -94,7 +94,6 @@ module internal RewriteQueryPolicy =
             "JSON_EXTRACT_PATH"; "JSONB_EXTRACT_PATH"; "JSONB_SET"; "JSONB_INSERT"
             "JSONB_OBJECT"; "JSONB_PRETTY"; "REGEXP_SPLIT_TO_ARRAY"
             "BOOL_AND"; "BOOL_OR"; "EVERY"; "ARRAY_AGG"
-
             "POINT"; "BOX"; "CIRCLE"; "LSEG"; "POLYGON"; "ISHORIZONTAL"
             "ISVERTICAL"; "LINE"; "SLOPE"; "ISPARALLEL"; "ISPERP"; "AREA"
             "WIDTH"; "HEIGHT"; "DIAMETER"; "RADIUS"; "NPOINTS"; "CENTER"

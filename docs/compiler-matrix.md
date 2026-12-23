@@ -619,12 +619,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L573](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L573)
-- `function.date_format` [ExpressionRules.fs L449](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L449)
-- `function.date_parse` [ExpressionRules.fs L453](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L453)
-- `function.json_extract` [ExpressionRules.fs L530](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L530)
-- `function.json_set` [ExpressionRules.fs L532](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L532)
-- `function.regex_match` [ExpressionRules.fs L426](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L426), [ExpressionRules.fs L432](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L432), [ExpressionRules.fs L433](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L433)
+- `function.current_time` [ExpressionRules.fs L572](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L572)
+- `function.date_format` [ExpressionRules.fs L448](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L448)
+- `function.date_parse` [ExpressionRules.fs L452](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L452)
+- `function.json_extract` [ExpressionRules.fs L529](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L529)
+- `function.json_set` [ExpressionRules.fs L531](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L531)
+- `function.regex_match` [ExpressionRules.fs L425](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L425), [ExpressionRules.fs L431](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L431), [ExpressionRules.fs L432](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L432)
 - `json.path.property_chain` [Renderer.fs L990](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L990), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
@@ -640,8 +640,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L615](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L615)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L55](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L55)
 - `sqlserver.with_update.from` [AggregateValidation.fs L542](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L542)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L678](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L678), [ExpressionRules.fs L681](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L681)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L388](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L388), [ExpressionRules.fs L393](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L393)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L677](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L677), [ExpressionRules.fs L680](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L680)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L387](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L387), [ExpressionRules.fs L392](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L392)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -2076,7 +2076,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_insert` (Supported) Native-only JSON_INSERT accepts at least 3 arguments with complete key/value or path/value pairs.
 - `function.json_keys` (Supported) Native-only JSON_KEYS accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.json_length` (Supported) Native-only JSON_LENGTH accepts 1 to 2 argument(s). Types and semantics follow the server.
-- `function.json_merge` (Supported) Native-only JSON_MERGE accepts 2 to 255 argument(s). Types and semantics follow the server.
+- `function.json_merge` (Supported) Native-only JSON_MERGE accepts at least 2 argument(s). Types and semantics follow the server.
 - `function.json_merge_patch` (Supported) Native-only JSON_MERGE_PATCH accepts at least 2 argument(s). Types and semantics follow the server.
 - `function.json_merge_preserve` (Supported) Native-only JSON_MERGE_PRESERVE accepts at least 2 argument(s). Types and semantics follow the server.
 - `function.json_modify` (Rejected) SQL capability 'function.json_modify' is unavailable for MySQL.
