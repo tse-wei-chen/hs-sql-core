@@ -33,6 +33,10 @@ Each package references only the shared abstractions. Install the packages neede
 | [PgTrgm](../src/HsSqlCore.Compiler.Postgres.PgTrgm) | pg_trgm | 1.6 | 4 |
 | [Fuzzystrmatch](../src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch) | fuzzystrmatch | 1.2 | 7 |
 | [Unaccent](../src/HsSqlCore.Compiler.Postgres.Unaccent) | unaccent | 1.1 | 1 |
+| [Cube](../src/HsSqlCore.Compiler.Postgres.Cube) | cube | 1.5 | 7 |
+| [Earthdistance](../src/HsSqlCore.Compiler.Postgres.Earthdistance) | earthdistance | 1.1 | 7 |
+| [Ltree](../src/HsSqlCore.Compiler.Postgres.Ltree) | ltree | 1.3 | 4 |
+| [Hstore](../src/HsSqlCore.Compiler.Postgres.Hstore) | hstore | 1.8 | 5 |
 
 ```csharp
 using HsSqlCore.Compiler.Postgres.PgTrgm;
@@ -44,7 +48,9 @@ var combined = policy.UsePgTrgm("addons", "1.6")
     .UseUnaccent("spelling", "1.1");
 ```
 
-The [live test](../tools/native-inventory/live/VectorExample.cs) verifies extension ownership and argument types before executing all 17 bindings. It composes `ext_similarity(ext_unaccent(original), normalized)` across schemas. Each alias selects one arity. For example, `ext_levenshtein` takes two text arguments. The host remains responsible for checking types and overloads.
+The [live test](../tools/native-inventory/live/VectorExample.cs) verifies extension ownership and argument types before executing all 40 bindings. It composes `ext_similarity(ext_unaccent(original), normalized)` across schemas. Each alias selects one arity. For example, `ext_levenshtein` takes two text arguments. The host remains responsible for checking types and overloads.
+
+The spatial example combines `ext_cube_dim(ext_ll_to_earth(lat, lon))` and calls `ext_earth()` without arguments. Install cube and earthdistance together in a trusted schema. The isolated CI database adds that schema to the search path so earthdistance can resolve cube functions. The compiler does not set the application search path. The same policy also handles ltree paths and hstore keys.
 
 To compose pgvector 0.8.0 or newer with a [custom extension](../src/HsSqlCore.Compiler.Abstractions/README.md), pass the observed schema and extension version.
 

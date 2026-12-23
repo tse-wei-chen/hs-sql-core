@@ -128,7 +128,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.cos | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.cosd | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.cosh | Rejected | Supported | Rejected | Rejected | Supported | Supported |
-| function.cosine_distance | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.cosine_distance | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.cot | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.cotd | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.count | Supported | Supported | Supported | Supported | Supported | Supported |
@@ -197,7 +197,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.inet_ntoa | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.inet_same_family | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.initcap | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
-| function.inner_product | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.inner_product | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.instr2 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.instr4 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.instrb | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
@@ -309,8 +309,8 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.justify_days | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.justify_hours | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.justify_interval | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
-| function.l1_distance | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
-| function.l2_distance | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.l1_distance | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.l2_distance | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.lag | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.lag.negative_offset | Supported | Supported | Rejected | Rejected | Supported | Supported |
 | function.last_day | Rejected | Rejected | Supported | Rejected | Supported | Rejected |
@@ -425,7 +425,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.radius | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.range_merge | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.rank | Supported | Supported | Supported | Supported | Supported | Supported |
-| function.raw_to_uuid | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.raw_to_uuid | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.rawtohex | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.rawtonhex | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.regexp_count | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
@@ -637,17 +637,17 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.upper_inf | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.uuid_to_bin | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.uuid_to_char | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
-| function.uuid_to_raw | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.uuid_to_raw | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.var | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.var_pop | Rejected | Supported | Supported | Rejected | Supported | Supported |
 | function.var_samp | Rejected | Supported | Supported | Rejected | Supported | Supported |
 | function.variance | Rejected | Supported | Supported | Rejected | Supported | Rejected |
 | function.varp | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
-| function.vector | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
-| function.vector_dimension_count | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
-| function.vector_dimension_format | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
-| function.vector_distance | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
-| function.vector_norm | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.vector | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.vector_dimension_count | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.vector_dimension_format | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.vector_distance | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.vector_norm | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.vsize | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.websearch_to_tsquery | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.weekday | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -726,12 +726,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L614](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L614)
-- `function.date_format` [ExpressionRules.fs L490](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L490)
-- `function.date_parse` [ExpressionRules.fs L494](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L494)
-- `function.json_extract` [ExpressionRules.fs L571](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L571)
-- `function.json_set` [ExpressionRules.fs L573](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L573)
-- `function.regex_match` [ExpressionRules.fs L467](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L467), [ExpressionRules.fs L473](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L473), [ExpressionRules.fs L474](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L474)
+- `function.current_time` [ExpressionRules.fs L621](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L621)
+- `function.date_format` [ExpressionRules.fs L497](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L497)
+- `function.date_parse` [ExpressionRules.fs L501](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L501)
+- `function.json_extract` [ExpressionRules.fs L578](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L578)
+- `function.json_set` [ExpressionRules.fs L580](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L580)
+- `function.regex_match` [ExpressionRules.fs L474](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L474), [ExpressionRules.fs L480](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L480), [ExpressionRules.fs L481](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L481)
 - `json.path.property_chain` [Renderer.fs L990](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L990), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
@@ -747,8 +747,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L615](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L615)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L55](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L55)
 - `sqlserver.with_update.from` [AggregateValidation.fs L542](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L542)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L719](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L719), [ExpressionRules.fs L722](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L722)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L429](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L429), [ExpressionRules.fs L434](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L434)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L726](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L726), [ExpressionRules.fs L729](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L729)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L436](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L436), [ExpressionRules.fs L441](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L441)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -3037,7 +3037,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cosd` (Rejected) SQL capability 'function.cosd' is unavailable for Oracle.
 - `function.cosh` (Supported) Native-only COSH accepts 1 argument(s). Types and semantics follow the server.
-- `function.cosine_distance` (Supported) Native-only COSINE_DISTANCE accepts 2 argument(s). Types and semantics follow the server.
+- `function.cosine_distance` (Rejected) SQL capability 'function.cosine_distance' requires the tested Oracle 23.26+ profile.
 - `function.cot` (Rejected) SQL capability 'function.cot' is unavailable for Oracle.
 - `function.cotd` (Rejected) SQL capability 'function.cotd' is unavailable for Oracle.
 - `function.count` (Supported) Core models COUNT as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
@@ -3106,7 +3106,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.inet_ntoa` (Rejected) SQL capability 'function.inet_ntoa' is unavailable for Oracle.
 - `function.inet_same_family` (Rejected) SQL capability 'function.inet_same_family' is unavailable for Oracle.
 - `function.initcap` (Supported) Native-only INITCAP accepts 1 argument(s). Types and semantics follow the server.
-- `function.inner_product` (Supported) Native-only INNER_PRODUCT accepts 2 argument(s). Types and semantics follow the server.
+- `function.inner_product` (Rejected) SQL capability 'function.inner_product' requires the tested Oracle 23.26+ profile.
 - `function.instr2` (Supported) Native-only INSTR2 accepts 2 to 4 argument(s). Types and semantics follow the server.
 - `function.instr4` (Supported) Native-only INSTR4 accepts 2 to 4 argument(s). Types and semantics follow the server.
 - `function.instrb` (Supported) Native-only INSTRB accepts 2 to 4 argument(s). Types and semantics follow the server.
@@ -3218,8 +3218,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.justify_days` (Rejected) SQL capability 'function.justify_days' is unavailable for Oracle.
 - `function.justify_hours` (Rejected) SQL capability 'function.justify_hours' is unavailable for Oracle.
 - `function.justify_interval` (Rejected) SQL capability 'function.justify_interval' is unavailable for Oracle.
-- `function.l1_distance` (Supported) Native-only L1_DISTANCE accepts 2 argument(s). Types and semantics follow the server.
-- `function.l2_distance` (Supported) Native-only L2_DISTANCE accepts 2 argument(s). Types and semantics follow the server.
+- `function.l1_distance` (Rejected) SQL capability 'function.l1_distance' requires the tested Oracle 23.26+ profile.
+- `function.l2_distance` (Rejected) SQL capability 'function.l2_distance' requires the tested Oracle 23.26+ profile.
 - `function.lag` (Supported) Core models LAG as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
 - `function.lag.negative_offset` (Supported) Core permits a negative literal offset for LAG. Server execution is not verified.
 - `function.last_day` (Supported) Native-only LAST_DAY accepts 1 argument(s). Types and semantics follow the server.
@@ -3334,7 +3334,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.radius` (Rejected) SQL capability 'function.radius' is unavailable for Oracle.
 - `function.range_merge` (Rejected) SQL capability 'function.range_merge' is unavailable for Oracle.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
-- `function.raw_to_uuid` (Supported) Native-only RAW_TO_UUID accepts 1 argument(s). Types and semantics follow the server.
+- `function.raw_to_uuid` (Rejected) SQL capability 'function.raw_to_uuid' requires the tested Oracle 23.26+ profile.
 - `function.rawtohex` (Supported) Native-only RAWTOHEX accepts 1 argument(s). Types and semantics follow the server.
 - `function.rawtonhex` (Supported) Native-only RAWTONHEX accepts 1 argument(s). Types and semantics follow the server.
 - `function.regexp_count` (Supported) Native-only REGEXP_COUNT accepts 2 to 4 argument(s). Types and semantics follow the server.
@@ -3546,17 +3546,17 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.upper_inf` (Rejected) SQL capability 'function.upper_inf' is unavailable for Oracle.
 - `function.uuid_to_bin` (Rejected) SQL capability 'function.uuid_to_bin' is unavailable for Oracle.
 - `function.uuid_to_char` (Rejected) SQL capability 'function.uuid_to_char' is unavailable for Oracle.
-- `function.uuid_to_raw` (Supported) Native-only UUID_TO_RAW accepts 1 argument(s). Types and semantics follow the server.
+- `function.uuid_to_raw` (Rejected) SQL capability 'function.uuid_to_raw' requires the tested Oracle 23.26+ profile.
 - `function.var` (Rejected) SQL capability 'function.var' is unavailable for Oracle.
 - `function.var_pop` (Supported) Native-only VAR_POP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.var_samp` (Supported) Native-only VAR_SAMP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.variance` (Supported) Native-only VARIANCE accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.varp` (Rejected) SQL capability 'function.varp' is unavailable for Oracle.
-- `function.vector` (Supported) Native-only VECTOR accepts 1 argument(s). Types and semantics follow the server.
-- `function.vector_dimension_count` (Supported) Native-only VECTOR_DIMENSION_COUNT accepts 1 argument(s). Types and semantics follow the server.
-- `function.vector_dimension_format` (Supported) Native-only VECTOR_DIMENSION_FORMAT accepts 1 argument(s). Types and semantics follow the server.
-- `function.vector_distance` (Supported) Native-only VECTOR_DISTANCE accepts 2 argument(s). Types and semantics follow the server.
-- `function.vector_norm` (Supported) Native-only VECTOR_NORM accepts 1 argument(s). Types and semantics follow the server.
+- `function.vector` (Rejected) SQL capability 'function.vector' requires the tested Oracle 23.26+ profile.
+- `function.vector_dimension_count` (Rejected) SQL capability 'function.vector_dimension_count' requires the tested Oracle 23.26+ profile.
+- `function.vector_dimension_format` (Rejected) SQL capability 'function.vector_dimension_format' requires the tested Oracle 23.26+ profile.
+- `function.vector_distance` (Rejected) SQL capability 'function.vector_distance' requires the tested Oracle 23.26+ profile.
+- `function.vector_norm` (Rejected) SQL capability 'function.vector_norm' requires the tested Oracle 23.26+ profile.
 - `function.vsize` (Supported) Native-only VSIZE accepts 1 argument(s). Types and semantics follow the server.
 - `function.websearch_to_tsquery` (Rejected) SQL capability 'function.websearch_to_tsquery' is unavailable for Oracle.
 - `function.weekday` (Rejected) SQL capability 'function.weekday' is unavailable for Oracle.

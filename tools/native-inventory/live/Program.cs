@@ -205,6 +205,7 @@ if (provider == "Firebird")
 var dialect = Enum.Parse<SqlAgentToolType>(provider);
 SqlProviderCapabilityProfile? profile = sqliteMath
     ? new(dialect, Version.Parse(version), null, null, new Dictionary<string,string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"]="1" })
+    : provider == "Oracle" ? new(dialect, Version.Parse(string.Join(".", version.Split('.').Take(2))), null, null, null)
     : provider is "MsSqlServer" or "Postgres" ? new(dialect, Version.Parse(version.Split(' ')[0]), null, null, null) : null;
 var math = new Dictionary<string,double> {
     ["acos"]=Math.Acos(0.5), ["asin"]=Math.Asin(0.5), ["atan"]=Math.Atan(0.5), ["cos"]=Math.Cos(0.5),
@@ -346,6 +347,8 @@ async Task VerifyCompiledAsync(string id, string input)
     }
     else
         result = await command.ExecuteScalarAsync();
+    if (result is FirebirdSql.Data.Types.FbDecFloat decFloat)
+        result = (double)decFloat.Coefficient * Math.Pow(10, decFloat.Exponent);
     if (result is DateOnly day) result = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
     if (result is DateTime date) result = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
     if (result is TimeOnly clock) result = clock.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);

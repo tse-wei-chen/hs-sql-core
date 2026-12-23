@@ -281,6 +281,13 @@ module internal NativeFunctionRules =
         elif provider = MsSqlServer && (match name with "BIT_COUNT" | "GET_BIT" | "SET_BIT" | "LEFT_SHIFT" | "RIGHT_SHIFT" -> true | _ -> false) then
             if CapabilityProfile.profileAtLeast provider profile (Version(16,0)) then null
             else reason () + "requires SQL Server 2022+."
+        elif provider = Oracle then
+            match name with
+            | "UUID_TO_RAW" | "RAW_TO_UUID" | "VECTOR" | "VECTOR_DIMENSION_COUNT" | "VECTOR_DIMENSION_FORMAT"
+            | "VECTOR_NORM" | "VECTOR_DISTANCE" | "L1_DISTANCE" | "L2_DISTANCE" | "INNER_PRODUCT" | "COSINE_DISTANCE" ->
+                if CapabilityProfile.profileAtLeast provider profile (Version(23,26)) then null
+                else reason () + "requires the tested Oracle 23.26+ profile."
+            | _ -> null
         elif provider = Postgres then
             let since major : string | null =
                 let minimum = Version(major, 0)
