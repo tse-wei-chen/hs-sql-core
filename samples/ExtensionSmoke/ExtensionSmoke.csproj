@@ -13,5 +13,9 @@
     <PackageReference Include="HsSqlCore.Compiler.Postgres.PgTrgm" Version="$(SqlCorePackageVersion)" />
     <PackageReference Include="HsSqlCore.Compiler.Postgres.Fuzzystrmatch" Version="$(SqlCorePackageVersion)" />
     <PackageReference Include="HsSqlCore.Compiler.Postgres.Unaccent" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Cube" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Earthdistance" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Ltree" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Hstore" Version="$(SqlCorePackageVersion)" />
   </ItemGroup>
 </Project>

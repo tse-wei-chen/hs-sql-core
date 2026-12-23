@@ -332,7 +332,11 @@ async Task VerifyCompiledAsync(string id, string input)
         command.Parameters.Add(parameter);
     }
     object? result;
-    if (command is OracleCommand oracle && id is not ("function.to_binary_double" or "function.to_binary_float") && (math.ContainsKey(id["function.".Length..]) || (expectedExtra.TryGetValue(id, out var oracleExpected) && oracleExpected is double)))
+    if (command is OracleCommand oracle &&
+        id is not ("function.to_binary_double" or "function.to_binary_float" or "function.l1_distance" or
+            "function.l2_distance" or "function.cosine_distance" or "function.inner_product" or
+            "function.vector_norm" or "function.vector_distance") &&
+        (math.ContainsKey(id["function.".Length..]) || (expectedExtra.TryGetValue(id, out var oracleExpected) && oracleExpected is double)))
     {
         // Oracle NUMBER can exceed System.Decimal precision in ExecuteScalar's
         // default conversion. Read the native value before comparing doubles.
@@ -344,6 +348,7 @@ async Task VerifyCompiledAsync(string id, string input)
         result = await command.ExecuteScalarAsync();
     if (result is DateOnly day) result = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
     if (result is DateTime date) result = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    if (result is TimeOnly clock) result = clock.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
     if (result is TimeSpan time) result = time.ToString("c", System.Globalization.CultureInfo.InvariantCulture);
     if (result is byte[] bytes) result = Convert.ToHexString(bytes);
     if (result is string[] texts) result = string.Join("|", texts);

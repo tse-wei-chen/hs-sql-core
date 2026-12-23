@@ -4,6 +4,10 @@ using HsSqlCore.Compiler.Postgres.Pgvector;
 using HsSqlCore.Compiler.Postgres.Fuzzystrmatch;
 using HsSqlCore.Compiler.Postgres.PgTrgm;
 using HsSqlCore.Compiler.Postgres.Unaccent;
+using HsSqlCore.Compiler.Postgres.Cube;
+using HsSqlCore.Compiler.Postgres.Earthdistance;
+using HsSqlCore.Compiler.Postgres.Ltree;
+using HsSqlCore.Compiler.Postgres.Hstore;
 using Xunit;
 
 namespace SqlCore.Test.Services.Compiler.Capabilities;
@@ -91,12 +95,37 @@ public sealed class ExtensionPackageTests
     }
 
     [Fact]
+    public void StructuredTypesComposeWithZeroArgumentAndNestedCalls()
+    {
+        var original = new SqlExecutionPlanPolicy().UseCube("geometry", "1.5");
+        var combined = original.UseEarthdistance("geometry", "1.1")
+            .UseHstore("attributes", "1.8").UseLtree("tree", "1.3");
+        Assert.Equal(23, combined.ExtensionFunctions.Count);
+        Assert.Equal(7, original.ExtensionFunctions.Count);
+        const string sql = "SELECT ext_earth(), ext_cube_dim(ext_ll_to_earth(lat, lon)), ext_nlevel(branch), ext_akeys(attrs) FROM items";
+        var plan = Run(combined, sql);
+        Assert.Contains("geometry.earth()", plan.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("geometry.cube_dim(geometry.ll_to_earth(", plan.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("tree.nlevel(", plan.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("attributes.akeys(", plan.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Throws<SqlCompilationException>(() => Run(original, sql));
+        Assert.Throws<SqlCompilationException>(() => Run(combined, "SELECT ext_earth(a) FROM items"));
+        Assert.Throws<SqlCompilationException>(() => Run(combined, "SELECT ext_subpath(branch, a) FROM items"));
+        Assert.Throws<ArgumentException>(() => original.UseHstore("attrs", "1.7"));
+        Assert.Throws<ArgumentException>(() => original.UseLtree("tree", "1.2"));
+        Assert.Throws<ArgumentException>(() => original.UseEarthdistance("geo", "1.0"));
+        Assert.Throws<ArgumentException>(() => new SqlExecutionPlanPolicy().UseCube("geo", "1.4"));
+    }
+
+    [Fact]
     public void PackageAssembliesDoNotReferenceCompilerOrFSharpCore()
     {
         Assert.DoesNotContain(typeof(SqlExecutionPlanPolicy).Assembly.GetReferencedAssemblies(),
             reference => reference.Name == typeof(PgvectorExtension).Assembly.GetName().Name);
         foreach (var assembly in new[] { typeof(ISqlExtension).Assembly, typeof(PgvectorExtension).Assembly,
-                     typeof(PgTrgmExtension).Assembly, typeof(UnaccentExtension).Assembly, typeof(FuzzystrmatchExtension).Assembly })
+                     typeof(PgTrgmExtension).Assembly, typeof(UnaccentExtension).Assembly, typeof(FuzzystrmatchExtension).Assembly,
+                     typeof(CubeExtension).Assembly, typeof(EarthdistanceExtension).Assembly,
+                     typeof(LtreeExtension).Assembly, typeof(HstoreExtension).Assembly })
         {
             Assert.DoesNotContain(typeof(SqlExecutionPlanPolicy).Assembly.GetReferencedAssemblies(),
                 reference => assembly != typeof(ISqlExtension).Assembly && reference.Name == assembly.GetName().Name);

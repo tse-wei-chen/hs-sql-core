@@ -26,6 +26,13 @@ module internal NativeFunctionRules =
           "STDDEV VARIANCE", 1, [ Postgres; Oracle; MySQL ]
           "MEDIAN BIT_AND_AGG BIT_OR_AGG BIT_XOR_AGG", 1, [ Oracle ]
           "STD", 1, [ MySQL ]
+          "JSON_AGG JSONB_AGG JSON_AGG_STRICT JSONB_AGG_STRICT", 1, [ Postgres ]
+          "JSON_OBJECT_AGG JSON_OBJECT_AGG_STRICT JSON_OBJECT_AGG_UNIQUE JSON_OBJECT_AGG_UNIQUE_STRICT JSONB_OBJECT_AGG JSONB_OBJECT_AGG_STRICT JSONB_OBJECT_AGG_UNIQUE JSONB_OBJECT_AGG_UNIQUE_STRICT", 2, [ Postgres ]
+          "JSON_GROUP_ARRAY JSONB_GROUP_ARRAY", 1, [ Sqlite ]
+          "JSON_GROUP_OBJECT JSONB_GROUP_OBJECT", 2, [ Sqlite ]
+          "JSON_ARRAYAGG", 1, [ MySQL ]
+          "JSON_OBJECTAGG", 2, [ MySQL ]
+          "APPROX_COUNT_DISTINCT", 1, [ Oracle ]
           "TOTAL", 1, [ Sqlite ]
           "BOOL_AND BOOL_OR EVERY ARRAY_AGG", 1, [ Postgres ]
           "BIT_AND BIT_OR BIT_XOR", 1, [ Postgres; MySQL ]
@@ -197,6 +204,33 @@ module internal NativeFunctionRules =
                 "RANGE_MERGE TO_TSVECTOR PLAINTO_TSQUERY", 1, 2, [ Postgres ]
                 "TSVECTOR_TO_ARRAY ARRAY_TO_TSVECTOR STRIP NUMNODE", 1, 1, [ Postgres ]
                 "TS_DELETE", 2, 2, [ Postgres ]
+                "ABBREV HOST FAMILY MASKLEN BROADCAST HOSTMASK NETMASK NETWORK MACADDR8_SET7BIT", 1, 1, [ Postgres ]
+                "INET_MERGE INET_SAME_FAMILY SET_MASKLEN", 2, 2, [ Postgres ]
+                "JSONB_PATH_EXISTS JSONB_PATH_MATCH JSONB_PATH_QUERY_ARRAY JSONB_PATH_QUERY_FIRST", 2, 4, [ Postgres ]
+                "JSONB_PATH_EXISTS_TZ JSONB_PATH_MATCH_TZ JSONB_PATH_QUERY_ARRAY_TZ JSONB_PATH_QUERY_FIRST_TZ", 2, 4, [ Postgres ]
+                "ISFINITE JUSTIFY_DAYS JUSTIFY_HOURS JUSTIFY_INTERVAL PG_COLUMN_SIZE PG_CHAR_TO_ENCODING PG_ENCODING_TO_CHAR PG_ENCODING_MAX_LENGTH", 1, 1, [ Postgres ]
+                "MAKE_DATE MAKE_TIME DATE_BIN", 3, 3, [ Postgres ]
+                "MAKE_TIMESTAMP", 6, 6, [ Postgres ]
+                "MAKE_TIMESTAMPTZ", 6, 7, [ Postgres ]
+                "MAKE_INTERVAL", 0, 7, [ Postgres ]
+                "AGE PHRASETO_TSQUERY WEBSEARCH_TO_TSQUERY TO_TSQUERY", 1, 2, [ Postgres ]
+                "DATE_ADD DATE_SUBTRACT DATE_TRUNC DATERANGE TSRANGE TSTZRANGE JSON_TO_TSVECTOR JSONB_TO_TSVECTOR", 2, 3, [ Postgres ]
+                "TO_CHAR CONVERT_FROM CONVERT_TO", 2, 2, [ Postgres ]
+                "CONVERT", 3, 3, [ Postgres ]
+                "INT4MULTIRANGE INT8MULTIRANGE NUMMULTIRANGE DATEMULTIRANGE TSMULTIRANGE TSTZMULTIRANGE", 0, 100, [ Postgres ]
+                "ARRAY_SHUFFLE PATH ISOPEN ISCLOSED", 1, 1, [ Postgres ]
+                "ARRAY_SAMPLE", 2, 2, [ Postgres ]
+                "SUBTYPE", 1, 1, [ Sqlite ]
+                "COMPRESS UNCOMPRESS UNCOMPRESSED_LENGTH ST_LATFROMGEOHASH ST_LONGFROMGEOHASH JSON_STORAGE_SIZE", 1, 1, [ MySQL ]
+                "ST_POINTFROMGEOHASH ST_TRANSFORM", 2, 2, [ MySQL ]
+                "CONVERT_TZ", 3, 3, [ MySQL ]
+                "ST_LATITUDE ST_LONGITUDE", 1, 2, [ MySQL ]
+                "ST_GEOHASH", 2, 3, [ MySQL ]
+                "UUID_TO_RAW RAW_TO_UUID VECTOR_DIMENSION_COUNT VECTOR_DIMENSION_FORMAT VECTOR_NORM", 1, 1, [ Oracle ]
+                "VECTOR", 1, 1, [ Oracle ]
+                "L1_DISTANCE L2_DISTANCE INNER_PRODUCT COSINE_DISTANCE VECTOR_DISTANCE", 2, 2, [ Oracle ]
+                "NORMALIZE_DECFLOAT", 1, 1, [ Firebird ]
+                "COMPARE_DECFLOAT QUANTIZE", 2, 2, [ Firebird ]
                 "REGEXP_MATCH", 2, 3, [ Postgres ]
                 "TRIM_ARRAY", 2, 2, [ Postgres ]
                 "PARSE_IDENT", 1, 2, [ Postgres ]
@@ -254,7 +288,12 @@ module internal NativeFunctionRules =
                 else reason () + "requires PostgreSQL " + string minimum + "+."
             match name with
             | "ERF" | "ERFC" | "TO_BIN" | "TO_OCT" | "UNICODE_ASSIGNED" -> since 17
-            | "BIT_XOR" -> since 14
+            | "DATE_ADD" | "DATE_SUBTRACT" | "ARRAY_SAMPLE" | "ARRAY_SHUFFLE"
+            | "JSON_AGG_STRICT" | "JSONB_AGG_STRICT" | "JSON_OBJECT_AGG_STRICT" | "JSON_OBJECT_AGG_UNIQUE" | "JSON_OBJECT_AGG_UNIQUE_STRICT" | "JSONB_OBJECT_AGG_STRICT" | "JSONB_OBJECT_AGG_UNIQUE" | "JSONB_OBJECT_AGG_UNIQUE_STRICT" -> since 16
+            | "INT4MULTIRANGE" | "INT8MULTIRANGE" | "NUMMULTIRANGE" | "DATEMULTIRANGE"
+            | "TSMULTIRANGE" | "TSTZMULTIRANGE" | "DATE_BIN" | "BIT_XOR" -> since 14
+            | "JSONB_PATH_EXISTS_TZ" | "JSONB_PATH_MATCH_TZ" | "JSONB_PATH_QUERY_ARRAY_TZ" | "JSONB_PATH_QUERY_FIRST_TZ" -> since 13
+            | "JSONB_PATH_EXISTS" | "JSONB_PATH_MATCH" | "JSONB_PATH_QUERY_ARRAY" | "JSONB_PATH_QUERY_FIRST" -> since 12
             | _ -> null
         elif provider <> Sqlite then null
         else
@@ -267,6 +306,7 @@ module internal NativeFunctionRules =
             | "UNHEX" -> since 42
             | "CONCAT" | "CONCAT_WS" -> since 44
             | "JSONB" | "JSONB_ARRAY" | "JSONB_OBJECT" | "JSONB_EXTRACT" | "JSONB_INSERT"
+            | "JSONB_GROUP_ARRAY" | "JSONB_GROUP_OBJECT"
             | "JSONB_PATCH" | "JSONB_REMOVE" | "JSONB_REPLACE" | "JSONB_SET" -> since 45
             | "UNISTR" | "UNISTR_QUOTE" -> since 50
             | "IF" -> since 48
@@ -275,6 +315,8 @@ module internal NativeFunctionRules =
             | "JSON_PRETTY" -> since 46
             | "JSON" | "JSON_ARRAY" | "JSON_OBJECT" | "JSON_ARRAY_LENGTH" | "JSON_INSERT" | "JSON_PATCH"
             | "JSON_QUOTE" | "JSON_REMOVE" | "JSON_REPLACE" | "JSON_TYPE" | "JSON_VALID" -> since 38
+            | "JSON_GROUP_ARRAY" | "JSON_GROUP_OBJECT" -> since 38
+            | "SUBTYPE" -> since 9
             | "SIGN" -> since 35
             | "UNIXEPOCH" -> since 38
             | "OCTET_LENGTH" | "TIMEDIFF" -> since 43

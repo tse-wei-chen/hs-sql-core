@@ -186,5 +186,19 @@
   "STR_TO_DATE": ["'2024-01-15', '%Y-%m-%d'","2024-01-15"],
   "SHA2": ["'abc', 256","ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"],
   "FROM_UNIXTIME": ["0, '%Y'","1970"],
-  "JSON_MERGE": ["'[]', '[1]'","[1]"]
+  "JSON_MERGE": ["'[]', '[1]'","[1]"],
+  "COMPRESS": ["'abc'",3,"UNCOMPRESSED_LENGTH"],
+  "UNCOMPRESS": ["COMPRESS('abc')","616263"],
+  "UNCOMPRESSED_LENGTH": ["COMPRESS('abc')",3],
+  "ST_LATFROMGEOHASH": ["'s'",22.5],
+  "ST_LONGFROMGEOHASH": ["'s'",22.5],
+  "JSON_STORAGE_SIZE": ["'null'",1],
+  "ST_POINTFROMGEOHASH": ["'s', 0","POINT(22.5 22.5)","ST_ASTEXT"],
+  "ST_TRANSFORM": ["ST_GEOMFROMTEXT('POINT(0 0)', 4326), 3857",3857,"ST_SRID"],
+  "CONVERT_TZ": ["'2024-02-01 23:00:00', '+00:00', '+02:00'","2024-02-02"],
+  "ST_LATITUDE": ["ST_GEOMFROMTEXT('POINT(10 20)', 4326)",10],
+  "ST_LONGITUDE": ["ST_GEOMFROMTEXT('POINT(10 20)', 4326)",20],
+  "ST_GEOHASH": ["0, 0, 1","s"],
+  "JSON_ARRAYAGG": ["1","[1]"],
+  "JSON_OBJECTAGG": ["'a', 1","{\"a\": 1}"]
 }

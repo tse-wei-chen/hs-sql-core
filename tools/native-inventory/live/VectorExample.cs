@@ -5,6 +5,10 @@ using HsSqlCore.Compiler.Postgres.Pgvector;
 using HsSqlCore.Compiler.Postgres.Fuzzystrmatch;
 using HsSqlCore.Compiler.Postgres.PgTrgm;
 using HsSqlCore.Compiler.Postgres.Unaccent;
+using HsSqlCore.Compiler.Postgres.Cube;
+using HsSqlCore.Compiler.Postgres.Earthdistance;
+using HsSqlCore.Compiler.Postgres.Ltree;
+using HsSqlCore.Compiler.Postgres.Hstore;
 using Npgsql;
 
 internal static class VectorExample
@@ -53,12 +57,15 @@ internal static class VectorExample
             result.GetDouble(2) != 4 || result.GetInt32(3) != 2 || result.GetDouble(4) != 1)
             throw new InvalidDataException(compiled.Sql);
         await result.DisposeAsync();
-        await VerifyTextExtensions(db, policy);
+        await VerifyExtensions(db, policy);
         Console.WriteLine($"vector {version} verified all five bindings: {compiled.Sql}");
     }
 
-    private static async Task VerifyTextExtensions(NpgsqlConnection db, SqlExecutionPlanPolicy policy)
+    private static async Task VerifyExtensions(NpgsqlConnection db, SqlExecutionPlanPolicy policy)
     {
+        // earthdistance resolves its cube dependencies through the trusted extension schema.
+        await using var path = new NpgsqlCommand("SET search_path = pg_catalog, addons, public", db);
+        await path.ExecuteNonQueryAsync();
         await using var lookup = new NpgsqlCommand("""
             SELECT e.extname, n.nspname, e.extversion, p.proname, pg_catalog.oidvectortypes(p.proargtypes)
             FROM pg_catalog.pg_extension e
@@ -66,7 +73,7 @@ internal static class VectorExample
             JOIN pg_catalog.pg_depend d ON d.refobjid = e.oid AND d.deptype = 'e'
               AND d.refclassid = 'pg_extension'::regclass AND d.classid = 'pg_proc'::regclass
             JOIN pg_catalog.pg_proc p ON p.oid = d.objid AND p.pronamespace = n.oid
-            WHERE e.extname IN ('pg_trgm', 'fuzzystrmatch', 'unaccent')
+            WHERE e.extname IN ('pg_trgm', 'fuzzystrmatch', 'unaccent', 'cube', 'earthdistance', 'ltree', 'hstore')
             """, db);
         var installed = new Dictionary<string, (string Schema, string Version)>();
         var signatures = new HashSet<(string Extension, string Function, string Args)>();
@@ -84,12 +91,28 @@ internal static class VectorExample
         var accents = installed["unaccent"];
         policy = policy.UsePgTrgm(trgm.Schema, trgm.Version)
             .UseFuzzystrmatch(fuzzy.Schema, fuzzy.Version)
-            .UseUnaccent(accents.Schema, accents.Version);
+            .UseUnaccent(accents.Schema, accents.Version)
+            .UseCube(installed["cube"].Schema, installed["cube"].Version)
+            .UseEarthdistance(installed["earthdistance"].Schema, installed["earthdistance"].Version)
+            .UseLtree(installed["ltree"].Schema, installed["ltree"].Version)
+            .UseHstore(installed["hstore"].Schema, installed["hstore"].Version);
         foreach (var binding in policy.ExtensionFunctions.Values)
         {
             if (binding.ExtensionName == "vector") continue;
             var args = binding.FunctionName switch
             {
+                "cube_dim" or "cube_is_point" => "cube",
+                "cube_distance" or "cube_union" or "cube_inter" => "cube, cube",
+                "cube_ll_coord" or "cube_ur_coord" => "cube, integer",
+                "earth" => "",
+                "ll_to_earth" => "double precision, double precision",
+                "earth_distance" => "earth, earth",
+                "latitude" or "longitude" => "earth",
+                "sec_to_gc" or "gc_to_sec" => "double precision",
+                "nlevel" or "ltree2text" => "ltree",
+                "subpath" => "ltree, integer, integer",
+                "akeys" or "avals" or "hstore_to_jsonb" => "hstore",
+                "exist" or "defined" => "hstore, text",
                 "metaphone" => "text, integer",
                 "levenshtein_less_equal" => "text, text, integer",
                 _ => string.Join(", ", Enumerable.Repeat("text", binding.Arity))
@@ -98,6 +121,7 @@ internal static class VectorExample
                 throw new InvalidDataException($"Missing {binding.ExtensionName} overload {binding.FunctionName}({args})");
         }
         const SqlAgentToolType pg = SqlAgentToolType.Postgres;
+        await VerifyShapes(db, policy);
         var compiled = SqlCoreFacade.CompileQuery("""
             SELECT ext_similarity(ext_unaccent(original), normalized),
                    ext_word_similarity(normalized, normalized),
@@ -119,5 +143,34 @@ internal static class VectorExample
             result.GetString(10) != "XMT" || result.GetString(11) != "cafe")
             throw new InvalidDataException(compiled.Sql);
         Console.WriteLine($"pg_trgm {trgm.Version}, fuzzystrmatch {fuzzy.Version}, unaccent {accents.Version} verified: {compiled.Sql}");
+    }
+
+    private static async Task VerifyShapes(NpgsqlConnection db, SqlExecutionPlanPolicy policy)
+    {
+        const SqlAgentToolType pg = SqlAgentToolType.Postgres;
+        var compiled = SqlCoreFacade.CompileQuery("""
+            SELECT ext_cube_dim(a), ext_cube_distance(a,b), ext_cube_is_point(a),
+                   ext_cube_ll_coord(ext_cube_union(a,b), first_dim),
+                   ext_cube_ur_coord(ext_cube_inter(ext_cube_union(a,b),b), first_dim),
+                   ext_earth(), ext_cube_dim(ext_ll_to_earth(lat,lon)),
+                   ext_earth_distance(ext_ll_to_earth(lat,lon),ext_ll_to_earth(lat,lon)),
+                   ext_latitude(ext_ll_to_earth(lat,lon)), ext_longitude(ext_ll_to_earth(lat,lon)),
+                   ext_sec_to_gc(ext_gc_to_sec(lat)), ext_nlevel(branch),
+                   ext_ltree2text(ext_subpath(branch,first_dim,first_dim)),
+                   ext_nlevel(ext_text2ltree(label)), ext_akeys(attrs), ext_avals(attrs),
+                   ext_exist(attrs,label), ext_defined(attrs,label), ext_hstore_to_jsonb(attrs)
+            FROM shapes
+            """, pg, pg, new SqlPlanValidationContext("shape-extensions"), policy);
+        await using var command = new NpgsqlCommand(compiled.Sql, db);
+        await using var r = await command.ExecuteReaderAsync();
+        bool Near(int index, double expected) => Math.Abs(r.GetDouble(index) - expected) < 1e-7;
+        if (!await r.ReadAsync() || r.GetInt32(0) != 2 || !Near(1,5) || !r.GetBoolean(2) ||
+            !Near(3,0) || !Near(4,3) || !Near(5,6378168) || r.GetInt32(6) != 3 ||
+            !Near(7,0) || !Near(8,25) || !Near(9,121) || !Near(10,25) ||
+            r.GetInt32(11) != 3 || r.GetString(12) != "child" || r.GetInt32(13) != 1 ||
+            r.GetFieldValue<string[]>(14).Single() != "color" || r.GetFieldValue<string[]>(15).Single() != "blue" ||
+            !r.GetBoolean(16) || !r.GetBoolean(17) || r.GetString(18) != "{\"color\": \"blue\"}")
+            throw new InvalidDataException(compiled.Sql);
+        Console.WriteLine($"cube, earthdistance, ltree and hstore verified: {compiled.Sql}");
     }
 }

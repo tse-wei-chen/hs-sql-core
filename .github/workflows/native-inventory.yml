@@ -13,6 +13,10 @@ on:
       - 'src/HsSqlCore.Compiler.Postgres.PgTrgm/**'
       - 'src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/**'
       - 'src/HsSqlCore.Compiler.Postgres.Unaccent/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Cube/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Earthdistance/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Ltree/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Hstore/**'
       - 'src/HsSqlCore.Compiler/Contracts/ClrContracts.fs'
 permissions:
   contents: read
@@ -49,6 +53,13 @@ jobs:
           CREATE EXTENSION pg_trgm WITH SCHEMA addons;
           CREATE EXTENSION fuzzystrmatch WITH SCHEMA spelling;
           CREATE EXTENSION unaccent WITH SCHEMA spelling;
+          CREATE EXTENSION cube WITH SCHEMA addons;
+          CREATE EXTENSION earthdistance WITH SCHEMA addons;
+          CREATE EXTENSION ltree WITH SCHEMA addons;
+          CREATE EXTENSION hstore WITH SCHEMA addons;
+          CREATE TABLE shapes(a addons.cube, b addons.cube, branch addons.ltree, attrs addons.hstore,
+                              label text, first_dim integer, lat float8, lon float8);
+          INSERT INTO shapes VALUES ('(0,0)', '(3,4)', 'top.child.leaf', 'color=>blue', 'color', 1, 25, 121);
           CREATE TABLE words(original text, normalized text, surname text, limit_value integer);
           INSERT INTO words VALUES ('caf' || chr(233), 'cafe', 'Smith', 3);
           CREATE TABLE vectors(lhs addons.vector(2), rhs addons.vector(2));
