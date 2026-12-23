@@ -1,0 +1,27 @@
+{"provider":"Oracle","id":"function.vector_sparse_dimension_count","input":"SELECT vector_sparse_dimension_count(VECTOR('[3,[0,2],[1,2]]'))","error":"ORA-51833","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.vector_sparse_max_dimension_position","input":"SELECT vector_sparse_max_dimension_position(VECTOR('[3,[0,2],[1,2]]'))","error":"ORA-51833","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_size","input":"SELECT array_size(JSON('[1, 2, 3]'))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_max","input":"SELECT JSON_SERIALIZE(array_max(JSON('[1,2,3]')))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_min","input":"SELECT JSON_SERIALIZE(array_min(JSON('[1,2,3]')))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_distinct","input":"SELECT ARRAY_SIZE(array_distinct(JSON('[1, 1, 2]')))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_sort","input":"SELECT ARRAY_SIZE(array_sort(JSON('[2, 1]')))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_compact","input":"SELECT ARRAY_SIZE(array_compact(JSON('[1, 2]')))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_flatten","input":"SELECT ARRAY_SIZE(array_flatten(JSON('[1, 2]')))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_contains","input":"SELECT array_contains(JSON('[1, 2]'), 2)","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_intersect","input":"SELECT ARRAY_SIZE(array_intersect(JSON('[1, 2]'), JSON('[2, 3]')))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_union","input":"SELECT ARRAY_SIZE(array_union(JSON('[1, 2]'), JSON('[2, 3]')))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_except","input":"SELECT ARRAY_SIZE(array_except(JSON('[1, 2]'), JSON('[2, 3]')))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_overlap","input":"SELECT array_overlap(JSON('[1, 2]'), JSON('[2, 3]'))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_construct","input":"SELECT ARRAY_SIZE(array_construct(1, 2))","error":"ORA-00932","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_construct_compact","input":"SELECT ARRAY_SIZE(array_construct_compact(1, 2))","error":"ORA-00932","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_generate_range","input":"SELECT ARRAY_SIZE(array_generate_range(1, 4))","error":"ORA-00932","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_insert","input":"SELECT ARRAY_SIZE(array_insert(JSON('[1,2]'), 1, 3))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_slice","input":"SELECT ARRAY_SIZE(array_slice(JSON('[1,2,3]'), 0, 2))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_remove_at","input":"SELECT ARRAY_SIZE(array_remove_at(JSON('[1,2]'), 1))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_compare","input":"SELECT array_compare(JSON('[1,2]'), JSON('[1,2]'))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_append","input":"SELECT ARRAY_SIZE(array_append(JSON('[1,2]'), 3))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_cat","input":"SELECT ARRAY_SIZE(array_cat(JSON('[1,2]'), JSON('[3]')))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_prepend","input":"SELECT ARRAY_SIZE(array_prepend(JSON('[1,2]'), 3))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_position","input":"SELECT array_position(JSON('[1,2]'), 2)","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_remove","input":"SELECT ARRAY_SIZE(array_remove(JSON('[1,2]'), 2))","error":"ORA-40569","run":"51333889472","job":"158588623820"}
+{"provider":"Oracle","id":"function.array_to_string","input":"SELECT array_to_string(JSON('[1,2]'), ',')","error":"ORA-40569","run":"51333889472","job":"158588623820"}

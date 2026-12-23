@@ -134,11 +134,33 @@ public sealed class CoreNativeInventoryFixtureTests
     public void SqliteLikeFunctionAndInfixPredicateRemainDistinct()
     {
         const SqlAgentToolType sqlite = SqlAgentToolType.Sqlite;
-        var command = SqlCoreFacade.CompileQuery(
-            "SELECT LIKE('ab%', name), LIKE('ab!%', name, '!') FROM samples WHERE name LIKE 'ab%'",
-            sqlite, sqlite, new SqlPlanValidationContext("native-inventory"), new SqlExecutionPlanPolicy());
+        var document = SqlDocument.ParseQuery(
+            "SELECT LIKE('ab%', name), LIKE('ab!%', name, '!') FROM samples WHERE name LIKE 'ab%'", sqlite);
+        var command = SqlCoreFacade.CompileQuery(document, sqlite, new SqlPlanValidationContext("native-inventory"),
+            new SqlExecutionPlanPolicy(), Profile(sqlite));
         Assert.Contains("LIKE(", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(" LIKE ", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("NUMERIC(v)")]
+    [InlineData("TIMESTAMP(v)")]
+    [InlineData("INTERVAL(v)")]
+    [InlineData("BIT(v, 4)")]
+    [InlineData("CHAR(v)")]
+    public void PostgresKeywordCallsUseTheCatalog(string expression)
+    {
+        const SqlAgentToolType pg = SqlAgentToolType.Postgres;
+        var sql = Compile(expression, pg, pg).Sql;
+        Assert.Contains("pg_catalog." + expression.Split('(')[0] + "(", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void PostgresIntervalLiteralKeepsItsLiteralSyntax()
+    {
+        const SqlAgentToolType pg = SqlAgentToolType.Postgres;
+        Assert.DoesNotContain("pg_catalog.interval(", Compile("INTERVAL '1 day'", pg, pg).Sql,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     public static IEnumerable<object[]> RegressionAggregates()

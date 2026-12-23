@@ -114,10 +114,8 @@ module internal NativeFunctionRules =
                 "DIV GCD LCM", 2, 2, [ Postgres ]
                 "FACTORIAL TO_HEX", 1, 1, [ Postgres ]
                 "NUM_NONNULLS NUM_NULLS", 1, 100, [ Postgres ]
-                "ARRAY_POSITION ARRAY_TO_STRING", 2, 3, [ Postgres; Oracle ]
-                "STRING_TO_ARRAY", 2, 3, [ Postgres ]
-                "ARRAY_APPEND ARRAY_PREPEND ARRAY_CAT ARRAY_REMOVE", 2, 2, [ Postgres; Oracle ]
-                "ARRAY_LENGTH ARRAY_LOWER ARRAY_UPPER ARRAY_POSITIONS", 2, 2, [ Postgres ]
+                "STRING_TO_ARRAY ARRAY_POSITION ARRAY_TO_STRING", 2, 3, [ Postgres ]
+                "ARRAY_LENGTH ARRAY_LOWER ARRAY_UPPER ARRAY_APPEND ARRAY_PREPEND ARRAY_CAT ARRAY_REMOVE ARRAY_POSITIONS", 2, 2, [ Postgres ]
                 "ARRAY_DIMS ARRAY_NDIMS CARDINALITY", 1, 1, [ Postgres ]
                 "ARRAY_REPLACE", 3, 3, [ Postgres ]
                 "ARRAY_TO_JSON", 1, 2, [ Postgres ]
@@ -269,11 +267,8 @@ module internal NativeFunctionRules =
                 "PG_COLLATION_FOR", 1, 1, [ Postgres ]
                 "OVERLAPS", 4, 4, [ Postgres ]
                 "TO_TIMESTAMP_TZ", 1, 3, [ Oracle ]
-                "SYS_EXTRACT_UTC TO_UTC_TIMESTAMP_TZ TO_CLOB TO_NCLOB TO_BLOB TO_BOOLEAN JSON_SERIALIZE VECTOR_SERIALIZE VECTOR_SPARSE_DIMENSION_COUNT VECTOR_SPARSE_MAX_DIMENSION_POSITION ARRAY_SIZE ARRAY_MAX ARRAY_MIN ARRAY_DISTINCT ARRAY_SORT ARRAY_COMPACT ARRAY_FLATTEN", 1, 1, [ Oracle ]
-                "ARRAY_CONSTRUCT ARRAY_CONSTRUCT_COMPACT", 1, Int32.MaxValue, [ Oracle ]
-                "ARRAY_INSERT ARRAY_SLICE", 3, 3, [ Oracle ]
-                "ARRAY_GENERATE_RANGE", 2, 3, [ Oracle ]
-                "ARRAY_REMOVE_AT ARRAY_COMPARE JSON_EQUAL ARRAY_CONTAINS ARRAY_INTERSECT ARRAY_UNION ARRAY_EXCEPT ARRAY_OVERLAP", 2, 2, [ Oracle ]
+                "SYS_EXTRACT_UTC TO_UTC_TIMESTAMP_TZ TO_CLOB TO_NCLOB TO_BLOB TO_BOOLEAN JSON_SERIALIZE VECTOR_SERIALIZE", 1, 1, [ Oracle ]
+                "JSON_EQUAL", 2, 2, [ Oracle ]
                 "ST_GEOMCOLLFROMTXT", 1, 3, [ MySQL ]
                 "ST_BUFFER_STRATEGY", 1, 2, [ MySQL ]
                 "NAME_CONST", 2, 2, [ MySQL ]
@@ -336,12 +331,7 @@ module internal NativeFunctionRules =
             else reason () + "requires SQL Server 2022+."
         elif provider = Oracle then
             match name with
-            | "ARRAY_SIZE" | "ARRAY_MAX" | "ARRAY_MIN" | "ARRAY_DISTINCT" | "ARRAY_SORT" | "ARRAY_COMPACT"
-            | "ARRAY_FLATTEN" | "ARRAY_CONTAINS" | "ARRAY_INTERSECT" | "ARRAY_UNION" | "ARRAY_EXCEPT"
-            | "ARRAY_OVERLAP" | "ARRAY_CONSTRUCT" | "ARRAY_CONSTRUCT_COMPACT" | "ARRAY_GENERATE_RANGE"
-            | "ARRAY_INSERT" | "ARRAY_SLICE" | "ARRAY_REMOVE_AT" | "ARRAY_COMPARE" | "ARRAY_APPEND" | "ARRAY_CAT"
-            | "ARRAY_PREPEND" | "ARRAY_POSITION" | "ARRAY_REMOVE" | "ARRAY_TO_STRING" | "JSON"
-            | "TO_BOOLEAN" | "VECTOR_SERIALIZE" | "VECTOR_SPARSE_DIMENSION_COUNT" | "VECTOR_SPARSE_MAX_DIMENSION_POSITION"
+            | "JSON" | "TO_BOOLEAN" | "VECTOR_SERIALIZE"
             | "IS_UUID" | "JSON_SCALAR"
             | "UUID_TO_RAW" | "RAW_TO_UUID" | "VECTOR" | "VECTOR_DIMENSION_COUNT" | "VECTOR_DIMENSION_FORMAT"
             | "VECTOR_NORM" | "VECTOR_DISTANCE" | "L1_DISTANCE" | "L2_DISTANCE" | "INNER_PRODUCT" | "COSINE_DISTANCE" ->
