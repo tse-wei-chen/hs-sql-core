@@ -2,20 +2,19 @@
 
 namespace HsSqlCore.Compiler.Postgres.Pgvector;
 
-/// <summary>Registers functions from an observed pgvector installation.</summary>
+/// <summary>Registers functions from a pgvector installation.</summary>
 public sealed class PgvectorExtension : ISqlExtension
 {
-    private readonly string schema;
+    private readonly string? schema;
 
-    /// <summary>Creates bindings for pgvector 0.8.0 or newer in the observed schema.</summary>
-    public PgvectorExtension(string schema, string version)
+    /// <summary>Creates bindings for pgvector 0.8.0 or newer. Omit the schema to use the PostgreSQL search path.</summary>
+    public PgvectorExtension(string? schema = null, string? version = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(schema);
-        ArgumentException.ThrowIfNullOrWhiteSpace(version);
-        if (!System.Version.TryParse(version, out var parsed) || parsed < new System.Version(0, 8, 0))
+        if (schema is not null) ArgumentException.ThrowIfNullOrWhiteSpace(schema);
+        if (version is not null && (!System.Version.TryParse(version, out var parsed) || parsed < new System.Version(0, 8, 0)))
             throw new ArgumentException("pgvector version 0.8.0 or newer is required.", nameof(version));
         this.schema = schema;
-        Version = version;
+        Version = version ?? ISqlExtension.UnknownVersion;
     }
 
     /// <inheritdoc />
@@ -40,7 +39,7 @@ public sealed class PgvectorExtension : ISqlExtension
 /// <summary>Extensions for registering pgvector bindings.</summary>
 public static class PgvectorHostExtensions
 {
-    /// <summary>Registers pgvector using its observed schema and version.</summary>
-    public static T UsePgvector<T>(this ISqlExtensionHost<T> host, string schema, string version)
+    /// <summary>Registers pgvector with optional schema and version. Only supplied versions are checked.</summary>
+    public static T UsePgvector<T>(this ISqlExtensionHost<T> host, string? schema = null, string? version = null)
         => host.WithExtension(new PgvectorExtension(schema, version));
 }

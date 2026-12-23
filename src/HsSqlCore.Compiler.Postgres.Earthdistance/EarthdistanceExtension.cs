@@ -2,20 +2,19 @@
 
 namespace HsSqlCore.Compiler.Postgres.Earthdistance;
 
-/// <summary>Registers functions from an observed earthdistance installation.</summary>
+/// <summary>Registers functions from a earthdistance installation.</summary>
 public sealed class EarthdistanceExtension : ISqlExtension
 {
-    private readonly string schema;
+    private readonly string? schema;
 
-    /// <summary>Creates bindings for earthdistance 1.1 or newer in the observed schema.</summary>
-    public EarthdistanceExtension(string schema, string version)
+    /// <summary>Creates bindings for earthdistance 1.1 or newer. Omit the schema to use the PostgreSQL search path.</summary>
+    public EarthdistanceExtension(string? schema = null, string? version = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(schema);
-        ArgumentException.ThrowIfNullOrWhiteSpace(version);
-        if (!System.Version.TryParse(version, out var parsed) || parsed < new System.Version(1, 1))
+        if (schema is not null) ArgumentException.ThrowIfNullOrWhiteSpace(schema);
+        if (version is not null && (!System.Version.TryParse(version, out var parsed) || parsed < new System.Version(1, 1)))
             throw new ArgumentException("earthdistance version 1.1 or newer is required.", nameof(version));
         this.schema = schema;
-        Version = version;
+        Version = version ?? ISqlExtension.UnknownVersion;
     }
 
     /// <inheritdoc />
@@ -42,7 +41,7 @@ public sealed class EarthdistanceExtension : ISqlExtension
 /// <summary>Extensions for registering earthdistance bindings.</summary>
 public static class EarthdistanceHostExtensions
 {
-    /// <summary>Registers earthdistance using its observed schema and version.</summary>
-    public static T UseEarthdistance<T>(this ISqlExtensionHost<T> host, string schema, string version)
+    /// <summary>Registers earthdistance with optional schema and version. Only supplied versions are checked.</summary>
+    public static T UseEarthdistance<T>(this ISqlExtensionHost<T> host, string? schema = null, string? version = null)
         => host.WithExtension(new EarthdistanceExtension(schema, version));
 }

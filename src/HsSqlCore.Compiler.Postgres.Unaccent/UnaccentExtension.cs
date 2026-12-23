@@ -2,20 +2,19 @@
 
 namespace HsSqlCore.Compiler.Postgres.Unaccent;
 
-/// <summary>Registers functions from an observed unaccent installation.</summary>
+/// <summary>Registers functions from a unaccent installation.</summary>
 public sealed class UnaccentExtension : ISqlExtension
 {
-    private readonly string schema;
+    private readonly string? schema;
 
-    /// <summary>Creates bindings for unaccent 1.1 or newer in the observed schema.</summary>
-    public UnaccentExtension(string schema, string version)
+    /// <summary>Creates bindings for unaccent 1.1 or newer. Omit the schema to use the PostgreSQL search path.</summary>
+    public UnaccentExtension(string? schema = null, string? version = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(schema);
-        ArgumentException.ThrowIfNullOrWhiteSpace(version);
-        if (!System.Version.TryParse(version, out var parsed) || parsed < new System.Version(1, 1))
+        if (schema is not null) ArgumentException.ThrowIfNullOrWhiteSpace(schema);
+        if (version is not null && (!System.Version.TryParse(version, out var parsed) || parsed < new System.Version(1, 1)))
             throw new ArgumentException("unaccent version 1.1 or newer is required.", nameof(version));
         this.schema = schema;
-        Version = version;
+        Version = version ?? ISqlExtension.UnknownVersion;
     }
 
     /// <inheritdoc />
@@ -36,7 +35,7 @@ public sealed class UnaccentExtension : ISqlExtension
 /// <summary>Extensions for registering unaccent bindings.</summary>
 public static class UnaccentHostExtensions
 {
-    /// <summary>Registers unaccent using its observed schema and version.</summary>
-    public static T UseUnaccent<T>(this ISqlExtensionHost<T> host, string schema, string version)
+    /// <summary>Registers unaccent with optional schema and version. Only supplied versions are checked.</summary>
+    public static T UseUnaccent<T>(this ISqlExtensionHost<T> host, string? schema = null, string? version = null)
         => host.WithExtension(new UnaccentExtension(schema, version));
 }

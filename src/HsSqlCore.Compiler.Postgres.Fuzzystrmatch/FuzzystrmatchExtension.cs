@@ -2,20 +2,19 @@
 
 namespace HsSqlCore.Compiler.Postgres.Fuzzystrmatch;
 
-/// <summary>Registers functions from an observed fuzzystrmatch installation.</summary>
+/// <summary>Registers functions from a fuzzystrmatch installation.</summary>
 public sealed class FuzzystrmatchExtension : ISqlExtension
 {
-    private readonly string schema;
+    private readonly string? schema;
 
-    /// <summary>Creates bindings for fuzzystrmatch 1.2 or newer in the observed schema.</summary>
-    public FuzzystrmatchExtension(string schema, string version)
+    /// <summary>Creates bindings for fuzzystrmatch 1.2 or newer. Omit the schema to use the PostgreSQL search path.</summary>
+    public FuzzystrmatchExtension(string? schema = null, string? version = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(schema);
-        ArgumentException.ThrowIfNullOrWhiteSpace(version);
-        if (!System.Version.TryParse(version, out var parsed) || parsed < new System.Version(1, 2))
+        if (schema is not null) ArgumentException.ThrowIfNullOrWhiteSpace(schema);
+        if (version is not null && (!System.Version.TryParse(version, out var parsed) || parsed < new System.Version(1, 2)))
             throw new ArgumentException("fuzzystrmatch version 1.2 or newer is required.", nameof(version));
         this.schema = schema;
-        Version = version;
+        Version = version ?? ISqlExtension.UnknownVersion;
     }
 
     /// <inheritdoc />
@@ -42,7 +41,7 @@ public sealed class FuzzystrmatchExtension : ISqlExtension
 /// <summary>Extensions for registering fuzzystrmatch bindings.</summary>
 public static class FuzzystrmatchHostExtensions
 {
-    /// <summary>Registers fuzzystrmatch using its observed schema and version.</summary>
-    public static T UseFuzzystrmatch<T>(this ISqlExtensionHost<T> host, string schema, string version)
+    /// <summary>Registers fuzzystrmatch with optional schema and version. Only supplied versions are checked.</summary>
+    public static T UseFuzzystrmatch<T>(this ISqlExtensionHost<T> host, string? schema = null, string? version = null)
         => host.WithExtension(new FuzzystrmatchExtension(schema, version));
 }

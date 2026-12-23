@@ -1,31 +1,40 @@
-# Register extension functions per query
+# PostgreSQL extension functions
 
-The application owns the installed extension inventory. Keep optional packages out of the default dialect matrix. Build a policy from trusted catalog observations for the database you will execute against. The compiler performs no discovery or installation.
-
-For example, a PostgreSQL application can expose [pgvector's Euclidean distance function](https://github.com/pgvector/pgvector#vector-functions) under a local alias. This example assumes the host has verified the version, schema, function ownership and expected overload. See the [executable example](../tools/native-inventory/live/VectorExample.cs) for the catalog query.
+Install `HsSqlCore.Compiler` and the [extension package](../README.md#choose-a-package) you need. Use matching versions from NuGet or a local package source. The packages compile SQL offline. Your application verifies the installation, function signatures and permissions.
 
 ```csharp
+using System;
 using HsSqlCore.Compiler;
 using HsSqlCore.Compiler.Core.Pipeline;
 using HsSqlCore.Compiler.Enums;
 using HsSqlCore.Compiler.Postgres.Pgvector;
 
 var pg = SqlAgentToolType.Postgres;
-var policy = new SqlExecutionPlanPolicy().UsePgvector("addons", "0.8.1");
 var command = SqlCoreFacade.CompileQuery(
     "SELECT ext_l2_distance(lhs, rhs) FROM vectors", pg, pg,
-    new SqlPlanValidationContext("vector-search"), policy);
+    new SqlPlanValidationContext("demo"),
+    new SqlExecutionPlanPolicy().UsePgvector());
+
+Console.WriteLine(command.Sql);
 ```
 
-The input columns must already have compatible types. The compiler resolves the alias to the qualified function `addons.l2_distance` and keeps the argument expressions in the normal parameterization pipeline.
+## Registration options
 
-## Optional packages and composition
+All eight packages support the same call patterns. Use the returned policy.
 
-Install `HsSqlCore.Compiler` and `HsSqlCore.Compiler.Postgres.Pgvector` in the application. Both depend on `HsSqlCore.Compiler.Abstractions`. Until publication, use the local packages as in the [package smoke test](../samples/ExtensionSmoke/ExtensionSmoke.csproj).
+```csharp
+var policy = new SqlExecutionPlanPolicy();
+var automatic = policy.UsePgvector();
+var qualified = policy.UsePgvector(schema: "public");
+var versioned = policy.UsePgvector(version: "0.8.1");
+var explicitBinding = policy.UsePgvector(schema: "public", version: "0.8.1");
+```
 
-## Combining PostgreSQL packages
+- Omit `schema` to generate an unqualified call such as `"l2_distance"(lhs, rhs)`. PostgreSQL resolves it through the connection's `search_path`. Use only trusted schemas on that path. Specify the actual schema if resolution needs to be fixed. `public` is an example.
+- Omit `version` to record `unknown` and skip the minimum-version check. Supplying a version checks the declared value against the package minimum. No registration method queries the server.
+- Schema and version contribute to plan fingerprints. Rebuild the policy when changing installations or tenants.
 
-Each package references only the shared abstractions. Install the packages needed by the host. Use the schema and version observed in the target database.
+## Combining packages
 
 | Package suffix under `HsSqlCore.Compiler.Postgres` | Extension | Minimum accepted version | Bindings |
 |---|---|---|---:|
@@ -43,29 +52,116 @@ using HsSqlCore.Compiler.Postgres.PgTrgm;
 using HsSqlCore.Compiler.Postgres.Fuzzystrmatch;
 using HsSqlCore.Compiler.Postgres.Unaccent;
 
-var combined = policy.UsePgTrgm("addons", "1.6")
-    .UseFuzzystrmatch("spelling", "1.2")
-    .UseUnaccent("spelling", "1.1");
+var combined = policy.UsePgTrgm()
+    .UseFuzzystrmatch()
+    .UseUnaccent();
 ```
 
-The [live test](../tools/native-inventory/live/VectorExample.cs) verifies extension ownership and argument types before executing all 40 bindings. It composes `ext_similarity(ext_unaccent(original), normalized)` across schemas. Each alias selects one arity. For example, `ext_levenshtein` takes two text arguments. The host remains responsible for checking types and overloads.
+The [live tests](../tools/native-inventory/live/VectorExample.cs) exercise default registration and verify explicitly qualified bindings in two schemas. The test schemas `addons` and `spelling` are local fixture names. Install `cube` and `earthdistance` together in a trusted schema on the search path.
 
-The spatial example combines `ext_cube_dim(ext_ll_to_earth(lat, lon))` and calls `ext_earth()` without arguments. Install cube and earthdistance together in a trusted schema. The isolated CI database adds that schema to the search path so earthdistance can resolve cube functions. The compiler does not set the application search path. The same policy also handles ltree paths and hstore keys.
+## Custom bindings
 
-To compose pgvector 0.8.0 or newer with a [custom extension](../src/HsSqlCore.Compiler.Abstractions/README.md), pass the observed schema and extension version.
+Use the [Metrics example](../src/HsSqlCore.Compiler.Abstractions/README.md) from a referenced library.
 
 ```csharp
-var combined = policy.WithExtension(myThirdPartyExtension);
+using System;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.Enums;
+
+var pg = SqlAgentToolType.Postgres;
+var command = SqlCoreFacade.CompileQuery(
+    "SELECT ext_score(value) FROM measurements", pg, pg,
+    new SqlPlanValidationContext("demo"),
+    new SqlExecutionPlanPolicy().WithExtension(new Metrics()));
+
+Console.WriteLine(command.Sql);
 ```
 
-An extension library needs only Abstractions. Implement `ISqlExtension` and register descriptors through the builder. The host executes that code at registration time, so use only trusted libraries. `WithExtension` merges bindings with those on the policy. `WithExtensionFunctions` replaces the entire set. Duplicate aliases are rejected.
+To fix the schema, use `new SqlScalarFunction("ext_score", "public", "score", 1)`. Only register trusted libraries. `WithExtension` merges bindings, while `WithExtensionFunctions` replaces them. Aliases must be unique, start with `ext_` and have a fixed argument count.
 
-The pgvector package registers `ext_l2_distance`, `ext_cosine_distance`, `ext_inner_product`, `ext_vector_dims`, and `ext_vector_norm` in the observed schema. It does not discover the installation, validate overloads or types, install pgvector, or provide vector operators or types. The query-only and provider restrictions below apply equally to these bindings.
+## Scope
 
-## Scope and limits
+Only unquoted, unqualified aliases in queries participate. Both dialects must match the provider. The compiler accepts scalar calls and leaves overload selection and type checking to the database. Table allowlists and strict native-function policies can reject extension calls even after registration. The compiler does not install extensions, change the connection search path or authorize execution.
 
-- Each call to `WithExtensionFunctions` returns a new policy and replaces the complete binding set. Aliases start with `ext_`, are case-insensitive and must be unique. Use separate aliases for different arities. Only unquoted, unqualified calls in queries participate.
-- Source and target must both match the binding provider. The provider must support qualified function calls. Schema and function names are single unquoted ASCII identifiers subject to provider case folding. Raw SQL templates, type declarations, operator syntax such as `<=>`, aggregates, window functions and DML extension bindings are outside this API.
-- Registration supplies a name and an argument count. It does not prove argument types, privileges, purity or overload resolution. Keep the schema under trusted ownership and execute under a restricted role. A table whitelist or strict opaque-function policy can still reject the qualified call. Registration does not restrict other native calls permitted by the existing query policy.
-- The sorted manifest, including version and schema, contributes to the effective policy version and fingerprints. Rebuild it after a package upgrade or database switch. Keep separate policies for tenants with different installations.
-- CI installs the extension only in a dedicated PostgreSQL service. It checks all five bindings using vectors `[1,0]` and `[4,4]`, including a Euclidean distance of 5. The normal PostgreSQL inventory runs independently.
+## Function reference
+
+### Pgvector
+
+| Query alias | PostgreSQL function | Arguments |
+| --- | --- | ---: |
+| `ext_l2_distance` | `l2_distance` | 2 |
+| `ext_cosine_distance` | `cosine_distance` | 2 |
+| `ext_inner_product` | `inner_product` | 2 |
+| `ext_vector_dims` | `vector_dims` | 1 |
+| `ext_vector_norm` | `vector_norm` | 1 |
+
+### PgTrgm
+
+| Query alias | PostgreSQL function | Arguments |
+| --- | --- | ---: |
+| `ext_similarity` | `similarity` | 2 |
+| `ext_word_similarity` | `word_similarity` | 2 |
+| `ext_strict_word_similarity` | `strict_word_similarity` | 2 |
+| `ext_show_trgm` | `show_trgm` | 1 |
+
+### Fuzzystrmatch
+
+| Query alias | PostgreSQL function | Arguments |
+| --- | --- | ---: |
+| `ext_levenshtein` | `levenshtein` | 2 |
+| `ext_levenshtein_less_equal` | `levenshtein_less_equal` | 3 |
+| `ext_soundex` | `soundex` | 1 |
+| `ext_difference` | `difference` | 2 |
+| `ext_metaphone` | `metaphone` | 2 |
+| `ext_dmetaphone` | `dmetaphone` | 1 |
+| `ext_dmetaphone_alt` | `dmetaphone_alt` | 1 |
+
+### Unaccent
+
+| Query alias | PostgreSQL function | Arguments |
+| --- | --- | ---: |
+| `ext_unaccent` | `unaccent` | 1 |
+
+### Cube
+
+| Query alias | PostgreSQL function | Arguments |
+| --- | --- | ---: |
+| `ext_cube_dim` | `cube_dim` | 1 |
+| `ext_cube_distance` | `cube_distance` | 2 |
+| `ext_cube_ll_coord` | `cube_ll_coord` | 2 |
+| `ext_cube_ur_coord` | `cube_ur_coord` | 2 |
+| `ext_cube_is_point` | `cube_is_point` | 1 |
+| `ext_cube_union` | `cube_union` | 2 |
+| `ext_cube_inter` | `cube_inter` | 2 |
+
+### Earthdistance
+
+| Query alias | PostgreSQL function | Arguments |
+| --- | --- | ---: |
+| `ext_earth` | `earth` | 0 |
+| `ext_ll_to_earth` | `ll_to_earth` | 2 |
+| `ext_earth_distance` | `earth_distance` | 2 |
+| `ext_latitude` | `latitude` | 1 |
+| `ext_longitude` | `longitude` | 1 |
+| `ext_sec_to_gc` | `sec_to_gc` | 1 |
+| `ext_gc_to_sec` | `gc_to_sec` | 1 |
+
+### Ltree
+
+| Query alias | PostgreSQL function | Arguments |
+| --- | --- | ---: |
+| `ext_nlevel` | `nlevel` | 1 |
+| `ext_subpath` | `subpath` | 3 |
+| `ext_ltree2text` | `ltree2text` | 1 |
+| `ext_text2ltree` | `text2ltree` | 1 |
+
+### Hstore
+
+| Query alias | PostgreSQL function | Arguments |
+| --- | --- | ---: |
+| `ext_akeys` | `akeys` | 1 |
+| `ext_avals` | `avals` | 1 |
+| `ext_exist` | `exist` | 2 |
+| `ext_defined` | `defined` | 2 |
+| `ext_hstore_to_jsonb` | `hstore_to_jsonb` | 1 |

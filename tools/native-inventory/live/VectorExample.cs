@@ -121,6 +121,7 @@ internal static class VectorExample
                 throw new InvalidDataException($"Missing {binding.ExtensionName} overload {binding.FunctionName}({args})");
         }
         const SqlAgentToolType pg = SqlAgentToolType.Postgres;
+        await VerifySearchPath(db);
         await VerifyShapes(db, policy);
         var compiled = SqlCoreFacade.CompileQuery("""
             SELECT ext_similarity(ext_unaccent(original), normalized),
@@ -143,6 +144,26 @@ internal static class VectorExample
             result.GetString(10) != "XMT" || result.GetString(11) != "cafe")
             throw new InvalidDataException(compiled.Sql);
         Console.WriteLine($"pg_trgm {trgm.Version}, fuzzystrmatch {fuzzy.Version}, unaccent {accents.Version} verified: {compiled.Sql}");
+    }
+
+    private static async Task VerifySearchPath(NpgsqlConnection db)
+    {
+        await using var path = new NpgsqlCommand("SET search_path = pg_catalog, addons, spelling, public", db);
+        await path.ExecuteNonQueryAsync();
+        var policy = new SqlExecutionPlanPolicy().UsePgvector().UsePgTrgm().UseFuzzystrmatch()
+            .UseUnaccent().UseCube().UseEarthdistance().UseLtree().UseHstore();
+        const SqlAgentToolType pg = SqlAgentToolType.Postgres;
+        var compiled = SqlCoreFacade.CompileQuery("""
+            SELECT ext_vector_dims(lhs), ext_similarity(ext_unaccent(original), normalized),
+                   ext_levenshtein(original, normalized), ext_cube_dim(ext_ll_to_earth(lat, lon)),
+                   ext_nlevel(branch), ext_exist(attrs, label)
+            FROM vectors CROSS JOIN words CROSS JOIN shapes
+            """, pg, pg, new SqlPlanValidationContext("search-path"), policy);
+        await using var command = new NpgsqlCommand(compiled.Sql, db);
+        await using var r = await command.ExecuteReaderAsync();
+        if (!await r.ReadAsync() || r.GetInt32(0) != 2 || r.GetFloat(1) != 1 || r.GetInt32(2) != 1 ||
+            r.GetInt32(3) != 3 || r.GetInt32(4) != 3 || !r.GetBoolean(5))
+            throw new InvalidDataException(compiled.Sql);
     }
 
     private static async Task VerifyShapes(NpgsqlConnection db, SqlExecutionPlanPolicy policy)

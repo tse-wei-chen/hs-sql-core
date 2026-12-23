@@ -1,6 +1,6 @@
 # SQL dialects and compiler APIs
 
-[Start with a query, mutation or script](../src/HsSqlCore.Compiler/README.md) · [Compiler matrix](compiler-matrix.md) · [Live SQL examples](native-inventory/README.md)
+[Compile your first query](../src/HsSqlCore.Compiler/README.md) · [Compiler matrix](compiler-matrix.md) · [Live SQL examples](native-inventory/README.md)
 
 ## Contract ownership and migration
 
@@ -252,6 +252,68 @@ the proof-gap matrix and exact reopening criteria.
 | `ParseScript` / `AnalyzeScript` | Inspect multi-statement SQL, catalog effects, dependencies, and uncertainty |
 
 Use the `SqlCoreFacade` APIs from `HsSqlCore.Compiler`. More advanced overloads accept typed source/target capability profiles, compilation policies, proof inputs, and cancellation tokens.
+
+## Compile a mutation
+
+
+
+```csharp
+using System;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.Enums;
+
+var validation = new SqlPlanValidationContext("demo");
+var mutation = SqlCoreFacade.CompileDml(
+    "UPDATE users SET name = 'Ada' WHERE id = 7",
+    SqlAgentToolType.Postgres, SqlAgentToolType.Postgres, validation);
+
+Console.WriteLine(mutation.Sql);
+```
+
+For repeated inspection and compilation, parse once with `SqlDocument.ParseQuery` or `SqlDocument.ParseDml`. A successful parse alone does not guarantee that compilation will succeed. A transformation may require server versions, session settings or schema evidence.
+
+## Analyze a script without executing it
+
+```csharp
+using System;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Enums;
+using HsSqlCore.Compiler.Script;
+
+var analysis = SqlCoreFacade.AnalyzeScript(
+    "CREATE TABLE demo (id INT); SELECT id FROM demo;",
+    new SqlScriptAnalysisOptions(
+        SqlAgentToolType.Postgres,
+        SqlCatalogState.KnownEmpty()));
+
+Console.WriteLine(analysis.EffectCoverage);
+```
+
+`KnownEmpty()` is an **explicit caller assertion** about the starting virtual catalog. Without it, analysis starts from an unknown/open-world catalog. Neither state proves the real database schema.
+
+## Preview a schema change
+
+```csharp
+using System;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Ddl;
+using HsSqlCore.Compiler.Enums;
+
+var options = new DdlCompilationOptions(
+    SqlAgentToolType.Postgres,
+    SqlAgentToolType.Postgres);
+
+var preview = SqlCoreFacade.PreviewDdl(
+    "CREATE TABLE public.demo (id INTEGER NOT NULL)",
+    options);
+
+Console.WriteLine(preview.Plan.Command.Sql);
+Console.WriteLine(preview.AuthorizesExecution); // False
+```
+
+The preview compares the supplied virtual catalog with the expected schema after the change. It does not inspect or modify a live database.
 
 ## Package boundary
 

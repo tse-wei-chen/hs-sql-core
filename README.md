@@ -1,8 +1,6 @@
 # HS SQL Core
 
-Compile SQL into parameterized commands, preview schema changes and analyze scripts without a database connection. HS SQL Core is written in F# and exposes a C# API for .NET 8 and .NET 10.
-
-Supported dialects include PostgreSQL, MySQL, SQL Server, Oracle, SQLite and Firebird. You can compile for the input dialect or choose a different target when the compiler can preserve the statement’s meaning.
+Compile parameterized SQL and analyze scripts on .NET 8 and .NET 10. Supports PostgreSQL, MySQL, SQL Server, Oracle, SQLite and Firebird.
 
 ## Quick start
 
@@ -10,40 +8,24 @@ Supported dialects include PostgreSQL, MySQL, SQL Server, Oracle, SQLite and Fir
 dotnet add package HsSqlCore.Compiler
 ```
 
-This example uses the 0.4.0 API. Check [NuGet](https://www.nuget.org/packages/HsSqlCore.Compiler) for published versions. For unpublished builds, use a local package source.
-
 ```csharp
 using System;
-using System.Collections.Generic;
 using HsSqlCore.Compiler;
-using HsSqlCore.Compiler.Core.Compilation;
 using HsSqlCore.Compiler.Core.Pipeline;
 using HsSqlCore.Compiler.Enums;
 
-var validation = new SqlPlanValidationContext(
-    "user-lookup",
-    new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "users" });
-
+var pg = SqlAgentToolType.Postgres;
 var command = SqlCoreFacade.CompileQuery(
-    "SELECT id FROM users WHERE id = 1",
-    SqlAgentToolType.Postgres,
-    SqlAgentToolType.Postgres,
-    validation,
-    new SqlExecutionPlanPolicy(20));
+    "SELECT id FROM users WHERE id = 1", pg, pg,
+    new SqlPlanValidationContext("demo"),
+    new SqlExecutionPlanPolicy());
 
 Console.WriteLine(command.Sql);
-foreach (var parameter in command.Parameters)
-    Console.WriteLine(parameter.Value);
 ```
 
-The first dialect describes the input and the second selects the target. The example prints the SQL followed by the filter value `1` and row limit `20`.
+The generated SQL uses `@p0` for `1`. Bind the values in `command.Parameters` with your database driver before execution.
 
-```sql
-SELECT "id" FROM "users" WHERE ("id" = @p0) LIMIT @p1
-```
-Your application authorizes access, binds the parameters and executes the SQL with its own driver.
-
-[Runnable C# sample](samples/PackageSmoke) · [Mutations, DDL and script analysis](src/HsSqlCore.Compiler/README.md) · [Dialect and API reference](docs/compiler-api.md)
+[More examples](docs/compiler-api.md) · [Runnable sample](samples/PackageSmoke) · [Published versions](https://www.nuget.org/packages/HsSqlCore.Compiler)
 
 ## Choose a package
 
@@ -67,22 +49,10 @@ For PostgreSQL, add only the packages you need alongside `HsSqlCore.Compiler`. E
 
 [Combine packages and verify installations](docs/extension-functions.md) · [Extension sample](samples/ExtensionSmoke)
 
-## Check SQL support
+## SQL support
 
-| Question | Where to look |
-| --- | --- |
-| Can I compile this feature for my target? | [Compiler matrix](docs/compiler-matrix.md) lists default support and rejection reasons by dialect. |
-| Does a version or profile change the result? | [Capability ledger](docs/capabilities.jsonl) records the default and profiled results for each provider and ID. |
-| Which queries ran on a real server? | [Six-engine inventory](docs/native-inventory/README.md) links to tested versions, compiled examples, observed results and remaining candidates. |
+[Compiler matrix](docs/compiler-matrix.md) · [Version profiles](docs/capabilities.jsonl) · [Live database results](docs/native-inventory/README.md)
 
-These reports measure different things. One successful query covers a particular input and server configuration. Engine catalogs include internal routines and omit some SQL syntax, so dividing the example count by the catalog size would give a misleading coverage percentage.
+## Resources
 
-## Development and upgrades
-
-- [Build, test and contribute](CONTRIBUTING.md)
-- [Compiler and host responsibilities](docs/architecture/compiler-host-boundary.md)
-- [Release compatibility and migration](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md)
-
-**0.4.0 breaks source and binary compatibility with 0.1–0.3.** Replace the old `HsSqlAgent.SqlCore` package and namespace prefix with `HsSqlCore.Compiler` and rebuild consumers. Reference only one of the two packages because they share the same assembly name.
-
-[Apache 2.0 license](LICENSE)
+[API reference](docs/compiler-api.md) · [Migration](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)

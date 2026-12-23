@@ -22,7 +22,7 @@ current location and identifies the cases that still require Agent integration.
 ## README maintenance
 
 - Keep the root README focused on first use, package selection and links to evidence. Update it when the entry point, supported platforms or package list changes.
-- Each `src/<package>/README.md` is the NuGet usage page for that package. Include installation, a minimal C# example and what the caller should expect. For PostgreSQL extensions, keep the required version, alias names and argument counts in sync with the registration code.
+- Each `src/<package>/README.md` is the NuGet usage page for that package. Show installation and the shortest runnable example using defaults. Keep optional settings, overloads and function tables in the linked reference guides.
 - Put detailed dialect behavior in [the compiler reference](docs/compiler-api.md), upgrade instructions in [release compatibility](src/HsSqlCore.Compiler/RELEASE-COMPATIBILITY.md) and cross-package setup in [the extension guide](docs/extension-functions.md).
 - Keep capability counts, examples and review totals in [the generated matrix](docs/compiler-matrix.md) and [the inventory](docs/native-inventory/README.md). A new function or CI run alone needs no root README entry.
 

@@ -35,6 +35,28 @@ public sealed class ExtensionPackageTests
         Assert.Throws<ArgumentException>(() => new SqlExecutionPlanPolicy().UsePgvector("addons", version));
 
     [Fact]
+    public void SearchPathIsOptionalAndDoesNotBypassRestrictions()
+    {
+        const string sql = "SELECT ext_vector_dims(v) FROM vectors";
+        var defaults = new SqlExecutionPlanPolicy().UsePgvector();
+        var plan = Run(defaults, sql);
+        Assert.Contains("\"vector_dims\"(", plan.Sql);
+        Assert.Null(defaults.ExtensionFunctions["ext_vector_dims"].Schema);
+        Assert.Equal(ISqlExtension.UnknownVersion, defaults.ExtensionFunctions["ext_vector_dims"].Version);
+        var versionOnly = Run(new SqlExecutionPlanPolicy().UsePgvector(version: "0.8.1"), sql);
+        Assert.Equal(plan.Sql, versionOnly.Sql);
+        Assert.NotEqual(plan.PlanFingerprint, versionOnly.PlanFingerprint);
+        var qualified = Run(new SqlExecutionPlanPolicy().UsePgvector(schema: "public"), sql);
+        Assert.Contains("PUBLIC.VECTOR_DIMS(", qualified.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.NotEqual(plan.PlanFingerprint, qualified.PlanFingerprint);
+        Assert.Throws<ArgumentException>(() => new SqlExecutionPlanPolicy().UsePgvector(schema: ""));
+        Assert.Throws<ArgumentException>(() => new SqlExecutionPlanPolicy().UsePgvector(version: "0.7.0"));
+        Assert.Throws<UnauthorizedAccessException>(() => Run(new SqlExecutionPlanPolicy(5,
+            SqlQueryNativeFunctionPolicy.RejectOpaqueQualifiedOrQuoted).UsePgvector(), sql));
+        Assert.Throws<SqlCompilationException>(() => Run(defaults, "SELECT ext_vector_dims(a,b) FROM vectors"));
+    }
+
+    [Fact]
     public void PackagesComposeWithoutMutatingOriginalPolicy()
     {
         var original = new SqlExecutionPlanPolicy();
