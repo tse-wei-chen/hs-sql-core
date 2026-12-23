@@ -65,6 +65,21 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData(SqlAgentToolType.MsSqlServer, "CONCAT_WS(v, v)")]
     [InlineData(SqlAgentToolType.MySQL, "GREATEST(v)")]
     [InlineData(SqlAgentToolType.MySQL, "UNHEX(v, v)")]
+    [InlineData(SqlAgentToolType.Postgres, "JSON_OBJECT()")]
+    [InlineData(SqlAgentToolType.Postgres, "JSON_OBJECT(v,v,v)")]
+    [InlineData(SqlAgentToolType.Postgres, "BOUND_BOX(v)")]
+    [InlineData(SqlAgentToolType.Postgres, "TO_TIMESTAMP(v,v,v)")]
+    [InlineData(SqlAgentToolType.Postgres, "TO_NUMBER(v)")]
+    [InlineData(SqlAgentToolType.Postgres, "TO_CHAR(v,v,v)")]
+    [InlineData(SqlAgentToolType.Postgres, "CONVERT(v,v)")]
+    [InlineData(SqlAgentToolType.Oracle, "CONVERT(v)")]
+    [InlineData(SqlAgentToolType.MySQL, "JSON_OBJECT(v)")]
+    [InlineData(SqlAgentToolType.Sqlite, "LIKE(v)")]
+    [InlineData(SqlAgentToolType.Sqlite, "LIKE(v, v, v, v)")]
+    [InlineData(SqlAgentToolType.Postgres, "BITAND(v)")]
+    [InlineData(SqlAgentToolType.Postgres, "ARRAY_FILL(v)")]
+    [InlineData(SqlAgentToolType.Postgres, "PG_VISIBLE_IN_SNAPSHOT(v)")]
+    [InlineData(SqlAgentToolType.Oracle, "TO_TIMESTAMP_TZ(v,v,v,v)")]
     public void RejectsInvalidNativeShape(SqlAgentToolType provider, string expression) =>
         Assert.Throws<SqlCompilationException>(() => Compile(expression, provider, provider));
 
@@ -79,11 +94,73 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData(SqlAgentToolType.Oracle, "MEDIAN", "v")]
     [InlineData(SqlAgentToolType.MySQL, "STD", "v")]
     [InlineData(SqlAgentToolType.Sqlite, "TOTAL", "v")]
+    [InlineData(SqlAgentToolType.Postgres, "RANGE_AGG", "v")]
+    [InlineData(SqlAgentToolType.Postgres, "RANGE_INTERSECT_AGG", "v")]
+    [InlineData(SqlAgentToolType.Postgres, "ANY_VALUE", "v")]
+    [InlineData(SqlAgentToolType.Oracle, "ANY_VALUE", "v")]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_MODE", "v")]
+    [InlineData(SqlAgentToolType.Oracle, "APPROX_MEDIAN", "v")]
+    [InlineData(SqlAgentToolType.MySQL, "ST_COLLECT", "v")]
     public void NativeAggregateRequiresPlainArgument(SqlAgentToolType provider, string name, string arg)
     {
         Assert.Contains(name + "(", Compile($"{name}({arg})", provider, provider).Sql, StringComparison.OrdinalIgnoreCase);
         foreach (var expr in new[] { $"{name}()", $"{name}(v, v)", $"{name}(DISTINCT v)", $"{name}(v) OVER ()" })
             Assert.Throws<SqlCompilationException>(() => Compile(expr, provider, provider));
+    }
+
+    [Theory]
+    [InlineData("PG_SNAPSHOT_XMIN", 13)]
+    [InlineData("PG_SNAPSHOT_XMAX", 13)]
+    [InlineData("PG_BASETYPE", 17)]
+    [InlineData("UUID_EXTRACT_VERSION", 17)]
+    [InlineData("UUID_EXTRACT_TIMESTAMP", 17)]
+    [InlineData("ANY_VALUE", 16)]
+    [InlineData("RANGE_AGG", 14)]
+    [InlineData("RANGE_INTERSECT_AGG", 14)]
+    [InlineData("BIT_COUNT", 14)]
+    [InlineData("MULTIRANGE", 14)]
+    public void PostgresVersionBoundary(string name, int minimum)
+    {
+        const SqlAgentToolType pg = SqlAgentToolType.Postgres;
+        var parsed = SqlDocument.ParseQuery($"SELECT {name}(v) FROM samples", pg);
+        CompiledSqlCommand At(int major) => SqlCoreFacade.CompileQuery(parsed, pg,
+            new SqlPlanValidationContext("native-inventory"), new SqlExecutionPlanPolicy(),
+            new SqlProviderCapabilityProfile(pg, new Version(major, 0)));
+        Assert.Throws<SqlCompilationException>(() => At(minimum - 1));
+        Assert.Contains(name + "(", At(minimum).Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void SqliteLikeFunctionAndInfixPredicateRemainDistinct()
+    {
+        const SqlAgentToolType sqlite = SqlAgentToolType.Sqlite;
+        var document = SqlDocument.ParseQuery(
+            "SELECT LIKE('ab%', name), LIKE('ab!%', name, '!') FROM samples WHERE name LIKE 'ab%'", sqlite);
+        var command = SqlCoreFacade.CompileQuery(document, sqlite, new SqlPlanValidationContext("native-inventory"),
+            new SqlExecutionPlanPolicy(), Profile(sqlite));
+        Assert.Contains("LIKE(", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(" LIKE ", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("NUMERIC(v)")]
+    [InlineData("TIMESTAMP(v)")]
+    [InlineData("INTERVAL(v)")]
+    [InlineData("BIT(v, 4)")]
+    [InlineData("CHAR(v)")]
+    public void PostgresKeywordCallsUseTheCatalog(string expression)
+    {
+        const SqlAgentToolType pg = SqlAgentToolType.Postgres;
+        var sql = Compile(expression, pg, pg).Sql;
+        Assert.Contains("pg_catalog." + expression.Split('(')[0] + "(", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void PostgresIntervalLiteralKeepsItsLiteralSyntax()
+    {
+        const SqlAgentToolType pg = SqlAgentToolType.Postgres;
+        Assert.DoesNotContain("pg_catalog.interval(", Compile("INTERVAL '1 day'", pg, pg).Sql,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     public static IEnumerable<object[]> RegressionAggregates()

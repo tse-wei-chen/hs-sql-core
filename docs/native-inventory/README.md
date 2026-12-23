@@ -1,6 +1,6 @@
 # Six-provider SQL inventory
 
-[CI evidence for this snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51109539263) · [Source revisions](../../tools/native-inventory/sources.json) · [SHA-256 manifest](../../tools/native-inventory/sha256.json) · [Comparison totals](summary.json) · [Compiler matrix](../compiler-matrix.md)
+[CI evidence for this snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51350398105) · [Source revisions](../../tools/native-inventory/sources.json) · [SHA-256 manifest](../../tools/native-inventory/sha256.json) · [Comparison totals](summary.json) · [Compiler matrix](../compiler-matrix.md)
 
 Each provider index groups names by kind. The `source` and `live` arrays point to one-based lines in that provider's raw JSONL artifacts. Repeated names can have different argument signatures, conditions or grammar alternatives. Probe files preserve SQL, observed results and errors.
 
@@ -16,22 +16,24 @@ Each provider index groups names by kind. The `source` and `live` arrays point t
 
 ## Review queue
 
-[review.jsonl](review.jsonl) groups 2,100 provider candidates into 2,059 distinct IDs, ordered by provider count and ID. The counts indicate evidence availability only. For instance, the SQL Server system object catalog does not enumerate all scalar built-ins.
+[review.jsonl](review.jsonl) groups 1,738 provider candidates into 1,712 distinct IDs, ordered by provider count and ID. The counts indicate evidence availability only. For instance, the SQL Server system object catalog does not enumerate all scalar built-ins.
 
-### Changes since [the previous snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51103905486)
+### Changes since [the previous snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51330224210)
 
-The queue fell from 2,364 to 2,100 provider/ID pairs. [The audit](review-delta.json) records 162 previously pending pairs with successful compiled examples, 59 internal MySQL registrations, 43 side-effect exclusions and 0 new candidates. Only the first group contributes execution evidence. Rejected spellings remain pending even if another provider supports the same name.
+The queue fell from 1,825 to 1,738 provider/ID pairs. [The audit](review-delta.json) records 87 previously pending pairs with successful compiled examples and 0 new candidates. Rejected spellings remain pending even if another provider supports the same name.
+
+The [Oracle rejection log](oracle-rejected-examples.jsonl) records 25 array examples and two sparse vector examples from [the diagnostic run](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51333889472/job/158588623820). All 27 remain pending. Each error applies to the recorded query, including any outer wrapper. The results do not rule out other input types or server versions.
 
 ### Offline compiler assessment
 
-[Assessment totals](assessments.json) and [all inputs and outcomes](assessments.jsonl) cover 2,332 queries for all 2,100 remaining provider/ID pairs. Every row links back to its source and live evidence. These probes do not open a database connection.
+[Assessment totals](assessments.json) and [all inputs and outcomes](assessments.jsonl) cover 1,884 queries for all 1,738 remaining provider/ID pairs. Every row links back to its source and live evidence. These probes do not open a database connection.
 
 | Outcome | Pairs | Interpretation |
 |---|---:|---|
-| Unregistered | 2,029 | All sampled calls reached Core's missing-function diagnostic for the requested name. |
-| Compiled | 10 | At least one query compiled. Check the emitted SQL and execute a controlled example before claiming runtime support. |
-| CompileRejected | 37 | Core rejected the sampled calls for another reason, including dialect and profile requirements. |
-| ParseRejected | 14 | The query parser rejected the sampled syntax. |
+| Unregistered | 1,680 | All sampled calls reached Core's missing-function diagnostic for the requested name. |
+| Compiled | 5 | At least one query compiled. Check the emitted SQL and execute a controlled example before claiming runtime support. |
+| CompileRejected | 32 | Core rejected the sampled calls for another reason, including dialect and profile requirements. |
+| ParseRejected | 11 | The query parser rejected the sampled syntax. |
 | DdlRejected | 4 | The DDL compiler rejected the sample statement. |
 | ScriptUnsupported | 3 | The script parser classified the statement as unsupported. |
 | MixedRejections | 3 | Different samples failed at different stages. |
@@ -56,9 +58,9 @@ Catalog roles are separate from compiler support. Some routines can also be invo
 
 ## Compiled examples
 
-The six jobs executed 706 compiler-generated commands in total. The `compiled` object in each probe file records the input, SQL, result, engine version and SQLite math build flag. These tests cover one example per function and target.
+The six jobs executed 1,070 compiler-generated commands in total. The `compiled` object in each probe file records the input, SQL, result, engine version and SQLite math build flag. These tests cover one example per function and target.
 
-A [separate pgvector job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51109539263) verified [host-supplied extension bindings](../extension-functions.md) against the pgvector service. Its data stays outside the baseline and review queue.
+A [separate PostgreSQL extensions job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51350398105) verified [host-supplied extension bindings](../extension-functions.md) for pgvector, pg_trgm, fuzzystrmatch, unaccent, cube, earthdistance, ltree and hstore across two schemas. Its data stays outside the baseline and review queue.
 
 - `FLOOR(-1.75)` uses PostgreSQL input and returns -2 on every target. SQLite needs a [3.35+ build](https://www.sqlite.org/releaselog/3_35_0.html) with [math functions enabled](https://www.sqlite.org/lang_mathfunc.html). Set the target profile's `SQLITE_ENABLE_MATH_FUNCTIONS` entry in `SessionSettings` to `"1"` only after establishing this build option. The live tool checks `PRAGMA compile_options` for `ENABLE_MATH_FUNCTIONS`. The default and version-only profiles lack this evidence, which explains their rejection even when the example runs.
 - `ACOS`, `ASIN`, `ATAN`, `COS`, `EXP`, `SIN`, `SQRT` and `TAN` have the same SQLite requirements. The examples use 0.5 and compare results with .NET Math using an absolute tolerance of 1e-9. Out-of-domain behavior and numeric coercions follow the target engine.
@@ -78,12 +80,12 @@ Run the [workflow](../../.github/workflows/native-inventory.yml) on a branch by 
 
 ```sh
 node tools/native-inventory/extract.mjs
-gh run download 51109539263 -p 'live-*' -D artifacts/ci-live
+gh run download 51350398105 -p 'live-*' -D artifacts/ci-live
 node tools/native-inventory/compare.mjs
 dotnet build tools/native-inventory/live/Live.csproj
 node tools/native-inventory/assess.mjs
 node docs/native-inventory/build-index.mjs
-gh run download 51103905486 -n native-comparison -D artifacts/baseline-comparison
+gh run download 51330224210 -n native-comparison -D artifacts/baseline-comparison
 node tools/native-inventory/review-delta.mjs artifacts/baseline-comparison artifacts/native-comparison
 ```
 

@@ -99,7 +99,7 @@ for (const [provider,[base]] of Object.entries(sources)) {
   assert.deepEqual([...compiled.keys()].sort(),[...baseline,...expected.keys()].map(n=>'function.'+n).sort(),provider+' compiled probe set')
   for (const [name,value] of expected) {
     const actual=compiled.get('function.'+name).value
-    assert(actual != null && actual !== "",provider+" "+name)
+    assert(actual != null && (actual !== "" || value === ""),provider+" "+name)
     const tolerance=provider==='MySQL' && name==='pi' ? 0.5e-6 : 1e-9
     if (typeof value==='string') assert.equal(actual,value,provider+' '+name)
     else assert(Number.isFinite(Number(actual)) && Math.abs(Number(actual)-value)<tolerance,provider+' '+name+' returned '+actual)

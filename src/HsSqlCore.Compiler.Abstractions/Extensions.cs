@@ -3,9 +3,12 @@ namespace HsSqlCore.Compiler.Abstractions;
 /// <summary>A set of scalar function bindings for one host-verified installation.</summary>
 public interface ISqlExtension
 {
+    /// <summary>No installation version was supplied. This value is part of the policy fingerprint.</summary>
+    public const string UnknownVersion = "unknown";
+
     /// <summary>Extension name as recorded in the installation inventory.</summary>
     string Name { get; }
-    /// <summary>Observed extension version. Changes affect plan fingerprints.</summary>
+    /// <summary>Observed extension version or UnknownVersion. Changes affect plan fingerprints.</summary>
     string Version { get; }
     /// <summary>Canonical provider key, such as Postgres, MySQL or MsSqlServer.</summary>
     string Provider { get; }
@@ -27,14 +30,18 @@ public interface ISqlExtensionHost<out T>
     T WithExtension(ISqlExtension extension);
 }
 
-/// <summary>A fixed-arity function mapped to one schema-qualified SQL identifier.</summary>
+/// <summary>A fixed-arity function mapped to one SQL function.</summary>
 public sealed class SqlScalarFunction
 {
-    /// <summary>Construct a binding from individual unquoted identifiers.</summary>
-    public SqlScalarFunction(string alias, string schema, string functionName, int arity)
+    /// <summary>Resolve a PostgreSQL function through the database search path.</summary>
+    public SqlScalarFunction(string alias, string functionName, int arity)
+        : this(alias, null, functionName, arity) { }
+
+    /// <summary>Construct a binding from identifiers. A null schema selects the PostgreSQL search path.</summary>
+    public SqlScalarFunction(string alias, string? schema, string functionName, int arity)
     {
         ValidateIdentifier(alias, nameof(alias));
-        ValidateIdentifier(schema, nameof(schema));
+        if (schema is not null) ValidateIdentifier(schema, nameof(schema));
         ValidateIdentifier(functionName, nameof(functionName));
         if (!alias.StartsWith("ext_", StringComparison.OrdinalIgnoreCase) || alias.Length == 4)
             throw new ArgumentException("Extension aliases must start with ext_ and include a name.", nameof(alias));
@@ -55,8 +62,8 @@ public sealed class SqlScalarFunction
 
     /// <summary>Uppercase query alias starting with EXT_.</summary>
     public string Alias { get; }
-    /// <summary>Schema containing the installed function.</summary>
-    public string Schema { get; }
+    /// <summary>Schema containing the function, or null for the PostgreSQL search path.</summary>
+    public string? Schema { get; }
     /// <summary>Unqualified name of the installed function.</summary>
     public string FunctionName { get; }
     /// <summary>Required number of arguments.</summary>

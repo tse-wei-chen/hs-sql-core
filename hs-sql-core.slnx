@@ -3,6 +3,13 @@
     <Project Path="src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj" />
     <Project Path="src/HsSqlCore.Compiler.Abstractions/HsSqlCore.Compiler.Abstractions.csproj" />
     <Project Path="src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" />
+    <Project Path="src/HsSqlCore.Compiler.Postgres.PgTrgm/HsSqlCore.Compiler.Postgres.PgTrgm.csproj" />
+    <Project Path="src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/HsSqlCore.Compiler.Postgres.Fuzzystrmatch.csproj" />
+    <Project Path="src/HsSqlCore.Compiler.Postgres.Unaccent/HsSqlCore.Compiler.Postgres.Unaccent.csproj" />
+    <Project Path="src/HsSqlCore.Compiler.Postgres.Cube/HsSqlCore.Compiler.Postgres.Cube.csproj" />
+    <Project Path="src/HsSqlCore.Compiler.Postgres.Earthdistance/HsSqlCore.Compiler.Postgres.Earthdistance.csproj" />
+    <Project Path="src/HsSqlCore.Compiler.Postgres.Ltree/HsSqlCore.Compiler.Postgres.Ltree.csproj" />
+    <Project Path="src/HsSqlCore.Compiler.Postgres.Hstore/HsSqlCore.Compiler.Postgres.Hstore.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SqlCore.Integration.Test/SqlCore.Integration.Test.csproj" />

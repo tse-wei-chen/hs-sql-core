@@ -33,6 +33,13 @@ jobs:
           suffix="ci.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
           dotnet pack "src/HsSqlCore.Compiler.Abstractions/HsSqlCore.Compiler.Abstractions.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
           dotnet pack "src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.PgTrgm/HsSqlCore.Compiler.Postgres.PgTrgm.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/HsSqlCore.Compiler.Postgres.Fuzzystrmatch.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Unaccent/HsSqlCore.Compiler.Postgres.Unaccent.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Cube/HsSqlCore.Compiler.Postgres.Cube.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Earthdistance/HsSqlCore.Compiler.Postgres.Earthdistance.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Ltree/HsSqlCore.Compiler.Postgres.Ltree.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Hstore/HsSqlCore.Compiler.Postgres.Hstore.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
           dotnet pack "$project" -c Release --version-suffix "$suffix" -o artifacts/packages
           python3 tools/verify-compiler-package.py artifacts/packages
       - name: Restore and run exact candidate on both frameworks

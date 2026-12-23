@@ -20,7 +20,7 @@ if (provider == "--assess")
     return;
 }
 var connectionString = Environment.GetEnvironmentVariable("INVENTORY_CONNECTION");
-if (provider == "pgvector")
+if (provider is "pgvector" or "postgres-extensions")
 {
     await VectorExample.Run(connectionString);
     return;
@@ -205,6 +205,7 @@ if (provider == "Firebird")
 var dialect = Enum.Parse<SqlAgentToolType>(provider);
 SqlProviderCapabilityProfile? profile = sqliteMath
     ? new(dialect, Version.Parse(version), null, null, new Dictionary<string,string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"]="1" })
+    : provider == "Oracle" ? new(dialect, Version.Parse(string.Join(".", version.Split('.').Take(2))), null, null, null)
     : provider is "MsSqlServer" or "Postgres" ? new(dialect, Version.Parse(version.Split(' ')[0]), null, null, null) : null;
 var math = new Dictionary<string,double> {
     ["acos"]=Math.Acos(0.5), ["asin"]=Math.Asin(0.5), ["atan"]=Math.Atan(0.5), ["cos"]=Math.Cos(0.5),
@@ -332,18 +333,30 @@ async Task VerifyCompiledAsync(string id, string input)
         command.Parameters.Add(parameter);
     }
     object? result;
-    if (command is OracleCommand oracle && id is not ("function.to_binary_double" or "function.to_binary_float") && (math.ContainsKey(id["function.".Length..]) || (expectedExtra.TryGetValue(id, out var oracleExpected) && oracleExpected is double)))
+    if (command is OracleCommand oracle &&
+        id is not ("function.to_binary_double" or "function.to_binary_float" or "function.l1_distance" or
+            "function.l2_distance" or "function.cosine_distance" or "function.inner_product" or
+            "function.vector_norm" or "function.vector_distance") &&
+        (math.ContainsKey(id["function.".Length..]) || (expectedExtra.TryGetValue(id, out var oracleExpected) && oracleExpected is double)))
     {
         // Oracle NUMBER can exceed System.Decimal precision in ExecuteScalar's
         // default conversion. Read the native value before comparing doubles.
         await using var reader = await oracle.ExecuteReaderAsync();
         if (!await reader.ReadAsync() || reader.IsDBNull(0)) throw new InvalidDataException(compiled.Sql);
-        result = reader.GetOracleDecimal(0).ToDouble();
+        // Year-to-month intervals are stored as a total number of months.
+        result = id is "function.to_yminterval" or "function.numtoyminterval"
+            ? reader.GetOracleIntervalYM(0).Value
+            : reader.GetOracleDecimal(0).ToDouble();
     }
     else
         result = await command.ExecuteScalarAsync();
+    if (result is FirebirdSql.Data.Types.FbDecFloat decFloat)
+        result = (double)decFloat.Coefficient * Math.Pow(10, decFloat.Exponent);
     if (result is DateOnly day) result = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
     if (result is DateTime date) result = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    if (result is DateTimeOffset offset && id is ("function.timetz_larger" or "function.timetz_smaller"))
+        result = offset.ToString("HH:mm:ss zzz", System.Globalization.CultureInfo.InvariantCulture);
+    if (result is TimeOnly clock) result = clock.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
     if (result is TimeSpan time) result = time.ToString("c", System.Globalization.CultureInfo.InvariantCulture);
     if (result is byte[] bytes) result = Convert.ToHexString(bytes);
     if (result is string[] texts) result = string.Join("|", texts);

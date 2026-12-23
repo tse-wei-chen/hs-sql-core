@@ -13,6 +13,13 @@
   <ItemGroup>
     <ProjectReference Include="../../src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj" />
     <ProjectReference Include="../../src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" />
+    <ProjectReference Include="../../src/HsSqlCore.Compiler.Postgres.PgTrgm/HsSqlCore.Compiler.Postgres.PgTrgm.csproj" />
+    <ProjectReference Include="../../src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/HsSqlCore.Compiler.Postgres.Fuzzystrmatch.csproj" />
+    <ProjectReference Include="../../src/HsSqlCore.Compiler.Postgres.Unaccent/HsSqlCore.Compiler.Postgres.Unaccent.csproj" />
+    <ProjectReference Include="../../src/HsSqlCore.Compiler.Postgres.Cube/HsSqlCore.Compiler.Postgres.Cube.csproj" />
+    <ProjectReference Include="../../src/HsSqlCore.Compiler.Postgres.Earthdistance/HsSqlCore.Compiler.Postgres.Earthdistance.csproj" />
+    <ProjectReference Include="../../src/HsSqlCore.Compiler.Postgres.Ltree/HsSqlCore.Compiler.Postgres.Ltree.csproj" />
+    <ProjectReference Include="../../src/HsSqlCore.Compiler.Postgres.Hstore/HsSqlCore.Compiler.Postgres.Hstore.csproj" />
     <None Update="SyntaxCorpus/*.json" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="../../tools/native-inventory/cases/*.json" LogicalName="SqlCore.Test.NativeInventory.%(Filename)%(Extension)" />
     <EmbeddedResource Include="ScriptCorpus/p6-real-world-script-acceptance.json" LogicalName="SqlCore.Test.ScriptCorpus.p6-real-world-script-acceptance.json" />

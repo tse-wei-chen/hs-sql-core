@@ -1378,10 +1378,12 @@ type SqlQueryNativeFunctionPolicy =
 /// A host-attested scalar extension binding. Identifiers are single unquoted parts.
 [<Sealed>]
 type SqlExtensionFunction(provider: SqlAgentToolType, extensionName: string, version: string,
-                          alias: string, schema: string, functionName: string, arity: int) =
+                          alias: string, schema: string | null, functionName: string, arity: int) =
     let descriptor = SqlScalarFunction(alias, schema, functionName, arity)
     do
         if not (Enum.IsDefined provider) then invalidArg (nameof provider) "Unknown provider."
+        if isNull schema && provider <> SqlAgentToolType.Postgres then
+            invalidArg (nameof schema) "Only PostgreSQL bindings can use the search path."
         for key, value in [nameof extensionName,extensionName; nameof version,version] do
             if String.IsNullOrWhiteSpace value || value.Length > 128 ||
                not (value |> Seq.forall (fun c -> Char.IsAsciiLetterOrDigit c || "._-+".Contains(c))) then
@@ -1433,7 +1435,7 @@ type SqlExecutionPlanPolicy private (queryMaxRows: int, nativeFunctionPolicy: Sq
                     |> Seq.sortBy (fun item -> item.Alias)
                     |> Seq.map (fun item ->
                         String.Join("|", [| string item.Provider; item.ExtensionName; item.Version; item.Alias
-                                            item.Schema; item.FunctionName; string item.Arity |]))
+                                            (item.Schema |> Option.ofObj |> Option.defaultValue ""); item.FunctionName; string item.Arity |]))
                     |> String.concat "\n"
                 "|extensions=" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(manifest)))
         SqlExecutionPlanPolicy(queryMaxRows, nativeFunctionPolicy, snapshot, suffix)

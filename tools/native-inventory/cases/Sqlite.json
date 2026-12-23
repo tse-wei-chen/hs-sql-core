@@ -41,5 +41,13 @@
   "JSONB_REMOVE": ["JSONB_ARRAY(1), '$[0]'","0B"],
   "JSONB_REPLACE": ["JSONB_ARRAY(1), '$[0]', 2","2B1332"],
   "JSONB_SET": ["JSONB_ARRAY(), '$[0]', 1","2B1331"],
-  "IF": ["1, 'a', 'b'","a"]
+  "IF": ["1, 'a', 'b'","a"],
+  "JSON_GROUP_ARRAY": ["1","[1]"],
+  "JSONB_GROUP_ARRAY": ["1","2B1331"],
+  "JSON_GROUP_OBJECT": ["'a', 1","{\"a\":1}"],
+  "JSONB_GROUP_OBJECT": ["'a', 1","4C17611331"],
+  "SUBTYPE": ["1",0],
+  "SQLITE_COMPILEOPTION_USED": ["'ENABLE_MATH_FUNCTIONS'",1],
+  "RANDOMBLOB": ["4",4,"LENGTH"],
+  "LIKE": ["'a%', 'abc'",1]
 }

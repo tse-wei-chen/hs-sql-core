@@ -713,7 +713,18 @@ module internal RewriteStages =
                             compilationError ("Extension alias " + alias + " requires matching source and target providers.")
                         if call.Arguments.Length <> item.Arity then
                             compilationError ("Extension alias " + alias + " requires " + string item.Arity + " arguments.")
-                        FunctionCall { call with Name = FunctionName.create (item.Schema + "." + item.FunctionName) }
+                        let nativeName =
+                            match item.Schema with
+                            | null ->
+                                // Keep the call opaque to built-in rewrites and strict native-function policies.
+                                Identifier.create
+                                    [ { Value = item.FunctionName.ToLowerInvariant()
+                                        WasQuoted = true
+                                        PreserveSpelling = true
+                                        Span = { Start = -1; Length = 0 } } ]
+                                |> FunctionName.ofIdentifier
+                            | schema -> FunctionName.create (schema + "." + item.FunctionName)
+                        FunctionCall { call with Name = nativeName }
                 | expr -> expr
             let rewritten = RewriteAstTraversal.mapQueryGraphPostOrder ignore resolve ignore id query
             { document with Statement = QueryStatement rewritten }

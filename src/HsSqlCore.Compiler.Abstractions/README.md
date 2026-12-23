@@ -1,23 +1,25 @@
 # HsSqlCore.Compiler.Abstractions
 
-Reference this package from an extension library targeting .NET 8 or .NET 10.
-It contains C# contracts with no NuGet dependencies.
+Define a scalar function in an extension library.
+
+```sh
+dotnet add package HsSqlCore.Compiler.Abstractions
+```
 
 ```csharp
 using HsSqlCore.Compiler.Abstractions;
 
-public sealed class Metrics(string schema, string version) : ISqlExtension
+public sealed class Metrics : ISqlExtension
 {
     public string Name => "metrics";
-    public string Version => version;
     public string Provider => "Postgres";
+    public string Version => ISqlExtension.UnknownVersion;
 
     public void Register(ISqlExtensionBuilder builder) =>
-        builder.AddFunction(new SqlScalarFunction("ext_score", schema, "score", 1));
+        builder.AddFunction(new SqlScalarFunction("ext_score", "score", 1));
 }
 ```
 
-An application can pass this extension to `SqlExecutionPlanPolicy.WithExtension`
-after verifying the installation. The policy snapshots the descriptors.
-Registration does not grant database permissions. Only use trusted extension
-packages, since their registration code runs in the application process.
+In an application referencing this library and `HsSqlCore.Compiler`, register the extension with `new SqlExecutionPlanPolicy().WithExtension(new Metrics())`. PostgreSQL resolves `score` through its search path.
+
+[Host example and explicit schema binding](https://github.com/tse-wei-chen/hs-sql-core/blob/main/docs/extension-functions.md)
