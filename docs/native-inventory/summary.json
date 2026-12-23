@@ -7,14 +7,14 @@
     "rules": 727,
     "alternatives": 3407,
     "catalog": 5308,
-    "probes": 211,
+    "probes": 284,
     "unmapped": 7016,
-    "ReviewCandidate": 725,
+    "ReviewCandidate": 652,
     "ReviewedCatalogRole": 1735,
     "VerifiedForm": 11,
     "ExcludedSideEffect": 39,
-    "NameOverlap": 219,
-    "NoMappedEvidence": 382
+    "NameOverlap": 292,
+    "NoMappedEvidence": 416
   },
   {
     "provider": "MySQL",
@@ -24,14 +24,14 @@
     "rules": 945,
     "alternatives": 3125,
     "catalog": 1031,
-    "probes": 254,
+    "probes": 268,
     "unmapped": 4935,
-    "ReviewCandidate": 70,
+    "ReviewCandidate": 56,
     "ReviewedCatalogRole": 59,
     "VerifiedForm": 15,
     "ExcludedSideEffect": 3,
-    "NameOverlap": 248,
-    "NoMappedEvidence": 361
+    "NameOverlap": 262,
+    "NoMappedEvidence": 453
   },
   {
     "provider": "Sqlite",
@@ -41,31 +41,31 @@
     "rules": 135,
     "alternatives": 411,
     "catalog": 321,
-    "probes": 95,
+    "probes": 100,
     "unmapped": 542,
-    "ReviewCandidate": 62,
+    "ReviewCandidate": 57,
     "ReviewedCatalogRole": 0,
     "VerifiedForm": 11,
     "ExcludedSideEffect": 1,
-    "NameOverlap": 104,
-    "NoMappedEvidence": 505
+    "NameOverlap": 109,
+    "NoMappedEvidence": 607
   },
   {
     "provider": "Firebird",
     "base": "FirebirdSQL/firebird/v5.0.4",
-    "version": "LI-V5.0.4.1812 Firebird 5.0/tcp (6f3b13f06ce8)/P16:C",
+    "version": "LI-V5.0.4.1812 Firebird 5.0/tcp (f22c5a063579)/P16:C",
     "source": 2316,
     "rules": 693,
     "alternatives": 2234,
     "catalog": 943,
-    "probes": 81,
+    "probes": 84,
     "unmapped": 3168,
-    "ReviewCandidate": 28,
+    "ReviewCandidate": 25,
     "ReviewedCatalogRole": 0,
     "VerifiedForm": 4,
     "ExcludedSideEffect": 0,
-    "NameOverlap": 77,
-    "NoMappedEvidence": 532
+    "NameOverlap": 80,
+    "NoMappedEvidence": 636
   },
   {
     "provider": "MsSqlServer",
@@ -82,7 +82,7 @@
     "VerifiedForm": 0,
     "ExcludedSideEffect": 0,
     "NameOverlap": 61,
-    "NoMappedEvidence": 549
+    "NoMappedEvidence": 656
   },
   {
     "provider": "Oracle",
@@ -92,13 +92,13 @@
     "rules": 1238,
     "alternatives": 4739,
     "catalog": 5624,
-    "probes": 113,
+    "probes": 125,
     "unmapped": 11395,
-    "ReviewCandidate": 1154,
+    "ReviewCandidate": 1142,
     "ReviewedCatalogRole": 0,
     "VerifiedForm": 8,
     "ExcludedSideEffect": 0,
-    "NameOverlap": 125,
-    "NoMappedEvidence": 467
+    "NameOverlap": 137,
+    "NoMappedEvidence": 558
   }
 ]
