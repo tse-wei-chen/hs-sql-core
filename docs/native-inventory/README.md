@@ -1,6 +1,6 @@
 # Six-provider SQL inventory
 
-[CI evidence for this snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51320810404) · [Source revisions](../../tools/native-inventory/sources.json) · [SHA-256 manifest](../../tools/native-inventory/sha256.json) · [Comparison totals](summary.json) · [Compiler matrix](../compiler-matrix.md)
+[CI evidence for this snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51330224210) · [Source revisions](../../tools/native-inventory/sources.json) · [SHA-256 manifest](../../tools/native-inventory/sha256.json) · [Comparison totals](summary.json) · [Compiler matrix](../compiler-matrix.md)
 
 Each provider index groups names by kind. The `source` and `live` arrays point to one-based lines in that provider's raw JSONL artifacts. Repeated names can have different argument signatures, conditions or grammar alternatives. Probe files preserve SQL, observed results and errors.
 
@@ -16,21 +16,21 @@ Each provider index groups names by kind. The `source` and `live` arrays point t
 
 ## Review queue
 
-[review.jsonl](review.jsonl) groups 1,936 provider candidates into 1,900 distinct IDs, ordered by provider count and ID. The counts indicate evidence availability only. For instance, the SQL Server system object catalog does not enumerate all scalar built-ins.
+[review.jsonl](review.jsonl) groups 1,825 provider candidates into 1,796 distinct IDs, ordered by provider count and ID. The counts indicate evidence availability only. For instance, the SQL Server system object catalog does not enumerate all scalar built-ins.
 
-### Changes since [the previous snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51318040025)
+### Changes since [the previous snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51320810404)
 
-The queue fell from 2,043 to 1,936 provider/ID pairs. [The audit](review-delta.json) records 107 previously pending pairs with successful compiled examples and 0 new candidates. Rejected spellings remain pending even if another provider supports the same name.
+The queue fell from 1,936 to 1,825 provider/ID pairs. [The audit](review-delta.json) records 111 previously pending pairs with successful compiled examples and 0 new candidates. Rejected spellings remain pending even if another provider supports the same name.
 
 ### Offline compiler assessment
 
-[Assessment totals](assessments.json) and [all inputs and outcomes](assessments.jsonl) cover 2,115 queries for all 1,936 remaining provider/ID pairs. Every row links back to its source and live evidence. These probes do not open a database connection.
+[Assessment totals](assessments.json) and [all inputs and outcomes](assessments.jsonl) cover 1,988 queries for all 1,825 remaining provider/ID pairs. Every row links back to its source and live evidence. These probes do not open a database connection.
 
 | Outcome | Pairs | Interpretation |
 |---|---:|---|
-| Unregistered | 1,858 | All sampled calls reached Core's missing-function diagnostic for the requested name. |
+| Unregistered | 1,756 | All sampled calls reached Core's missing-function diagnostic for the requested name. |
 | Compiled | 10 | At least one query compiled. Check the emitted SQL and execute a controlled example before claiming runtime support. |
-| CompileRejected | 44 | Core rejected the sampled calls for another reason, including dialect and profile requirements. |
+| CompileRejected | 35 | Core rejected the sampled calls for another reason, including dialect and profile requirements. |
 | ParseRejected | 14 | The query parser rejected the sampled syntax. |
 | DdlRejected | 4 | The DDL compiler rejected the sample statement. |
 | ScriptUnsupported | 3 | The script parser classified the statement as unsupported. |
@@ -56,9 +56,9 @@ Catalog roles are separate from compiler support. Some routines can also be invo
 
 ## Compiled examples
 
-The six jobs executed 872 compiler-generated commands in total. The `compiled` object in each probe file records the input, SQL, result, engine version and SQLite math build flag. These tests cover one example per function and target.
+The six jobs executed 983 compiler-generated commands in total. The `compiled` object in each probe file records the input, SQL, result, engine version and SQLite math build flag. These tests cover one example per function and target.
 
-A [separate PostgreSQL extensions job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51320810404) verified [host-supplied extension bindings](../extension-functions.md) for pgvector, pg_trgm, fuzzystrmatch, unaccent, cube, earthdistance, ltree and hstore across two schemas. Its data stays outside the baseline and review queue.
+A [separate PostgreSQL extensions job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51330224210) verified [host-supplied extension bindings](../extension-functions.md) for pgvector, pg_trgm, fuzzystrmatch, unaccent, cube, earthdistance, ltree and hstore across two schemas. Its data stays outside the baseline and review queue.
 
 - `FLOOR(-1.75)` uses PostgreSQL input and returns -2 on every target. SQLite needs a [3.35+ build](https://www.sqlite.org/releaselog/3_35_0.html) with [math functions enabled](https://www.sqlite.org/lang_mathfunc.html). Set the target profile's `SQLITE_ENABLE_MATH_FUNCTIONS` entry in `SessionSettings` to `"1"` only after establishing this build option. The live tool checks `PRAGMA compile_options` for `ENABLE_MATH_FUNCTIONS`. The default and version-only profiles lack this evidence, which explains their rejection even when the example runs.
 - `ACOS`, `ASIN`, `ATAN`, `COS`, `EXP`, `SIN`, `SQRT` and `TAN` have the same SQLite requirements. The examples use 0.5 and compare results with .NET Math using an absolute tolerance of 1e-9. Out-of-domain behavior and numeric coercions follow the target engine.
@@ -78,12 +78,12 @@ Run the [workflow](../../.github/workflows/native-inventory.yml) on a branch by 
 
 ```sh
 node tools/native-inventory/extract.mjs
-gh run download 51320810404 -p 'live-*' -D artifacts/ci-live
+gh run download 51330224210 -p 'live-*' -D artifacts/ci-live
 node tools/native-inventory/compare.mjs
 dotnet build tools/native-inventory/live/Live.csproj
 node tools/native-inventory/assess.mjs
 node docs/native-inventory/build-index.mjs
-gh run download 51318040025 -n native-comparison -D artifacts/baseline-comparison
+gh run download 51320810404 -n native-comparison -D artifacts/baseline-comparison
 node tools/native-inventory/review-delta.mjs artifacts/baseline-comparison artifacts/native-comparison
 ```
 
