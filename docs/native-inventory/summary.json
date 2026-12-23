@@ -7,14 +7,14 @@
     "rules": 727,
     "alternatives": 3407,
     "catalog": 5308,
-    "probes": 360,
+    "probes": 427,
     "unmapped": 7016,
-    "ReviewCandidate": 576,
+    "ReviewCandidate": 509,
     "ReviewedCatalogRole": 1735,
-    "VerifiedForm": 11,
+    "VerifiedForm": 12,
     "ExcludedSideEffect": 39,
-    "NameOverlap": 368,
-    "NoMappedEvidence": 441
+    "NameOverlap": 434,
+    "NoMappedEvidence": 455
   },
   {
     "provider": "MySQL",
@@ -24,14 +24,14 @@
     "rules": 945,
     "alternatives": 3125,
     "catalog": 1031,
-    "probes": 275,
+    "probes": 279,
     "unmapped": 4935,
-    "ReviewCandidate": 49,
+    "ReviewCandidate": 45,
     "ReviewedCatalogRole": 59,
-    "VerifiedForm": 15,
+    "VerifiedForm": 16,
     "ExcludedSideEffect": 3,
-    "NameOverlap": 269,
-    "NoMappedEvidence": 543
+    "NameOverlap": 272,
+    "NoMappedEvidence": 617
   },
   {
     "provider": "Sqlite",
@@ -41,19 +41,19 @@
     "rules": 135,
     "alternatives": 411,
     "catalog": 321,
-    "probes": 101,
+    "probes": 106,
     "unmapped": 542,
-    "ReviewCandidate": 56,
+    "ReviewCandidate": 51,
     "ReviewedCatalogRole": 0,
-    "VerifiedForm": 11,
+    "VerifiedForm": 14,
     "ExcludedSideEffect": 1,
-    "NameOverlap": 110,
-    "NoMappedEvidence": 703
+    "NameOverlap": 112,
+    "NoMappedEvidence": 778
   },
   {
     "provider": "Firebird",
     "base": "FirebirdSQL/firebird/v5.0.4",
-    "version": "LI-V5.0.4.1812 Firebird 5.0/tcp (b8ce50770815)/P16:C",
+    "version": "LI-V5.0.4.1812 Firebird 5.0/tcp (f8a40170bc24)/P16:C",
     "source": 2316,
     "rules": 693,
     "alternatives": 2234,
@@ -65,7 +65,7 @@
     "VerifiedForm": 4,
     "ExcludedSideEffect": 0,
     "NameOverlap": 81,
-    "NoMappedEvidence": 732
+    "NoMappedEvidence": 809
   },
   {
     "provider": "MsSqlServer",
@@ -82,7 +82,7 @@
     "VerifiedForm": 0,
     "ExcludedSideEffect": 0,
     "NameOverlap": 61,
-    "NoMappedEvidence": 753
+    "NoMappedEvidence": 830
   },
   {
     "provider": "Oracle",
@@ -92,13 +92,13 @@
     "rules": 1238,
     "alternatives": 4739,
     "catalog": 5624,
-    "probes": 151,
+    "probes": 162,
     "unmapped": 11395,
-    "ReviewCandidate": 1116,
+    "ReviewCandidate": 1105,
     "ReviewedCatalogRole": 0,
     "VerifiedForm": 8,
     "ExcludedSideEffect": 0,
-    "NameOverlap": 163,
-    "NoMappedEvidence": 634
+    "NameOverlap": 174,
+    "NoMappedEvidence": 700
   }
 ]
