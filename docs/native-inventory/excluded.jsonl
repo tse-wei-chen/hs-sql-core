@@ -1,42 +1,42 @@
-{"provider":"Postgres","id":"function.lo_creat","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3992","live:3240"]}
-{"provider":"Postgres","id":"function.lo_create","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3993","live:3241"]}
-{"provider":"Postgres","id":"function.lo_export","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3922","live:3242"]}
-{"provider":"Postgres","id":"function.lo_from_bytea","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3998","live:3243"]}
-{"provider":"Postgres","id":"function.lo_import","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3920","source:3921","live:3246","live:3247"]}
-{"provider":"Postgres","id":"function.lo_put","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:4001","live:3251"]}
-{"provider":"Postgres","id":"function.lo_truncate","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3996","live:3254"]}
-{"provider":"Postgres","id":"function.lo_truncate64","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3997","live:3255"]}
-{"provider":"Postgres","id":"function.lo_unlink","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:4005","live:3256"]}
-{"provider":"Postgres","id":"function.lowrite","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3989","live:3270"]}
-{"provider":"Postgres","id":"function.nextval","state":"ExcludedSideEffect","exclusion":"Changes sequence or session state","refs":["source:4399","live:3501"]}
-{"provider":"Postgres","id":"function.pg_advisory_lock","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5860","source:5870","live:3681","live:3682"]}
-{"provider":"Postgres","id":"function.pg_advisory_lock_shared","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5862","source:5872","live:3683","live:3684"]}
-{"provider":"Postgres","id":"function.pg_advisory_unlock","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5868","source:5878","live:3685","live:3686"]}
-{"provider":"Postgres","id":"function.pg_advisory_unlock_all","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5880","live:3687"]}
-{"provider":"Postgres","id":"function.pg_advisory_unlock_shared","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5869","source:5879","live:3688","live:3689"]}
-{"provider":"Postgres","id":"function.pg_advisory_xact_lock","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5861","source:5871","live:3690","live:3691"]}
-{"provider":"Postgres","id":"function.pg_advisory_xact_lock_shared","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5863","source:5873","live:3692","live:3693"]}
-{"provider":"Postgres","id":"function.pg_backup_start","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5246","live:3698"]}
-{"provider":"Postgres","id":"function.pg_backup_stop","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5247","live:3699"]}
-{"provider":"Postgres","id":"function.pg_cancel_backend","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5244","live:3702"]}
-{"provider":"Postgres","id":"function.pg_create_restore_point","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5251","live:3726"]}
-{"provider":"Postgres","id":"function.pg_notify","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5742","live:3883"]}
-{"provider":"Postgres","id":"function.pg_promote","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5248","live:3894"]}
-{"provider":"Postgres","id":"function.pg_reload_conf","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5269","live:3909"]}
-{"provider":"Postgres","id":"function.pg_rotate_logfile","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5270","live:3922"]}
-{"provider":"Postgres","id":"function.pg_stat_reset","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5111","live:4059"]}
-{"provider":"Postgres","id":"function.pg_stat_reset_shared","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5112","live:4061"]}
-{"provider":"Postgres","id":"function.pg_switch_wal","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5249","live:4068"]}
-{"provider":"Postgres","id":"function.pg_terminate_backend","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5245","live:4076"]}
-{"provider":"Postgres","id":"function.pg_try_advisory_lock","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5864","source:5874","live:4081","live:4082"]}
-{"provider":"Postgres","id":"function.pg_try_advisory_lock_shared","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5866","source:5876","live:4083","live:4084"]}
-{"provider":"Postgres","id":"function.pg_try_advisory_xact_lock","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5865","source:5875","live:4085","live:4086"]}
-{"provider":"Postgres","id":"function.pg_try_advisory_xact_lock_shared","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5867","source:5877","live:4087","live:4088"]}
-{"provider":"Postgres","id":"function.pg_wal_replay_pause","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5264","live:4097"]}
-{"provider":"Postgres","id":"function.pg_wal_replay_resume","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5265","live:4098"]}
-{"provider":"Postgres","id":"function.set_config","state":"ExcludedSideEffect","exclusion":"Changes sequence or session state","refs":["source:5210","live:4384"]}
-{"provider":"Postgres","id":"function.setseed","state":"ExcludedSideEffect","exclusion":"Changes sequence or session state","refs":["source:4423","live:4387"]}
-{"provider":"Postgres","id":"function.setval","state":"ExcludedSideEffect","exclusion":"Changes sequence or session state","refs":["source:4401","source:4402","live:4388","live:4389"]}
+{"provider":"Postgres","id":"function.lo_creat","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3992","live:3275"]}
+{"provider":"Postgres","id":"function.lo_create","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3993","live:3276"]}
+{"provider":"Postgres","id":"function.lo_export","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3922","live:3277"]}
+{"provider":"Postgres","id":"function.lo_from_bytea","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3998","live:3278"]}
+{"provider":"Postgres","id":"function.lo_import","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3920","source:3921","live:3281","live:3282"]}
+{"provider":"Postgres","id":"function.lo_put","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:4001","live:3286"]}
+{"provider":"Postgres","id":"function.lo_truncate","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3996","live:3289"]}
+{"provider":"Postgres","id":"function.lo_truncate64","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3997","live:3290"]}
+{"provider":"Postgres","id":"function.lo_unlink","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:4005","live:3291"]}
+{"provider":"Postgres","id":"function.lowrite","state":"ExcludedSideEffect","exclusion":"Creates, modifies, or deletes large objects","refs":["source:3989","live:3305"]}
+{"provider":"Postgres","id":"function.nextval","state":"ExcludedSideEffect","exclusion":"Changes sequence or session state","refs":["source:4399","live:3536"]}
+{"provider":"Postgres","id":"function.pg_advisory_lock","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5860","source:5870","live:3716","live:3717"]}
+{"provider":"Postgres","id":"function.pg_advisory_lock_shared","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5862","source:5872","live:3718","live:3719"]}
+{"provider":"Postgres","id":"function.pg_advisory_unlock","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5868","source:5878","live:3720","live:3721"]}
+{"provider":"Postgres","id":"function.pg_advisory_unlock_all","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5880","live:3722"]}
+{"provider":"Postgres","id":"function.pg_advisory_unlock_shared","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5869","source:5879","live:3723","live:3724"]}
+{"provider":"Postgres","id":"function.pg_advisory_xact_lock","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5861","source:5871","live:3725","live:3726"]}
+{"provider":"Postgres","id":"function.pg_advisory_xact_lock_shared","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5863","source:5873","live:3727","live:3728"]}
+{"provider":"Postgres","id":"function.pg_backup_start","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5246","live:3733"]}
+{"provider":"Postgres","id":"function.pg_backup_stop","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5247","live:3734"]}
+{"provider":"Postgres","id":"function.pg_cancel_backend","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5244","live:3737"]}
+{"provider":"Postgres","id":"function.pg_create_restore_point","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5251","live:3761"]}
+{"provider":"Postgres","id":"function.pg_notify","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5742","live:3918"]}
+{"provider":"Postgres","id":"function.pg_promote","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5248","live:3929"]}
+{"provider":"Postgres","id":"function.pg_reload_conf","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5269","live:3944"]}
+{"provider":"Postgres","id":"function.pg_rotate_logfile","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5270","live:3957"]}
+{"provider":"Postgres","id":"function.pg_stat_reset","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5111","live:4094"]}
+{"provider":"Postgres","id":"function.pg_stat_reset_shared","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5112","live:4096"]}
+{"provider":"Postgres","id":"function.pg_switch_wal","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5249","live:4103"]}
+{"provider":"Postgres","id":"function.pg_terminate_backend","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5245","live:4111"]}
+{"provider":"Postgres","id":"function.pg_try_advisory_lock","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5864","source:5874","live:4116","live:4117"]}
+{"provider":"Postgres","id":"function.pg_try_advisory_lock_shared","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5866","source:5876","live:4118","live:4119"]}
+{"provider":"Postgres","id":"function.pg_try_advisory_xact_lock","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5865","source:5875","live:4120","live:4121"]}
+{"provider":"Postgres","id":"function.pg_try_advisory_xact_lock_shared","state":"ExcludedSideEffect","exclusion":"Acquires or releases advisory locks","refs":["source:5867","source:5877","live:4122","live:4123"]}
+{"provider":"Postgres","id":"function.pg_wal_replay_pause","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5264","live:4132"]}
+{"provider":"Postgres","id":"function.pg_wal_replay_resume","state":"ExcludedSideEffect","exclusion":"Performs database administration or changes server state","refs":["source:5265","live:4133"]}
+{"provider":"Postgres","id":"function.set_config","state":"ExcludedSideEffect","exclusion":"Changes sequence or session state","refs":["source:5210","live:4419"]}
+{"provider":"Postgres","id":"function.setseed","state":"ExcludedSideEffect","exclusion":"Changes sequence or session state","refs":["source:4423","live:4422"]}
+{"provider":"Postgres","id":"function.setval","state":"ExcludedSideEffect","exclusion":"Changes sequence or session state","refs":["source:4401","source:4402","live:4423","live:4424"]}
 {"provider":"MySQL","id":"function.get_lock","state":"ExcludedSideEffect","exclusion":"Acquires or releases named locks","refs":["source:3175"]}
 {"provider":"MySQL","id":"function.release_all_locks","state":"ExcludedSideEffect","exclusion":"Acquires or releases named locks","refs":["source:3273"]}
 {"provider":"MySQL","id":"function.release_lock","state":"ExcludedSideEffect","exclusion":"Acquires or releases named locks","refs":["source:3274"]}

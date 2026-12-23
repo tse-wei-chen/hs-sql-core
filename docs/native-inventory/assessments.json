@@ -1,12 +1,12 @@
 [
   {
     "provider": "Postgres",
-    "candidates": 758,
-    "queries": 871,
+    "candidates": 725,
+    "queries": 825,
     "counts": {
       "DdlRejected": 1,
-      "Unregistered": 741,
-      "CompileRejected": 9,
+      "Unregistered": 706,
+      "CompileRejected": 11,
       "ParseRejected": 3,
       "Compiled": 3,
       "MixedRejections": 1
@@ -14,11 +14,11 @@
   },
   {
     "provider": "MySQL",
-    "candidates": 84,
-    "queries": 145,
+    "candidates": 70,
+    "queries": 122,
     "counts": {
       "DdlRejected": 1,
-      "Unregistered": 75,
+      "Unregistered": 61,
       "CompileRejected": 3,
       "Compiled": 2,
       "MixedRejections": 1,
@@ -60,11 +60,11 @@
   },
   {
     "provider": "Oracle",
-    "candidates": 1164,
-    "queries": 1169,
+    "candidates": 1154,
+    "queries": 1159,
     "counts": {
       "DdlRejected": 1,
-      "Unregistered": 1135,
+      "Unregistered": 1125,
       "CompileRejected": 21,
       "ParseRejected": 6,
       "ScriptUnsupported": 1
