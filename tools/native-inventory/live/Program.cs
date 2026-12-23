@@ -343,7 +343,10 @@ async Task VerifyCompiledAsync(string id, string input)
         // default conversion. Read the native value before comparing doubles.
         await using var reader = await oracle.ExecuteReaderAsync();
         if (!await reader.ReadAsync() || reader.IsDBNull(0)) throw new InvalidDataException(compiled.Sql);
-        result = reader.GetOracleDecimal(0).ToDouble();
+        // Year-to-month intervals are stored as a total number of months.
+        result = id is "function.to_yminterval" or "function.numtoyminterval"
+            ? reader.GetOracleIntervalYM(0).Value
+            : reader.GetOracleDecimal(0).ToDouble();
     }
     else
         result = await command.ExecuteScalarAsync();

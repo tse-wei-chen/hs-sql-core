@@ -823,12 +823,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L655](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L655)
-- `function.date_format` [ExpressionRules.fs L531](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L531)
-- `function.date_parse` [ExpressionRules.fs L535](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L535)
-- `function.json_extract` [ExpressionRules.fs L612](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L612)
-- `function.json_set` [ExpressionRules.fs L614](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L614)
-- `function.regex_match` [ExpressionRules.fs L508](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L508), [ExpressionRules.fs L514](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L514), [ExpressionRules.fs L515](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L515)
+- `function.current_time` [ExpressionRules.fs L656](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L656)
+- `function.date_format` [ExpressionRules.fs L532](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L532)
+- `function.date_parse` [ExpressionRules.fs L536](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L536)
+- `function.json_extract` [ExpressionRules.fs L613](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L613)
+- `function.json_set` [ExpressionRules.fs L615](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L615)
+- `function.regex_match` [ExpressionRules.fs L509](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L509), [ExpressionRules.fs L515](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L515), [ExpressionRules.fs L516](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L516)
 - `json.path.property_chain` [Renderer.fs L990](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L990), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
@@ -844,8 +844,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L615](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L615)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L55](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L55)
 - `sqlserver.with_update.from` [AggregateValidation.fs L542](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L542)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L760](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L760), [ExpressionRules.fs L763](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L763)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L470](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L470), [ExpressionRules.fs L475](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L475)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L761](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L761), [ExpressionRules.fs L764](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L764)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L471](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L471), [ExpressionRules.fs L476](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L476)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -3984,7 +3984,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.to_oct` (Rejected) SQL capability 'function.to_oct' is unavailable for Oracle.
 - `function.to_seconds` (Rejected) SQL capability 'function.to_seconds' is unavailable for Oracle.
 - `function.to_single_byte` (Supported) Native-only TO_SINGLE_BYTE accepts 1 argument(s). Types and semantics follow the server.
-- `function.to_timestamp` (Supported) Native-only TO_TIMESTAMP accepts 2 argument(s). Types and semantics follow the server.
+- `function.to_timestamp` (Supported) Native-only TO_TIMESTAMP accepts 1 to 3 argument(s). Types and semantics follow the server.
 - `function.to_tsquery` (Rejected) SQL capability 'function.to_tsquery' is unavailable for Oracle.
 - `function.to_tsvector` (Rejected) SQL capability 'function.to_tsvector' is unavailable for Oracle.
 - `function.to_yminterval` (Supported) Native-only TO_YMINTERVAL accepts 1 argument(s). Types and semantics follow the server.
@@ -4222,7 +4222,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bitxor` (Rejected) SQL capability 'function.bitxor' is unavailable for Postgres.
 - `function.bool_and` (Supported) Native-only BOOL_AND accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.bool_or` (Supported) Native-only BOOL_OR accepts 1 expression(s) without DISTINCT, FILTER or OVER.
-- `function.bound_box` (Supported) Native-only BOUND_BOX accepts 1 argument(s). Types and semantics follow the server.
+- `function.bound_box` (Supported) Native-only BOUND_BOX accepts 2 argument(s). Types and semantics follow the server.
 - `function.box` (Supported) Native-only BOX accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.bpchar_larger` (Supported) Native-only BPCHAR_LARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.bpchar_smaller` (Supported) Native-only BPCHAR_SMALLER accepts 2 argument(s). Types and semantics follow the server.
@@ -4801,7 +4801,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.to_oct` (Rejected) SQL capability 'function.to_oct' requires PostgreSQL 17.0+.
 - `function.to_seconds` (Rejected) SQL capability 'function.to_seconds' is unavailable for Postgres.
 - `function.to_single_byte` (Rejected) SQL capability 'function.to_single_byte' is unavailable for Postgres.
-- `function.to_timestamp` (Supported) Native-only TO_TIMESTAMP accepts 2 argument(s). Types and semantics follow the server.
+- `function.to_timestamp` (Supported) Native-only TO_TIMESTAMP accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.to_tsquery` (Supported) Native-only TO_TSQUERY accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.to_tsvector` (Supported) Native-only TO_TSVECTOR accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.to_yminterval` (Rejected) SQL capability 'function.to_yminterval' is unavailable for Postgres.
