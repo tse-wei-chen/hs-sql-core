@@ -1,0 +1,187 @@
+name: Native SQL inventory
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/native-inventory/**'
+      - '.github/workflows/native-inventory.yml'
+      - 'docs/capabilities.jsonl'
+      - 'tools/inventory.fsx'
+      - 'src/HsSqlCore.Compiler/Capabilities/**'
+      - 'src/HsSqlCore.Compiler.Abstractions/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Pgvector/**'
+      - 'src/HsSqlCore.Compiler.Postgres.PgTrgm/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Unaccent/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Cube/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Earthdistance/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Ltree/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Hstore/**'
+      - 'src/HsSqlCore.Compiler/Contracts/ClrContracts.fs'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')) }}
+
+jobs:
+  postgres-extensions:
+    needs: compiler
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      vector:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: Inventory_123!
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-live-build
+          path: tools/native-inventory/live/bin/Debug/net10.0
+      - run: |
+          docker exec -i ${{ job.services.vector.id }} psql -v ON_ERROR_STOP=1 -U postgres <<'SQL'
+          CREATE SCHEMA addons;
+          CREATE EXTENSION vector WITH SCHEMA addons;
+          CREATE SCHEMA spelling;
+          CREATE EXTENSION pg_trgm WITH SCHEMA addons;
+          CREATE EXTENSION fuzzystrmatch WITH SCHEMA spelling;
+          CREATE EXTENSION unaccent WITH SCHEMA spelling;
+          CREATE EXTENSION cube WITH SCHEMA addons;
+          CREATE EXTENSION earthdistance WITH SCHEMA addons;
+          CREATE EXTENSION ltree WITH SCHEMA addons;
+          CREATE EXTENSION hstore WITH SCHEMA addons;
+          CREATE TABLE shapes(a addons.cube, b addons.cube, branch addons.ltree, attrs addons.hstore,
+                              label text, first_dim integer, lat float8, lon float8);
+          INSERT INTO shapes VALUES ('(0,0)', '(3,4)', 'top.child.leaf', 'color=>blue', 'color', 1, 25, 121);
+          CREATE TABLE words(original text, normalized text, surname text, limit_value integer);
+          INSERT INTO words VALUES ('caf' || chr(233), 'cafe', 'Smith', 3);
+          CREATE TABLE vectors(lhs addons.vector(2), rhs addons.vector(2));
+          INSERT INTO vectors VALUES ('[1,0]', '[4,4]');
+          SQL
+      - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll postgres-extensions
+        env:
+          INVENTORY_CONNECTION: Host=127.0.0.1;Username=postgres;Password=Inventory_123!;Database=postgres
+  compiler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build tools/native-inventory/live/Live.csproj
+      - run: dotnet fsi tools/inventory.fsx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-live-build
+          path: tools/native-inventory/live/bin/Debug/net10.0/
+          if-no-files-found: error
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node tools/native-inventory/extract.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-sources
+          path: artifacts/native-inventory
+          if-no-files-found: error
+  live:
+    needs: compiler
+    name: Catalog ${{ matrix.provider }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: Postgres
+            image: postgres:17
+            port: 5432
+            options: -e POSTGRES_PASSWORD=Inventory_123!
+            connection: Host=127.0.0.1;Username=postgres;Password=Inventory_123!;Database=postgres;Pooling=false
+          - provider: MySQL
+            image: mysql:8.4
+            port: 3306
+            options: -e MYSQL_ROOT_PASSWORD=Inventory_123! -e MYSQL_ROOT_HOST=%
+            connection: Server=127.0.0.1;User ID=root;Password=Inventory_123!;Pooling=false;AllowPublicKeyRetrieval=true
+          - provider: MsSqlServer
+            image: mcr.microsoft.com/mssql/server:2022-latest
+            port: 1433
+            options: -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=Inventory_123!
+            connection: Server=127.0.0.1;User Id=sa;Password=Inventory_123!;TrustServerCertificate=true;Pooling=false
+          - provider: Firebird
+            image: firebirdsql/firebird:5.0.4-bookworm
+            port: 3050
+            options: -e FIREBIRD_ROOT_PASSWORD=Inventory_123! -e FIREBIRD_DATABASE=inventory.fdb
+            connection: DataSource=127.0.0.1;Database=/var/lib/firebird/data/inventory.fdb;User=SYSDBA;Password=Inventory_123!;Charset=UTF8;Pooling=false
+          - provider: Oracle
+            image: gvenzl/oracle-free:23.26.3-slim-faststart
+            port: 1521
+            options: -e ORACLE_PASSWORD=Inventory_123!
+            connection: User Id=system;Password=Inventory_123!;Data Source=127.0.0.1:1521/FREEPDB1;Pooling=false;Connection Timeout=5
+          - provider: Sqlite
+            connection: ':memory:'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-live-build
+          path: tools/native-inventory/live/bin/Debug/net10.0
+      - if: matrix.provider != 'Sqlite'
+        run: docker run -d --name inventory -p 127.0.0.1:${{ matrix.port }}:${{ matrix.port }} ${{ matrix.options }} ${{ matrix.image }}
+      - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll ${{ matrix.provider }}
+        env:
+          INVENTORY_CONNECTION: ${{ matrix.connection }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-${{ matrix.provider }}
+          path: artifacts/native-live
+          if-no-files-found: error
+  compare:
+    needs: [sources, live]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-sources
+          path: artifacts/native-inventory
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: live-*
+          path: artifacts/ci-live
+      - run: node --test tools/native-inventory/review-postgres.test.mjs tools/native-inventory/review-mysql.test.mjs
+      - run: node tools/native-inventory/compare.mjs
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-live-build
+          path: tools/native-inventory/live/bin/Debug/net10.0
+      - run: node tools/native-inventory/assess.mjs
+      - run: node docs/native-inventory/build-index.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-comparison
+          path: artifacts/native-comparison
+          if-no-files-found: error

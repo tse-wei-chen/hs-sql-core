@@ -31,7 +31,7 @@ public sealed class SqlCoreFunctionReturnContractTests
         var definition = Assert.Single(analysis.ProceduralDefinitions);
         Assert.Same(definition, Assert.Single(statement.ProceduralDefinitions));
         Assert.Equal(SqlProceduralDefinitionKind.Function, definition.Kind);
-        Assert.Equal("app.answer", definition.Routine.DisplayName);
+        Assert.Equal("app.answer", definition.Routine.Required().DisplayName);
         Assert.Equal(SqlStatementAnalysisStatus.PartiallyAnalyzed, statement.Status);
         Assert.Equal(SqlEffectCoverage.Partial, statement.EffectCoverage);
         Assert.Equal(SqlStatementEffectOperation.DefineFunction, Assert.Single(statement.DetailedEffects).Operation);

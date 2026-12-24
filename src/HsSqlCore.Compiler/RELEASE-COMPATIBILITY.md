@@ -70,7 +70,7 @@ authorization, approval and transaction fencing.
 ## Compatibility and release gates
 
 - Preserve the published CLR assembly identity, net8.0/net10.0 targets and
-  FSharp.Core-only dependency. Check both frameworks and public parameter
+  dependencies on FSharp.Core and HsSqlCore.Compiler.Abstractions. Check both frameworks and public parameter
   names against the 0.4.0 document API (`a7eab23f`). After publication,
   pin the immutable 0.4.0 release commit.
 
@@ -98,3 +98,7 @@ never automatically retry an unknown transaction outcome.
 
 The host owns execution. Caller-authored transaction scripts remain outside
 the execution contract. A failed release gate stops promotion.
+
+## Optional extension packages
+
+`HsSqlCore.Compiler.Abstractions` contains the extension contracts, and `HsSqlCore.Compiler.Postgres.Pgvector` supplies pgvector bindings. These are candidate packages and cannot be restored from NuGet until published. Applications can compose `.UsePgvector(schema, version)` with third-party `ISqlExtension` implementations via `WithExtension`. The latter merges bindings; direct `WithExtensionFunctions` replaces the complete set. See [extension functions](../../docs/extension-functions.md) for supported scope and limitations.

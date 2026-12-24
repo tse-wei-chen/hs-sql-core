@@ -6,6 +6,24 @@ using BenchmarkDotNet.Running;
 using HsSqlCore.Compiler.Core.Compilation;
 using HsSqlCore.Compiler.Core.Pipeline;
 using HsSqlCore.Compiler.Enums;
+using HsSqlCore.Compiler.SqlParsing;
+
+if (args.Length == 2 && args[0] == "--hotpaths")
+{
+    var hotConfig = ManualConfig.Create(DefaultConfig.Instance)
+        .AddJob(Job.ShortRun
+            .DontEnforcePowerPlan()
+            .WithEnvironmentVariable("DOTNET_TieredCompilation", "1")
+            .WithEnvironmentVariable("DOTNET_TieredPGO", "1")
+            .WithGcServer(true))
+        .AddExporter(JsonExporter.Full)
+        .WithArtifactsPath(Path.GetFullPath(args[1]));
+    var hotSummary = BenchmarkRunner.Run<CompilerHotPathBenchmarks>(hotConfig);
+    if (hotSummary.HasCriticalValidationErrors || hotSummary.Reports.Length != 4 ||
+        hotSummary.Reports.Any(report => !report.Success || report.ResultStatistics is null))
+        throw new InvalidOperationException("Expected four parser and compiler measurements.");
+    return;
+}
 
 if (args.Length == 2 && args[0] == "--pool-production-probe")
 {
@@ -27,7 +45,7 @@ if (args.Length == 2 && args[0] == "--pool-evidence")
 }
 
 if (args.Length != 2 || args[0] is not ("--smoke" or "--baseline"))
-    throw new ArgumentException("Usage: --smoke|--baseline <artifact-directory>");
+    throw new ArgumentException("Usage: --smoke|--baseline|--hotpaths|--pool-evidence|--pool-production-probe <path>");
 
 var config = ManualConfig.Create(DefaultConfig.Instance)
     .AddJob(args[0] == "--smoke" ? Job.Dry : Job.ShortRun)
@@ -69,4 +87,42 @@ public class CompilerBenchmarks
     [GlobalCleanup]
     public void Verify() =>
         BenchmarkCase.AssertEquivalent(expected, Compile(), Provider, Workload);
+}
+
+[MemoryDiagnoser]
+[DisassemblyDiagnoser(maxDepth: 1, filters: new[]
+{
+    "*RewriteLexer*tryKeyword*", "*RewriteLexer*wordKind*", "*CompileEvidenceBuilder*appendCapabilities*"
+})]
+public class CompilerHotPathBenchmarks
+{
+    private const SqlAgentToolType Provider = SqlAgentToolType.Postgres;
+    private readonly SqlPlanValidationContext context = new("sqlcore-benchmark-v1");
+    private BenchmarkCase benchmark = null!;
+    private CompiledSqlCommand expected = null!;
+
+    [Params("query-filter-order", "query-derived-32")]
+    public string Workload { get; set; } = null!;
+
+    [GlobalSetup]
+    public void Setup()
+    {
+        benchmark = BenchmarkCorpus.Create().Single(item => item.Name == Workload);
+        expected = Compile();
+    }
+
+    [Benchmark]
+    public SqlDocument Parse() => SqlDocument.ParseQuery(benchmark.Sql, Provider);
+
+    [Benchmark]
+    public CompiledSqlCommand Compile() => benchmark.Compile(Provider, context);
+
+    [GlobalCleanup]
+    public void Verify()
+    {
+        var actual = Compile();
+        BenchmarkCase.AssertEquivalent(expected, actual, Provider, Workload);
+        if (expected.CompileEvidence!.EvidenceFingerprint != actual.CompileEvidence!.EvidenceFingerprint)
+            throw new InvalidOperationException("Compile evidence changed between invocations.");
+    }
 }

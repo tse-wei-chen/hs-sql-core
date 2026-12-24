@@ -61,6 +61,7 @@ module internal DocumentCompilation =
             let canonical =
                 RewriteResourceBudget.withStage "Normalization" SqlDiagnosticStage.SemanticValidation (fun () ->
                     RewriteStages.normalize
+                        RewritePolicy.safeDefaults.ExtensionFunctions
                         semantics.EnforceDialectSyntax
                         parserDialect
                         runtime
@@ -106,7 +107,8 @@ module internal DocumentCompilation =
             else RowCap.MaxRows(PositiveRowCount.create policy.QueryMaxRows)
         { RewritePolicy.safeDefaults with
             QueryRows = queryRows
-            NativeFunctionPolicy = policy.NativeFunctionPolicy }
+            NativeFunctionPolicy = policy.NativeFunctionPolicy
+            ExtensionFunctions = policy.ExtensionFunctions }
 
     let private mutationSafety requireWhere allowFullTable =
         if not requireWhere && allowFullTable then MutationSafety.AllowAllRows
@@ -360,7 +362,7 @@ module internal DocumentCompilation =
         ArgumentNullException.ThrowIfNull(validationContext)
         ArgumentNullException.ThrowIfNull(executionPolicy)
         ArgumentException.ThrowIfNullOrWhiteSpace(validationContext.PolicyVersion)
-        let command = compile RewritePipeline.QueryOnly source target sourceProfile targetProfile null null validationContext.PolicyVersion (queryPolicy executionPolicy) (allowedTables validationContext.AllowedTables) validationContext.SchemaSnapshot null null sql
+        let command = compile RewritePipeline.QueryOnly source target sourceProfile targetProfile null null (executionPolicy.EffectiveVersion validationContext.PolicyVersion) (queryPolicy executionPolicy) (allowedTables validationContext.AllowedTables) validationContext.SchemaSnapshot null null sql
         if command.Kind <> SqlStatementKind.Query then
             let error = ArgumentException("CompileQuery requires a SELECT statement.", "sql")
             attachReclassifiedEvidence
@@ -377,9 +379,10 @@ module internal DocumentCompilation =
         ArgumentException.ThrowIfNullOrWhiteSpace(validationContext.PolicyVersion)
         if String.IsNullOrWhiteSpace(sql) then invalidArg "sql" "SQL text cannot be empty."
         let queryExecutionPolicy = queryPolicy executionPolicy
+        let policyVersion = executionPolicy.EffectiveVersion validationContext.PolicyVersion
         let allowed = allowedTables validationContext.AllowedTables
         let evidenceContext =
-            compileEvidenceContext source target sourceProfile targetProfile null null validationContext.PolicyVersion queryExecutionPolicy allowed validationContext.SchemaSnapshot
+            compileEvidenceContext source target sourceProfile targetProfile null null policyVersion queryExecutionPolicy allowed validationContext.SchemaSnapshot
         try
             RewriteResourceBudget.withCompilation (fun () ->
                 let parsed, facts, rendered =
@@ -387,7 +390,7 @@ module internal DocumentCompilation =
                         (CompilerOptions.compileOptions source (RewriteCompilerDialect.sourceSemantics source sourceProfile) target sourceProfile targetProfile null null queryExecutionPolicy allowed validationContext.SchemaSnapshot null null)
                         sql
                 let command =
-                    buildTranslatedCommand evidenceContext target validationContext.PolicyVersion validationContext.SchemaSnapshot (SqlDocument.Classify parsed) rendered
+                    buildTranslatedCommand evidenceContext target policyVersion validationContext.SchemaSnapshot (SqlDocument.Classify parsed) rendered
                 if command.Kind <> SqlStatementKind.Query then
                     let error = ArgumentException("CompileQuery requires a SELECT statement.", "sql")
                     attachReclassifiedEvidence command SqlCompileDecisionBoundary.InputValidation "SQL_API_STATEMENT_KIND_MISMATCH" error
@@ -490,7 +493,7 @@ module internal DocumentCompilation =
                 targetProfile
                 null
                 null
-                validationContext.PolicyVersion
+                (executionPolicy.EffectiveVersion validationContext.PolicyVersion)
                 (queryPolicy executionPolicy)
                 (allowedTables validationContext.AllowedTables)
                 validationContext.SchemaSnapshot

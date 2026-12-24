@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0;net8.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <SqlCorePackageVersion Condition="'$(SqlCorePackageVersion)' == ''">$(VersionPrefix)</SqlCorePackageVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="HsSqlCore.Compiler" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Pgvector" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.PgTrgm" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Fuzzystrmatch" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Unaccent" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Cube" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Earthdistance" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Ltree" Version="$(SqlCorePackageVersion)" />
+    <PackageReference Include="HsSqlCore.Compiler.Postgres.Hstore" Version="$(SqlCorePackageVersion)" />
+  </ItemGroup>
+</Project>

@@ -96,7 +96,7 @@ public sealed class SqlCoreWindowExcludeFrameTests
         var parsed = SqlDocument.ParseQuery($"SELECT SUM(amount) OVER (ORDER BY grp ROWS CURRENT ROW) FROM {Table}", SqlAgentToolType.Postgres);
         var query = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
         var window = Assert.IsType<S.Expr.Windowed>(Assert.Single(query.Head.Projection).Expression.Unwrapped);
-        Assert.True(window.Item2.Frame.Value.Unit.IsRows);
+        Assert.True(window.Item2.Frame.Required().Value.Unit.IsRows);
         Assert.Null(window.Item2.Frame.Value.Exclusion);
     }
 

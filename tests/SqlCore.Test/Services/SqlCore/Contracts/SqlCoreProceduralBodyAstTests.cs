@@ -25,7 +25,7 @@ public sealed class SqlCoreProceduralBodyAstTests
         Assert.Equal(SqlStatementAnalysisStatus.PartiallyAnalyzed, statement.Status);
         Assert.Equal(SqlEffectCoverage.Partial, statement.EffectCoverage);
         Assert.Equal(SqlProceduralDefinitionKind.Procedure, definition.Kind);
-        Assert.Equal("app.clean_orders", definition.Routine.DisplayName);
+        Assert.Equal("app.clean_orders", definition.Routine.Required().DisplayName);
         Assert.True(definition.BodyAnalyzed);
         Assert.False(definition.IsBodyExecutionProven);
         Assert.Equal(SqlCatalogKnowledge.Unknown, definition.RuntimeCertainty);

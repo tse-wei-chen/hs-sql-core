@@ -108,7 +108,7 @@ public sealed class SqlCorePostgresViewOnSameSideProofTests
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[3].Status);
         var view = Assert.Single(result.FinalCatalog.Views);
         Assert.Equal(new[] { "app.a", "app.b", "app.c" },
-            view.Dependencies.Select(x => x.DisplayName));
+            view.Dependencies.Select(x => x.Required().DisplayName));
         Assert.Contains("tenant", view.SourceBindings[0].Columns);
         Assert.Contains("region", view.SourceBindings[0].Columns);
         Assert.Contains("tenant", view.SourceBindings[2].Columns);

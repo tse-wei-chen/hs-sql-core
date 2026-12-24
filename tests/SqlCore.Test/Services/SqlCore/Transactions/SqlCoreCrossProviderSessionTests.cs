@@ -33,7 +33,7 @@ public sealed class SqlCoreCrossProviderSessionTests
         Assert.Equal(SqlEffectCoverage.Complete, analysis.Statements[0].EffectCoverage);
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, analysis.Statements[1].Status);
         Assert.Equal(new[] { "SALES", "USERS" },
-            Assert.Single(analysis.FinalCatalog.Tables).QualifiedName.Parts);
+            Assert.Single(analysis.FinalCatalog.Tables).QualifiedName.Required().Parts);
         Assert.Equal(SqlCatalogBindingStatus.Verified, analysis.Statements[2].CatalogBinding);
         Assert.True(analysis.FinalCatalog.IsClosedWorld);
         Assert.Null(analysis.FinalSession.SearchPath);

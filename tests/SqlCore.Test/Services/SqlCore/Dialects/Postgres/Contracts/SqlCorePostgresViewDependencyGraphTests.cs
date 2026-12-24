@@ -31,8 +31,8 @@ public sealed class SqlCorePostgresViewDependencyGraphTests
         Assert.Equal(2, r.FinalCatalog.Views.Count);
         var parentView = r.FinalCatalog.Views.Single(v => v.Name == "app.v_parent");
         var childView = r.FinalCatalog.Views.Single(v => v.Name == "app.v_child");
-        Assert.Equal("app.parent", parentView.Dependencies.Single().DisplayName);
-        Assert.Equal("app.v_parent", childView.Dependencies.Single().DisplayName);
+        Assert.Equal("app.parent", parentView.Dependencies.Single().Required().DisplayName);
+        Assert.Equal("app.v_parent", childView.Dependencies.Single().Required().DisplayName);
         Assert.Equal(2, parentView.Columns.Count);
         Assert.Equal("id", Assert.Single(childView.Columns).Name);
         Assert.Equal(SqlCatalogOperation.CreateView, Assert.Single(r.Statements[1].Changes).Operation);

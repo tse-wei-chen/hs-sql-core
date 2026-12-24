@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
 namespace HsSqlAgent.TestGovernance;
@@ -252,7 +253,7 @@ public static class SqlCoreDepthProbeGate
             && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var parsed)
             && double.IsFinite(parsed) ? parsed : double.NaN;
 
-    private static void Require(bool condition, string message)
+    private static void Require([DoesNotReturnIf(false)] bool condition, string message)
     {
         if (!condition) throw new GovernanceException(message);
     }

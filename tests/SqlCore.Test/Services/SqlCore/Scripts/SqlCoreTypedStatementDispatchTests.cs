@@ -270,7 +270,7 @@ public sealed class SqlCoreTypedStatementDispatchTests
         Assert.Equal(SqlScriptParseStatus.Invalid, statement.Status);
         Assert.NotNull(statement.Diagnostic);
         Assert.Equal(SqlDiagnosticStage.Parse, statement.Diagnostic.Stage);
-        Assert.InRange(statement.Diagnostic.Span.Start, 0, sql.Length);
+        Assert.InRange(statement.Diagnostic.Span.Required().Start, 0, sql.Length);
     }
 
     [Fact]
@@ -316,7 +316,7 @@ public sealed class SqlCoreTypedStatementDispatchTests
         {
             Assert.NotNull(statement.Diagnostic);
             Assert.Equal(statement.Text, sql.Substring(statement.Span.Start, statement.Span.Length));
-            Assert.InRange(statement.Diagnostic.Span.Start, statement.Span.Start,
+            Assert.InRange(statement.Diagnostic.Span.Required().Start, statement.Span.Start,
                 statement.Span.Start + statement.Span.Length);
         }
     }

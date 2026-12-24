@@ -75,7 +75,7 @@ public sealed class SqlCorePostgresRenameConstraintLiveParityTests
                 "app.", schema + ".", StringComparison.Ordinal));
             var actual = await ReadKeys(db, tx, schema);
             var expected = step.CatalogAfter.Tables.SelectMany(t => t.Constraints.Select(c =>
-                new Key(t.QualifiedName!.Parts[^1], c.Name, c.Kind switch
+                new Key(t.QualifiedName!.Parts[^1], c.Name.Required(), c.Kind switch
                 {
                     SqlCatalogConstraintKind.PrimaryKey => "p",
                     SqlCatalogConstraintKind.Unique => "u",
@@ -83,7 +83,7 @@ public sealed class SqlCorePostgresRenameConstraintLiveParityTests
                     _ => throw new InvalidOperationException("Unexpected key kind")
                 }, c.Kind == SqlCatalogConstraintKind.ForeignKey
                     ? c.ReferencedIdentity!.Parts[^1] : "",
-                   c.Kind == SqlCatalogConstraintKind.ForeignKey ? "" : c.Name,
+                   c.Kind == SqlCatalogConstraintKind.ForeignKey ? "" : c.Name.Required(),
                    c.Columns.ToArray(), c.ReferencedColumns.ToArray())))
                 .OrderBy(x => x.Owner, StringComparer.Ordinal)
                 .ThenBy(x => x.Name, StringComparer.Ordinal).ToArray();

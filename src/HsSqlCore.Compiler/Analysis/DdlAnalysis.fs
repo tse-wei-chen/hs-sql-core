@@ -41,8 +41,7 @@ module internal DdlAnalysis =
                            (state: SqlCatalogState) (syntax: SqlScriptStatementSyntax) =
         let tokens =
             RewriteResourceBudget.withStage "SchemaLexical" SqlDiagnosticStage.Lexical (fun () ->
-                SourceFrontend.tokenizeSourceValidated syntax.Text sourceDialect sourceProfile)
-            |> List.toArray
+                SourceFrontend.tokenizeSourceValidated RewriteLexer.IncludeEnd syntax.Text sourceDialect sourceProfile)
         let parsed =
             RewriteResourceBudget.withStage "SchemaParsing" SqlDiagnosticStage.Parse (fun () ->
                 RewriteSchemaAnalyzer.parseForWith sourceDialect sourceProfile tokens)

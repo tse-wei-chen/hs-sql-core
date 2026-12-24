@@ -32,7 +32,7 @@ public sealed class SqlCoreScriptSymbolProjectionTests
         var table = Assert.Single(result.FinalCatalog.Tables);
         var tableSymbol = Assert.Single(result.Symbols, x => x.Kind == SqlScriptSymbolKind.Table);
         Assert.Equal(table.Name, tableSymbol.Name);
-        Assert.Equal(table.QualifiedName.Key, tableSymbol.TableIdentity.Key);
+        Assert.Equal(table.QualifiedName.Required().Key, tableSymbol.TableIdentity.Required().Key);
         Assert.Equal(SqlCatalogKnowledge.Known, tableSymbol.Certainty);
         Assert.Null(tableSymbol.TypeName);
         Assert.False(tableSymbol.Nullable.HasValue);
@@ -40,10 +40,10 @@ public sealed class SqlCoreScriptSymbolProjectionTests
         var columns = result.Symbols.Where(x => x.Kind == SqlScriptSymbolKind.Column).ToArray();
         Assert.Equal(table.Columns.Select(x => x.Name), columns.Select(x => x.Name));
         Assert.Equal(table.Columns.Select(x => x.TypeName), columns.Select(x => x.TypeName));
-        Assert.Equal(table.Columns.Select(x => x.Nullable), columns.Select(x => x.Nullable.Value));
+        Assert.Equal(table.Columns.Select(x => x.Nullable), columns.Select(x => Assert.NotNull(x.Nullable)));
         Assert.All(columns, column =>
         {
-            Assert.Equal(table.QualifiedName.Key, column.TableIdentity.Key);
+            Assert.Equal(table.QualifiedName.Key, column.TableIdentity.Required().Key);
             Assert.Equal(SqlCatalogKnowledge.Known, column.Certainty);
         });
     }
@@ -104,8 +104,8 @@ public sealed class SqlCoreScriptSymbolProjectionTests
         var tables = result.Symbols.Where(x => x.Kind == SqlScriptSymbolKind.Table).ToArray();
         Assert.Equal(2, tables.Length);
         Assert.Equal(tables[0].Name, tables[1].Name);
-        Assert.NotEqual(tables[0].TableIdentity.Key, tables[1].TableIdentity.Key);
-        Assert.Equal(new[] { 1, 2 }, tables.Select(x => x.TableIdentity.Parts.Count).Order());
+        Assert.NotEqual(tables[0].TableIdentity.Required().Key, tables[1].TableIdentity.Required().Key);
+        Assert.Equal(new[] { 1, 2 }, tables.Select(x => x.TableIdentity.Required().Parts.Count).Order());
         Assert.Equal(5, result.Symbols.Count);
     }
 

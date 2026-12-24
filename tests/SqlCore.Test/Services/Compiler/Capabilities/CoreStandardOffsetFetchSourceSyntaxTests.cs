@@ -143,7 +143,7 @@ public sealed class CoreStandardOffsetFetchSourceSyntaxTests
             "SELECT fetch.id FROM users fetch",
             sourceDialect);
         var tableAlias = Assert.IsType<S.TableSource.NamedTable>(
-            Assert.IsType<S.Statement.QueryStatement>(tableAliasParsed.Syntax).Item.Head.From.Value).Item2?.Value;
+            Assert.IsType<S.Statement.QueryStatement>(tableAliasParsed.Syntax).Item.Head.From.Required().Value).Item2?.Value;
         Assert.NotNull(tableAlias);
         Assert.Equal("fetch", tableAlias.Value, ignoreCase: true);
     }

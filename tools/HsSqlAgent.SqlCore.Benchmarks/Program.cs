@@ -53,8 +53,8 @@ if (args.Contains("--view-cascade-stress", StringComparer.Ordinal))
             JsonSerializer.Serialize(new
             {
                 result.FinalCatalog.IsClosedWorld,
-                Tables = result.FinalCatalog.Tables.Select(t => t.QualifiedName.Key).ToArray(),
-                Views = result.FinalCatalog.Views.Select(v => v.QualifiedName.Key).ToArray(),
+                Tables = result.FinalCatalog.Tables.Select(t => (t.QualifiedName ?? throw new InvalidOperationException("Missing table identity.")).Key).ToArray(),
+                Views = result.FinalCatalog.Views.Select(v => (v.QualifiedName ?? throw new InvalidOperationException("Missing view identity.")).Key).ToArray(),
                 Statements = result.Statements.Select(statement => new
                 {
                     statement.Status, statement.Certainty, statement.EffectCoverage,
@@ -132,7 +132,7 @@ if (args.Contains("--catalog-lookup", StringComparer.Ordinal))
         Func<SqlCatalogState, SqlCatalogQualifiedName, FSharpOption<SqlCatalogTable>>>();
     var absent = SqlCoreFacade.AnalyzeScript(
         "CREATE TABLE missing_target (id INTEGER);", SqlAgentToolType.Postgres,
-        SqlCatalogState.KnownEmpty()).FinalCatalog.Tables[0].QualifiedName;
+        SqlCatalogState.KnownEmpty()).FinalCatalog.Tables[0].QualifiedName ?? throw new InvalidOperationException("Missing lookup probe identity.");
     var rows = new List<object>();
     foreach (var count in new[] { 96, 256 })
     {
@@ -141,7 +141,7 @@ if (args.Contains("--catalog-lookup", StringComparer.Ordinal))
             SqlCatalogState.KnownEmpty()).FinalCatalog;
         if (!catalog.IsClosedWorld || catalog.Tables.Count != count)
             throw new InvalidOperationException("Incomplete Catalog lookup benchmark fixture.");
-        var names = catalog.Tables.Select(t => t.QualifiedName).ToArray();
+        var names = catalog.Tables.Select(t => t.QualifiedName ?? throw new InvalidOperationException("Missing table identity.")).ToArray();
         var probes = Enumerable.Range(0, 512)
             .Select(index => index % 5 == 0
                 ? absent : names[(index * 97 + index / 7) % count]).ToArray();
@@ -153,7 +153,7 @@ if (args.Contains("--catalog-lookup", StringComparer.Ordinal))
                 var result = lookup(catalog, key);
                 if (result is not null)
                 {
-                    if (result.Value.QualifiedName.Key != key.Key)
+                    if (result.Value.QualifiedName?.Key != key.Key)
                         throw new InvalidOperationException("Catalog lookup matched the wrong identity.");
                     found++;
                 }
@@ -181,7 +181,7 @@ if (args.Contains("--catalog-lookup", StringComparer.Ordinal))
         {
             Provider = "CatalogModel", Case = $"lookup-{count}",
             OutputDigest = Convert.ToHexString(SHA256.HashData(
-                Encoding.UTF8.GetBytes($"{count}|{expected}|{catalog.Tables[0].QualifiedName.Key}"))),
+                Encoding.UTF8.GetBytes($"{count}|{expected}|{names[0].Key}"))),
             MeanMicroseconds = Math.Round(samples.Average() * 1_000_000.0 / Stopwatch.Frequency, 3),
             P95Microseconds = Math.Round(samples[(int)Math.Ceiling(samples.Length * .95) - 1]
                 * 1_000_000.0 / Stopwatch.Frequency, 3),

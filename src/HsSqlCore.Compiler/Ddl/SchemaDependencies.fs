@@ -1,6 +1,7 @@
 namespace HsSqlCore.Compiler.Rewrite
 
 open System
+open System.Collections.Generic
 open HsSqlCore.Compiler.Catalog
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Models
@@ -48,57 +49,31 @@ module internal RewriteSchemaDependencies =
         | StableImplicitFkSupport
         | MayReplaceImplicitFkSupport
 
-    /// A connected component of the undirected FK left-prefix graph.
-    /// The source object is a logical constraint obligation; it does NOT
-    /// assert an implicit physical supporting index with the same name.
-    type private MySqlFkSupportComponent =
-        | IndependentFk of SqlCatalogConstraint
-        | SharedPrefixFkGroup of SqlCatalogConstraint list
+    let private mysqlOrderedLeftPrefix (prefix: IReadOnlyList<string>) (candidate: IReadOnlyList<string>) =
+        let mutable matches = prefix.Count <= candidate.Count
+        let mutable i = 0
+        while matches && i < prefix.Count do
+            matches <- String.Equals(prefix[i], candidate[i], StringComparison.Ordinal)
+            i <- i + 1
+        matches
 
-    let private mysqlOrderedLeftPrefix (prefix: string list) (candidate: string list) =
-        prefix.Length <= candidate.Length
-        && List.forall2
-            (fun a b -> String.Equals(a, b, StringComparison.Ordinal))
-            prefix (candidate |> List.take prefix.Length)
-
-    let private mysqlFkSupportGraph (foreignKeys: SqlCatalogConstraint list) =
-        let all = foreignKeys |> List.toArray
-        let linked i j =
-            i <> j
-            && (mysqlOrderedLeftPrefix
-                    (all[i].Columns |> Seq.toList) (all[j].Columns |> Seq.toList)
-                || mysqlOrderedLeftPrefix
-                    (all[j].Columns |> Seq.toList) (all[i].Columns |> Seq.toList))
-        let rec reach frontier visited =
-            match frontier with
-            | [] -> visited
-            | idx :: rest when Set.contains idx visited ->
-                reach rest visited
-            | idx :: rest ->
+    // Every FK covered by a single index is a prefix of the same column vector.
+    // They form one chain, so at most one connected component can be touched.
+    // Its shortest covered FK is also its root: any shorter prefix would itself
+    // be covered. All extensions of that root belong to the component, including
+    // sibling branches that the proposed index does not cover.
+    let private mysqlFkCoverage (foreignKeys: SqlCatalogConstraint[]) (columns: string[]) =
+        let covered =
+            foreignKeys |> Array.filter (fun fk ->
                 RewriteResourceBudget.checkpoint ()
-                let neighbors =
-                    [ for next in 0 .. all.Length - 1 do
-                        if linked idx next then yield next ]
-                reach (neighbors @ rest) (Set.add idx visited)
-        let rec components remaining acc =
-            match remaining with
-            | [] -> List.rev acc
-            | first :: others ->
-                let connectedPart = reach [first] Set.empty
-                let members =
-                    connectedPart |> Set.toList |> List.map (fun i -> all[i])
-                let proof =
-                    match members with
-                    | [single] -> IndependentFk single
-                    | group -> SharedPrefixFkGroup group
-                components
-                    (others |> List.filter (fun i -> not (Set.contains i connectedPart)))
-                    (proof :: acc)
-        components [0 .. all.Length - 1] []
-
-    let private mysqlFkComponentMembers = function
-        | IndependentFk constraintInfo -> [constraintInfo]
-        | SharedPrefixFkGroup members -> members
+                mysqlOrderedLeftPrefix fk.Columns columns)
+        if covered.Length = 0 then struct (covered, Array.empty)
+        else
+            let root = Array.minBy (fun (fk: SqlCatalogConstraint) -> fk.Columns.Count) covered
+            let group =
+                foreignKeys |> Array.filter (fun fk ->
+                    mysqlOrderedLeftPrefix root.Columns fk.Columns)
+            struct (covered, group)
 
     let canCreateMySqlSecondaryIndex
             (profile: SqlProviderCapabilityProfile | null)
@@ -156,68 +131,36 @@ module internal RewriteSchemaDependencies =
                      && String.IsNullOrWhiteSpace c.Name) then
                 Error(Unproven "MySQL generated UNIQUE index names are not represented by the Catalog.")
             else
-                // Classify the named FK logical dependency graph before any
-                // physical-index claim. Shared left-prefix components are
-                // not one independently existing physical index per FK.
-                let foreignKeys =
-                    owner.Constraints
-                    |> Seq.filter (fun c ->
-                        c.Kind = SqlCatalogConstraintKind.ForeignKey)
-                    |> Seq.toList
+                let foreignKeys, keys =
+                    owner.Constraints |> Seq.toArray
+                    |> Array.partition (fun c -> c.Kind = SqlCatalogConstraintKind.ForeignKey)
                 let startsWith = mysqlOrderedLeftPrefix
-                let localColumns (fk: SqlCatalogConstraint) =
-                    fk.Columns |> Seq.toList
-                let graph = mysqlFkSupportGraph foreignKeys
+                let struct (covered, group) = mysqlFkCoverage foreignKeys (List.toArray members)
                 let invalidNames =
-                    foreignKeys |> List.exists (fun fk ->
+                    foreignKeys |> Array.exists (fun fk ->
                         String.IsNullOrWhiteSpace fk.Name
                         || not (asciiName (nonNull fk.Name))
                         || fk.Columns.Count = 0)
                 let competingSupport =
-                    foreignKeys |> List.exists (fun fk ->
-                        let prefix = localColumns fk
-                        (owner.Constraints |> Seq.exists (fun c ->
+                    foreignKeys |> Array.exists (fun fk ->
+                        (keys |> Array.exists (fun c ->
                             (c.Kind = SqlCatalogConstraintKind.PrimaryKey
                              || c.Kind = SqlCatalogConstraintKind.Unique)
-                            && startsWith prefix (c.Columns |> Seq.toList)))
+                            && startsWith fk.Columns c.Columns))
                         || ((owner.Indexes |> Seq.exists (fun idx ->
-                            startsWith prefix (idx.Columns |> Seq.toList)))
+                            startsWith fk.Columns idx.Columns))
                             // An explicit index that was previously proven
                             // to replace this very FK's implicit index is
                             // sufficient independent support. Otherwise we
                             // cannot establish the original auto-index origin.
                             && not (owner.PossibleFkIndexNames |> Seq.exists
                                 (fun name -> same name fk.Name))))
-                let covered =
-                    foreignKeys |> List.filter (fun fk ->
-                        startsWith (localColumns fk) members)
-                // Touching only part of a shared FK prefix component cannot
-                // establish which physical implicit index InnoDB would
-                // rewrite. Once a known explicit key already supports ALL
-                // members of that component, another partial explicit key
-                // cannot replace that user-created key, so it is stable.
+                // A partial cover is stable only if a known explicit index
+                // already supports every FK in the touched component.
                 let incompletelyCoveredSharedGroup =
-                    graph |> List.exists (function
-                        | IndependentFk _ -> false
-                        | SharedPrefixFkGroup group ->
-                            let touched =
-                                group |> List.filter (fun fk ->
-                                    startsWith (localColumns fk) members)
-                            not touched.IsEmpty
-                            && touched.Length <> group.Length
-                            && not (owner.Indexes |> Seq.exists (fun index ->
-                                group |> List.forall (fun fk ->
-                                    startsWith (localColumns fk)
-                                        (index.Columns |> Seq.toList)))))
-                let impactedComponents =
-                    graph |> List.filter (fun connectedPart ->
-                        mysqlFkComponentMembers connectedPart
-                        |> List.exists (fun fk ->
-                            startsWith (localColumns fk) members))
-                let independentOwnName name =
-                    graph |> List.exists (function
-                        | IndependentFk fk -> same fk.Name name
-                        | SharedPrefixFkGroup _ -> false)
+                    covered.Length < group.Length
+                    && not (owner.Indexes |> Seq.exists (fun index ->
+                        group |> Array.forall (fun fk -> startsWith fk.Columns index.Columns)))
                 let supportProof =
                     if invalidNames then
                         Error(Unproven "Unnamed or non-ASCII FK supporting indexes have no physical name proof.")
@@ -225,10 +168,8 @@ module internal RewriteSchemaDependencies =
                         Error(Unproven "An existing PRIMARY/UNIQUE/standalone index may already support a foreign key.")
                     elif incompletelyCoveredSharedGroup then
                         Error(Unproven "A partial shared-FK-prefix replacement cannot prove InnoDB physical index lineage.")
-                    elif impactedComponents.Length > 1 then
-                        Error(Unproven "One physical index may replace more than one independent FK support group.")
-                    elif covered.IsEmpty then Ok StableImplicitFkSupport
-                    elif covered |> List.forall (fun fk ->
+                    elif covered.Length = 0 then Ok StableImplicitFkSupport
+                    elif covered |> Array.forall (fun fk ->
                          owner.PossibleFkIndexNames |> Seq.exists (fun name ->
                              same name fk.Name)) then
                         // Already covered by a previously proven *explicit*
@@ -256,8 +197,7 @@ module internal RewriteSchemaDependencies =
                                     |> Seq.exists (fun name -> same name c.Name)
                                     && (owner.Indexes |> Seq.exists (fun idx ->
                                         same idx.Name c.Name
-                                        && startsWith (c.Columns |> Seq.toList)
-                                            (idx.Columns |> Seq.toList)))
+                                        && startsWith c.Columns idx.Columns))
                                 if promoted then None
                                 else Some(NamedForeignKeySupportingIndex (nonNull c.Name))
                             | _ -> invalidOp "Unrecognized catalog constraint kind.")
@@ -284,10 +224,7 @@ module internal RewriteSchemaDependencies =
                             match collisions, transition with
                             | [NamedForeignKeySupportingIndex name],
                               MayReplaceImplicitFkSupport ->
-                                covered |> List.exists (fun fk ->
-                                    same fk.Name name
-                                    && independentOwnName name
-                                    && startsWith (localColumns fk) members)
+                                group.Length = 1 && same group[0].Name name
                             | _ -> false
                         if not collisions.IsEmpty && not ownFkPromotion then
                             Error(Invalid ("CREATE INDEX '" + proposedName +
@@ -303,11 +240,7 @@ module internal RewriteSchemaDependencies =
             (indexName: string) =
         let same (a: string | null) (b: string | null) =
             String.Equals(a, b, StringComparison.OrdinalIgnoreCase)
-        let startsWith (prefix: string list) (candidate: string list) =
-            prefix.Length <= candidate.Length
-            && List.forall2 (fun a b ->
-                String.Equals(a, b, StringComparison.Ordinal))
-                prefix (candidate |> List.take prefix.Length)
+        let startsWith = mysqlOrderedLeftPrefix
         if not (complete state) then
             Unproven "A MySQL DROP INDEX requires a complete known Catalog."
         else
@@ -320,19 +253,18 @@ module internal RewriteSchemaDependencies =
                     owner.Constraints
                     |> Seq.filter (fun fk ->
                         fk.Kind = SqlCatalogConstraintKind.ForeignKey
-                        && startsWith (fk.Columns |> Seq.toList)
-                            (target.Columns |> Seq.toList))
+                        && startsWith fk.Columns target.Columns)
                     |> Seq.tryFind (fun fk ->
-                        let members = fk.Columns |> Seq.toList
+                        let members = fk.Columns
                         let otherExplicit =
                             owner.Indexes |> Seq.exists (fun idx ->
                                 not (same idx.Name target.Name)
-                                && startsWith members (idx.Columns |> Seq.toList))
+                                && startsWith members idx.Columns)
                         let otherKey =
                             owner.Constraints |> Seq.exists (fun c ->
                                 (c.Kind = SqlCatalogConstraintKind.PrimaryKey
                                  || c.Kind = SqlCatalogConstraintKind.Unique)
-                                && startsWith members (c.Columns |> Seq.toList))
+                                && startsWith members c.Columns)
                         not (otherExplicit || otherKey))
                 match unsupportedFk with
                 | Some fk ->

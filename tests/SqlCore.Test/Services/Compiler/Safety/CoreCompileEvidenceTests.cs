@@ -243,6 +243,7 @@ public sealed class CoreCompileEvidenceTests
         Assert.Equal(SqlCompileDecisionBoundary.InputValidation, evidence.DecisionBoundary);
         Assert.Equal("SQL_API_STATEMENT_KIND_MISMATCH", evidence.DecisionCode);
         Assert.Null(evidence.PlanFingerprint);
+        Assert.Equal(LegacyEvidenceFingerprint(evidence), evidence.EvidenceFingerprint);
     }
 
     [Fact]
@@ -290,6 +291,22 @@ public sealed class CoreCompileEvidenceTests
             Assert.Equal(SqlCompileCapabilitySide.Source, item.Side));
         Assert.All(evidence.TargetCapabilities, item =>
             Assert.Equal(SqlCompileCapabilitySide.Target, item.Side));
+        Assert.Equal(LegacyEvidenceFingerprint(evidence), evidence.EvidenceFingerprint);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MixedDefaultAndCustomProfiles_PreserveByteOrderAcrossBufferFlushes(bool customSource)
+    {
+        var profile = MySqlProfile(reverseInsertion: false);
+        var policy = new SqlPlanValidationContext("policy-" + new string('策', 9000) + "🌏");
+        var parsed = SqlDocument.ParseQuery("SELECT 1", SqlAgentToolType.MySQL, customSource ? profile : null);
+        var command = SqlCoreFacade.CompileQuery(
+            parsed, SqlAgentToolType.MySQL, policy, new SqlExecutionPlanPolicy(), customSource ? null : profile);
+
+        var evidence = Assert.IsType<SqlCompileEvidence>(command.CompileEvidence);
+        Assert.Equal(LegacyEvidenceFingerprint(evidence), evidence.EvidenceFingerprint);
     }
 
     private static string LegacyEvidenceFingerprint(SqlCompileEvidence evidence)

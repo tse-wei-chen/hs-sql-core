@@ -99,8 +99,8 @@ public sealed class CoreDdlBatchCompilerTests
         Assert.Equal(DdlSchemaOperation.CreateTable, batch.Plans[0].Changes[0].Operation);
         Assert.Equal(DdlSchemaOperation.AddNullableColumn, batch.Plans[1].Changes[0].Operation);
         Assert.All(batch.Plans, p => Assert.Equal(
-            batch.Plans[0].Changes[0].ObjectIdentity.Key,
-            p.Changes[0].ObjectIdentity.Key));
+            batch.Plans[0].Changes[0].ObjectIdentity.Required().Key,
+            p.Changes[0].ObjectIdentity.Required().Key));
         Assert.Equal(64, batch.PlanFingerprint.Length);
         Assert.Equal(batch.PlanFingerprint, SqlCoreFacade.CompileDdlBatch(
             sql, Options(SqlAgentToolType.Postgres)).PlanFingerprint);

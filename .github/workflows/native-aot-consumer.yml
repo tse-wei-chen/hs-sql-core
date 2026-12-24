@@ -4,6 +4,15 @@ on:
   pull_request:
     paths:
       - 'src/HsSqlCore.Compiler/**'
+      - 'src/HsSqlCore.Compiler.Abstractions/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Pgvector/**'
+      - 'src/HsSqlCore.Compiler.Postgres.PgTrgm/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Unaccent/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Cube/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Earthdistance/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Ltree/**'
+      - 'src/HsSqlCore.Compiler.Postgres.Hstore/**'
       - 'samples/PackageSmoke/**'
       - '.github/workflows/native-aot-consumer.yml'
       - 'Directory.Packages.props'
@@ -11,6 +20,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')) }}
 
 jobs:
   native-aot-consumer:
@@ -34,6 +47,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if command -v clang && dpkg-query -W -f='${Status}' zlib1g-dev | grep -qx 'install ok installed'; then
+            exit 0
+          fi
           sudo apt-get update
           sudo apt-get install -y clang zlib1g-dev
       - name: Pack exact compiler candidate
@@ -49,6 +65,15 @@ jobs:
           echo "PACKAGE_VERSION=$prefix-$suffix" >> "$GITHUB_ENV"
           git rev-parse HEAD > artifacts/aot-consumer/revision.txt
           dotnet --info > artifacts/aot-consumer/dotnet-info.txt
+          dotnet pack "src/HsSqlCore.Compiler.Abstractions/HsSqlCore.Compiler.Abstractions.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.PgTrgm/HsSqlCore.Compiler.Postgres.PgTrgm.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/HsSqlCore.Compiler.Postgres.Fuzzystrmatch.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Unaccent/HsSqlCore.Compiler.Postgres.Unaccent.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Cube/HsSqlCore.Compiler.Postgres.Cube.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Earthdistance/HsSqlCore.Compiler.Postgres.Earthdistance.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Ltree/HsSqlCore.Compiler.Postgres.Ltree.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Hstore/HsSqlCore.Compiler.Postgres.Hstore.csproj" -c Release --version-suffix "$suffix" -o artifacts/packages
           dotnet pack "$project" -c Release --version-suffix "$suffix" -o artifacts/packages
       - name: Observe normal package consumer
         shell: bash

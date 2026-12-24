@@ -55,15 +55,7 @@ module internal RewriteTransactionAnalyzer =
             Some name
         | _ -> None
 
-    let private command sourceDialect (tokens: Token list) =
-        let values = tokens |> List.filter (fun t -> t.Kind <> End) |> List.toArray
-        let words =
-            values |> Array.map (fun token ->
-                match token.Kind with
-                | Keyword value
-                | Identifier(value, false) -> value.ToUpperInvariant()
-                | _ -> "<other>")
-            |> Array.toList
+    let private command sourceDialect (values: Token[]) =
         let idAt index =
             if index < values.Length then nameOf sourceDialect values[index]
             else None
@@ -72,50 +64,57 @@ module internal RewriteTransactionAnalyzer =
                         || sourceDialect = SqlAgentToolType.Sqlite
                         || sourceDialect = SqlAgentToolType.MsSqlServer
                         || sourceDialect = SqlAgentToolType.Oracle
-        if not supported then Unsupported
+        // The longest supported form is ROLLBACK TRANSACTION TO SAVEPOINT name.
+        if not supported || values.Length > 5 then Unsupported
         else
+            let words =
+                values |> Array.map (fun token ->
+                    match token.Kind with
+                    | Keyword value
+                    | Identifier(value, false) -> value.ToUpperInvariant()
+                    | _ -> "<other>")
             match sourceDialect, words with
             // Oracle starts DML transactions implicitly. BEGIN TRANSACTION is
             // not Oracle SQL and there is no tracked transactional DDL
             // snapshot: successful DDL commits before and after execution.
             // COMMIT / ROLLBACK therefore cannot undo proven Catalog DDL.
-            | SqlAgentToolType.Oracle, (["COMMIT"] | ["COMMIT"; "WORK"]) -> Commit
-            | SqlAgentToolType.Oracle, (["ROLLBACK"] | ["ROLLBACK"; "WORK"]) -> Rollback
+            | SqlAgentToolType.Oracle, ([|"COMMIT"|] | [|"COMMIT"; "WORK"|]) -> Commit
+            | SqlAgentToolType.Oracle, ([|"ROLLBACK"|] | [|"ROLLBACK"; "WORK"|]) -> Rollback
             | SqlAgentToolType.Oracle, _ -> Unsupported
-            | SqlAgentToolType.Postgres, (["END"] | ["END"; ("WORK" | "TRANSACTION")]) -> Commit
-            | SqlAgentToolType.Postgres, (["ABORT"] | ["ABORT"; ("WORK" | "TRANSACTION")]) -> Rollback
-            | SqlAgentToolType.MySQL, [("BEGIN" | "COMMIT" | "ROLLBACK"); "TRANSACTION"] -> Unsupported
-            | SqlAgentToolType.MySQL, ["RELEASE"; _] -> Unsupported
-            | SqlAgentToolType.MsSqlServer, ["COMMIT"; "WORK"] -> Commit
-            | SqlAgentToolType.MsSqlServer, ["ROLLBACK"; "WORK"] -> Rollback
-            | SqlAgentToolType.MsSqlServer, (["BEGIN"; "TRAN"] | ["BEGIN"; "TRANSACTION"]) -> Begin
-            | SqlAgentToolType.MsSqlServer, (["COMMIT"; "TRAN"] | ["COMMIT"; "TRANSACTION"] | ["COMMIT"]) -> Commit
-            | SqlAgentToolType.MsSqlServer, (["ROLLBACK"; "TRAN"] | ["ROLLBACK"; "TRANSACTION"] | ["ROLLBACK"]) -> Rollback
-            | SqlAgentToolType.MsSqlServer, ["SAVE"; ("TRAN" | "TRANSACTION"); _] ->
+            | SqlAgentToolType.Postgres, ([|"END"|] | [|"END"; ("WORK" | "TRANSACTION")|]) -> Commit
+            | SqlAgentToolType.Postgres, ([|"ABORT"|] | [|"ABORT"; ("WORK" | "TRANSACTION")|]) -> Rollback
+            | SqlAgentToolType.MySQL, [|("BEGIN" | "COMMIT" | "ROLLBACK"); "TRANSACTION"|] -> Unsupported
+            | SqlAgentToolType.MySQL, [|"RELEASE"; _|] -> Unsupported
+            | SqlAgentToolType.MsSqlServer, [|"COMMIT"; "WORK"|] -> Commit
+            | SqlAgentToolType.MsSqlServer, [|"ROLLBACK"; "WORK"|] -> Rollback
+            | SqlAgentToolType.MsSqlServer, ([|"BEGIN"; "TRAN"|] | [|"BEGIN"; "TRANSACTION"|]) -> Begin
+            | SqlAgentToolType.MsSqlServer, ([|"COMMIT"; "TRAN"|] | [|"COMMIT"; "TRANSACTION"|] | [|"COMMIT"|]) -> Commit
+            | SqlAgentToolType.MsSqlServer, ([|"ROLLBACK"; "TRAN"|] | [|"ROLLBACK"; "TRANSACTION"|] | [|"ROLLBACK"|]) -> Rollback
+            | SqlAgentToolType.MsSqlServer, [|"SAVE"; ("TRAN" | "TRANSACTION"); _|] ->
                 match idAt 2 with Some name -> Savepoint name | _ -> Unsupported
-            | SqlAgentToolType.MsSqlServer, ["ROLLBACK"; ("TRAN" | "TRANSACTION"); _] ->
+            | SqlAgentToolType.MsSqlServer, [|"ROLLBACK"; ("TRAN" | "TRANSACTION"); _|] ->
                 match idAt 2 with Some name -> RollbackTo name | _ -> Unsupported
             | SqlAgentToolType.MsSqlServer, _ -> Unsupported
             // SQLite's explicit modes change native lock acquisition, not
             // the logical Catalog snapshot boundary. No physical lock proof.
-            | SqlAgentToolType.Sqlite, (["BEGIN"; ("DEFERRED" | "IMMEDIATE" | "EXCLUSIVE")]
-                                      | ["BEGIN"; ("DEFERRED" | "IMMEDIATE" | "EXCLUSIVE"); "TRANSACTION"]) -> Begin
+            | SqlAgentToolType.Sqlite, ([|"BEGIN"; ("DEFERRED" | "IMMEDIATE" | "EXCLUSIVE")|]
+                                      | [|"BEGIN"; ("DEFERRED" | "IMMEDIATE" | "EXCLUSIVE"); "TRANSACTION"|]) -> Begin
             // SQLite does not inherit the WORK or START TRANSACTION grammar.
-            | SqlAgentToolType.Sqlite, (["BEGIN"; "WORK"] | ["START"; "TRANSACTION"]
-                                      | ["COMMIT"; "WORK"] | ["ROLLBACK"; "WORK"]) -> Unsupported
-            | SqlAgentToolType.Sqlite, (["END"] | ["END"; "TRANSACTION"]) -> Commit
-            | SqlAgentToolType.Sqlite, (["ROLLBACK"; "TRANSACTION"; "TO"; _]
-                                      | ["ROLLBACK"; "TRANSACTION"; "TO"; "SAVEPOINT"; _]) ->
+            | SqlAgentToolType.Sqlite, ([|"BEGIN"; "WORK"|] | [|"START"; "TRANSACTION"|]
+                                      | [|"COMMIT"; "WORK"|] | [|"ROLLBACK"; "WORK"|]) -> Unsupported
+            | SqlAgentToolType.Sqlite, ([|"END"|] | [|"END"; "TRANSACTION"|]) -> Commit
+            | SqlAgentToolType.Sqlite, ([|"ROLLBACK"; "TRANSACTION"; "TO"; _|]
+                                      | [|"ROLLBACK"; "TRANSACTION"; "TO"; "SAVEPOINT"; _|]) ->
                 match idAt (values.Length - 1) with Some name -> RollbackTo name | _ -> Unsupported
-            | _, (["BEGIN"] | ["BEGIN"; "WORK"] | ["BEGIN"; "TRANSACTION"] | ["START"; "TRANSACTION"]) -> Begin
-            | _, (["COMMIT"] | ["COMMIT"; "WORK"] | ["COMMIT"; "TRANSACTION"]) -> Commit
-            | _, (["ROLLBACK"] | ["ROLLBACK"; "WORK"] | ["ROLLBACK"; "TRANSACTION"]) -> Rollback
-            | _, ["SAVEPOINT"; _] ->
+            | _, ([|"BEGIN"|] | [|"BEGIN"; "WORK"|] | [|"BEGIN"; "TRANSACTION"|] | [|"START"; "TRANSACTION"|]) -> Begin
+            | _, ([|"COMMIT"|] | [|"COMMIT"; "WORK"|] | [|"COMMIT"; "TRANSACTION"|]) -> Commit
+            | _, ([|"ROLLBACK"|] | [|"ROLLBACK"; "WORK"|] | [|"ROLLBACK"; "TRANSACTION"|]) -> Rollback
+            | _, [|"SAVEPOINT"; _|] ->
                 match idAt 1 with Some name -> Savepoint name | _ -> Unsupported
-            | _, (["ROLLBACK"; "TO"; _] | ["ROLLBACK"; "TO"; "SAVEPOINT"; _]) ->
+            | _, ([|"ROLLBACK"; "TO"; _|] | [|"ROLLBACK"; "TO"; "SAVEPOINT"; _|]) ->
                 let index = if values.Length = 3 then 2 else 3
                 match idAt index with Some name -> RollbackTo name | _ -> Unsupported
-            | _, (["RELEASE"; _] | ["RELEASE"; "SAVEPOINT"; _]) ->
+            | _, ([|"RELEASE"; _|] | [|"RELEASE"; "SAVEPOINT"; _|]) ->
                 let index = if values.Length = 2 then 1 else 2
                 match idAt index with Some name -> Release name | _ -> Unsupported
             | _ -> Unsupported
@@ -188,7 +187,7 @@ module internal RewriteTransactionAnalyzer =
                 (context: TransactionContext) (syntax: SqlScriptStatementSyntax) =
         let parsed =
             RewriteResourceBudget.withStage "TransactionLexical" SqlDiagnosticStage.Lexical (fun () ->
-                SourceFrontend.tokenizeSourceValidated syntax.Text sourceDialect sourceProfile)
+                SourceFrontend.tokenizeSourceValidated OmitEnd syntax.Text sourceDialect sourceProfile)
         let operation = command sourceDialect parsed
         let uncertain code message =
             let state = RewriteCatalogModel.taintAll current

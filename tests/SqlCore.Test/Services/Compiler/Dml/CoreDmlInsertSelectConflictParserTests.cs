@@ -14,9 +14,9 @@ public sealed class CoreDmlInsertSelectConflictParserTests
 
         var insert = Assert.IsType<S.Statement.InsertStatement>(parsed.Syntax).Item;
         Assert.IsType<S.InsertInput.QuerySource>(insert.Input);
-        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Value);
+        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Required().Value);
         Assert.Equal(S.InsertConflictAction.DoNothing, conflict.Action);
-        Assert.Equal(["id"], conflict.TargetColumns.Value.Items.Select(IdentifierText).ToArray());
+        Assert.Equal(["id"], conflict.TargetColumns.Required().Value.Items.Select(IdentifierText).ToArray());
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public sealed class CoreDmlInsertSelectConflictParserTests
 
         var insert = Assert.IsType<S.Statement.InsertStatement>(parsed.Syntax).Item;
         Assert.IsType<S.InsertInput.QuerySource>(insert.Input);
-        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Value);
+        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Required().Value);
         Assert.Equal(S.InsertConflictAction.DoNothing, conflict.Action);
     }
 

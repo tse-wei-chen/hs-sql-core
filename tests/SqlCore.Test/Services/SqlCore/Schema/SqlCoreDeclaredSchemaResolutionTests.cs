@@ -39,7 +39,7 @@ public sealed class SqlCoreDeclaredSchemaResolutionTests
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[3].Status);
         Assert.Equal(SqlCatalogBindingStatus.Verified, result.Statements[4].CatalogBinding);
         var table = Assert.Single(result.FinalCatalog.Tables);
-        Assert.Equal(new[] { "app", "users" }, table.QualifiedName.Parts);
+        Assert.Equal(new[] { "app", "users" }, table.QualifiedName.Required().Parts);
         Assert.Equal(3, table.Columns.Count);
         Assert.Equal(2, result.Statements[3].CatalogBefore.Tables[0].Columns.Count);
     }
@@ -76,7 +76,7 @@ public sealed class SqlCoreDeclaredSchemaResolutionTests
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[1].Status);
         var child = result.Statements[1].CatalogAfter.Tables.Single(t => t.Name == "app.child");
         var fk = Assert.Single(child.Constraints);
-        Assert.Equal(new[] { "app", "parent" }, fk.ReferencedIdentity.Parts);
+        Assert.Equal(new[] { "app", "parent" }, fk.ReferencedIdentity.Required().Parts);
         Assert.Equal(SqlStatementAnalysisStatus.Invalid, result.Statements[2].Status);
         Assert.Empty(result.Statements[2].Changes);
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[3].Status);
@@ -104,12 +104,12 @@ public sealed class SqlCoreDeclaredSchemaResolutionTests
             Assert.Equal("app.orders", d.TableName);
             Assert.Equal("app.orders", d.TableIdentity.DisplayName);
         });
-        Assert.Single(changes[0].TableIdentity.Parts);
-        Assert.Equal(2, changes[1].TableIdentity.Parts.Count);
-        Assert.NotEqual(changes[0].TableIdentity.Key, changes[1].TableIdentity.Key);
-        Assert.Equal(changes[1].TableIdentity.Key, changes[2].TableIdentity.Key);
-        Assert.Equal(changes[0].TableIdentity.Key, changes[3].TableIdentity.Key);
-        Assert.Equal(changes[1].TableIdentity.Key, changes[4].TableIdentity.Key);
+        Assert.Single(changes[0].TableIdentity.Required().Parts);
+        Assert.Equal(2, changes[1].TableIdentity.Required().Parts.Count);
+        Assert.NotEqual(changes[0].TableIdentity.Required().Key, changes[1].TableIdentity.Required().Key);
+        Assert.Equal(changes[1].TableIdentity.Required().Key, changes[2].TableIdentity.Required().Key);
+        Assert.Equal(changes[0].TableIdentity.Required().Key, changes[3].TableIdentity.Required().Key);
+        Assert.Equal(changes[1].TableIdentity.Required().Key, changes[4].TableIdentity.Required().Key);
         Assert.Equal("note", changes[2].ColumnName);
     }
 
@@ -126,7 +126,7 @@ public sealed class SqlCoreDeclaredSchemaResolutionTests
         Assert.Same(result.Statements[2].CatalogBefore, result.Statements[2].CatalogAfter);
         Assert.Empty(result.Statements[1].Changes);
         Assert.Empty(result.Statements[2].Changes);
-        Assert.Equal("app.users", Assert.Single(result.Statements[0].Changes).TableIdentity.DisplayName);
+        Assert.Equal("app.users", Assert.Single(result.Statements[0].Changes).TableIdentity.Required().DisplayName);
         Assert.Empty(result.FinalCatalog.Tables);
     }
 
@@ -193,7 +193,7 @@ public sealed class SqlCoreDeclaredSchemaResolutionTests
             "SELECT id FROM users;");
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[3].Status);
         var table = Assert.Single(result.FinalCatalog.Tables);
-        Assert.Equal(new[] { "app", "users" }, table.QualifiedName.Parts);
+        Assert.Equal(new[] { "app", "users" }, table.QualifiedName.Required().Parts);
         Assert.Single(table.Columns);
         Assert.Equal(SqlCatalogBindingStatus.Verified, result.Statements[4].CatalogBinding);
     }

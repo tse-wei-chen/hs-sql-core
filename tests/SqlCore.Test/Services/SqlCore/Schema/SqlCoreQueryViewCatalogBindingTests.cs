@@ -25,7 +25,7 @@ public sealed class SqlCoreQueryViewCatalogBindingTests
         Assert.Equal(2, edges.Count);
         Assert.Contains(edges, e => e.Kind == SqlCatalogDependencyKind.ConstraintColumns && e.Columns.Single() == "id");
         Assert.Contains(edges, e => e.Kind == SqlCatalogDependencyKind.ForeignKeyTarget &&
-            e.Owner.DisplayName == "orders" && e.Columns.Single() == "id");
+            e.Owner.Required().DisplayName == "orders" && e.Columns.Single() == "id");
     }
 
     [Fact]

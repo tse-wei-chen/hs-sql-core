@@ -184,9 +184,7 @@ module internal RewriteUtilityAnalyzer =
                 (catalog: SqlCatalogState) (syntax: SqlScriptStatementSyntax) =
         let tokens =
             RewriteResourceBudget.withStage "UtilityLexical" SqlDiagnosticStage.Lexical (fun () ->
-                SourceFrontend.tokenizeSourceValidated syntax.Text sourceDialect sourceProfile)
-            |> List.filter (fun token -> token.Kind <> End)
-            |> List.toArray
+                SourceFrontend.tokenizeSourceValidated OmitEnd syntax.Text sourceDialect sourceProfile)
         let result =
             if tokens.Length = 0 then unsupported "Utility command is empty."
             else

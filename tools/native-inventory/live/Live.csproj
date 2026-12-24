@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj" />
+    <ProjectReference Include="../../../src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" />
+    <ProjectReference Include="../../../src/HsSqlCore.Compiler.Postgres.PgTrgm/HsSqlCore.Compiler.Postgres.PgTrgm.csproj" />
+    <ProjectReference Include="../../../src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/HsSqlCore.Compiler.Postgres.Fuzzystrmatch.csproj" />
+    <ProjectReference Include="../../../src/HsSqlCore.Compiler.Postgres.Unaccent/HsSqlCore.Compiler.Postgres.Unaccent.csproj" />
+    <ProjectReference Include="../../../src/HsSqlCore.Compiler.Postgres.Cube/HsSqlCore.Compiler.Postgres.Cube.csproj" />
+    <ProjectReference Include="../../../src/HsSqlCore.Compiler.Postgres.Earthdistance/HsSqlCore.Compiler.Postgres.Earthdistance.csproj" />
+    <ProjectReference Include="../../../src/HsSqlCore.Compiler.Postgres.Ltree/HsSqlCore.Compiler.Postgres.Ltree.csproj" />
+    <ProjectReference Include="../../../src/HsSqlCore.Compiler.Postgres.Hstore/HsSqlCore.Compiler.Postgres.Hstore.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="MySql.Data" />
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" />
+    <PackageReference Include="FirebirdSql.Data.FirebirdClient" />
+  </ItemGroup>
+</Project>

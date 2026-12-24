@@ -40,6 +40,15 @@ jobs:
           # A stable tag must point to a commit already promoted to main.
           git fetch --no-tags origin main
           git merge-base --is-ancestor HEAD FETCH_HEAD
+          dotnet pack "src/HsSqlCore.Compiler.Abstractions/HsSqlCore.Compiler.Abstractions.csproj" -c Release -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" -c Release -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.PgTrgm/HsSqlCore.Compiler.Postgres.PgTrgm.csproj" -c Release -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/HsSqlCore.Compiler.Postgres.Fuzzystrmatch.csproj" -c Release -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Unaccent/HsSqlCore.Compiler.Postgres.Unaccent.csproj" -c Release -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Cube/HsSqlCore.Compiler.Postgres.Cube.csproj" -c Release -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Earthdistance/HsSqlCore.Compiler.Postgres.Earthdistance.csproj" -c Release -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Ltree/HsSqlCore.Compiler.Postgres.Ltree.csproj" -c Release -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Hstore/HsSqlCore.Compiler.Postgres.Hstore.csproj" -c Release -o nupkg
           dotnet pack "$PROJECT" -c Release -o nupkg
 
       - name: Pack prerelease
@@ -48,6 +57,15 @@ jobs:
           SUFFIX: ${{ inputs.version_suffix }}
         run: |
           [[ "$SUFFIX" =~ ^[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*$ ]]
+          dotnet pack "src/HsSqlCore.Compiler.Abstractions/HsSqlCore.Compiler.Abstractions.csproj" -c Release --version-suffix "$SUFFIX" -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Pgvector/HsSqlCore.Compiler.Postgres.Pgvector.csproj" -c Release --version-suffix "$SUFFIX" -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.PgTrgm/HsSqlCore.Compiler.Postgres.PgTrgm.csproj" -c Release --version-suffix "$SUFFIX" -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Fuzzystrmatch/HsSqlCore.Compiler.Postgres.Fuzzystrmatch.csproj" -c Release --version-suffix "$SUFFIX" -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Unaccent/HsSqlCore.Compiler.Postgres.Unaccent.csproj" -c Release --version-suffix "$SUFFIX" -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Cube/HsSqlCore.Compiler.Postgres.Cube.csproj" -c Release --version-suffix "$SUFFIX" -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Earthdistance/HsSqlCore.Compiler.Postgres.Earthdistance.csproj" -c Release --version-suffix "$SUFFIX" -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Ltree/HsSqlCore.Compiler.Postgres.Ltree.csproj" -c Release --version-suffix "$SUFFIX" -o nupkg
+          dotnet pack "src/HsSqlCore.Compiler.Postgres.Hstore/HsSqlCore.Compiler.Postgres.Hstore.csproj" -c Release --version-suffix "$SUFFIX" -o nupkg
           dotnet pack "$PROJECT" -c Release --version-suffix "$SUFFIX" -o nupkg
 
       - name: Validate exact release package and symbols
@@ -67,4 +85,11 @@ jobs:
       - name: Publish package and symbols
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push nupkg/HsSqlCore.Compiler.*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+          SUFFIX: ${{ inputs.version_suffix }}
+        run: |
+          set -euo pipefail
+          version="$(dotnet msbuild "$PROJECT" -getProperty:VersionPrefix -nologo)"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then version="$version-$SUFFIX"; fi
+          for id in HsSqlCore.Compiler.Abstractions HsSqlCore.Compiler.Postgres.Pgvector HsSqlCore.Compiler.Postgres.PgTrgm HsSqlCore.Compiler.Postgres.Fuzzystrmatch HsSqlCore.Compiler.Postgres.Unaccent HsSqlCore.Compiler.Postgres.Cube HsSqlCore.Compiler.Postgres.Earthdistance HsSqlCore.Compiler.Postgres.Ltree HsSqlCore.Compiler.Postgres.Hstore HsSqlCore.Compiler; do
+            dotnet nuget push "nupkg/$id.$version.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+          done

@@ -30,7 +30,7 @@ public sealed class SqlCorePostgresViewSelfJoinInstanceProofTests
         Assert.Equal(new[] { "employee_id", "manager_id" }, view.Columns.Select(c => c.Name));
         Assert.Equal(new[] { leftNullable, rightNullable }, view.Columns.Select(c => c.Nullable));
         Assert.Single(view.Dependencies);
-        Assert.Equal("app.employees", view.Dependencies[0].DisplayName);
+        Assert.Equal("app.employees", view.Dependencies[0].Required().DisplayName);
         Assert.Contains("manager_id", Assert.Single(view.SourceBindings).Columns);
         Assert.Contains("id", Assert.Single(view.SourceBindings).Columns);
     }
@@ -100,7 +100,7 @@ public sealed class SqlCorePostgresViewSelfJoinInstanceProofTests
         Assert.Equal(new[] { false, true, true }, view.Columns.Select(c => c.Nullable));
         Assert.Equal(2, view.SourceBindings.Count);
         Assert.Equal(new[] { "app.employees", "app.teams" },
-            view.Dependencies.Select(d => d.DisplayName));
+            view.Dependencies.Select(d => d.Required().DisplayName));
     }
 
     [Fact]

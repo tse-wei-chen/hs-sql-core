@@ -30,7 +30,7 @@ public sealed class SqlCoreDclSecurityAnalyzerTests
             Assert.Equal(SqlSecurityAction.Grant, intent.Action);
             Assert.Equal(SqlCatalogKnowledge.Unknown, intent.Certainty);
             Assert.Equal(SqlSecurityPrincipalKind.Named, intent.PrincipalKind);
-            Assert.Equal("app.orders", intent.Target.DisplayName);
+            Assert.Equal("app.orders", intent.Target.Required().DisplayName);
             Assert.Equal(new[] { "app", "orders" }, intent.Target.Parts);
             Assert.Equal(grant.Syntax.Span.Start, intent.Span.Start);
         });
@@ -63,8 +63,8 @@ public sealed class SqlCoreDclSecurityAnalyzerTests
             "GRANT SELECT ON TABLE a.b TO readonly;");
         var first = Assert.Single(analysis.Statements[0].SecurityIntents);
         var second = Assert.Single(analysis.Statements[1].SecurityIntents);
-        Assert.Single(first.Target.Parts);
-        Assert.Equal(2, second.Target.Parts.Count);
+        Assert.Single(first.Target.Required().Parts);
+        Assert.Equal(2, second.Target.Required().Parts.Count);
         Assert.NotEqual(first.Target.Key, second.Target.Key);
         Assert.Equal("ReadOnly", first.Principal);
     }
@@ -204,7 +204,7 @@ public sealed class SqlCoreDclSecurityAnalyzerTests
     {
         var analysis = Analyze("SET search_path TO app; GRANT SELECT ON users TO analyst;");
         var intent = Assert.Single(analysis.SecurityIntents);
-        Assert.Single(intent.Target.Parts);
+        Assert.Single(intent.Target.Required().Parts);
         Assert.Equal("users", intent.Target.DisplayName);
         Assert.Equal(SqlCatalogKnowledge.Unknown, intent.Certainty);
         Assert.Equal("app", analysis.FinalSession.SearchPath!);

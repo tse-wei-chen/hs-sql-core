@@ -1158,7 +1158,7 @@ public sealed class PostgresSyntaxBombardmentTests
             SqlAgentToolType.Postgres);
 
         var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
-        var unary = Assert.IsType<S.Expr.Unary>(select.Head.Where.Value.Unwrapped);
+        var unary = Assert.IsType<S.Expr.Unary>(select.Head.Where.Required().Value.Unwrapped);
         Assert.Equal(S.UnaryOperator.Not, unary.Item1);
 
         var comparison = Assert.IsType<S.Expr.Binary>(unary.Item2.Unwrapped);

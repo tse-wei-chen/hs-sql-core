@@ -389,6 +389,11 @@ module internal RewriteStages =
                     compilationError (
                         "Unsupported source function canonicalization kind '" + string value + "' for function '" + sourceName + "'.")
 
+            | None when sourceName = "DATE" && sourceTool = SqlAgentToolType.Sqlite ->
+                if targetTool <> sourceTool || arguments.Length <> 1 then
+                    compilationError "SQLite DATE requires one argument and a SQLite target."
+                FunctionCall { call with Name = FunctionName.create "DATE"; Arguments = arguments }
+
             | None when sourceName = "DATE" && sourceTool = SqlAgentToolType.MySQL ->
                 if arguments.Length <> 1 then
                     compilationError "MySQL DATE(expr) requires exactly 1 argument."
@@ -399,6 +404,25 @@ module internal RewriteStages =
                         + "are not proven equivalent to target CAST/date functions. Target provider is "
                         + string targetTool + ".")
                 FunctionCall { call with Name = FunctionName.create "DATE"; Arguments = arguments }
+
+            | None when NativeFunctionRules.contracts.ContainsKey sourceName ->
+                if sourceTool <> targetTool then compilationError (sourceName + " is native-only.")
+                let _, _, providers = NativeFunctionRules.contracts[sourceName]
+                if not (List.contains sourceTool providers) then
+                    compilationError ("SQL capability 'function." + sourceName.ToLowerInvariant() + "' is unavailable for " + string sourceTool + ".")
+                if not (NativeFunctionRules.validPairs sourceName sourceTool arguments.Length) then
+                    compilationError (sourceName + " requires complete key/value or path/value pairs.")
+                let lo, hi = NativeFunctionRules.arity sourceName sourceTool
+                if arguments.Length < lo || arguments.Length > hi then
+                    compilationError (sourceName + " expects " + string lo + " to " + string hi + " arguments.")
+                FunctionCall { call with Name = FunctionName.create sourceName; Arguments = arguments }
+
+            | None when sourceName = "REPLACE" ->
+                if sourceTool <> targetTool then
+                    compilationError "REPLACE is native-only because NULL, collation and truncation semantics differ across providers."
+                if arguments.Length <> 3 && not (sourceTool = SqlAgentToolType.Oracle && arguments.Length = 2) then
+                    compilationError "REPLACE requires three arguments. Oracle also accepts two."
+                FunctionCall { call with Name = FunctionName.create "REPLACE"; Arguments = arguments }
 
             | None when sourceName = "COALESCE" ->
                 if arguments.Length < 2 then compilationError "COALESCE requires at least 2 arguments."
@@ -676,7 +700,37 @@ module internal RewriteStages =
     let internal normalizeDocumentForInspection sourceDialect targetRuntime document =
         normalizeDocument sourceDialect targetRuntime document
 
-    let normalize enforceDialectSyntax sourceDialect targetRuntime sourceRegexProof sourceOrdering mySqlPipes sourceProfile targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot bound =
+    let private bindExtensions (bindings: Collections.Immutable.ImmutableDictionary<string,SqlExtensionFunction>) source target (document: Document) =
+        match document.Statement with
+        | QueryStatement query when not bindings.IsEmpty ->
+            let resolve = function
+                | FunctionCall call as expr when not (FunctionName.requiresNativeIdentifierSemantics call.Name) ->
+                    let alias = FunctionName.value call.Name
+                    match bindings.TryGetValue alias with
+                    | false, _ -> expr
+                    | true, item ->
+                        if source <> item.Provider || target <> item.Provider then
+                            compilationError ("Extension alias " + alias + " requires matching source and target providers.")
+                        if call.Arguments.Length <> item.Arity then
+                            compilationError ("Extension alias " + alias + " requires " + string item.Arity + " arguments.")
+                        let nativeName =
+                            match item.Schema with
+                            | null ->
+                                // Keep the call opaque to built-in rewrites and strict native-function policies.
+                                Identifier.create
+                                    [ { Value = item.FunctionName.ToLowerInvariant()
+                                        WasQuoted = true
+                                        PreserveSpelling = true
+                                        Span = { Start = -1; Length = 0 } } ]
+                                |> FunctionName.ofIdentifier
+                            | schema -> FunctionName.create (schema + "." + item.FunctionName)
+                        FunctionCall { call with Name = nativeName }
+                | expr -> expr
+            let rewritten = RewriteAstTraversal.mapQueryGraphPostOrder ignore resolve ignore id query
+            { document with Statement = QueryStatement rewritten }
+        | _ -> document
+
+    let normalize bindings enforceDialectSyntax sourceDialect targetRuntime sourceRegexProof sourceOrdering mySqlPipes sourceProfile targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot bound =
         Transition.normalize
             (fun document ->
                 withCompilationDiagnostic
@@ -719,7 +773,9 @@ module internal RewriteStages =
                     SqlDiagnosticStage.SemanticValidation
                     SqlDiagnosticCategory.Semantic
                     document.Span
-                    (fun () -> normalizeDocument sourceDialect targetRuntime document))
+                    (fun () ->
+                        bindExtensions bindings source target document
+                        |> normalizeDocument sourceDialect targetRuntime))
             bound
 
     let private identifierText = Identifier.text

@@ -15,7 +15,7 @@ public sealed class CorePostgresDistinctOnCapabilityTests
 
         var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
         Assert.True(select.Head.Distinct);
-        Assert.Single(select.Head.DistinctOn.Value);
+        Assert.Single(select.Head.DistinctOn.Required().Value);
         Assert.Equal(2, select.Head.Projection.Length);
     }
 

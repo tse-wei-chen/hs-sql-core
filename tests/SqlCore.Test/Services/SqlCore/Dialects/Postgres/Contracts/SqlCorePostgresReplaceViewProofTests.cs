@@ -40,9 +40,9 @@ public sealed class SqlCorePostgresReplaceViewProofTests
         var view = result.FinalCatalog.Views.Single(x => x.Name == "app.v");
         Assert.Equal("exposed", Assert.Single(view.Columns).Name);
         Assert.Equal("id", Assert.Single(view.SourceColumns));
-        Assert.Equal("app.new_source", Assert.Single(view.Dependencies).DisplayName);
+        Assert.Equal("app.new_source", Assert.Single(view.Dependencies).Required().DisplayName);
         Assert.Equal("app.v", Assert.Single(result.FinalCatalog.Views
-            .Single(x => x.Name == "app.child").Dependencies).DisplayName);
+            .Single(x => x.Name == "app.child").Dependencies).Required().DisplayName);
         Assert.True(result.FinalCatalog.IsClosedWorld);
     }
 
@@ -107,7 +107,7 @@ public sealed class SqlCorePostgresReplaceViewProofTests
         Assert.Empty(replacement.Changes);
         Assert.Same(replacement.CatalogBefore, replacement.CatalogAfter);
         var existing = Assert.Single(result.FinalCatalog.Views);
-        Assert.Equal("app.old_source", Assert.Single(existing.Dependencies).DisplayName);
+        Assert.Equal("app.old_source", Assert.Single(existing.Dependencies).Required().DisplayName);
         Assert.Equal("exposed", Assert.Single(existing.Columns).Name);
         Assert.True(result.FinalCatalog.IsClosedWorld);
     }
@@ -131,7 +131,7 @@ public sealed class SqlCorePostgresReplaceViewProofTests
         Assert.Equal(SqlStatementAnalysisStatus.Invalid, self.Statements[3].Status);
         Assert.Empty(self.Statements[3].Changes);
         Assert.Equal("app.old_source",
-            Assert.Single(Assert.Single(self.FinalCatalog.Views).Dependencies).DisplayName);
+            Assert.Single(Assert.Single(self.FinalCatalog.Views).Dependencies).Required().DisplayName);
 
         var transitive = Analyze(Tables + Original +
             "CREATE VIEW app.child AS SELECT exposed FROM app.v;" +
@@ -140,7 +140,7 @@ public sealed class SqlCorePostgresReplaceViewProofTests
         Assert.Empty(transitive.Statements[4].Changes);
         Assert.Equal(2, transitive.FinalCatalog.Views.Count);
         Assert.Equal("app.old_source", Assert.Single(transitive.FinalCatalog.Views
-            .Single(x => x.Name == "app.v").Dependencies).DisplayName);
+            .Single(x => x.Name == "app.v").Dependencies).Required().DisplayName);
     }
 
     [Fact]

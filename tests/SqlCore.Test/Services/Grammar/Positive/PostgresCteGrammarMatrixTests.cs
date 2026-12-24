@@ -176,7 +176,7 @@ public sealed class PostgresCteGrammarMatrixTests
                 break;
             case "subquery-reference":
                 Assert.Single(root.Head.Ctes);
-                Assert.IsType<S.TableSource.DerivedTable>(root.Head.From.Value);
+                Assert.IsType<S.TableSource.DerivedTable>(root.Head.From.Required().Value);
                 break;
             case "physical-table-join":
                 Assert.Single(root.Head.Ctes);
@@ -192,8 +192,8 @@ public sealed class PostgresCteGrammarMatrixTests
             case "root-order-limit":
                 Assert.Single(root.Head.Ctes);
                 Assert.NotEmpty(root.OrderBy);
-                Assert.Equal(3, root.Limit.Value.Value);
-                Assert.Equal(1, root.Offset.Value.Value);
+                Assert.Equal(3, root.Limit.Required().Value.Value);
+                Assert.Equal(1, root.Offset.Required().Value.Value);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(rootShape), rootShape, null);
@@ -220,7 +220,7 @@ public sealed class PostgresCteGrammarMatrixTests
             case "join-using":
                 Assert.Single(head.Head.Joins);
                 Assert.Null(head.Head.Joins[0].Predicate);
-                Assert.Single(head.Head.Joins[0].UsingColumns.Value);
+                Assert.Single(head.Head.Joins[0].UsingColumns.Required().Value);
                 break;
             case "group-having":
                 Assert.NotEmpty(head.Head.GroupBy);
@@ -233,7 +233,7 @@ public sealed class PostgresCteGrammarMatrixTests
                 Assert.Contains(head.Head.Projection, item => ContainsNode<S.Expr.FilteredAggregate>(item.Expression));
                 break;
             case "subquery":
-                Assert.True(ContainsNode<S.Expr.InSubquery>(head.Head.Where.Value));
+                Assert.True(ContainsNode<S.Expr.InSubquery>(head.Head.Where.Required().Value));
                 break;
             case "set-operation":
                 var setQuery = body;
@@ -242,14 +242,14 @@ public sealed class PostgresCteGrammarMatrixTests
                 break;
             case "order-limit-offset":
                 Assert.NotEmpty(body.OrderBy);
-                Assert.Equal(10, body.Limit.Value.Value);
-                Assert.Equal(1, body.Offset.Value.Value);
+                Assert.Equal(10, body.Limit.Required().Value.Value);
+                Assert.Equal(1, body.Offset.Required().Value.Value);
                 break;
             case "postfix-cast":
-                Assert.True(ContainsNode<S.Expr.Cast>(head.Head.Where.Value));
+                Assert.True(ContainsNode<S.Expr.Cast>(head.Head.Where.Required().Value));
                 break;
             case "interval":
-                Assert.True(ContainsNode<S.Expr.Interval>(head.Head.Where.Value));
+                Assert.True(ContainsNode<S.Expr.Interval>(head.Head.Where.Required().Value));
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(bodyShape), bodyShape, null);

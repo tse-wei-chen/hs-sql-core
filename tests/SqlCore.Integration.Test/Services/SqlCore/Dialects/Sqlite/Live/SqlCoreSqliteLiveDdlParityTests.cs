@@ -110,7 +110,7 @@ public sealed class SqlCoreSqliteLiveDdlParityTests
     private static void AssertSchemaEquals(string caseName, int index,
         SqlCatalogState model, IReadOnlyList<SchemaTable> live)
     {
-        var expected = model.Tables.OrderBy(t => t.QualifiedName.Key, StringComparer.Ordinal).ToArray();
+        var expected = model.Tables.OrderBy(t => t.QualifiedName.Required().Key, StringComparer.Ordinal).ToArray();
         var actual = live.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToArray();
         Assert.Equal(expected.Length, actual.Length);
 

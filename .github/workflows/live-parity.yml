@@ -59,11 +59,11 @@ jobs:
           'FullyQualifiedName~SqlCorePostgres|FullyQualifiedName~SqlCoreMySql|FullyQualifiedName~SqlCoreThreeProviderExecutionParityTests|FullyQualifiedName~SqlCoreThreeProviderDmlExecutionParityTests|FullyQualifiedName~SqlCoreIsoWeekLiveTests|FullyQualifiedName~SqlCoreIsoYearLiveTests|FullyQualifiedName~SqlCorePortableDayOfYearLiveTests|FullyQualifiedName~SqlCorePortableIsoWeekdayLiveTests|FullyQualifiedName~SqlCoreSundayZeroWeekdayLiveTests|FullyQualifiedName~SqlCoreFilteredCountLoweringTests|FullyQualifiedName~SqlCoreFilteredDistinctCountTests|FullyQualifiedName~SqlCoreWindowExcludeFrameTests|FullyQualifiedName~SqlCoreWindowGroupsFrameTests|FullyQualifiedName~SqlCoreWindowNullTreatmentTests|FullyQualifiedName~SqlCoreWindowRangeOffsetSourceProofTests|FullyQualifiedName~CoreCorrelatedCteSetTailNativeTests|FullyQualifiedName~CoreNullOrderingNativeTests' --no-build
       - name: Require the isolated MySQL function security contract
         run: >-
-          dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
+          dotnet run --no-build --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
           physical-tests 1 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
           'FullyQualifiedName~MySqlRestrictedNativeFunctionLiveTests' --no-build
 
-  exact-numeric:
+  sqlserver:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -101,33 +101,9 @@ jobs:
           dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
           physical-tests 7 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
           'FullyQualifiedName~SqlCoreBoundedExactNumericLiveParityTests' --no-build
-
-  sqlserver:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env:
-          ACCEPT_EULA: 'Y'
-          MSSQL_SA_PASSWORD: 'Strong_Password_123!'
-          MSSQL_PID: Developer
-        ports: ['1433:1433']
-    env:
-      TEST_SQLSERVER_CONNECTION: 'Server=localhost,1433;Database=master;User Id=sa;Password=Strong_Password_123!;TrustServerCertificate=True;Encrypt=False;Pooling=False;Connect Timeout=5'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-      - run: dotnet build tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
-      - name: Run SQL Server readiness and DDL parity
-        run: dotnet test --project tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj --no-build --framework net10.0 --filter 'FullyQualifiedName~SqlCoreSqlServerLiveDdlParityTests'
       - name: Require 42 SQL Server parity cases per framework
         run: >-
-          dotnet run --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
+          dotnet run --no-build --framework net10.0 --project tools/HsSqlAgent.TestGovernance --
           physical-tests 42 tests/SqlCore.Live.Test/SqlCore.Live.Test.csproj
           'FullyQualifiedName~SqlCoreSqlServer|FullyQualifiedName~SqlCoreFilteredCountSqlServerLiveTests|FullyQualifiedName~SqlCoreFilteredDistinctCountSqlServerLiveTests' --no-build
 

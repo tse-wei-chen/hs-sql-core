@@ -39,7 +39,7 @@ public sealed class SqlCorePostgresLeftJoinViewNullabilityProofTests
             view.Columns.Select(c => c.Nullable));
         Assert.All(view.Columns, col => Assert.Equal("INTEGER", col.TypeName));
         Assert.Equal(new[] { "app.orders", "app.details" },
-            view.Dependencies.Select(d => d.DisplayName));
+            view.Dependencies.Select(d => d.Required().DisplayName));
         Assert.Equal(new[] { "id" }, view.SourceBindings[0].Columns);
         Assert.Equal(new[] { "id", "amount", "order_id" }, view.SourceBindings[1].Columns);
         Assert.True(result.FinalCatalog.IsClosedWorld);
@@ -71,7 +71,7 @@ public sealed class SqlCorePostgresLeftJoinViewNullabilityProofTests
         var view = Assert.Single(result.FinalCatalog.Views);
         Assert.Equal(new[] { "label", "amount" }, view.Columns.Select(c => c.Name));
         Assert.Equal(new[] { true, true }, view.Columns.Select(c => c.Nullable));
-        Assert.Equal("app.orders", view.SourceBindings[0].Relation.DisplayName);
+        Assert.Equal("app.orders", view.SourceBindings[0].Relation.Required().DisplayName);
         Assert.Equal(new[] { "label", "id" }, view.SourceBindings[0].Columns);
         Assert.Equal(new[] { "amount", "order_id" }, view.SourceBindings[1].Columns);
     }
@@ -101,7 +101,7 @@ public sealed class SqlCorePostgresLeftJoinViewNullabilityProofTests
         Assert.Equal(new[] { false, true }, outer.Columns.Select(c => c.Nullable));
         var child = result.FinalCatalog.Views.Single(v => v.Name == "app.downstream");
         Assert.True(Assert.Single(child.Columns).Nullable);
-        Assert.Equal("app.v", Assert.Single(child.SourceBindings).Relation.DisplayName);
+        Assert.Equal("app.v", Assert.Single(child.SourceBindings).Relation.Required().DisplayName);
         Assert.Equal("total", Assert.Single(child.SourceColumns));
     }
 
@@ -145,7 +145,7 @@ public sealed class SqlCorePostgresLeftJoinViewNullabilityProofTests
         var view = Assert.Single(result.FinalCatalog.Views);
         Assert.Equal(new[] { false, true }, view.Columns.Select(c => c.Nullable));
         Assert.Equal(new[] { "app.orders", "app.details" },
-            view.Dependencies.Select(d => d.DisplayName));
+            view.Dependencies.Select(d => d.Required().DisplayName));
     }
 
     [Fact]
