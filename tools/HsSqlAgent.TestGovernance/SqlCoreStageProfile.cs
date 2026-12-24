@@ -31,7 +31,8 @@ public static class SqlCoreStageProfile
         {
             Require(row.ValueKind == JsonValueKind.Object, "Invalid provider/workload case");
             var key = (Text(row, "Provider"), Text(row, "Case"));
-            Require(expected.Contains(key) && seen.Add(key),
+            Require(key is (string provider, string workload)
+                    && expected.Contains((provider, workload)) && seen.Add((provider, workload)),
                 "Missing/duplicate/unsupported provider case in 48-case corpus");
             var digest = Text(row, "OutputDigest");
             Require(digest is not null && digest.Length == 64, "Missing typed output digest");

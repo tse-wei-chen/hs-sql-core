@@ -47,6 +47,15 @@ def regression(report, side):
         report["results"][0]["MeanAllocatedBytes"] = 106025
 
 
+def cte_regression(metric, value):
+    def modify(report, side):
+        if side == "head":
+            row = next(r for r in report["results"]
+                       if r["Provider"] == "Sqlite" and r["Case"] == "query-cte")
+            row[metric] = value
+    return modify
+
+
 def missing_digest(report, side):
     # Identically missing digests used to pass the equality check.
     report["results"][0].pop("OutputDigest")
@@ -64,6 +73,10 @@ def changed_digest(report, side):
 if __name__ == "__main__":
     run_case("complete equal reports", lambda report, side: None)
     run_case("allocation regression", regression, "MeanAllocatedBytes exceeds")
+    run_case("CTE mean regression", cte_regression("MeanMicroseconds", 351),
+             "(Sqlite, query-cte): MeanMicroseconds exceeds")
+    run_case("CTE P95 regression", cte_regression("P95Microseconds", 431),
+             "(Sqlite, query-cte): P95Microseconds exceeds")
     run_case("missing digest", missing_digest, "Missing or invalid typed output digest")
     run_case("missing runtime", missing_runtime, "Missing runtime setting framework")
     run_case("changed SQL or parameter digest", changed_digest, "emitted SQL/typed parameter values changed")

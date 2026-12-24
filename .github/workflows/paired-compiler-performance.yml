@@ -44,6 +44,9 @@ jobs:
           dotnet build -c Release tools/HsSqlAgent.SqlCore.Benchmarks
           dotnet build -c Release perf-base/tools/HsSqlAgent.SqlCore.Benchmarks
       - name: Measure three pairs in alternating order
+        # Keep background JIT tier changes out of the first provider's timed samples.
+        env:
+          DOTNET_TieredCompilation: '0'
         shell: bash
         run: |
           set -euo pipefail
