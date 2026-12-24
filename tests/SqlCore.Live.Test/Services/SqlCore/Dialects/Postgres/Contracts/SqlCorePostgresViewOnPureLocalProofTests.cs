@@ -41,7 +41,7 @@ public sealed class SqlCorePostgresViewOnPureLocalProofTests
         var view = Assert.Single(analyzed.FinalCatalog.Views);
         Assert.Equal(new[] { "left_id", "right_id" }, view.Columns.Select(c => c.Name));
         Assert.Equal(new[] { leftNullable, rightNullable }, view.Columns.Select(c => c.Nullable));
-        Assert.Equal(new[] { "app.a", "app.b" }, view.Dependencies.Select(d => d.DisplayName));
+        Assert.Equal(new[] { "app.a", "app.b" }, view.Dependencies.Select(d => d.Required().DisplayName));
         var local = on.StartsWith("a.", StringComparison.Ordinal) ? 0 : 1;
         Assert.Contains("tenant", view.SourceBindings[local].Columns);
         Assert.Contains("region", view.SourceBindings[local].Columns);
@@ -103,7 +103,7 @@ public sealed class SqlCorePostgresViewOnPureLocalProofTests
         var view = Assert.Single(result.FinalCatalog.Views);
         Assert.Equal(new[] { "merged_id", "c_note" }, view.Columns.Select(c => c.Name));
         Assert.Equal(new[] { "app.a", "app.b", "app.c" },
-            view.Dependencies.Select(d => d.DisplayName));
+            view.Dependencies.Select(d => d.Required().DisplayName));
         Assert.Contains("tenant", view.SourceBindings[0].Columns);
         Assert.Contains("region", view.SourceBindings[0].Columns);
         Assert.Contains("tenant", view.SourceBindings[2].Columns);

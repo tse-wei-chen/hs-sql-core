@@ -32,7 +32,7 @@ public class SqlDocumentTests
         var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
         var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
         var projection = Assert.IsType<S.Expr.Column>(Assert.Single(select.Head.Projection).Expression.Unwrapped);
-        var source = Assert.IsType<S.TableSource.NamedTable>(select.Head.From.Value);
+        var source = Assert.IsType<S.TableSource.NamedTable>(select.Head.From.Required().Value);
 
         Assert.Equal(0, select.Span.Start);
         Assert.Equal(sql.Length, select.Span.End);
@@ -50,7 +50,7 @@ public class SqlDocumentTests
             SqlAgentToolType.Postgres);
         var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
         var projectionAlias = Assert.Single(select.Head.Projection).Alias?.Value;
-        var tableAlias = Assert.IsType<S.TableSource.NamedTable>(select.Head.From.Value).Item2?.Value;
+        var tableAlias = Assert.IsType<S.TableSource.NamedTable>(select.Head.From.Required().Value).Item2?.Value;
 
         Assert.NotNull(projectionAlias);
         Assert.Equal("DisplayName", projectionAlias.Value);
@@ -94,7 +94,7 @@ public class SqlDocumentTests
         var parsed = SqlDocument.ParseQuery(
             "SELECT id FROM users WHERE id IN (other_id)",
             SqlAgentToolType.Postgres);
-        var predicate = Assert.IsType<S.Expr.InList>(Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item.Head.Where.Value.Unwrapped);
+        var predicate = Assert.IsType<S.Expr.InList>(Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item.Head.Where.Required().Value.Unwrapped);
         Assert.IsType<S.Expr.Column>(predicate.Item1.Unwrapped);
         var item = Assert.IsType<S.Expr.Column>(Assert.Single(predicate.Item2.Items).Unwrapped);
         Assert.Equal("other_id", Assert.Single(item.Item.Parts).Value);
@@ -258,7 +258,7 @@ public class SqlDocumentTests
             "SELECT a.id FROM a, b WHERE a.id = b.id",
             SqlAgentToolType.Postgres);
         var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
-        Assert.Equal("a", Assert.Single(Assert.IsType<S.TableSource.NamedTable>(select.Head.From.Value).Item1.Parts).Value);
+        Assert.Equal("a", Assert.Single(Assert.IsType<S.TableSource.NamedTable>(select.Head.From.Required().Value).Item1.Parts).Value);
         var join = Assert.Single(select.Head.Joins);
         Assert.Equal(S.JoinKind.Cross, join.Kind);
         Assert.Null(join.Predicate);
@@ -285,7 +285,7 @@ public class SqlDocumentTests
         const string sql = "UPDATE users SET status = 'disabled' WHERE (id = 7 OR owner_id = other_id) AND deleted_at IS NULL";
         var parsed = SqlDocument.ParseDml(sql, SqlAgentToolType.Postgres);
         var update = Assert.IsType<S.Statement.UpdateStatement>(parsed.Syntax).Item;
-        var root = Assert.IsType<S.Expr.Binary>(update.Where.Value.Unwrapped);
+        var root = Assert.IsType<S.Expr.Binary>(update.Where.Required().Value.Unwrapped);
         Assert.Equal(S.BinaryOperator.And, root.Item1);
         Assert.IsType<S.Expr.Binary>(root.Item2.Unwrapped);
         Assert.IsType<S.Expr.IsNull>(root.Item3.Unwrapped);
@@ -299,7 +299,7 @@ public class SqlDocumentTests
         var parsed = SqlDocument.ParseDml(
             "DELETE FROM users WHERE id IN (SELECT user_id FROM blocked_users WHERE active = TRUE)",
             SqlAgentToolType.Postgres);
-        var predicate = Assert.IsType<S.Expr.InSubquery>(Assert.IsType<S.Statement.DeleteStatement>(parsed.Syntax).Item.Where.Value.Unwrapped);
+        var predicate = Assert.IsType<S.Expr.InSubquery>(Assert.IsType<S.Statement.DeleteStatement>(parsed.Syntax).Item.Where.Required().Value.Unwrapped);
         Assert.False(predicate.Item3);
         Assert.NotEmpty(predicate.Item2.Head.Projection);
     }

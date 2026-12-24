@@ -35,7 +35,7 @@ public sealed class SqlCoreSessionStatePropagationTests
         Assert.Equal(SqlCatalogBindingStatus.Verified, result.Statements[2].CatalogBinding);
         Assert.Equal(SqlCatalogBindingStatus.Verified, result.Statements[3].CatalogBinding);
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[4].Status);
-        Assert.Equal(new[] { "app", "users" }, Assert.Single(result.FinalCatalog.Tables).QualifiedName.Parts);
+        Assert.Equal(new[] { "app", "users" }, Assert.Single(result.FinalCatalog.Tables).QualifiedName.Required().Parts);
         Assert.Equal("app", result.FinalSession.SearchPath);
         Assert.True(result.FinalCatalog.IsClosedWorld);
     }

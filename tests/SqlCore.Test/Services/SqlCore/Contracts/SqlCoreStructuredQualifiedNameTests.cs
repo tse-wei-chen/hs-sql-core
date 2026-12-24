@@ -32,15 +32,15 @@ public sealed class SqlCoreStructuredQualifiedNameTests
         var both = result.Statements[1].CatalogAfter.Tables;
         Assert.Equal(2, both.Count);
         Assert.All(both, table => Assert.Equal("app.orders", table.Name));
-        Assert.Equal(2, both.Select(table => table.QualifiedName.Key).Distinct().Count());
-        Assert.Equal(new[] { 1, 2 }, both.Select(t => t.QualifiedName.Parts.Count).OrderBy(n => n));
+        Assert.Equal(2, both.Select(table => table.QualifiedName.Required().Key).Distinct().Count());
+        Assert.Equal(new[] { 1, 2 }, both.Select(t => t.QualifiedName.Required().Parts.Count).OrderBy(n => n));
         Assert.Equal(SqlCatalogBindingStatus.Verified, result.Statements[2].CatalogBinding);
         Assert.Equal(SqlCatalogBindingStatus.Verified, result.Statements[3].CatalogBinding);
         Assert.Equal(SqlCatalogBindingStatus.Rejected, result.Statements[4].NameBinding);
         Assert.Contains(result.Statements[4].Diagnostics, d => d.Code == "SQL_SCHEMA_COLUMN_NOT_FOUND");
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[5].Status);
         Assert.Single(result.FinalCatalog.Tables);
-        Assert.Equal(2, result.FinalCatalog.Tables[0].QualifiedName.Parts.Count);
+        Assert.Equal(2, result.FinalCatalog.Tables[0].QualifiedName.Required().Parts.Count);
         Assert.Equal(SqlCatalogBindingStatus.Verified, result.Statements[6].CatalogBinding);
     }
 
@@ -60,7 +60,7 @@ public sealed class SqlCoreStructuredQualifiedNameTests
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[2].Status);
         var key = Assert.Single(result.Statements[2].CatalogAfter.Tables
             .Single(t => t.Name == "child").Constraints);
-        Assert.Equal(2, key.ReferencedIdentity.Parts.Count);
+        Assert.Equal(2, key.ReferencedIdentity.Required().Parts.Count);
         Assert.Equal("app.parent", key.ReferencedTable);
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[3].Status);
         Assert.Equal(SqlStatementAnalysisStatus.Invalid, result.Statements[4].Status);
@@ -110,7 +110,7 @@ public sealed class SqlCoreStructuredQualifiedNameTests
 
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[3].Status);
         var snapshot = Assert.Single(result.Statements[3].CatalogAfter.Tables);
-        Assert.Single(snapshot.QualifiedName.Parts);
+        Assert.Single(snapshot.QualifiedName.Required().Parts);
         Assert.Equal("app.users", snapshot.QualifiedName.Parts[0]);
         Assert.Equal(SqlCatalogBindingStatus.Verified, result.Statements[4].CatalogBinding);
         Assert.Single(result.FinalCatalog.Tables);
@@ -160,8 +160,8 @@ public sealed class SqlCoreStructuredQualifiedNameTests
         var result = SqlCoreFacade.AnalyzeScript(sql, dialect, SqlCatalogState.KnownEmpty(), TestContext.Current.CancellationToken);
         Assert.Empty(result.Diagnostics);
         Assert.Equal(2, result.FinalCatalog.Tables.Count);
-        Assert.Contains(result.FinalCatalog.Tables, t => t.QualifiedName.Parts.Count == 1);
-        Assert.Contains(result.FinalCatalog.Tables, t => t.QualifiedName.Parts.Count == 2);
+        Assert.Contains(result.FinalCatalog.Tables, t => t.QualifiedName.Required().Parts.Count == 1);
+        Assert.Contains(result.FinalCatalog.Tables, t => t.QualifiedName.Required().Parts.Count == 2);
     }
 
     [Fact]
@@ -175,6 +175,6 @@ public sealed class SqlCoreStructuredQualifiedNameTests
         Assert.Equal(SqlCatalogOperation.CreateTable,
             Assert.Single(result.Statements[0].Changes).Operation);
         Assert.Equal("x.y", result.FinalCatalog.Tables[0].Name);
-        Assert.Single(result.FinalCatalog.Tables[0].QualifiedName.Parts);
+        Assert.Single(result.FinalCatalog.Tables[0].QualifiedName.Required().Parts);
     }
 }

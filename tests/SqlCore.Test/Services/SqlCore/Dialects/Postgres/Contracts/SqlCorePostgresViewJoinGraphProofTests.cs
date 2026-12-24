@@ -35,7 +35,7 @@ public sealed class SqlCorePostgresViewJoinGraphProofTests
         Assert.Equal(new[] { false, false, true },
             view.Columns.Select(c => c.Nullable));
         Assert.Equal(new[] { "app.orders", "app.lines", "app.shipments" },
-            view.Dependencies.Select(c => c.DisplayName));
+            view.Dependencies.Select(c => c.Required().DisplayName));
         Assert.Equal(new[] { "id", "tenant" }, view.SourceBindings[0].Columns);
         Assert.Equal(new[] { "line_id", "order_id", "tenant" }, view.SourceBindings[1].Columns);
         Assert.Equal(new[] { "tracking", "line_id", "tenant" }, view.SourceBindings[2].Columns);
@@ -116,7 +116,7 @@ public sealed class SqlCorePostgresViewJoinGraphProofTests
             Assert.Single(result.Statements[6].Changes).Operation);
         Assert.Equal(new[] { "app.orders", "app.lines", "app.backups" },
             result.FinalCatalog.Views.Single(v => v.Name == "app.v")
-                .Dependencies.Select(d => d.DisplayName));
+                .Dependencies.Select(d => d.Required().DisplayName));
         var oldSourceDrop = Analyze(setup + "ALTER TABLE app.shipments DROP COLUMN line_id;");
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, oldSourceDrop.Statements[7].Status);
         var newSourceDrop = Analyze(setup + "ALTER TABLE app.backups DROP COLUMN shipment_id;");

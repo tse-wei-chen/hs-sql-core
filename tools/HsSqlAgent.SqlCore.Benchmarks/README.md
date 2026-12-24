@@ -12,6 +12,7 @@ timed region. MemoryDiagnoser records allocated bytes and GC collections.
 ```bash
 dotnet run -c Release --project tools/HsSqlCore.BenchmarkDotNet -- --smoke artifacts/benchmarkdotnet
 dotnet run -c Release --project tools/HsSqlCore.BenchmarkDotNet -- --baseline artifacts/benchmarkdotnet
+dotnet run -c Release --project tools/HsSqlCore.BenchmarkDotNet -- --hotpaths artifacts/compiler-hotpaths/pgo
 ```
 
 `--smoke` uses the Dry job and is a harness/compilation gate, never a usable
@@ -24,6 +25,21 @@ noise and ShortRun variance preclude an automatic timing threshold at this stage
 No BenchmarkDotNet dependency enters the compiler package or the existing
 depth/ABI tooling. .NET 10 is the initial measurement target, not a .NET 8
 performance claim.
+
+### Parser and compiler diagnostics
+
+`--hotpaths` runs PostgreSQL filter/order and depth-32 derived queries through
+`SqlDocument.ParseQuery` and end-to-end compilation separately. Its ShortRun job
+enables tiered compilation, dynamic PGO and Server GC in the benchmark workers.
+The compiler library leaves those choices to the host. Keep the paired CI job's
+fixed JIT settings when comparing its before/after reports.
+
+MemoryDiagnoser measures each complete operation, including the returned AST or
+command. DisassemblyDiagnoser targets the lexer keyword lookup and capability
+serialization helpers. Inspect `results/*-asm.md` alongside `*-report-full.json`
+on a supported host. Inlining and runtime versions can affect which methods
+appear. The default capability bytes are prepared during setup, so this job
+measures warm calls. Custom profiles still serialize their own capabilities.
 
 ## Independent repository stack-safety CI
 

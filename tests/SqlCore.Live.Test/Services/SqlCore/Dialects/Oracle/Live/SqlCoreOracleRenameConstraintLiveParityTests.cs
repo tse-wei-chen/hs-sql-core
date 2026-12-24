@@ -76,7 +76,7 @@ public sealed class SqlCoreOracleRenameConstraintLiveParityTests
                 await Execute(db, step.Syntax.Text);
                 var actual = ReadKeys(db, prefix);
                 var expected = step.CatalogAfter.Tables.SelectMany(t => t.Constraints.Select(c =>
-                    new Key(t.QualifiedName!.Parts[^1], c.Name, c.Kind switch
+                    new Key(t.QualifiedName!.Parts[^1], c.Name.Required(), c.Kind switch
                     {
                         SqlCatalogConstraintKind.PrimaryKey => "P",
                         SqlCatalogConstraintKind.Unique => "U",

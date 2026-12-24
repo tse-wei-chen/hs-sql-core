@@ -90,15 +90,14 @@ module internal RewriteSessionAnalyzer =
                 (syntax: SqlScriptStatementSyntax) =
         let tokens =
             RewriteResourceBudget.withStage "SessionLexical" SqlDiagnosticStage.Lexical (fun () ->
-                SourceFrontend.tokenizeSourceValidated syntax.Text sourceDialect sourceProfile)
-            |> List.filter (fun t -> t.Kind <> End)
+                SourceFrontend.tokenizeSourceValidated OmitEnd syntax.Text sourceDialect sourceProfile)
 
         let success status certainty newContext next operation =
             status, certainty, newContext, next, [],
             operation
 
         match tokens with
-        | [command; setting; assign; schema] when
+        | [| command; setting; assign; schema |] when
             sourceDialect = SqlAgentToolType.Postgres
             && word command = "SET"
             && word setting = "SEARCH_PATH"
@@ -116,7 +115,7 @@ module internal RewriteSessionAnalyzer =
                 [diagnostic syntax "PostgreSQL SEARCH_PATH is outside the proven single ordinary user schema subset."],
                 SqlStatementEffectOperation.Unknown
 
-        | [command; database] when
+        | [| command; database |] when
             word command = "USE"
             && (sourceDialect = SqlAgentToolType.MySQL
                 || sourceDialect = SqlAgentToolType.MsSqlServer) ->
@@ -164,7 +163,7 @@ module internal RewriteSessionAnalyzer =
                 [diagnostic syntax "USE requires a single plain ASCII database identifier."],
                 SqlStatementEffectOperation.Unknown
 
-        | [command; optionName; value] when
+        | [| command; optionName; value |] when
             sourceDialect = SqlAgentToolType.MsSqlServer
             && word command = "SET"
             && word optionName = "NOCOUNT"

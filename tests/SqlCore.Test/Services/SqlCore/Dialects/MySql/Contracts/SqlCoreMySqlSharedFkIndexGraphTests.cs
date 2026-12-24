@@ -99,6 +99,33 @@ public sealed class SqlCoreMySqlSharedFkIndexGraphTests
             .Constraints.Count(c => c.Kind == SqlCatalogConstraintKind.ForeignKey));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SiblingPrefixesShareSupportOnlyWhenTheirCommonPrefixIsAnFk(bool includeRoot)
+    {
+        var sql =
+            "CREATE TABLE parent(id INT NOT NULL PRIMARY KEY, code INT NOT NULL, " +
+            "CONSTRAINT uq_pair UNIQUE(id,code));" +
+            "CREATE TABLE child(id INT NOT NULL PRIMARY KEY, p INT, q INT, r INT, " +
+            "CONSTRAINT fk_left FOREIGN KEY(p,q) REFERENCES parent(id,code), " +
+            "CONSTRAINT fk_right FOREIGN KEY(p,r) REFERENCES parent(id,code)" +
+            (includeRoot ? ", CONSTRAINT fk_root FOREIGN KEY(p) REFERENCES parent(id)" : "") +
+            ");CREATE INDEX ix_left ON child(p,q);";
+        var result = Analyze(sql);
+        Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[1].Status);
+        if (includeRoot)
+        {
+            Assert.NotEqual(SqlStatementAnalysisStatus.Analyzed, result.Statements[2].Status);
+            Assert.DoesNotContain(result.Statements[2].Changes, c => c.Certainty == SqlCatalogKnowledge.Known);
+        }
+        else
+        {
+            Assert.Empty(result.Diagnostics);
+            Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[2].Status);
+        }
+    }
+
     [Fact]
     public void CoveringOnlyShorterFkDoesNotProveEntireSharedPhysicalGroup()
     {

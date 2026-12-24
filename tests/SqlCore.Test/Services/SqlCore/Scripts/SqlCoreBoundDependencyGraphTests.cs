@@ -30,10 +30,10 @@ public sealed class SqlCoreBoundDependencyGraphTests
         Assert.Equal(2, edges.Count);
         Assert.Equal(new[] { (0, 1), (1, 2) },
             edges.Select(e => (e.PredecessorStatementIndex, e.SuccessorStatementIndex)));
-        var identity = Assert.Single(report.FinalCatalog.Tables).QualifiedName.Key;
+        var identity = Assert.Single(report.FinalCatalog.Tables).QualifiedName.Required().Key;
         Assert.All(edges, edge =>
         {
-            Assert.Equal(identity, edge.ObjectIdentity.Key);
+            Assert.Equal(identity, edge.ObjectIdentity.Required().Key);
             Assert.False(edge.IsExecutionProof);
             Assert.Equal(report.Statements[edge.SuccessorStatementIndex].Syntax.Span.Start,
                 edge.Span.Start);
@@ -85,7 +85,7 @@ public sealed class SqlCoreBoundDependencyGraphTests
         var edge = Assert.Single(report.StaticDependencyEdges);
         Assert.Equal(1, edge.PredecessorStatementIndex);
         Assert.Equal(2, edge.SuccessorStatementIndex);
-        Assert.Equal("other", edge.ObjectIdentity.DisplayName);
+        Assert.Equal("other", edge.ObjectIdentity.Required().DisplayName);
 
         // Identical display strings must not merge one quoted dotted
         // identifier with a two-part qualified physical identity.
@@ -102,7 +102,7 @@ public sealed class SqlCoreBoundDependencyGraphTests
             structured.StaticDependencyEdges.Select(e =>
                 (e.PredecessorStatementIndex, e.SuccessorStatementIndex)));
         Assert.Equal(2, structured.StaticDependencyEdges
-            .Select(e => e.ObjectIdentity.Key).Distinct().Count());
+            .Select(e => e.ObjectIdentity.Required().Key).Distinct().Count());
     }
 
     [Fact]

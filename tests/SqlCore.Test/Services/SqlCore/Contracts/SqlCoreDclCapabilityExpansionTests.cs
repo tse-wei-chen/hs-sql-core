@@ -28,7 +28,7 @@ public sealed class SqlCoreDclCapabilityExpansionTests
             Assert.Equal("alice", intent.Principal);
             Assert.Equal(SqlCatalogKnowledge.Unknown, intent.Certainty);
             Assert.Equal(SqlSecurityAction.Grant, intent.Action);
-            Assert.Equal(new[] { "app", "orders" }, intent.Target.Parts);
+            Assert.Equal(new[] { "app", "orders" }, intent.Target.Required().Parts);
             Assert.Equal(grant.Syntax.Span.Start, intent.Span.Start);
         });
         Assert.Equal("localhost", grant.SecurityIntents[0].PrincipalHost);
@@ -111,7 +111,7 @@ public sealed class SqlCoreDclCapabilityExpansionTests
             Assert.Equal(SqlSecurityPrincipalKind.Named, intent.PrincipalKind);
             // SQL Server's existing canonical table identifier contract uses
             // uppercase ASCII normalization; don't invent a second DCL rule.
-            Assert.Equal("DBO.ORDERS", intent.Target.DisplayName);
+            Assert.Equal("DBO.ORDERS", intent.Target.Required().DisplayName);
         });
         Assert.All(deny.DetailedEffects, effect =>
         {

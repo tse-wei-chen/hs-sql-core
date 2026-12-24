@@ -97,9 +97,7 @@ module internal RewriteProceduralAnalyzer =
                 (catalog: SqlCatalogState) (syntax: SqlScriptStatementSyntax) =
         let tokens =
             RewriteResourceBudget.withStage "ProceduralLexical" SqlDiagnosticStage.Lexical (fun () ->
-                SourceFrontend.tokenizeScriptValidated syntax.Text sourceDialect sourceProfile)
-            |> List.filter (fun token -> token.Kind <> End)
-            |> List.toArray
+                SourceFrontend.tokenizeScriptValidated OmitEnd syntax.Text sourceDialect sourceProfile)
         let next = RewriteCatalogModel.taintAll catalog
         if sourceDialect = SqlAgentToolType.Postgres
            && tokens.Length > 0 && word tokens[0] = "CREATE" then

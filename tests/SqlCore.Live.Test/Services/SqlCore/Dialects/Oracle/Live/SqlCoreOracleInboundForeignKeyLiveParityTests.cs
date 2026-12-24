@@ -94,7 +94,7 @@ public sealed class SqlCoreOracleInboundForeignKeyLiveParityTests
                     .SelectMany(table => table.Constraints
                         .Where(c => c.Kind == SqlCatalogConstraintKind.ForeignKey)
                         .Select(c => new ForeignKey(
-                            table.QualifiedName!.Parts[^1], c.Name,
+                            table.QualifiedName!.Parts[^1], c.Name.Required(),
                             c.ReferencedIdentity!.Parts[^1],
                             c.Columns.ToArray(), c.ReferencedColumns.ToArray())))
                     .OrderBy(fk => fk.Table, StringComparer.Ordinal)

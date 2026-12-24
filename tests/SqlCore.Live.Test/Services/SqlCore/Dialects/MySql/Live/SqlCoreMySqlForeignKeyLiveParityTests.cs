@@ -108,7 +108,7 @@ public sealed class SqlCoreMySqlForeignKeyLiveParityTests
                 var expected = step.CatalogAfter.Tables.SelectMany(t =>
                         t.Constraints
                         .Where(c => c.Kind == SqlCatalogConstraintKind.ForeignKey)
-                        .Select(c => new Fk(t.QualifiedName!.Parts[^1], c.Name,
+                        .Select(c => new Fk(t.QualifiedName!.Parts[^1], c.Name.Required(),
                             c.ReferencedIdentity!.Parts[^1],
                             c.Columns.ToArray(), c.ReferencedColumns.ToArray())))
                     .OrderBy(x => x.Owner, StringComparer.Ordinal)

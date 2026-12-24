@@ -12,10 +12,10 @@ public sealed class CoreDmlFirebirdUpsertTests
             "UPDATE OR INSERT INTO users (id, name) VALUES (1, 'Alice') MATCHING (id)",
             SqlAgentToolType.Firebird);
         var insert = Assert.IsType<S.Statement.InsertStatement>(parsed.Syntax).Item;
-        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Value);
+        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Required().Value);
 
         Assert.True(conflict.Action.IsUpdateProposedValues);
-        Assert.Equal(["id"], conflict.TargetColumns.Value.Items.Select(IdentifierText).ToArray());
+        Assert.Equal(["id"], conflict.TargetColumns.Required().Value.Items.Select(IdentifierText).ToArray());
         Assert.Equal(["id", "name"], Assert.IsType<S.InsertConflictAction.UpdateProposedValues>(conflict.Action).Item.Items.Select(x => IdentifierText(x.Target)).ToArray());
         Assert.Equal(["id", "name"], Assert.IsType<S.InsertConflictAction.UpdateProposedValues>(conflict.Action).Item.Items.Select(x => IdentifierText(Assert.IsType<S.ConflictValue.ConflictProposedColumn>(x.Value).Item)).ToArray());
     }

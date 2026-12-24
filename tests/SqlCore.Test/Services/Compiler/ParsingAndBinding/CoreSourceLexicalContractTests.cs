@@ -30,6 +30,9 @@ public sealed class CoreSourceLexicalContractTests
     [Theory]
     [InlineData("SELECT E'line\\nnext'", "line\nnext")]
     [InlineData("SELECT $$O'Brien$$", "O'Brien")]
+    [InlineData("sElEcT $標籤_1$a; $tag$ 'b'$標籤_1$", "a; $tag$ 'b'")]
+    [InlineData("select 'a''b''''c'", "a'b''c")]
+    [InlineData("Select N''", "")]
     public void Parse_PostgresDeclaredStringForms_PreserveDecodedValue(string sql, string expected)
     {
         var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
@@ -37,6 +40,38 @@ public sealed class CoreSourceLexicalContractTests
         var literal = Assert.IsType<S.Expr.Literal>(Assert.Single(select.Head.Projection).Expression.Unwrapped);
 
         Assert.Equal(expected, Assert.IsType<S.ScalarValue.Text>(literal.Item).Item);
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres, "\"A\"\"B\"", "A\"B")]
+    [InlineData(SqlAgentToolType.MySQL, "`A``B`", "A`B")]
+    [InlineData(SqlAgentToolType.MsSqlServer, "[A]]B]", "A]B")]
+    public void Parse_DoubledDelimitersAtScanBoundary_PreserveContentAndAlias(
+        SqlAgentToolType provider, string alias, string decoded)
+    {
+        const string prefix = "sElEcT '";
+        var text = new string('x', 4095 - prefix.Length);
+        var sql = prefix + text + "''tail' aS " + alias;
+        var query = SqlDocument.ParseQuery(sql, provider);
+        var select = Assert.IsType<S.Statement.QueryStatement>(query.Syntax).Item;
+        var item = Assert.Single(select.Head.Projection);
+        var literal = Assert.IsType<S.Expr.Literal>(item.Expression.Unwrapped);
+        Assert.Equal(text + "'tail", Assert.IsType<S.ScalarValue.Text>(literal.Item).Item);
+        Assert.Equal(decoded, item.Alias!.Value.Value);
+        Assert.True(item.Alias.Value.WasQuoted);
+        Assert.Equal(sql.Length, select.Span.End);
+    }
+
+    [Fact]
+    public void Parse_KeywordLookalikesAndUnicodeIdentifiers_KeepTheirSpelling()
+    {
+        var query = SqlDocument.ParseQuery(
+            "sElEcT SeLectX, SeLecZ, 訂單Id, _From, current_timestampX fRoM t",
+            SqlAgentToolType.Postgres);
+        var select = Assert.IsType<S.Statement.QueryStatement>(query.Syntax).Item;
+        Assert.Equal(["SeLectX", "SeLecZ", "訂單Id", "_From", "current_timestampX"],
+            select.Head.Projection.Select(item =>
+                Assert.IsType<S.Expr.Column>(item.Expression.Unwrapped).Item.Parts[0].Value));
     }
 
     [Fact]

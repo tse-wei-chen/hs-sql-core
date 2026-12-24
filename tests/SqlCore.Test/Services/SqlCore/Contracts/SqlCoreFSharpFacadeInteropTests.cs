@@ -221,7 +221,7 @@ public sealed class SqlCoreFSharpFacadeInteropTests
         var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
         var cte = Assert.Single(select.Head.Ctes);
         var cteSelect = cte.Query;
-        var predicate = Assert.IsType<S.Expr.Binary>(cteSelect.Head.Where.Value.Unwrapped);
+        var predicate = Assert.IsType<S.Expr.Binary>(cteSelect.Head.Where.Required().Value.Unwrapped);
 
         Assert.Equal(0, select.Span.Start);
         Assert.Equal(sql.Length, select.Span.End);

@@ -14,10 +14,10 @@ public sealed class CoreDmlConflictUpsertTests
             "ON CONFLICT (id) DO UPDATE SET name = excluded.name, email = excluded.email",
             SqlAgentToolType.Postgres);
         var insert = Assert.IsType<S.Statement.InsertStatement>(parsed.Syntax).Item;
-        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Value);
+        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Required().Value);
 
         Assert.True(conflict.Action.IsUpdateProposedValues);
-        Assert.Equal(["id"], conflict.TargetColumns.Value.Items.Select(IdentifierText).ToArray());
+        Assert.Equal(["id"], conflict.TargetColumns.Required().Value.Items.Select(IdentifierText).ToArray());
         Assert.Equal(["name", "email"], Assert.IsType<S.InsertConflictAction.UpdateProposedValues>(conflict.Action).Item.Items.Select(x => IdentifierText(x.Target)).ToArray());
         Assert.Equal(["name", "email"], Assert.IsType<S.InsertConflictAction.UpdateProposedValues>(conflict.Action).Item.Items.Select(x => IdentifierText(Assert.IsType<S.ConflictValue.ConflictProposedColumn>(x.Value).Item)).ToArray());
     }
@@ -30,7 +30,7 @@ public sealed class CoreDmlConflictUpsertTests
             "ON CONFLICT (id) DO UPDATE SET quantity = quantity + excluded.quantity * 2",
             SqlAgentToolType.Postgres);
         var insert = Assert.IsType<S.Statement.InsertStatement>(parsed.Syntax).Item;
-        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Value);
+        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Required().Value);
         var assignment = Assert.Single(Assert.IsType<S.InsertConflictAction.UpdateProposedValues>(conflict.Action).Item.Items);
 
         Assert.Equal("quantity", IdentifierText(assignment.Target));

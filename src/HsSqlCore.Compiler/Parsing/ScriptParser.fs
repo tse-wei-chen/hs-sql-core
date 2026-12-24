@@ -137,8 +137,7 @@ module internal RewriteScriptParser =
         RewriteResourceBudget.withCompilation (fun () ->
             let tokens =
                 RewriteResourceBudget.withStage "ScriptLexical" SqlDiagnosticStage.Lexical (fun () ->
-                    SourceFrontend.tokenizeScriptValidated sql sourceDialect sourceProfile)
-                |> List.toArray
+                    SourceFrontend.tokenizeScriptValidated IncludeEnd sql sourceDialect sourceProfile)
             let result = ResizeArray<SqlScriptStatementSyntax>()
             let diagnostics = ResizeArray<SqlDiagnostic>()
             let captured =

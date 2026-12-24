@@ -138,7 +138,7 @@ public sealed class CoreDdlSchemaCompilerTests
         var another = SqlCoreFacade.CompileDdl("CREATE TABLE other_widgets (id " +
             (provider == SqlAgentToolType.MsSqlServer ? "INT" : "INTEGER") + ")", Options(provider));
         Assert.NotEqual(table.PlanFingerprint, another.PlanFingerprint);
-        Assert.True(table.Changes[0].ObjectIdentity.Parts.Count >= 1);
+        Assert.True(table.Changes[0].ObjectIdentity.Required().Parts.Count >= 1);
         Assert.True(table.Evidence.RequiresPhysicalPreconditions);
     }
 

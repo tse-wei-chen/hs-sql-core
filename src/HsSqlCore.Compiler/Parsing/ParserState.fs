@@ -26,32 +26,53 @@ module internal ParserState =
         inherit Exception()
         member _.Boundary = boundary
 
-    type Cursor(tokens: Token list, dialect: SourceDialect, semantics: SourceSemantics) =
-        let data = List.toArray tokens
+    // Lookahead checks the payload directly, without constructing a token
+    // kind and invoking structural equality for every probe.
+    let inline private keywordIs expected kind =
+        match kind with
+        | Keyword actual -> String.Equals(actual, expected, StringComparison.Ordinal)
+        | _ -> false
+
+    let inline private symbolIs expected kind =
+        match kind with
+        | Symbol actual -> actual = expected
+        | _ -> false
+
+    let inline private isQueryHead kind =
+        match kind with
+        | Keyword "SELECT" | Keyword "WITH" -> true
+        | _ -> false
+
+    type Cursor(data: Token[], dialect: SourceDialect, semantics: SourceSemantics) =
         let mutable index = 0
         // Both syntax and source semantics are immutable for a cursor. A
         // completed boundary can therefore be resumed by its token position
         // without re-entering its Query/Expr subtree on the CLR stack.
         let completed = System.Collections.Generic.Dictionary<ParseBoundary, BoundaryResult>()
 
+        let at position = data[min (data.Length - 1) position].Kind
 
-        // Pair delimiters once, in linear time and with an explicit heap stack.
-        // Used only to elide redundant grouping parentheses, never to change
-        // SELECT subquery, function-call or operator precedence semantics.
-        // Most SQL never needs grouping-chain analysis. Build the delimiter
-        // index lazily so ordinary SELECT/DML hot paths avoid the extra
-        // O(token count) pass and matching-table allocations entirely.
-        let matchingClose = lazy (
-            let positions = Array.create data.Length -1
-            let pending = System.Collections.Generic.Stack<int>()
-            for position = 0 to data.Length - 1 do
-                RewriteResourceBudget.checkpoint ()
-                match data[position].Kind with
-                | Symbol '(' -> pending.Push(position)
-                | Symbol ')' when pending.Count > 0 ->
-                    positions[pending.Pop()] <- position
-                | _ -> ()
-            positions)
+        // Build once on demand. The strict lexer has already proven balance.
+        // Each unmatched '(' temporarily links to the previous opening. Its
+        // closing position replaces that link on pop, so no second stack grows.
+        let mutable matchingClose = Array.empty<int>
+        let matchingCloseAt opening =
+            if matchingClose.Length = 0 then
+                let positions = Array.create data.Length -1
+                let mutable top = -1
+                for position = 0 to data.Length - 1 do
+                    RewriteResourceBudget.checkpoint ()
+                    match data[position].Kind with
+                    | Symbol '(' ->
+                        positions[position] <- top
+                        top <- position
+                    | Symbol ')' ->
+                        let previous = positions[top]
+                        positions[top] <- position
+                        top <- previous
+                    | _ -> ()
+                matchingClose <- positions
+            matchingClose[opening]
 
         member val SchedulingBoundaries = false with get, set
         member val EvaluatingExpression = false with get, set
@@ -66,14 +87,9 @@ module internal ParserState =
             while scanning && index + count < data.Length do
                 RewriteResourceBudget.checkpoint ()
                 let opening = index + count
-                let next = min (data.Length - 1) (opening + 1)
-                let subquery =
-                    match data[next].Kind with
-                    | Keyword "SELECT" | Keyword "WITH" -> true
-                    | _ -> false
-                let close = matchingClose.Value[opening]
-                if data[opening].Kind <> Symbol '('
-                   || subquery
+                let close = matchingCloseAt opening
+                if not (symbolIs '(' data[opening].Kind)
+                   || isQueryHead (at (opening + 1))
                    || close < 0
                    || (count > 0 && close <> previousClose - 1) then
                     scanning <- false
@@ -81,14 +97,13 @@ module internal ParserState =
                     count <- count + 1
                     previousClose <- close
             count
-// The heap Query scheduler may suspend only a complete WHERE EXISTS
+        // The heap Query scheduler may suspend only a complete WHERE EXISTS
         // operand. Any operator after the matching close belongs to the
         // ordinary Pratt/recursive-descent expression grammar.
         member _.StandaloneWhereExists() =
-            if data[index].Kind <> Keyword "EXISTS" ||
-               data[min (data.Length - 1) (index + 1)].Kind <> Symbol '(' then false
+            if not (keywordIs "EXISTS" (at index) && symbolIs '(' (at (index + 1))) then false
             else
-                let close = matchingClose.Value[index + 1]
+                let close = matchingCloseAt (index + 1)
                 if close < 0 then false
                 else
                     let next = data[min (data.Length - 1) (close + 1)]
@@ -99,11 +114,10 @@ module internal ParserState =
                     | Keyword "UNION" | Keyword "INTERSECT" | Keyword "EXCEPT" -> true
                     | _ -> false
 
-// Only a complete, unmodified WHERE identifier IN (SELECT ...)
+        // Only a complete, unmodified WHERE identifier IN (SELECT ...)
         // qualifies for the Query heap scheduler. Any trailing expression
         // operator stays on the original expression grammar.
         member _.StandaloneWhereInSubquery() =
-            let at position = data[min (data.Length - 1) position].Kind
             let mutable cursorIndex = index
             let mutable eligible =
                 match at cursorIndex with
@@ -111,16 +125,15 @@ module internal ParserState =
                 | _ -> false
             if eligible then
                 cursorIndex <- cursorIndex + 1
-                while eligible && at cursorIndex = Symbol '.' do
+                while eligible && symbolIs '.' (at cursorIndex) do
                     match at (cursorIndex + 1) with
                     | Identifier _ -> cursorIndex <- cursorIndex + 2
                     | _ -> eligible <- false
-            if not eligible || at cursorIndex <> Keyword "IN"
-               || at (cursorIndex + 1) <> Symbol '(' then false
+            if not (eligible && keywordIs "IN" (at cursorIndex)
+                    && symbolIs '(' (at (cursorIndex + 1))) then false
             else
-                let body = at (cursorIndex + 2)
-                let subquery = body = Keyword "SELECT" || body = Keyword "WITH"
-                let close = matchingClose.Value[cursorIndex + 1]
+                let subquery = isQueryHead (at (cursorIndex + 2))
+                let close = matchingCloseAt (cursorIndex + 1)
                 if not subquery || close < 0 then false
                 else
                     match at (close + 1) with
@@ -135,15 +148,10 @@ module internal ParserState =
         // also preflighted; nontrivial projections
         // retain the normal expression grammar and error positions.
         member _.StandaloneScalarSelectProjection() =
-            let at position = data[min (data.Length - 1) position].Kind
-            if at index <> Keyword "SELECT"
-               || at (index + 1) <> Symbol '(' then false
+            if not (keywordIs "SELECT" (at index) && symbolIs '(' (at (index + 1))) then false
             else
-                let isQuery =
-                    match at (index + 2) with
-                    | Keyword "SELECT" | Keyword "WITH" -> true
-                    | _ -> false
-                let close = matchingClose.Value[index + 1]
+                let isQuery = isQueryHead (at (index + 2))
+                let close = matchingCloseAt (index + 1)
                 if not isQuery || close < 0 then false
                 else
                     let tail =
@@ -163,10 +171,8 @@ module internal ParserState =
         // Preflight every surrounding token before changing parser control
         // flow; more complex expressions retain the existing grammar.
         member _.StandaloneCaseScalarSelectProjection() =
-            let at position = data[min (data.Length - 1) position].Kind
-            if at index <> Keyword "SELECT"
-               || at (index + 1) <> Keyword "CASE"
-               || at (index + 2) <> Keyword "WHEN" then false
+            if not (keywordIs "SELECT" (at index) && keywordIs "CASE" (at (index + 1))
+                    && keywordIs "WHEN" (at (index + 2))) then false
             else
                 let mutable offset = index + 3
                 let mutable thenIndex = -1
@@ -180,24 +186,24 @@ module internal ParserState =
                     | End | Keyword "ELSE" | Keyword "END" | Keyword "WHEN" ->
                         scanning <- false
                     | Symbol '(' ->
-                        let closing = matchingClose.Value[offset]
+                        let closing = matchingCloseAt offset
                         if closing < 0 then scanning <- false
                         else offset <- closing + 1
                     | _ -> offset <- offset + 1
-                if thenIndex < 0 || at (thenIndex + 1) <> Symbol '(' then false
+                if thenIndex < 0 || not (symbolIs '(' (at (thenIndex + 1))) then false
                 else
                     let openQuery = thenIndex + 1
                     let queryHead = at (openQuery + 1)
-                    let close = matchingClose.Value[openQuery]
-                    if (queryHead <> Keyword "SELECT" && queryHead <> Keyword "WITH")
-                       || close < 0 || at (close + 1) <> Keyword "ELSE" then false
+                    let close = matchingCloseAt openQuery
+                    if not (isQueryHead queryHead) || close < 0
+                       || not (keywordIs "ELSE" (at (close + 1))) then false
                     else
                         let literal =
                             match at (close + 2) with
                             | IntegerLiteral _ | DecimalLiteral _ | ExactNumericLiteral _ | StringLiteral _
                             | Keyword "NULL" | Keyword "TRUE" | Keyword "FALSE" -> true
                             | _ -> false
-                        literal && at (close + 3) = Keyword "END"
+                        literal && keywordIs "END" (at (close + 3))
                         && (match at (close + 4) with
                             | End | Symbol ')' | Symbol ';'
                             | Keyword "FROM" | Keyword "WHERE" | Keyword "GROUP"

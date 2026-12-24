@@ -30,7 +30,7 @@ public sealed class SqlCoreProceduralIntentTests
         Assert.Equal(SqlScriptStatementKind.Procedural, statement.Kind);
         Assert.Equal(SqlEffectCoverage.Partial, statement.EffectCoverage);
         Assert.Equal(expectedKind, intent.InvocationKind);
-        Assert.Equal(name, intent.Routine.DisplayName);
+        Assert.Equal(name, intent.Routine.Required().DisplayName);
         Assert.False(intent.BodyAnalyzed);
         Assert.True(intent.MayExecuteSql);
         Assert.Equal(SqlCatalogKnowledge.Unknown, intent.RuntimeCertainty);
@@ -54,8 +54,8 @@ public sealed class SqlCoreProceduralIntentTests
     {
         var report = Analyze("CALL app.a(); CALL app.b();", SqlAgentToolType.Postgres);
         Assert.Equal(2, report.ProceduralIntents.Count);
-        Assert.Equal("app.a", report.ProceduralIntents[0].Routine.DisplayName);
-        Assert.Equal("app.b", report.ProceduralIntents[1].Routine.DisplayName);
+        Assert.Equal("app.a", report.ProceduralIntents[0].Routine.Required().DisplayName);
+        Assert.Equal("app.b", report.ProceduralIntents[1].Routine.Required().DisplayName);
         Assert.Equal(SqlStatementEffectOperation.InvokeProcedure, report.DetailedEffects[0].Operation);
         Assert.Equal(SqlStatementEffectOperation.InvokeProcedure, report.DetailedEffects[1].Operation);
         Assert.False(report.FinalCatalog.IsClosedWorld);

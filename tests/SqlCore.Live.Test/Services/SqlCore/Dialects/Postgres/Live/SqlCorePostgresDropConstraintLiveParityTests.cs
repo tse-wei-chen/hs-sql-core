@@ -82,7 +82,7 @@ public sealed class SqlCorePostgresDropConstraintLiveParityTests
             var actual = await ReadKeys(db, tx, schema);
             var expected = step.CatalogAfter.Tables.SelectMany(t =>
                     t.Constraints.Select(c => new Key(
-                        t.QualifiedName!.Parts[^1], c.Name,
+                        t.QualifiedName!.Parts[^1], c.Name.Required(),
                         c.Kind switch
                         {
                             SqlCatalogConstraintKind.PrimaryKey => "p",

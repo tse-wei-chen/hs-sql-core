@@ -78,7 +78,7 @@ public sealed class SqlCorePostgresInboundForeignKeyLiveParityTests
                 .SelectMany(table => table.Constraints
                     .Where(fk => fk.Kind == SqlCatalogConstraintKind.ForeignKey)
                     .Select(fk => new ForeignKey(
-                        table.QualifiedName!.Parts[^1], fk.Name,
+                        table.QualifiedName!.Parts[^1], fk.Name.Required(),
                         fk.ReferencedIdentity!.Parts[^1],
                         fk.Columns.ToArray(), fk.ReferencedColumns.ToArray())))
                 .OrderBy(x => x.Table, StringComparer.Ordinal)

@@ -10,7 +10,7 @@ public class CoreAliasSemanticsTests
         const string sql = "SELECT id AS DisplayName FROM users UserScope";
 
         var select = Assert.IsType<S.Statement.QueryStatement>(SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres).Syntax).Item.Head;
-        var sourceAlias = Assert.IsType<S.TableSource.NamedTable>(select.From.Value).Item2?.Value;
+        var sourceAlias = Assert.IsType<S.TableSource.NamedTable>(select.From.Required().Value).Item2?.Value;
         var projectionAlias = Assert.Single(select.Projection).Alias?.Value;
 
         Assert.NotNull(sourceAlias);

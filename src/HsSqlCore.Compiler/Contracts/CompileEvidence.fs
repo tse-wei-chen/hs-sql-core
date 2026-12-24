@@ -16,12 +16,17 @@ module internal CompileEvidenceBuilder =
 
     let schemaVersion = "2026-09-02.1"
 
+    [<Struct; NoEquality; NoComparison>]
+    type private CapabilityBlock =
+        { Items: ImmutableArray<SqlCompileCapabilityEvidence>
+          Encoded: byte[] | null }
+
     type Context =
         private
             { SourceProfile: SqlCompileProfileEvidence
               TargetProfile: SqlCompileProfileEvidence
-              SourceCapabilities: ImmutableArray<SqlCompileCapabilityEvidence>
-              TargetCapabilities: ImmutableArray<SqlCompileCapabilityEvidence>
+              SourceCapabilities: CapabilityBlock
+              TargetCapabilities: CapabilityBlock
               Policy: SqlCompilePolicyEvidence
               Assurances: ImmutableArray<SqlCompileAssuranceEvidence> }
 
@@ -114,12 +119,96 @@ module internal CompileEvidenceBuilder =
                 capability.Detail))
         |> ImmutableArray.CreateRange
 
+    [<AbstractClass>]
+    type private Utf8Writer() =
+        let pool = ArrayPool<byte>.Shared
+        let encoding = Encoding.UTF8
+        let mutable buffer = pool.Rent(8192)
+        let mutable pending = 0
+        let mutable disposed = false
+
+        // Keep the original token bytes and order, batching small writes as the
+        // capability matrix grows. Never split a string across encodings.
+        abstract Write: buffer: byte[] * count: int -> unit
+
+        member this.Flush() =
+            if pending > 0 then
+                this.Write(buffer, pending)
+                pending <- 0
+
+        member this.AppendEncoded(bytes: byte[]) =
+            this.Flush()
+            this.Write(bytes, bytes.Length)
+
+        member private this.EnsureCapacity(required: int) =
+            if required > buffer.Length - pending then this.Flush()
+            if required > buffer.Length then
+                let replacement = pool.Rent(required)
+                pool.Return(buffer)
+                buffer <- replacement
+
+        member this.Append(value: string) =
+            if disposed then
+                raise (ObjectDisposedException("Utf8Writer"))
+            if not (String.IsNullOrEmpty(value)) then
+                let required = encoding.GetByteCount(value)
+                this.EnsureCapacity(required)
+                pending <- pending + encoding.GetBytes(value, 0, value.Length, buffer, pending)
+
+        member this.AppendNullToken() =
+            this.Append("-1:;")
+
+        member this.AppendToken(value: string) =
+            this.Append(value.Length.ToString(CultureInfo.InvariantCulture))
+            this.Append(":")
+            this.Append(value)
+            this.Append(";")
+
+        member this.AppendInt(value: int) =
+            this.AppendToken(value.ToString(CultureInfo.InvariantCulture))
+
+        member this.AppendBool(value: bool) =
+            this.AppendToken(if value then "1" else "0")
+
+        interface IDisposable with
+            member _.Dispose() =
+                if not disposed then
+                    disposed <- true
+                    pool.Return(buffer)
+                    buffer <- [||]
+
+    let private appendCapabilities (writer: Utf8Writer) (block: CapabilityBlock) =
+        match block.Encoded with
+        | null ->
+            let items = block.Items
+            writer.AppendInt(items.Length)
+            for i = 0 to items.Length - 1 do
+                let capability = items[i]
+                writer.AppendInt(int capability.Side)
+                writer.AppendToken(capability.Id)
+                writer.AppendToken(capability.Category)
+                writer.AppendInt(int capability.Status)
+        | bytes -> writer.AppendEncoded(bytes)
+
+    // Serialize the immutable, profile-free snapshot once per provider and side.
+    // Use the same framing as custom profiles. Only these fixed bytes are shared,
+    // never a caller's policy, profile, query, or a mutable hash instance.
+    let private defaultCapabilityBlock side provider =
+        let block = { Items = buildCapabilityEvidence side provider null; Encoded = null }
+        use stream = new IO.MemoryStream()
+        use writer =
+            { new Utf8Writer() with
+                override _.Write(buffer, count) = stream.Write(buffer, 0, count) }
+        appendCapabilities writer block
+        writer.Flush()
+        { block with Encoded = stream.ToArray() }
+
     // Only the profile-free projection is constant. Never cache caller settings or
     // the mutable array exposed by the public matrix through IReadOnlyList.
     let private defaultCapabilities =
         [ for provider in Enum.GetValues<SqlAgentToolType>() do
               for side in [ SqlCompileCapabilitySide.Source; SqlCompileCapabilitySide.Target ] do
-                  yield struct (provider, side), lazy (buildCapabilityEvidence side provider null) ]
+                  yield struct (provider, side), lazy (defaultCapabilityBlock side provider) ]
         |> dict
 
     let private capabilityEvidence side provider (profile: SqlProviderCapabilityProfile | null) =
@@ -127,8 +216,8 @@ module internal CompileEvidenceBuilder =
         | null ->
             match defaultCapabilities.TryGetValue(struct (provider, side)) with
             | true, cached -> cached.Value
-            | _ -> buildCapabilityEvidence side provider null
-        | value -> buildCapabilityEvidence side provider value
+            | _ -> { Items = buildCapabilityEvidence side provider null; Encoded = null }
+        | value -> { Items = buildCapabilityEvidence side provider value; Encoded = null }
 
     let private joinColumns (columns: ImmutableArray<string>) =
         if columns.IsDefaultOrEmpty then String.Empty
@@ -168,22 +257,25 @@ module internal CompileEvidenceBuilder =
         (resultRowAssurance: DmlResultRowAssurance | null)
         (schemaDigest: string option) =
 
-        [
-            match conflictTargetAssurance with
-            | Null -> ()
-            | NonNull value -> yield conflictAssuranceEvidence value
-            match resultRowAssurance with
-            | Null -> ()
-            | NonNull value -> yield resultRowAssuranceEvidence value
-            match schemaDigest with
-            | Some digest ->
-                yield SqlCompileAssuranceEvidence(
-                    "sqlcore.schema_snapshot",
-                    settings [ "sha256", digest ])
-            | None -> ()
-        ]
-        |> Seq.sortBy (fun evidence -> evidence.Kind)
-        |> ImmutableArray.CreateRange
+        match conflictTargetAssurance, resultRowAssurance, schemaDigest with
+        | null, null, None -> ImmutableArray<SqlCompileAssuranceEvidence>.Empty
+        | _ ->
+            [
+                match conflictTargetAssurance with
+                | Null -> ()
+                | NonNull value -> yield conflictAssuranceEvidence value
+                match resultRowAssurance with
+                | Null -> ()
+                | NonNull value -> yield resultRowAssuranceEvidence value
+                match schemaDigest with
+                | Some digest ->
+                    yield SqlCompileAssuranceEvidence(
+                        "sqlcore.schema_snapshot",
+                        settings [ "sha256", digest ])
+                | None -> ()
+            ]
+            |> Seq.sortBy (fun evidence -> evidence.Kind)
+            |> ImmutableArray.CreateRange
 
     let create
         sourceProvider
@@ -220,58 +312,7 @@ module internal CompileEvidenceBuilder =
           Assurances =
             assuranceEvidence conflictTargetAssurance resultRowAssurance schemaDigest }
 
-    type private Utf8HashWriter(hash: IncrementalHash) =
-        let pool = ArrayPool<byte>.Shared
-        let encoding = Encoding.UTF8
-        let mutable buffer = pool.Rent(8192)
-        let mutable pending = 0
-        let mutable disposed = false
-
-        // Keep the original token bytes and order, batching small writes as the
-        // capability matrix grows. Never split a string across encodings.
-        member _.Flush() =
-            if pending > 0 then
-                hash.AppendData(buffer, 0, pending)
-                pending <- 0
-
-        member private this.EnsureCapacity(required: int) =
-            if required > buffer.Length - pending then this.Flush()
-            if required > buffer.Length then
-                let replacement = pool.Rent(required)
-                pool.Return(buffer)
-                buffer <- replacement
-
-        member this.Append(value: string) =
-            if disposed then
-                raise (ObjectDisposedException("Utf8HashWriter"))
-            if not (String.IsNullOrEmpty(value)) then
-                let required = encoding.GetByteCount(value)
-                this.EnsureCapacity(required)
-                pending <- pending + encoding.GetBytes(value, 0, value.Length, buffer, pending)
-
-        member this.AppendNullToken() =
-            this.Append("-1:;")
-
-        member this.AppendToken(value: string) =
-            this.Append(value.Length.ToString(CultureInfo.InvariantCulture))
-            this.Append(":")
-            this.Append(value)
-            this.Append(";")
-
-        member this.AppendInt(value: int) =
-            this.AppendToken(value.ToString(CultureInfo.InvariantCulture))
-
-        member this.AppendBool(value: bool) =
-            this.AppendToken(if value then "1" else "0")
-
-        interface IDisposable with
-            member _.Dispose() =
-                if not disposed then
-                    disposed <- true
-                    pool.Return(buffer)
-                    buffer <- [||]
-
-    let private appendProfile (writer: Utf8HashWriter) (profile: SqlCompileProfileEvidence) =
+    let private appendProfile (writer: Utf8Writer) (profile: SqlCompileProfileEvidence) =
         writer.AppendInt(int profile.Provider)
         match profile.ServerVersion with
         | null -> writer.AppendNullToken()
@@ -282,48 +323,41 @@ module internal CompileEvidenceBuilder =
         else
             writer.AppendNullToken()
         writer.AppendInt(profile.SessionModes.Length)
-        profile.SessionModes |> Seq.iter writer.AppendToken
+        for i = 0 to profile.SessionModes.Length - 1 do
+            writer.AppendToken(profile.SessionModes[i])
         writer.AppendInt(profile.SessionSettings.Length)
-        profile.SessionSettings
-        |> Seq.iter (fun item ->
+        for i = 0 to profile.SessionSettings.Length - 1 do
+            let item = profile.SessionSettings[i]
             writer.AppendToken(item.Name)
-            writer.AppendToken(item.Value))
+            writer.AppendToken(item.Value)
 
-    let private appendCapabilities
-        (writer: Utf8HashWriter)
-        (capabilities: ImmutableArray<SqlCompileCapabilityEvidence>) =
-        writer.AppendInt(capabilities.Length)
-        capabilities
-        |> Seq.iter (fun capability ->
-            writer.AppendInt(int capability.Side)
-            writer.AppendToken(capability.Id)
-            writer.AppendToken(capability.Category)
-            writer.AppendInt(int capability.Status))
-
-    let private appendPolicy (writer: Utf8HashWriter) (policy: SqlCompilePolicyEvidence) =
+    let private appendPolicy (writer: Utf8Writer) (policy: SqlCompilePolicyEvidence) =
         writer.AppendToken(policy.PolicyVersion)
         writer.AppendInt(policy.QueryMaxRows)
         writer.AppendBool(policy.RequireUpdatePredicate)
         writer.AppendBool(policy.RequireDeletePredicate)
         writer.AppendInt(policy.AllowedTables.Length)
-        policy.AllowedTables |> Seq.iter writer.AppendToken
+        for i = 0 to policy.AllowedTables.Length - 1 do
+            writer.AppendToken(policy.AllowedTables[i])
 
     let private appendAssurances
-        (writer: Utf8HashWriter)
+        (writer: Utf8Writer)
         (assurances: ImmutableArray<SqlCompileAssuranceEvidence>) =
         writer.AppendInt(assurances.Length)
-        assurances
-        |> Seq.iter (fun assurance ->
+        for i = 0 to assurances.Length - 1 do
+            let assurance = assurances[i]
             writer.AppendToken(assurance.Kind)
             writer.AppendInt(assurance.Details.Length)
-            assurance.Details
-            |> Seq.iter (fun detail ->
+            for j = 0 to assurance.Details.Length - 1 do
+                let detail = assurance.Details[j]
                 writer.AppendToken(detail.Name)
-                writer.AppendToken(detail.Value)))
+                writer.AppendToken(detail.Value)
 
     let private fingerprint context verdict decisionBoundary decisionCode =
         use hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256)
-        use writer = new Utf8HashWriter(hash)
+        use writer =
+            { new Utf8Writer() with
+                override _.Write(buffer, count) = hash.AppendData(buffer, 0, count) }
         writer.AppendToken(schemaVersion)
         writer.AppendToken(SqlCapabilityMatrix.Version)
         appendProfile writer context.SourceProfile
@@ -350,8 +384,8 @@ module internal CompileEvidenceBuilder =
             SqlCapabilityMatrix.Version,
             context.SourceProfile,
             context.TargetProfile,
-            context.SourceCapabilities,
-            context.TargetCapabilities,
+            context.SourceCapabilities.Items,
+            context.TargetCapabilities.Items,
             context.Policy,
             context.Assurances,
             verdict,
@@ -371,8 +405,8 @@ module internal CompileEvidenceBuilder =
         let context =
             { SourceProfile = evidence.SourceProfile
               TargetProfile = evidence.TargetProfile
-              SourceCapabilities = evidence.SourceCapabilities
-              TargetCapabilities = evidence.TargetCapabilities
+              SourceCapabilities = { Items = evidence.SourceCapabilities; Encoded = null }
+              TargetCapabilities = { Items = evidence.TargetCapabilities; Encoded = null }
               Policy = evidence.Policy
               Assurances = evidence.Assurances }
         build context verdict decisionBoundary decisionCode planFingerprint

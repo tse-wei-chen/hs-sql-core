@@ -163,7 +163,7 @@ public sealed class SqlCoreProviderIdentifierProofTests
     {
         var result = Analyze(provider, sql, Profile(provider, key, setting));
         Assert.Equal(SqlStatementAnalysisStatus.Analyzed, result.Statements[0].Status);
-        Assert.Equal(2, Assert.Single(result.FinalCatalog.Tables).QualifiedName.Parts.Count);
+        Assert.Equal(2, Assert.Single(result.FinalCatalog.Tables).QualifiedName.Required().Parts.Count);
         Assert.Equal(SqlCatalogBindingStatus.Verified, result.Statements[1].CatalogBinding);
         Assert.Empty(result.Diagnostics);
     }

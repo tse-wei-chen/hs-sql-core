@@ -1,6 +1,7 @@
 namespace HsSqlCore.Compiler.Rewrite
 
 open System
+open System.Buffers
 open System.Globalization
 open HsSqlCore.Compiler.Core.Compilation
 open HsSqlCore.Compiler.SqlParsing
@@ -18,10 +19,45 @@ module internal RewriteLexer =
         | Operator of string
         | End
 
+    [<Struct; NoEquality; NoComparison>]
     type Token =
         { Kind: TokenKind
           Start: int
           Length: int }
+
+    type TokenEnding = IncludeEnd | OmitEnd
+
+    // Only the scratch array is pooled. Cursors and script analyzers own their
+    // exact-sized result, so a nested or concurrent parse cannot overwrite it.
+    type private TokenBuffer(sourceLength: int) =
+        let pool = ArrayPool<Token>.Shared
+        let mutable buffer = pool.Rent(min 256 (1 + sourceLength / 4))
+        let mutable count = 0
+
+        member _.Count = count
+
+        member _.Add(token: Token) =
+            if count = buffer.Length then
+                let larger = pool.Rent(count * 2)
+                buffer.AsSpan().CopyTo(larger.AsSpan())
+                pool.Return(buffer, clearArray = true)
+                buffer <- larger
+            buffer[count] <- token
+            count <- count + 1
+
+        member _.Finish(ending) =
+            let size = if ending = IncludeEnd then count + 1 else count
+            let result = Array.zeroCreate<Token> size
+            buffer.AsSpan(0, count).CopyTo(result.AsSpan())
+            if ending = IncludeEnd then
+                result[count] <- { Kind = End; Start = sourceLength; Length = 0 }
+            result
+
+        interface IDisposable with
+            member _.Dispose() =
+                // Token kinds can retain identifiers and literal values.
+                pool.Return(buffer, clearArray = true)
+                buffer <- Array.empty
 
     type DoubleQuoteSemantics =
         | AllowDoubleQuotedIdentifier
@@ -88,19 +124,63 @@ module internal RewriteLexer =
                 Backtick = AllowIdentifierDelimiter
                 Bracket = AllowIdentifierDelimiter }
 
-    let private keywords =
-        set [ "SELECT"; "DISTINCT"; "FROM"; "WHERE"; "AS"; "AND"; "OR"; "NOT"; "NULL"; "TRUE"; "FALSE"
-              "GROUP"; "BY"; "HAVING"; "ORDER"; "ASC"; "DESC"; "LIMIT"; "OFFSET"; "INNER"; "LEFT"; "RIGHT"
-              "FULL"; "OUTER"; "CROSS"; "NATURAL"; "JOIN"; "LATERAL"; "APPLY"; "ON"; "LIKE"; "ILIKE"; "ESCAPE"; "IS"; "IN"; "BETWEEN"; "EXISTS"; "INSERT"; "INTO"
-              "VALUES"; "UPDATE"; "SET"; "DELETE"; "MERGE"; "MATCHED"; "RETURNING"; "OUTPUT"; "DEFAULT"; "UNION"; "ALL"; "INTERSECT"
-              "EXCEPT"; "NULLS"; "FIRST"; "LAST"; "ROWS"; "ROW"; "FETCH"; "NEXT"; "ONLY"; "TOP"; "WITH"
-              "RECURSIVE"; "CASE"; "WHEN"; "THEN"; "ELSE"; "END"; "CAST"; "EXTRACT"; "DATE"; "TIME"; "TIMESTAMP"; "WITHOUT"
-              "INTERVAL"; "USING"; "CONFLICT"; "DO"; "NOTHING"; "EXCLUDED"; "MATCHING"; "DUPLICATE"; "KEY"
-              "FILTER"; "OVER"; "PARTITION"; "RANGE"; "UNBOUNDED"; "PRECEDING"; "FOLLOWING"; "CURRENT"
-              "SEPARATOR"; "WITHIN"; "TIES"; "PERCENT"; "ZONE"; "CURRENT_DATE"; "CURRENT_TIME"; "CURRENT_TIMESTAMP" ]
+    // The grammar's keywords are ASCII. Bucket by length and initial so that
+    // the lexer can compare source spans and reuse immutable Keyword cases.
+    let private keywordBuckets =
+        let names =
+            [| "SELECT"; "DISTINCT"; "FROM"; "WHERE"; "AS"; "AND"; "OR"; "NOT"; "NULL"; "TRUE"; "FALSE"
+               "GROUP"; "BY"; "HAVING"; "ORDER"; "ASC"; "DESC"; "LIMIT"; "OFFSET"; "INNER"; "LEFT"; "RIGHT"
+               "FULL"; "OUTER"; "CROSS"; "NATURAL"; "JOIN"; "LATERAL"; "APPLY"; "ON"; "LIKE"; "ILIKE"; "ESCAPE"; "IS"; "IN"; "BETWEEN"; "EXISTS"; "INSERT"; "INTO"
+               "VALUES"; "UPDATE"; "SET"; "DELETE"; "MERGE"; "MATCHED"; "RETURNING"; "OUTPUT"; "DEFAULT"; "UNION"; "ALL"; "INTERSECT"
+               "EXCEPT"; "NULLS"; "FIRST"; "LAST"; "ROWS"; "ROW"; "FETCH"; "NEXT"; "ONLY"; "TOP"; "WITH"
+               "RECURSIVE"; "CASE"; "WHEN"; "THEN"; "ELSE"; "END"; "CAST"; "EXTRACT"; "DATE"; "TIME"; "TIMESTAMP"; "WITHOUT"
+               "INTERVAL"; "USING"; "CONFLICT"; "DO"; "NOTHING"; "EXCLUDED"; "MATCHING"; "DUPLICATE"; "KEY"
+               "FILTER"; "OVER"; "PARTITION"; "RANGE"; "UNBOUNDED"; "PRECEDING"; "FOLLOWING"; "CURRENT"
+               "SEPARATOR"; "WITHIN"; "TIES"; "PERCENT"; "ZONE"; "CURRENT_DATE"; "CURRENT_TIME"; "CURRENT_TIMESTAMP" |]
+
+        let longest = names |> Array.map String.length |> Array.max
+        let buckets = Array.create ((longest + 1) * 26) Array.empty
+        for name in names do
+            let index = name.Length * 26 + int name[0] - int 'A'
+            buckets[index] <- Array.append buckets[index] [| struct (name, Keyword name) |]
+        buckets
+
+    let private tryKeyword (word: ReadOnlySpan<char>) =
+        let initial = int (Char.ToUpperInvariant(word[0])) - int 'A'
+        let index = word.Length * 26 + initial
+        if initial < 0 || initial >= 26 || index >= keywordBuckets.Length then ValueNone
+        else
+            let candidates = keywordBuckets[index]
+            let mutable found = ValueNone
+            let mutable i = 0
+            while i < candidates.Length && found.IsNone do
+                let struct (name, kind) = candidates[i]
+                if Text.Ascii.EqualsIgnoreCase(word, name.AsSpan()) then found <- ValueSome kind
+                i <- i + 1
+            found
+
+    let private wordKind (word: ReadOnlySpan<char>) =
+        if Text.Ascii.IsValid(word) then
+            match tryKeyword word with
+            | ValueSome kind -> kind
+            | ValueNone -> Identifier(word.ToString(), false)
+        else
+            // Keep the original invariant casing semantics for Unicode names.
+            let text = word.ToString()
+            match tryKeyword (text.ToUpperInvariant().AsSpan()) with
+            | ValueSome kind -> kind
+            | ValueNone -> Identifier(text, false)
 
     let private isIdentifierStart c = Char.IsLetter(c) || c = '_'
     let private isIdentifierPart c = Char.IsLetterOrDigit(c) || c = '_' || c = '$'
+
+    let private validIdentifier (name: ReadOnlySpan<char>) =
+        let mutable valid = name.Length > 0 && isIdentifierStart name[0]
+        let mutable index = 1
+        while valid && index < name.Length do
+            valid <- isIdentifierPart name[index]
+            index <- index + 1
+        valid
 
     // Conservative hard input budgets: guard memory/lexical work before parsing,
     // regardless of dialect or optional schema validation. Deep AST recursion
@@ -119,10 +199,9 @@ module internal RewriteLexer =
     [<Literal>]
     let MaxGroupingNesting = 8192
 
-    let tokenizeWith semantics (sql: string) =
+    let scanWith ending semantics (sql: string) =
         if Object.ReferenceEquals(sql, null) then nullArg "sql"
         let length = sql.Length
-        let tokens = ResizeArray<Token>()
         let mutable i = 0
         let mutable groupingDepth = 0
         let mutable outermostOpen = -1
@@ -174,6 +253,8 @@ module internal RewriteLexer =
                         SqlDiagnosticCategory.Resource,
                         detail,
                         SqlDiagnosticSpan(offset, 1))))
+
+        use tokens = new TokenBuffer(length)
 
         let add kind start finish =
             RewriteResourceBudget.checkpoint ()
@@ -338,19 +419,6 @@ module internal RewriteLexer =
                         "Numeric literal is outside the supported Decimal range."
                         start (finish - start)
 
-        let rejectBackslashIfAmbiguous kind start current =
-            match semantics.Backslash with
-            | BackslashIsLiteral -> ()
-            | RejectMySqlBackslashAmbiguity ->
-                let message =
-                    match kind with
-                    | StringLiteral _ ->
-                        "MySQL backslash escape semantics depend on NO_BACKSLASH_ESCAPES sql_mode; Core rejects single-quoted strings containing backslashes unless the source profile explicitly declares NO_BACKSLASH_ESCAPES."
-                    | Identifier _ ->
-                        "MySQL backslash escape semantics inside quoted identifiers depend on NO_BACKSLASH_ESCAPES sql_mode; Core rejects this identifier unless the source profile explicitly declares NO_BACKSLASH_ESCAPES."
-                    | _ -> invalidOp "Backslash ambiguity guard requires quoted text."
-                parseError message start (current - start + 1)
-
         let isConfiguredIdentifierStart c =
             isIdentifierStart c || (c = '#' && semantics.HashPrefixedIdentifier)
 
@@ -362,42 +430,50 @@ module internal RewriteLexer =
             elif i + 2 >= length then true
             else Char.IsWhiteSpace(sql[i + 2]) || Char.IsControl(sql[i + 2])
 
-        let isValidDollarTag (tag: string) =
-            tag.Length = 0
-            || (isIdentifierStart tag[0]
-                && (tag |> Seq.skip 1 |> Seq.forall isIdentifierPart))
-
-        let tryDollarDelimiter start =
-            if sql[start] <> '$' then None
-            else
-                let tagEnd = sql.IndexOf('$', start + 1)
-                if tagEnd < 0 then None
-                else
-                    let tag = sql.Substring(start + 1, tagEnd - start - 1)
-                    if isValidDollarTag tag then
-                        Some(sql.Substring(start, tagEnd - start + 1), tagEnd)
-                    else None
-
-        let readStandardString start quoteStart description =
+        // Search bounded spans so a long literal still observes the source
+        // budget. Only doubled delimiters need a decoding buffer.
+        let readQuoted start quoteStart closing description =
+            let isString = closing = '\''
+            let checkSlash = closing <> ']' && semantics.Backslash = RejectMySqlBackslashAmbiguity
             i <- quoteStart + 1
-            let buffer = Text.StringBuilder()
+            let mutable segment = i
+            let mutable decoded: Text.StringBuilder | null = null
             let mutable closed = false
             while i < length && not closed do
                 if (i &&& 4095) = 0 then chargeSourceProgress ()
-                if sql[i] = '\'' then
-                    if i + 1 < length && sql[i + 1] = '\'' then
-                        buffer.Append('\'') |> ignore
-                        i <- i + 2
-                    else
-                        i <- i + 1
-                        closed <- true
+                let chunk = sql.AsSpan(i, min (length - i) (4096 - (i &&& 4095)))
+                let offset =
+                    if checkSlash then chunk.IndexOfAny(closing, '\\')
+                    else chunk.IndexOf(closing)
+                if offset < 0 then i <- i + chunk.Length
                 else
+                    i <- i + offset
                     if sql[i] = '\\' then
-                        rejectBackslashIfAmbiguous (StringLiteral String.Empty) start i
-                    buffer.Append(sql[i]) |> ignore
-                    i <- i + 1
+                        let message =
+                            if isString then
+                                "MySQL backslash escape semantics depend on NO_BACKSLASH_ESCAPES sql_mode; Core rejects single-quoted strings containing backslashes unless the source profile explicitly declares NO_BACKSLASH_ESCAPES."
+                            else
+                                "MySQL backslash escape semantics inside quoted identifiers depend on NO_BACKSLASH_ESCAPES sql_mode; Core rejects this identifier unless the source profile explicitly declares NO_BACKSLASH_ESCAPES."
+                        parseError message start (i - start + 1)
+                    elif i + 1 < length && sql[i + 1] = closing then
+                        let buffer =
+                            match decoded with
+                            | null ->
+                                let buffer = Text.StringBuilder()
+                                decoded <- buffer
+                                buffer
+                            | buffer -> buffer
+                        buffer.Append(sql, segment, i - segment + 1) |> ignore
+                        i <- i + 2
+                        segment <- i
+                    else closed <- true
             if not closed then parseError ("Unterminated " + description + ".") start (length - start)
-            add (StringLiteral(buffer.ToString())) start i
+            let value =
+                match decoded with
+                | null -> sql.Substring(segment, i - segment)
+                | buffer -> buffer.Append(sql, segment, i - segment).ToString()
+            i <- i + 1
+            add (if isString then StringLiteral value else Identifier(value, true)) start i
 
         while i < length do
             chargeSourceProgress ()
@@ -451,7 +527,7 @@ module internal RewriteLexer =
                 add (StringLiteral(buffer.ToString())) start i
             elif (c = 'N' || c = 'n') && i + 1 < length && sql[i + 1] = '\'' then
                 let start = i
-                readStandardString start (i + 1) "national string literal"
+                readQuoted start (i + 1) '\'' "national string literal"
             elif (c = 'E' || c = 'e') && i + 1 < length && sql[i + 1] = '\'' then
                 let start = i
                 if not semantics.PostgresEscapeString then
@@ -495,20 +571,30 @@ module internal RewriteLexer =
                 add (StringLiteral(buffer.ToString())) start i
             elif (c = 'X' || c = 'x' || c = 'B' || c = 'b') && i + 1 < length && sql[i + 1] = '\'' then
                 parseError "Typed hex/bit literals are not yet represented by the AST." i 2
-            elif c = '$' && Option.isSome (tryDollarDelimiter i) then
+            elif c = '$' then
                 let start = i
-                if not semantics.PostgresDollarQuotedString then
-                    parseError "PostgreSQL dollar-quoted string is not valid for the configured provider." start 1
-                let delimiter, tagEnd = Option.get (tryDollarDelimiter i)
-                let contentStart = tagEnd + 1
-                let close = sql.IndexOf(delimiter, contentStart, StringComparison.Ordinal)
-                if close < 0 then
-                    parseError "Unterminated PostgreSQL dollar-quoted string." start (length - start)
-                add (StringLiteral(sql.Substring(contentStart, close - contentStart))) start (close + delimiter.Length)
-                i <- close + delimiter.Length
+                let tagEnd = sql.IndexOf('$', start + 1)
+                if tagEnd = start + 1
+                   || (tagEnd > start + 1 && validIdentifier (sql.AsSpan(start + 1, tagEnd - start - 1))) then
+                    if not semantics.PostgresDollarQuotedString then
+                        parseError "PostgreSQL dollar-quoted string is not valid for the configured provider." start 1
+                    let contentStart = tagEnd + 1
+                    let delimiter = sql.AsSpan(start, contentStart - start)
+                    let size = sql.AsSpan(contentStart).IndexOf(delimiter, StringComparison.Ordinal)
+                    if size < 0 then
+                        parseError "Unterminated PostgreSQL dollar-quoted string." start (length - start)
+                    i <- contentStart + size + delimiter.Length
+                    add (StringLiteral(sql.Substring(contentStart, size))) start i
+                else
+                    i <- i + 1
+                    if i >= length || not (Char.IsDigit(sql[i])) then
+                        parseError "Invalid positional parameter. Expected dollar sign followed by digits." start 1
+                    while i < length && Char.IsDigit(sql[i]) do i <- i + 1
+                    let parameterText = sql.Substring(start, i - start)
+                    parseError ("Unbound SQL parameter '" + parameterText + "'.") start (max 1 (i - start))
             elif c = '\'' then
                 let start = i
-                readStandardString start i "string literal"
+                readQuoted start i '\'' "string literal"
             elif c = '"' then
                 let start = i
                 match semantics.DoubleQuote with
@@ -518,81 +604,28 @@ module internal RewriteLexer =
                         "MySQL double-quote semantics depend on ANSI_QUOTES sql_mode; Core rejects this delimiter unless the source profile explicitly declares ANSI_QUOTES or ANSI."
                         start
                         1
-                i <- i + 1
-                let buffer = Text.StringBuilder()
-                let mutable closed = false
-                while i < length && not closed do
-                    if sql[i] = '"' then
-                        if i + 1 < length && sql[i + 1] = '"' then
-                            buffer.Append('"') |> ignore
-                            i <- i + 2
-                        else
-                            i <- i + 1
-                            closed <- true
-                    else
-                        if sql[i] = '\\' then
-                            rejectBackslashIfAmbiguous (Identifier(String.Empty, true)) start i
-                        buffer.Append(sql[i]) |> ignore
-                        i <- i + 1
-                if not closed then parseError "Unterminated quoted identifier." start (length - start)
-                add (Identifier(buffer.ToString(), true)) start i
+                readQuoted start i '"' "quoted identifier"
             elif c = '`' then
                 let start = i
                 match semantics.Backtick with
                 | AllowIdentifierDelimiter -> ()
                 | RejectIdentifierDelimiter ->
                     parseError "Backtick-quoted identifiers are not valid for the configured provider." start 1
-                i <- i + 1
-                let buffer = Text.StringBuilder()
-                let mutable closed = false
-                while i < length && not closed do
-                    if sql[i] = '`' then
-                        if i + 1 < length && sql[i + 1] = '`' then
-                            buffer.Append('`') |> ignore
-                            i <- i + 2
-                        else
-                            i <- i + 1
-                            closed <- true
-                    else
-                        if sql[i] = '\\' then
-                            rejectBackslashIfAmbiguous (Identifier(String.Empty, true)) start i
-                        buffer.Append(sql[i]) |> ignore
-                        i <- i + 1
-                if not closed then parseError "Unterminated quoted identifier." start (length - start)
-                add (Identifier(buffer.ToString(), true)) start i
+                readQuoted start i '`' "quoted identifier"
             elif c = '[' then
                 let start = i
                 match semantics.Bracket with
                 | AllowIdentifierDelimiter -> ()
                 | RejectIdentifierDelimiter ->
                     parseError "Bracket-quoted identifiers are not valid for the configured provider." start 1
-                i <- i + 1
-                let buffer = Text.StringBuilder()
-                let mutable closed = false
-                while i < length && not closed do
-                    if sql[i] = ']' then
-                        if i + 1 < length && sql[i + 1] = ']' then
-                            buffer.Append(']') |> ignore
-                            i <- i + 2
-                        else
-                            i <- i + 1
-                            closed <- true
-                    else
-                        buffer.Append(sql[i]) |> ignore
-                        i <- i + 1
-                if not closed then parseError "Unterminated quoted identifier." start (length - start)
-                add (Identifier(buffer.ToString(), true)) start i
+                readQuoted start i ']' "quoted identifier"
             elif i + 1 < length && c = '{' && sql[i + 1] = '{' then
                 let start = i
                 let close = sql.IndexOf("}}", i + 2, StringComparison.Ordinal)
                 if close < 0 then
                     parseError "Unterminated template parameter." start (length - start)
-                let name = sql.Substring(i + 2, close - i - 2).Trim()
-                let validName =
-                    name.Length > 0
-                    && isIdentifierStart name[0]
-                    && (name |> Seq.skip 1 |> Seq.forall isIdentifierPart)
-                if not validName then
+                let name = sql.AsSpan(i + 2, close - i - 2).Trim()
+                if not (validIdentifier name) then
                     parseError "Invalid template parameter name." start (close + 2 - start)
                 i <- close + 2
                 let parameterText = sql.Substring(start, i - start)
@@ -620,14 +653,6 @@ module internal RewriteLexer =
                 if i >= length || not (isIdentifierStart sql[i]) then
                     parseError "Invalid parameter beginning with '@'." start 1
                 while i < length && isIdentifierPart sql[i] do i <- i + 1
-                let parameterText = sql.Substring(start, i - start)
-                parseError ("Unbound SQL parameter '" + parameterText + "'.") start (max 1 (i - start))
-            elif c = char 36 then
-                let start = i
-                i <- i + 1
-                if i >= length || not (Char.IsDigit(sql[i])) then
-                    parseError "Invalid positional parameter. Expected dollar sign followed by digits." start 1
-                while i < length && Char.IsDigit(sql[i]) do i <- i + 1
                 let parameterText = sql.Substring(start, i - start)
                 parseError ("Unbound SQL parameter '" + parameterText + "'.") start (max 1 (i - start))
             elif Char.IsDigit(c) || (c = '.' && i + 1 < length && Char.IsDigit(sql[i + 1])) then
@@ -674,25 +699,23 @@ module internal RewriteLexer =
                 // Ensure single-token digit loops observe cancellation and
                 // charge source progress before allocating their substring.
                 chargeSourceProgress ()
-                let text = sql.Substring(start, i - start)
+                let text = sql.AsSpan(start, i - start)
                 if not hasDot && not hasExponent then
                     // Huge leading-zero integer lexemes may fit Int64 despite
                     // being millions of digits long. The CLR integer parse is
                     // a separate pass that must not bypass the lexical quota.
                     RewriteResourceBudget.charge (int64 text.Length)
-                    match Int64.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture) with
-                    | true, value -> add (IntegerLiteral value) start i
-                    | _ -> decimalLiteral text start i
+                    let mutable value = 0L
+                    if Int64.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, &value) then
+                        add (IntegerLiteral value) start i
+                    else decimalLiteral (text.ToString()) start i
                 else
-                    decimalLiteral text start i
+                    decimalLiteral (text.ToString()) start i
             elif isConfiguredIdentifierStart c then
                 let start = i
                 i <- i + 1
                 while i < length && isConfiguredIdentifierPart sql[i] do i <- i + 1
-                let text = sql.Substring(start, i - start)
-                let upper = text.ToUpperInvariant()
-                if keywords.Contains upper then add (Keyword upper) start i
-                else add (Identifier(text, false)) start i
+                add (wordKind (sql.AsSpan(start, i - start))) start i
             else
                 // Match the longest operator directly on source characters.
                 // Do not allocate speculative two/three-character substrings
@@ -740,8 +763,7 @@ module internal RewriteLexer =
         // opens). Only balanced, excessively nested SQL is Resource.
         if overNestingAt >= 0 then nestingResourceError overNestingAt
 
-        tokens.Add({ Kind = End; Start = length; Length = 0 })
-        tokens |> Seq.toList
+        tokens.Finish(ending)
 
-
+    let tokenizeWith semantics sql = scanWith IncludeEnd semantics sql
     let tokenize (sql: string) = tokenizeWith LexicalSemantics.standard sql

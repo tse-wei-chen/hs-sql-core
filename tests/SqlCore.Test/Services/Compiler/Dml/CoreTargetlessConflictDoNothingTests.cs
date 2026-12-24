@@ -13,7 +13,7 @@ public sealed class CoreTargetlessConflictDoNothingTests
     {
         var parsed = SqlDocument.ParseDml(PostgresSql, SqlAgentToolType.Postgres);
         var insert = Assert.IsType<S.Statement.InsertStatement>(parsed.Syntax).Item;
-        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Value);
+        var conflict = Assert.IsType<S.InsertConflict>(insert.Conflict.Required().Value);
 
         Assert.Equal(S.InsertConflictAction.DoNothing, conflict.Action);
         Assert.Null(conflict.TargetColumns);

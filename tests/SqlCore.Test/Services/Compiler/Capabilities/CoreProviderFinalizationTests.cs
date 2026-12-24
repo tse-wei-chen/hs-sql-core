@@ -14,7 +14,7 @@ public class CoreProviderFinalizationTests
         var query = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
         var condition = Assert.Single(query.Head.Projection);
         Assert.True(condition.Expression.Unwrapped.IsScalarSubquery);
-        Assert.Equal("order_count", condition.Alias.Value.Value);
+        Assert.Equal("order_count", condition.Alias.Required().Value.Value);
     }
 
     [Fact]

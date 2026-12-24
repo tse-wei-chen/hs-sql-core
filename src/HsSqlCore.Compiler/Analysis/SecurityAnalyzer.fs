@@ -66,8 +66,7 @@ module internal RewriteSecurityAnalyzer =
             || (not allowDotsAndHyphens && c = '_')))
 
     let private parse sourceDialect (sourceProfile: SqlProviderCapabilityProfile | null)
-                      (tokens: Token list) : ParsedDcl =
-        let values = tokens |> List.filter (fun t -> t.Kind <> End) |> List.toArray
+                      (values: Token[]) : ParsedDcl =
         let mutable index = 0
         let current () =
             if index < values.Length then Some values[index] else None
@@ -305,7 +304,7 @@ module internal RewriteSecurityAnalyzer =
                 (syntax: SqlScriptStatementSyntax) =
         let tokens =
             RewriteResourceBudget.withStage "SecurityLexical" SqlDiagnosticStage.Lexical (fun () ->
-                SourceFrontend.tokenizeScriptValidated syntax.Text sourceDialect sourceProfile)
+                SourceFrontend.tokenizeScriptValidated OmitEnd syntax.Text sourceDialect sourceProfile)
         let action = function
             | Grant -> SqlSecurityAction.Grant
             | Revoke -> SqlSecurityAction.Revoke

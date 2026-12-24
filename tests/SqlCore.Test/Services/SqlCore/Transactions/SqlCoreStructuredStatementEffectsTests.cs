@@ -21,7 +21,7 @@ public sealed class SqlCoreStructuredStatementEffectsTests
         Assert.Equal(SqlEffectKind.ChangeSchema, create.Kind);
         Assert.Equal(SqlStatementEffectOperation.CreateTable, create.Operation);
         Assert.Equal("public.Orders", create.ObjectName);
-        Assert.Equal(new[] { "public", "Orders" }, create.ObjectIdentity.Parts);
+        Assert.Equal(new[] { "public", "Orders" }, create.ObjectIdentity.Required().Parts);
         Assert.Equal(SqlCatalogKnowledge.Known, create.Certainty);
         Assert.Equal(result.Statements[0].Syntax.Span.Start, create.Span.Start);
         var add = Assert.Single(result.Statements[1].DetailedEffects);

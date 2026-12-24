@@ -160,7 +160,7 @@ public sealed class SqlCorePostgresLiveDdlParityTests
             Assert.Single(analysis.Statements[4].Changes).Operation);
         Assert.Equal(schema + ".replacement",
             Assert.Single(analysis.FinalCatalog.Views
-                .Single(v => v.Name == schema + ".v").Dependencies).DisplayName);
+                .Single(v => v.Name == schema + ".v").Dependencies).Required().DisplayName);
 
         var oldColumnDrop = $"ALTER TABLE {schema}.original DROP COLUMN id;";
         var newColumnDrop = $"ALTER TABLE {schema}.replacement DROP COLUMN id;";
@@ -543,7 +543,7 @@ public sealed class SqlCorePostgresLiveDdlParityTests
             Assert.Single(staticReplace.Statements[5].Changes).Operation);
         Assert.Equal(new[] { schema + ".backup", schema + ".lines" },
             staticReplace.FinalCatalog.Views.Single(v => v.Name == schema + ".v")
-                .Dependencies.Select(d => d.DisplayName));
+                .Dependencies.Select(d => d.Required().DisplayName));
         await Execute(db, tx, replace);
         await Execute(db, tx, $"ALTER TABLE {schema}.orders DROP COLUMN title;");
         await Execute(db, tx, "SAVEPOINT joined_guard3");
@@ -830,7 +830,7 @@ public sealed class SqlCorePostgresLiveDdlParityTests
         Assert.Equal(new[] { "order_id", "line_id", "ship_id" }, view.Columns.Select(c => c.Name));
         Assert.Equal(new[] { true, true, false }, view.Columns.Select(c => c.Nullable));
         Assert.Equal(new[] { schema + ".orders", schema + ".lines", schema + ".shipments" },
-            view.Dependencies.Select(d => d.DisplayName));
+            view.Dependencies.Select(d => d.Required().DisplayName));
         Assert.Equal(new[] { "id", "tenant" }, view.SourceBindings[0].Columns);
         Assert.Equal(new[] { "line_id", "order_id", "tenant" }, view.SourceBindings[1].Columns);
         Assert.Equal(new[] { "ship_id", "line_id", "tenant" }, view.SourceBindings[2].Columns);

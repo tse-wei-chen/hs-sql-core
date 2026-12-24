@@ -88,7 +88,7 @@ public sealed class SqlCoreMySqlKeyIndexNamespaceLiveParityTests
                             .Where(c => c.Kind != SqlCatalogConstraintKind.ForeignKey)
                             .SelectMany(c => c.Columns.Select((column, n) => new IndexPart(
                                 t.QualifiedName!.Parts[^1],
-                                c.Kind == SqlCatalogConstraintKind.PrimaryKey ? "PRIMARY" : c.Name,
+                                c.Kind == SqlCatalogConstraintKind.PrimaryKey ? "PRIMARY" : c.Name.Required(),
                                 column, n + 1, 0)))
                         .Concat(t.Indexes.SelectMany(index =>
                             index.Columns.Select((column, n) => new IndexPart(

@@ -46,7 +46,7 @@ public sealed class SqlCoreFunctionReturnDiagnosticProvenanceTests
         Assert.Equal(SqlDiagnosticCategory.Semantic, diagnostic.Category);
         var start = sql.IndexOf("$fn$", StringComparison.Ordinal) + 4;
         var end = sql.LastIndexOf("$fn$", StringComparison.Ordinal);
-        Assert.InRange(diagnostic.Span.Start, start, end);
+        Assert.InRange(diagnostic.Span.Required().Start, start, end);
         Assert.InRange(diagnostic.Span.End, diagnostic.Span.Start + 1, end);
         Assert.True(statement.Effects.HasFlag(SqlEffectKind.UnknownEffects));
         Assert.False(report.FinalCatalog.IsClosedWorld);
@@ -76,7 +76,7 @@ public sealed class SqlCoreFunctionReturnDiagnosticProvenanceTests
         {
             var start = sql.IndexOf("$fn$", StringComparison.Ordinal) + 4;
             var end = sql.LastIndexOf("$fn$", StringComparison.Ordinal);
-            Assert.InRange(diagnostic.Span.Start, start, end);
+            Assert.InRange(diagnostic.Span.Required().Start, start, end);
             Assert.True(diagnostic.Span.End <= end);
         }
         Assert.False(report.FinalCatalog.IsClosedWorld);
@@ -93,7 +93,7 @@ public sealed class SqlCoreFunctionReturnDiagnosticProvenanceTests
         var diagnostic = Assert.Single(report.Diagnostics);
         Assert.Equal("SQL_PROCEDURAL_RETURN_TYPE_MISMATCH", diagnostic.Code);
         var body = (first + second).LastIndexOf("SELECT FALSE;", StringComparison.Ordinal);
-        Assert.InRange(diagnostic.Span.Start, body, body + "SELECT FALSE;".Length);
+        Assert.InRange(diagnostic.Span.Required().Start, body, body + "SELECT FALSE;".Length);
     }
 
     [Fact]

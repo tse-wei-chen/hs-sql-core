@@ -11,12 +11,12 @@ public class QuerySyntaxTests
 
         var statement = Assert.IsType<S.Statement.QueryStatement>(SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres).Syntax).Item.Head;
 
-        var source = Assert.IsType<S.TableSource.NamedTable>(statement.From.Value);
+        var source = Assert.IsType<S.TableSource.NamedTable>(statement.From.Required().Value);
         Assert.Equal("sales", source.Item1.Parts[0].Value);
         Assert.Equal("orders", source.Item1.Parts[1].Value);
         Assert.Equal("o", source.Item2?.Value.Value);
         Assert.Equal(2, statement.Projection.Length);
-        var predicate = Assert.IsType<S.Expr.Binary>(statement.Where.Value.Unwrapped);
+        var predicate = Assert.IsType<S.Expr.Binary>(statement.Where.Required().Value.Unwrapped);
         Assert.Equal(S.BinaryOperator.And, predicate.Item1);
         Assert.IsType<S.Expr.InList>(predicate.Item3.Unwrapped);
     }
@@ -27,7 +27,7 @@ public class QuerySyntaxTests
         const string sql = "SELECT id FROM users WHERE deleted_at IS NOT NULL";
 
         var statement = Assert.IsType<S.Statement.QueryStatement>(SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres).Syntax).Item.Head;
-        var predicate = Assert.IsType<S.Expr.IsNull>(statement.Where.Value.Unwrapped);
+        var predicate = Assert.IsType<S.Expr.IsNull>(statement.Where.Required().Value.Unwrapped);
 
         Assert.True(predicate.Item2);
     }
@@ -69,6 +69,6 @@ public class QuerySyntaxTests
         Assert.Equal(S.WindowFrameUnit.Rows, windowed.Item2.Frame.Value.Unit);
         var frame = windowed.Item2.Frame.Value;
         Assert.Equal(1, Assert.IsType<S.WindowFrameBound.Preceding>(frame.Start).Item.Value);
-        Assert.True(frame.End.Value.IsCurrentRow);
+        Assert.True(frame.End.Required().Value.IsCurrentRow);
     }
 }

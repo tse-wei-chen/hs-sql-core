@@ -41,7 +41,7 @@ public sealed class SqlCorePostgresRightFullViewNullabilityProofTests
             view.Columns.Select(c => c.Nullable));
         Assert.All(view.Columns, c => Assert.Equal("INTEGER", c.TypeName));
         Assert.Equal(new[] { "app.orders", "app.details" },
-            view.Dependencies.Select(d => d.DisplayName));
+            view.Dependencies.Select(d => d.Required().DisplayName));
         Assert.Equal(new[] { "id" }, view.SourceBindings[0].Columns);
         Assert.Equal(new[] { "id", "amount", "order_id" }, view.SourceBindings[1].Columns);
         Assert.True(result.FinalCatalog.IsClosedWorld);
@@ -171,7 +171,7 @@ public sealed class SqlCorePostgresRightFullViewNullabilityProofTests
         var view = Assert.Single(result.FinalCatalog.Views);
         Assert.Equal(new[] { expectedLeft, expectedRight }, view.Columns.Select(c => c.Nullable));
         Assert.Equal(new[] { "app.orders", "app.details" },
-            view.Dependencies.Select(d => d.DisplayName));
+            view.Dependencies.Select(d => d.Required().DisplayName));
     }
 
     [Theory]

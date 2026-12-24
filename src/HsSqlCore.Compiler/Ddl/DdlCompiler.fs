@@ -61,8 +61,7 @@ module internal RewriteDdlCompiler =
                 text.Substring(0, text.Length - 1).TrimEnd()
             else text
         let tokens =
-            SourceFrontend.tokenizeSourceValidated sqlText options.SourceDialect options.SourceProfile
-            |> List.toArray
+            SourceFrontend.tokenizeSourceValidated RewriteLexer.IncludeEnd sqlText options.SourceDialect options.SourceProfile
         match RewriteStatementDispatch.verifySchema options.SourceDialect options.SourceProfile tokens with
         | RewriteStatementDispatch.ProvenSchema proof ->
             ParsedDdl (RewriteStatementDispatch.schemaOperation proof)

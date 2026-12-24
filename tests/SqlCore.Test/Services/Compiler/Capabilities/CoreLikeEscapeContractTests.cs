@@ -13,10 +13,10 @@ public sealed class CoreLikeEscapeContractTests
             SqlAgentToolType.Postgres);
 
         var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
-        var like = Assert.IsType<S.Expr.Like>(select.Head.Where.Value.Unwrapped);
+        var like = Assert.IsType<S.Expr.Like>(select.Head.Where.Required().Value.Unwrapped);
 
         Assert.False(like.caseInsensitive);
-        Assert.Equal('!', S.LikeEscapeModule.value(like.escape.Value));
+        Assert.Equal('!', S.LikeEscapeModule.value(like.escape.Required().Value));
     }
 
     [Fact]
@@ -27,11 +27,11 @@ public sealed class CoreLikeEscapeContractTests
             SqlAgentToolType.Postgres);
 
         var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
-        var like = Assert.IsType<S.Expr.Like>(select.Head.Where.Value.Unwrapped);
+        var like = Assert.IsType<S.Expr.Like>(select.Head.Where.Required().Value.Unwrapped);
 
         Assert.True(like.negated);
         Assert.False(like.caseInsensitive);
-        Assert.Equal('!', S.LikeEscapeModule.value(like.escape.Value));
+        Assert.Equal('!', S.LikeEscapeModule.value(like.escape.Required().Value));
     }
 
     [Fact]
@@ -82,9 +82,9 @@ public sealed class CoreLikeEscapeContractTests
             MySqlProfile("NO_BACKSLASH_ESCAPES"));
 
         var select = Assert.IsType<S.Statement.QueryStatement>(parsed.Syntax).Item;
-        var like = Assert.IsType<S.Expr.Like>(select.Head.Where.Value.Unwrapped);
+        var like = Assert.IsType<S.Expr.Like>(select.Head.Where.Required().Value.Unwrapped);
 
-        Assert.Equal('!', S.LikeEscapeModule.value(like.escape.Value));
+        Assert.Equal('!', S.LikeEscapeModule.value(like.escape.Required().Value));
     }
 
     [Theory]

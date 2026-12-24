@@ -35,11 +35,11 @@ public sealed class SqlCorePostgresInnerJoinViewProofTests
         var view = Assert.Single(result.FinalCatalog.Views);
         Assert.Equal(new[] { "public_id", "total" }, view.Columns.Select(c => c.Name));
         Assert.Equal(new[] { "app.orders", "app.lines" },
-            view.Dependencies.Select(d => d.DisplayName));
+            view.Dependencies.Select(d => d.Required().DisplayName));
         Assert.Equal(2, view.SourceBindings.Count);
-        Assert.Equal("app.orders", view.SourceBindings[0].Relation.DisplayName);
+        Assert.Equal("app.orders", view.SourceBindings[0].Relation.Required().DisplayName);
         Assert.Equal(new[] { "id" }, view.SourceBindings[0].Columns);
-        Assert.Equal("app.lines", view.SourceBindings[1].Relation.DisplayName);
+        Assert.Equal("app.lines", view.SourceBindings[1].Relation.Required().DisplayName);
         Assert.Equal(new[] { "amount", "order_id" }, view.SourceBindings[1].Columns);
         Assert.True(result.FinalCatalog.IsClosedWorld);
     }
@@ -103,7 +103,7 @@ public sealed class SqlCorePostgresInnerJoinViewProofTests
             Assert.Single(result.Statements[5].Changes).Operation);
         var v = result.FinalCatalog.Views.Single(v => v.Name == "app.v");
         Assert.Equal(new[] { "app.backup", "app.lines" },
-            v.Dependencies.Select(d => d.DisplayName));
+            v.Dependencies.Select(d => d.Required().DisplayName));
         Assert.Equal("public_id", Assert.Single(v.Columns).Name);
         Assert.Equal("app.v", Assert.Single(result.FinalCatalog.Views
             .Single(v => v.Name == "app.child").Dependencies)!.DisplayName);
