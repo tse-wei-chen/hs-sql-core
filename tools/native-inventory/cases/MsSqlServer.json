@@ -1,4 +1,5 @@
 {
+  "SUBSTRING": ["'abc', 2, 1","b"],
   "LEFT": ["'abcd', 2","ab"],
   "RIGHT": ["'abcd', 2","cd"],
   "NCHAR": ["65","A"],

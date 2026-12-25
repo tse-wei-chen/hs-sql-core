@@ -65,7 +65,8 @@ module internal RewriteParser =
                     let current = pending.[last]
                     cursor.Position <-
                         match current with
-                        | ExpressionBoundary position | QueryBoundary position -> position
+                        | ExpressionBoundary position | PositionNeedleBoundary position
+                        | QueryBoundary position -> position
                     try
                         let result =
                             match current with
@@ -74,6 +75,13 @@ module internal RewriteParser =
                                 cursor.EvaluatingExpression <- true
                                 let expression = parseOr cursor
                                 ExpressionResult(expression, cursor.Position)
+                            | PositionNeedleBoundary _ ->
+                                // IN separates POSITION operands here. Parse up to comparison
+                                // precedence, scheduling nested calls on the same work stack.
+                                RewriteStackSafety.parse cursor.Current.Start
+                                cursor.EvaluatingExpression <- true
+                                let needle = parseAdd cursor
+                                ExpressionResult(needle, cursor.Position)
                             | QueryBoundary _ ->
                                 cursor.EvaluatingExpression <- false
                                 let query = parseQueryCore cursor
@@ -780,7 +788,83 @@ module internal RewriteParser =
             requireSourceParseCapability cursor.Current cursor.SourceExpressions.QuotedFunction
         if FunctionName.isQualified modeledName then
             requireSourceParseCapability cursor.Current cursor.SourceExpressions.QualifiedFunction
+        let simpleName =
+            match Identifier.parts name with
+            | [ part ] when not part.WasQuoted && not part.PreserveSpelling -> part.Value
+            | _ -> String.Empty
+        let named value = simpleName.Equals(value, StringComparison.OrdinalIgnoreCase)
+        let opening = cursor.Current
         expectSymbol '(' cursor
+        if named "POSITION" || named "SUBSTRING" || named "SUBSTR" || named "OVERLAY" then
+            parseStringFunction modeledName (simpleName.ToUpperInvariant()) opening cursor
+        else
+            parseOrdinaryFunction modeledName (named "REGEXP_LIKE") cursor
+
+    and private parseStringFunction modeledName (name: string) opening (cursor: Cursor) =
+        let word expected =
+            match cursor.Current.Kind with
+            | Identifier(value, false) when value.Equals(expected, StringComparison.OrdinalIgnoreCase) ->
+                cursor.Advance()
+                true
+            | _ -> false
+        let expression () = parseExpression cursor
+        let takeLength () = if word "FOR" then [expression ()] else []
+        let unsupported () =
+            rejectSourceParseCapability opening (
+                "SQL capability 'function." + name.ToLowerInvariant()
+                + "' syntax is unavailable for " + sourceDialectName cursor.Dialect + ".")
+        let values =
+            match name, cursor.Dialect with
+            | "POSITION", (SourceDialect.PostgreSql | SourceDialect.MySql | SourceDialect.Firebird) ->
+                let needle =
+                    match resolveBoundary cursor (PositionNeedleBoundary cursor.Position) with
+                    | ExpressionResult(value, _) -> value
+                    | _ -> invalidOp "POSITION operand continuation produced a Query."
+                if cursor.Dialect = SourceDialect.Firebird && acceptSymbol ',' cursor then
+                    let haystack = expression ()
+                    if acceptSymbol ',' cursor then [needle; haystack; expression ()]
+                    else [needle; haystack]
+                else
+                    expectKeyword "IN" cursor
+                    [needle; expression ()]
+            | "OVERLAY", (SourceDialect.PostgreSql | SourceDialect.Firebird) ->
+                let value = expression ()
+                if not (word "PLACING") then fail cursor.Current "OVERLAY requires PLACING"
+                let replacement = expression ()
+                expectKeyword "FROM" cursor
+                let start = expression ()
+                value :: replacement :: start :: takeLength ()
+            | "SUBSTRING", (SourceDialect.PostgreSql | SourceDialect.MySql | SourceDialect.Firebird | SourceDialect.SQLite | SourceDialect.SqlServer)
+            | "SUBSTR", (SourceDialect.PostgreSql | SourceDialect.MySql | SourceDialect.SQLite | SourceDialect.Oracle) ->
+                let value = expression ()
+                if acceptKeyword "FROM" cursor then
+                    if not (cursor.Dialect = SourceDialect.MySql
+                            || (name = "SUBSTRING" && (cursor.Dialect = SourceDialect.PostgreSql
+                                                      || cursor.Dialect = SourceDialect.Firebird))) then
+                        unsupported ()
+                    let start = expression ()
+                    value :: start :: takeLength ()
+                else
+                    if cursor.Dialect = SourceDialect.Firebird then fail cursor.Current "SUBSTRING requires FROM"
+                    expectSymbol ',' cursor
+                    let start = expression ()
+                    if acceptSymbol ',' cursor then [value; start; expression ()]
+                    else [value; start]
+            | _ ->
+                unsupported ()
+                []
+        expectSymbol ')' cursor
+        if values |> List.exists (fun arg -> match Expr.unspan arg with Wildcard _ -> true | _ -> false) then
+            fail opening (name + " requires scalar arguments")
+        FunctionCall
+            { Name = modeledName
+              Arguments = values
+              IsDistinct = false
+              AggregateOrderBy = []
+              AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+              AggregateSeparator = None }
+
+    and private parseOrdinaryFunction modeledName isRawRegex (cursor: Cursor) =
         let distinct = acceptKeyword "DISTINCT" cursor
         if not distinct then
             acceptKeyword "ALL" cursor |> ignore
@@ -813,12 +897,6 @@ module internal RewriteParser =
             expectSymbol ')' cursor
 
         let values = arguments |> Seq.toList
-        let isRawRegex =
-            Identifier.parts name
-            |> function
-                | [ part ] when not part.WasQuoted && not part.PreserveSpelling ->
-                    part.Value.Equals("REGEXP_LIKE", StringComparison.OrdinalIgnoreCase)
-                | _ -> false
         if isRawRegex then
             if not aggregateOrderBy.IsEmpty || aggregateSeparator.IsSome then
                 fail cursor.Current "REGEXP_LIKE cannot carry aggregate modifiers"
@@ -1142,30 +1220,11 @@ module internal RewriteParser =
         if acceptSymbol '(' cursor then
             let query = parseQuery cursor
             expectSymbol ')' cursor
-            acceptKeyword "AS" cursor |> ignore
-            let alias =
-                match cursor.Current.Kind with
-                | Identifier _ -> identifierPart cursor
-                | Keyword value when isContextualIdentifierKeyword value -> identifierPart cursor
-                | _ -> fail cursor.Current "Derived table requires an alias"
-            if isLateral then LateralDerivedTable(query, alias)
-            else DerivedTable(query, alias)
+            TableModifiers.derived cursor query isLateral
         elif isLateral then
             fail cursor.Current "Core currently models LATERAL only for derived subqueries"
         else
-            let name = identifier cursor
-            let alias =
-                if acceptKeyword "AS" cursor then Some(identifierPart cursor)
-                elif isOracleMinusSet cursor then None
-                else
-                    match cursor.Current.Kind with
-                    | Identifier _ -> Some(identifierPart cursor)
-                    | Keyword "FETCH" when not (isKeyword "FIRST" (cursor.Peek 1) || isKeyword "NEXT" (cursor.Peek 1)) ->
-                        Some(identifierPart cursor)
-                    | Keyword value when value <> "FETCH" && isContextualIdentifierKeyword value ->
-                        Some(identifierPart cursor)
-                    | _ -> None
-            NamedTable(name, alias)
+            TableModifiers.named cursor
 
     and private parseJoin (cursor: Cursor) =
         let requireJoinProof proof =
@@ -1714,35 +1773,15 @@ module internal RewriteParser =
             if acceptSymbol '(' cursor then
                 scheduleQuery (fun query ->
                     expectSymbol ')' cursor
-                    acceptKeyword "AS" cursor |> ignore
-                    let alias =
-                        match cursor.Current.Kind with
-                        | Identifier _ -> identifierPart cursor
-                        | Keyword value when isContextualIdentifierKeyword value ->
-                            identifierPart cursor
-                        | _ -> fail cursor.Current "Derived table requires an alias"
-                    let source =
-                        if isLateral then LateralDerivedTable(query, alias)
-                        else DerivedTable(query, alias)
+                    let source = TableModifiers.derived cursor query isLateral
                     push (fun () -> complete source))
             elif isLateral then
                 fail cursor.Current "Core currently models LATERAL only for derived subqueries"
             else
                 // Named tables have no nested Query boundary, and retain the
                 // same alias/identifier parser as the existing source path.
-                let name = identifier cursor
-                let alias =
-                    if acceptKeyword "AS" cursor then Some(identifierPart cursor)
-                    elif isOracleMinusSet cursor then None
-                    else
-                        match cursor.Current.Kind with
-                        | Identifier _ -> Some(identifierPart cursor)
-                        | Keyword "FETCH" when not (isKeyword "FIRST" (cursor.Peek 1) || isKeyword "NEXT" (cursor.Peek 1)) ->
-                            Some(identifierPart cursor)
-                        | Keyword value when value <> "FETCH" && isContextualIdentifierKeyword value ->
-                            Some(identifierPart cursor)
-                        | _ -> None
-                push (fun () -> complete (NamedTable(name, alias)))
+                let source = TableModifiers.named cursor
+                push (fun () -> complete source)
 
         and scheduleSelectWithCtes (ctes: Cte list) (complete: Select * NonNegativeRowCount option -> unit) =
             if cursor.StandaloneCaseScalarSelectProjection() then
@@ -2494,6 +2533,10 @@ module internal RewriteParser =
             | Keyword "DELETE" -> DeleteStatement(parseDelete cursor)
             | Keyword "MERGE" -> MergeStatement(parseMerge cursor)
             | _ -> fail cursor.Current "Expected SELECT, INSERT, UPDATE, DELETE, or MERGE"
+        match cursor.TableModifierToken, statement with
+        | ValueNone, _ | _, QueryStatement _ -> ()
+        | ValueSome token, _ ->
+            rejectSourceParseCapability token "Table sampling, PIVOT and UNPIVOT require a query statement."
         match statement with
         | UpdateStatement update when update.TargetAlias.IsSome
                                       && (not update.From.IsEmpty || not update.Returning.IsEmpty) ->

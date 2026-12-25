@@ -160,6 +160,7 @@ module internal RewriteAstTraversal =
                 | ScalarSubquery _ | Exists _ | InSubquery _ -> true
                 | _ -> false) expression)
         let terminalSource = function
+            | ModifiedTable _ -> false
             | NamedTable _ | CteTable _ -> true
             | DerivedTable _ | LateralDerivedTable _ -> false
         let head = query.Head
@@ -187,6 +188,7 @@ module internal RewriteAstTraversal =
                     not (isTerminalQuery child)
                 | _ -> false) expression)
         let localSource = function
+            | ModifiedTable _ -> false
             | NamedTable _ | CteTable _ -> true
             | DerivedTable(child, _) | LateralDerivedTable(child, _) -> isTerminalQuery child
         let head = query.Head
@@ -314,6 +316,7 @@ module internal RewriteAstTraversal =
                 select.From |> Option.iter (fun value -> push (SourceNode value))
             | SourceNode source ->
                 match source with
+                | ModifiedTable(input, _) -> push (SourceNode input)
                 | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     push (QueryNode query)
@@ -794,11 +797,13 @@ module internal RewriteAstTraversal =
             | EnterGraphSource source ->
                 pending.Add(ExitGraphSource source)
                 match source with
+                | ModifiedTable(input, _) -> pushSource input
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) -> pushQuery query
                 | NamedTable _ | CteTable _ -> ()
             | ExitGraphSource source ->
                 let mapped =
                     match source with
+                    | ModifiedTable(_, modifier) -> ModifiedTable(popSource (), modifier)
                     | DerivedTable(_, alias) -> DerivedTable(popQuery (), alias)
                     | LateralDerivedTable(_, alias) -> LateralDerivedTable(popQuery (), alias)
                     | NamedTable _ | CteTable _ -> source

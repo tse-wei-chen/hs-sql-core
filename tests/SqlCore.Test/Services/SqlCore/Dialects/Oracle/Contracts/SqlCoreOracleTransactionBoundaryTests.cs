@@ -96,7 +96,8 @@ public sealed class SqlCoreOracleTransactionBoundaryTests
     [Theory]
     [InlineData("COMMIT FORCE 'unknown'")]
     [InlineData("ROLLBACK TO SAVEPOINT missing")]
-    [InlineData("SAVEPOINT point1")]
+    [InlineData("SAVEPOINT point1 extra")]
+    [InlineData("RELEASE SAVEPOINT point1")]
     public void OracleUnprovenTransactionGrammarNeverMintsRollbackProof(string command)
     {
         var result = Analyze(
@@ -105,6 +106,24 @@ public sealed class SqlCoreOracleTransactionBoundaryTests
         Assert.False(result.FinalCatalog.IsClosedWorld);
         Assert.NotEqual(SqlCatalogBindingStatus.Verified,
             result.Statements[2].CatalogBinding);
+        Assert.Equal(SqlTransactionState.Unknown, result.FinalTransaction);
+    }
+
+    [Fact]
+    public void DdlEndsTheTransactionAndRemovesOracleSavepoints()
+    {
+        var result = Analyze(
+            "SAVEPOINT point1; CREATE TABLE orders(ID NUMBER); ROLLBACK; " +
+            "SELECT ID FROM orders; ROLLBACK TO point1;");
+        var ddl = result.Statements[1];
+        Assert.Equal(SqlTransactionState.Active, ddl.TransactionBefore);
+        Assert.Equal(SqlTransactionState.Outside, ddl.TransactionAfter);
+        Assert.Equal(SqlTransactionEffectOrigin.PossibleImplicitCommit, ddl.TransactionProvenance.Origin);
+        Assert.Equal(SqlTransactionRollbackScope.NotApplicable, result.Statements[2].TransactionProvenance.RollbackScope);
+        Assert.Single(result.Statements[2].CatalogAfter.Tables);
+        Assert.Equal(SqlCatalogBindingStatus.Verified, result.Statements[3].CatalogBinding);
+        Assert.Equal(SqlStatementAnalysisStatus.Unsupported, result.Statements[4].Status);
+        Assert.Contains(result.Statements[4].Diagnostics, d => d.Code == "SQL_TRANSACTION_SAVEPOINT_WITHOUT_BEGIN");
         Assert.Equal(SqlTransactionState.Unknown, result.FinalTransaction);
     }
 

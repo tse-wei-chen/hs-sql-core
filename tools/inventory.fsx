@@ -55,6 +55,7 @@ open System.Text.Json
 open HsSqlCore.Compiler
 open HsSqlCore.Compiler.Core.Pipeline
 open HsSqlCore.Compiler.Core.Compilation
+open HsSqlCore.Compiler.SqlParsing
 open System.Collections.Generic
 
 let path = Path.Combine(__SOURCE_DIRECTORY__, "../docs/capabilities.jsonl")
@@ -119,6 +120,7 @@ let expressions =
     [ for name in "MEDIAN BIT_AND_AGG BIT_OR_AGG BIT_XOR_AGG STD TOTAL BOOL_AND BOOL_OR EVERY ARRAY_AGG BIT_AND BIT_OR BIT_XOR TRUNC LOG2 CHR SPACE STDDEV_POP STDDEV_SAMP VAR_POP VAR_SAMP STDDEV VARIANCE STDEV STDEVP VAR VARP SIGN LN LOG10 DEGREES RADIANS COSH SINH TANH ACOSH ASINH ATANH COT ABS ACOS ASIN ATAN COS EXP FLOOR SIN SQRT TAN ROUND AVG COUNT MAX MIN SUM".Split() -> name+"(id)"
       for name in "CORR COVAR_POP COVAR_SAMP REGR_AVGX REGR_AVGY REGR_COUNT REGR_INTERCEPT REGR_R2 REGR_SLOPE REGR_SXX REGR_SXY REGR_SYY".Split() -> name+"(id, id)"
       yield "PI()"
+      yield "POSITION('a' IN name)"
       for name in "LOG POW POWER MOD ATAN2".Split() -> name+"(id, 2)"
       for name in "LPAD RPAD".Split() -> name+"(name, 5, 'x')"
       for name in "ASCII INITCAP BIT_LENGTH OCTET_LENGTH MD5 HEX UNICODE SOUNDEX DATALENGTH".Split() -> name+"(name)"
@@ -151,7 +153,9 @@ for p in providers do
             try
                 SqlCoreFacade.CompileQuery(sql,p,p,context,policy) |> ignore
                 true
-            with :? SqlCompilationException as ex when ex.Message.Contains(id) -> false
+            with
+            | :? SqlCompilationException as ex when ex.Message.Contains(id) -> false
+            | :? SqlParseException as ex when ex.Message.Contains(id) -> false
         if accepted <> (matrices[int p].[id].Status <> SqlCapabilityStatus.Rejected) then failwithf "%O %s" p sql
 printfn "%d probes, %d rows, %d diagnostic IDs outside the matrix" (providers.Length * (expressions.Length + (fixtureExpressions providers[0]).Length + checks.Length)) output.Count diagnostics.Length
 if fsi.CommandLineArgs |> Array.contains "--write" then

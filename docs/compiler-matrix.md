@@ -1,4 +1,4 @@
-# Compiler capabilities 2026-12-23.5
+# Compiler capabilities 2026-12-25.1
 
 Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no declaration. See provider details below for restrictions. Regenerate with dotnet fsi tools/inventory.fsx --write after a Debug net10.0 build.
 
@@ -9,6 +9,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | aggregate.string | Translated | Translated | Translated | Translated | Translated | Translated |
 | aggregate.string.dynamic_separator | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | aggregate.string.ordering | Rejected | Supported | Supported | Rejected | Rejected | Rejected |
+| ddl.truncate_table | Rejected | Supported | Supported | Supported | Supported | Rejected |
 | dml.advanced | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | dml.basic | Translated | Translated | Translated | Translated | Translated | Translated |
 | dml.conflict_do_nothing_any | Rejected | Translated | Rejected | Rejected | Rejected | Rejected |
@@ -124,6 +125,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.center | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.char | Supported | Supported | Rejected | Supported | Rejected | Rejected |
 | function.char_to_uuid | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
+| function.chartorowid | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.chr | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.cidr | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.circle | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -206,6 +208,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.format_type | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.from_base64 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.from_days | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.from_tz | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.from_unixtime | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.gcd | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.get_bit | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -447,9 +450,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.nls_charset_decl_len | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.nls_charset_id | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.nls_charset_name | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.nls_collation_id | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.nls_collation_name | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.nls_initcap | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.nls_lower | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.nls_upper | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.nlssort | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.normalize | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.normalize_decfloat | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.npoints | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -482,6 +488,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.oracle_sysdate | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.ord | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.overlaps | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.overlay | Rejected | Supported | Rejected | Rejected | Rejected | Supported |
 | function.parse_ident | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.path | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.patindex | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
@@ -517,11 +524,13 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.point | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.polygon | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.popen | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.position | Rejected | Supported | Supported | Rejected | Rejected | Supported |
 | function.pow | Rejected | Supported | Supported | Rejected | Rejected | Rejected |
 | function.power | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.printf | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.qualified | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.quantize | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
+| function.querytree | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.quote | Supported | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.quote_ident | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.quote_literal | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -562,6 +571,8 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.round.one_argument | Supported | Supported | Supported | Translated | Supported | Supported |
 | function.round_ties_to_even | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.row_number | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.rowidtochar | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.rowidtonchar | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.rpad | Rejected | Supported | Supported | Rejected | Supported | Supported |
 | function.rtrim | Supported | Supported | Supported | Supported | Supported | Translated |
 | function.scale | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -573,6 +584,10 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.sha | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.sha1 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.sha2 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.sha224 | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.sha256 | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.sha384 | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.sha512 | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.sign | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.sin | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.sind | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -694,10 +709,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.strip | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.stuff | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.subdate | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.substr | Supported | Supported | Supported | Rejected | Supported | Rejected |
 | function.substr2 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.substr4 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.substrb | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.substrc | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.substring | Supported | Supported | Supported | Supported | Rejected | Supported |
 | function.substring_index | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.subtime | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.subtype | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -830,6 +847,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.xmlagg | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xmlcomment | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xmltext | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.xpath | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xpath_exists | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.yearweek | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.zeroblob | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -866,9 +884,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | select.fetch_percent | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | select.fetch_with_ties | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | select.lateral_derived | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| select.pivot | Rejected | Rejected | Rejected | Supported | Supported | Rejected |
 | select.recursive_cte | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | select.row_limit | Translated | Translated | Translated | Translated | Translated | Translated |
 | select.singleton | Translated | Translated | Translated | Translated | Translated | Translated |
+| select.tablesample | Rejected | Supported | Rejected | Supported | Supported | Rejected |
+| select.unpivot | Rejected | Rejected | Rejected | Supported | Supported | Rejected |
 | set.except_all | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | set.intersect_all | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | temporal.current_keywords | Supported | Supported | Supported | Supported | Translated | Supported |
@@ -887,6 +908,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | temporal.offset_timestamp | Translated | Translated | Rejected | Translated | Translated | Rejected |
 | temporal.standalone_time | Translated | Translated | Translated | Translated | Rejected | Translated |
 | temporal.typed_literals | Translated | Translated | Translated | Translated | Translated | Translated |
+| transaction.savepoint | Supported | Supported | Supported | Supported | Supported | Supported |
 | window.basic | Translated | Translated | Translated | Translated | Translated | Translated |
 | window.exclude | Supported | Supported | Rejected | Rejected | Rejected | Rejected |
 | window.frame | Translated | Translated | Translated | Translated | Translated | Translated |
@@ -900,29 +922,29 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L675](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L675)
-- `function.date_format` [ExpressionRules.fs L551](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L551)
-- `function.date_parse` [ExpressionRules.fs L555](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L555)
-- `function.json_extract` [ExpressionRules.fs L632](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L632)
-- `function.json_set` [ExpressionRules.fs L634](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L634)
-- `function.regex_match` [ExpressionRules.fs L528](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L528), [ExpressionRules.fs L534](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L534), [ExpressionRules.fs L535](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L535)
-- `json.path.property_chain` [Renderer.fs L996](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L996), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
+- `function.current_time` [ExpressionRules.fs L687](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L687)
+- `function.date_format` [ExpressionRules.fs L563](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L563)
+- `function.date_parse` [ExpressionRules.fs L567](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L567)
+- `function.json_extract` [ExpressionRules.fs L644](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L644)
+- `function.json_set` [ExpressionRules.fs L646](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L646)
+- `function.regex_match` [ExpressionRules.fs L540](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L540), [ExpressionRules.fs L546](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L546), [ExpressionRules.fs L547](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L547)
+- `json.path.property_chain` [Renderer.fs L1019](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L1019), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
-- `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L633](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L633)
-- `mysql.with_delete.using` [AggregateValidation.fs L628](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L628)
-- `mysql.with_update` [CompilerDialect.fs L367](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L367), [AggregateValidation.fs L560](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L560)
-- `mysql.with_update.from` [AggregateValidation.fs L555](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L555)
+- `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L634](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L634)
+- `mysql.with_delete.using` [AggregateValidation.fs L629](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L629)
+- `mysql.with_update` [CompilerDialect.fs L367](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L367), [AggregateValidation.fs L561](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L561)
+- `mysql.with_update.from` [AggregateValidation.fs L556](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L556)
 - `numeric.exact_literal` [CapabilityValidation.fs L37](../src/HsSqlCore.Compiler/Capabilities/CapabilityValidation.fs#L37), [CapabilityValidation.fs L44](../src/HsSqlCore.Compiler/Capabilities/CapabilityValidation.fs#L44), [CapabilityValidation.fs L55](../src/HsSqlCore.Compiler/Capabilities/CapabilityValidation.fs#L55), [CapabilityValidation.fs L65](../src/HsSqlCore.Compiler/Capabilities/CapabilityValidation.fs#L65), [CapabilityValidation.fs L79](../src/HsSqlCore.Compiler/Capabilities/CapabilityValidation.fs#L79)
-- `select.cte` [QueryRules.fs L81](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L81)
-- `set.except_source` [QueryRules.fs L219](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L219), [QueryRules.fs L221](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L221), [QueryRules.fs L224](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L224)
-- `sqlite.with_delete` [CompilerDialect.fs L394](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L394), [AggregateValidation.fs L642](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L642)
-- `sqlite.with_update` [CompilerDialect.fs L376](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L376), [AggregateValidation.fs L574](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L574)
-- `sqlite.with_update.from` [AggregateValidation.fs L569](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L569)
-- `sqlserver.with_delete.from` [AggregateValidation.fs L615](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L615)
-- `sqlserver.with_mutation_cte` [QueryRules.fs L55](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L55)
-- `sqlserver.with_update.from` [AggregateValidation.fs L542](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L542)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L780](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L780), [ExpressionRules.fs L783](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L783)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L490](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L490), [ExpressionRules.fs L495](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L495)
+- `select.cte` [QueryRules.fs L106](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L106)
+- `set.except_source` [QueryRules.fs L244](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L244), [QueryRules.fs L246](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L246), [QueryRules.fs L249](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L249)
+- `sqlite.with_delete` [CompilerDialect.fs L394](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L394), [AggregateValidation.fs L643](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L643)
+- `sqlite.with_update` [CompilerDialect.fs L376](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L376), [AggregateValidation.fs L575](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L575)
+- `sqlite.with_update.from` [AggregateValidation.fs L570](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L570)
+- `sqlserver.with_delete.from` [AggregateValidation.fs L616](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L616)
+- `sqlserver.with_mutation_cte` [QueryRules.fs L80](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L80)
+- `sqlserver.with_update.from` [AggregateValidation.fs L543](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L543)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L792](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L792), [ExpressionRules.fs L795](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L795)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L502](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L502), [ExpressionRules.fs L507](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L507)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -932,6 +954,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `aggregate.string` (Translated) String aggregation lowers to provider-native syntax.
 - `aggregate.string.dynamic_separator` (Rejected) Dynamic aggregate separators remain fail-closed.
 - `aggregate.string.ordering` (Rejected) Firebird aggregate.string.ordering remains fail-closed.
+- `ddl.truncate_table` (Rejected) Destructive same-provider TRUNCATE TABLE requires one qualified table and independent live validation.
 - `dml.advanced` (Rejected) Portable column-only DML RETURNING is tracked separately by dml.returning_output, deterministic explicit-target INSERT conflict handling by dml.upsert_merge, and metadata-assured single-row SQL Server MERGE by dml.merge.single_row. general MERGE with multi-row/table/query sources, Oracle MERGE, cross-provider MERGE lowering, MySQL any-unique-key ON DUPLICATE KEY lowering without a sole-enforced-key equivalence proof, and conflict-update predicates/functions/subqueries remain outside the proven contract.
 - `dml.basic` (Translated) INSERT VALUES, UPDATE, and DELETE use the structured DML path.
 - `dml.conflict_do_nothing_any` (Rejected) Targetless ON CONFLICT DO NOTHING is available only for native PostgreSQL and version-proven SQLite; other providers remain fail-closed.
@@ -1047,6 +1070,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.center` (Rejected) SQL capability 'function.center' is unavailable for Firebird.
 - `function.char` (Rejected) SQL capability 'function.char' is unavailable for Firebird.
 - `function.char_to_uuid` (Supported) Native-only CHAR_TO_UUID accepts 1 argument(s). Types and semantics follow the server.
+- `function.chartorowid` (Rejected) SQL capability 'function.chartorowid' is unavailable for Firebird.
 - `function.chr` (Rejected) SQL capability 'function.chr' is unavailable for Firebird.
 - `function.cidr` (Rejected) SQL capability 'function.cidr' is unavailable for Firebird.
 - `function.circle` (Rejected) SQL capability 'function.circle' is unavailable for Firebird.
@@ -1129,6 +1153,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.format_type` (Rejected) SQL capability 'function.format_type' is unavailable for Firebird.
 - `function.from_base64` (Rejected) SQL capability 'function.from_base64' is unavailable for Firebird.
 - `function.from_days` (Rejected) SQL capability 'function.from_days' is unavailable for Firebird.
+- `function.from_tz` (Rejected) SQL capability 'function.from_tz' is unavailable for Firebird.
 - `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for Firebird.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for Firebird.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' is unavailable for Firebird.
@@ -1370,9 +1395,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.nls_charset_decl_len` (Rejected) SQL capability 'function.nls_charset_decl_len' is unavailable for Firebird.
 - `function.nls_charset_id` (Rejected) SQL capability 'function.nls_charset_id' is unavailable for Firebird.
 - `function.nls_charset_name` (Rejected) SQL capability 'function.nls_charset_name' is unavailable for Firebird.
+- `function.nls_collation_id` (Rejected) SQL capability 'function.nls_collation_id' is unavailable for Firebird.
+- `function.nls_collation_name` (Rejected) SQL capability 'function.nls_collation_name' is unavailable for Firebird.
 - `function.nls_initcap` (Rejected) SQL capability 'function.nls_initcap' is unavailable for Firebird.
 - `function.nls_lower` (Rejected) SQL capability 'function.nls_lower' is unavailable for Firebird.
 - `function.nls_upper` (Rejected) SQL capability 'function.nls_upper' is unavailable for Firebird.
+- `function.nlssort` (Rejected) SQL capability 'function.nlssort' is unavailable for Firebird.
 - `function.normalize` (Rejected) SQL capability 'function.normalize' is unavailable for Firebird.
 - `function.normalize_decfloat` (Supported) Native-only NORMALIZE_DECFLOAT accepts 1 argument(s). Types and semantics follow the server.
 - `function.npoints` (Rejected) SQL capability 'function.npoints' is unavailable for Firebird.
@@ -1405,6 +1433,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.ord` (Rejected) SQL capability 'function.ord' is unavailable for Firebird.
 - `function.overlaps` (Rejected) SQL capability 'function.overlaps' is unavailable for Firebird.
+- `function.overlay` (Supported) Native-only OVERLAY accepts 3 to 4 argument(s). Types and semantics follow the server.
 - `function.parse_ident` (Rejected) SQL capability 'function.parse_ident' is unavailable for Firebird.
 - `function.path` (Rejected) SQL capability 'function.path' is unavailable for Firebird.
 - `function.patindex` (Rejected) SQL capability 'function.patindex' is unavailable for Firebird.
@@ -1440,11 +1469,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.point` (Rejected) SQL capability 'function.point' is unavailable for Firebird.
 - `function.polygon` (Rejected) SQL capability 'function.polygon' is unavailable for Firebird.
 - `function.popen` (Rejected) SQL capability 'function.popen' is unavailable for Firebird.
+- `function.position` (Supported) POSITION(needle IN haystack) uses the canonical string-search operation. Firebird also accepts comma syntax and a native-only optional start position.
 - `function.pow` (Rejected) SQL capability 'function.pow' is unavailable for Firebird.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for Firebird.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
 - `function.quantize` (Supported) Native-only QUANTIZE accepts 2 argument(s). Types and semantics follow the server.
+- `function.querytree` (Rejected) SQL capability 'function.querytree' is unavailable for Firebird.
 - `function.quote` (Rejected) SQL capability 'function.quote' is unavailable for Firebird.
 - `function.quote_ident` (Rejected) SQL capability 'function.quote_ident' is unavailable for Firebird.
 - `function.quote_literal` (Rejected) SQL capability 'function.quote_literal' is unavailable for Firebird.
@@ -1485,6 +1516,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Rejected) SQL capability 'function.round_ties_to_even' is unavailable for Firebird.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rowidtochar` (Rejected) SQL capability 'function.rowidtochar' is unavailable for Firebird.
+- `function.rowidtonchar` (Rejected) SQL capability 'function.rowidtonchar' is unavailable for Firebird.
 - `function.rpad` (Supported) Native-only RPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.rtrim` (Translated) Firebird uses TRIM with LEADING or TRAILING for a single unqualified argument.
 - `function.scale` (Rejected) SQL capability 'function.scale' is unavailable for Firebird.
@@ -1496,6 +1529,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sha` (Rejected) SQL capability 'function.sha' is unavailable for Firebird.
 - `function.sha1` (Rejected) SQL capability 'function.sha1' is unavailable for Firebird.
 - `function.sha2` (Rejected) SQL capability 'function.sha2' is unavailable for Firebird.
+- `function.sha224` (Rejected) SQL capability 'function.sha224' is unavailable for Firebird.
+- `function.sha256` (Rejected) SQL capability 'function.sha256' is unavailable for Firebird.
+- `function.sha384` (Rejected) SQL capability 'function.sha384' is unavailable for Firebird.
+- `function.sha512` (Rejected) SQL capability 'function.sha512' is unavailable for Firebird.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sind` (Rejected) SQL capability 'function.sind' is unavailable for Firebird.
@@ -1617,10 +1654,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.strip` (Rejected) SQL capability 'function.strip' is unavailable for Firebird.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for Firebird.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for Firebird.
+- `function.substr` (Rejected) SQL capability 'function.substr' is unavailable for Firebird.
 - `function.substr2` (Rejected) SQL capability 'function.substr2' is unavailable for Firebird.
 - `function.substr4` (Rejected) SQL capability 'function.substr4' is unavailable for Firebird.
 - `function.substrb` (Rejected) SQL capability 'function.substrb' is unavailable for Firebird.
 - `function.substrc` (Rejected) SQL capability 'function.substrc' is unavailable for Firebird.
+- `function.substring` (Supported) Native-only SUBSTRING accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substring_index` (Rejected) SQL capability 'function.substring_index' is unavailable for Firebird.
 - `function.subtime` (Rejected) SQL capability 'function.subtime' is unavailable for Firebird.
 - `function.subtype` (Rejected) SQL capability 'function.subtype' is unavailable for Firebird.
@@ -1753,6 +1792,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlagg` (Rejected) SQL capability 'function.xmlagg' is unavailable for Firebird.
 - `function.xmlcomment` (Rejected) SQL capability 'function.xmlcomment' is unavailable for Firebird.
 - `function.xmltext` (Rejected) SQL capability 'function.xmltext' is unavailable for Firebird.
+- `function.xpath` (Rejected) SQL capability 'function.xpath' is unavailable for Firebird.
 - `function.xpath_exists` (Rejected) SQL capability 'function.xpath_exists' is unavailable for Firebird.
 - `function.yearweek` (Rejected) SQL capability 'function.yearweek' is unavailable for Firebird.
 - `function.zeroblob` (Rejected) SQL capability 'function.zeroblob' is unavailable for Firebird.
@@ -1789,9 +1829,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `select.fetch_percent` (Rejected) SQL capability 'select.fetch_percent' has no proven native or semantics-preserving lowering for Firebird.
 - `select.fetch_with_ties` (Rejected) SQL capability 'select.fetch_with_ties' has no proven native or semantics-preserving lowering for Firebird.
 - `select.lateral_derived` (Rejected) SQL capability 'select.lateral_derived' requires explicit Firebird target ServerVersion 4.0+.
+- `select.pivot` (Rejected) PIVOT and UNPIVOT are native only to SQL Server and Oracle.
 - `select.recursive_cte` (Rejected) WITH RECURSIVE requires an explicit target ServerVersion; minimum proven version is 2.1.
 - `select.row_limit` (Translated) Structured Core row-count limits are translated to provider-native target syntax. Raw LIMIT spelling is accepted only for PostgreSQL, MySQL, and SQLite source dialects. PostgreSQL LIMIT ALL is canonicalized to no row-count limit, including LIMIT ALL OFFSET n where only the offset remains; MySQL and SQLite reject LIMIT ALL. MySQL and SQLite additionally accept native LIMIT offset,row_count and canonicalize the first integer to OFFSET and the second to LIMIT; PostgreSQL comma-form LIMIT is rejected. Raw bare OFFSET remains valid PostgreSQL syntax; MySQL and SQLite accept OFFSET only after LIMIT, and comma-form LIMIT cannot be combined with a separate OFFSET clause. PostgreSQL, Oracle, and Firebird raw source may use the modeled SQL-standard integer OFFSET ... ROW(S) and FETCH FIRST/NEXT ... ROW(S) ONLY forms, including FETCH without OFFSET; PostgreSQL may omit ROW/ROWS after OFFSET and may omit the FETCH count, which canonicalizes to one row. Explicit LIMIT and FETCH clauses remain mutually exclusive at the raw source boundary, including LIMIT ALL, matching PostgreSQL's alternative-syntax grammar. SQL Server raw OFFSET/FETCH requires statement-level ORDER BY, FETCH requires a preceding OFFSET, and TOP cannot share the same query scope. Oracle FETCH ... PERCENT is modeled separately by select.fetch_percent as a typed native percentage; percentage expressions beyond numeric literals and non-integer row-count expressions remain fail-closed. FETCH ... WITH TIES is modeled separately by select.fetch_with_ties because its result cardinality can exceed the FETCH count.
 - `select.singleton` (Translated) SELECT without FROM preserves singleton-row semantics.
+- `select.tablesample` (Rejected) Table sampling is not supported for Firebird.
+- `select.unpivot` (Rejected) PIVOT and UNPIVOT are native only to SQL Server and Oracle.
 - `set.except_all` (Rejected) Duplicate-preserving EXCEPT ALL remains fail-closed for this target provider until a provider/version-specific semantic contract is declared.
 - `set.intersect_all` (Rejected) Duplicate-preserving INTERSECT ALL remains fail-closed for this target provider until a provider/version-specific semantic contract is declared.
 - `temporal.current_keywords` (Supported) CURRENT_DATE/TIME/TIMESTAMP use provider translation where required.
@@ -1810,6 +1853,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `temporal.offset_timestamp` (Rejected) Firebird offset timestamps require an explicit target capability profile with ServerVersion 4.0 or newer.
 - `temporal.standalone_time` (Translated) Standalone TIME follows provider type capability.
 - `temporal.typed_literals` (Translated) Structured Core DATE, TIME, and TIMESTAMP values are represented as typed temporal values and bound as provider parameters. Raw typed-literal spelling is source-profiled before AST canonicalization: PostgreSQL accepts DATE, TIME, TIMESTAMP, TIMESTAMP WITH TIME ZONE, and TIMESTAMP WITHOUT TIME ZONE; TIME WITH TIME ZONE remains fail-closed because the Core scalar model has no offset-time representation. MySQL accepts the basic forms (DATE/TIME/TIMESTAMP) but not WITH/WITHOUT TIME ZONE qualifiers; SQLite rejects ANSI typed-literal spelling; Oracle accepts DATE and TIMESTAMP basic spelling but not standalone TIME or the Core TIMESTAMP WITH/WITHOUT TIME ZONE spelling; Firebird accepts basic DATE/TIME/TIMESTAMP spelling, with zone information carried inside the literal value rather than a WITH/WITHOUT TIME ZONE type qualifier; SQL Server rejects ANSI typed-literal spelling and uses string values with CAST/CONVERT instead.
+- `transaction.savepoint` (Supported) Static savepoint analysis with provider-specific transaction boundaries. SQL Server uses SAVE TRANSACTION.
 - `window.basic` (Translated) OVER with PARTITION BY and ORDER BY is represented structurally.
 - `window.exclude` (Rejected) SQL capability 'window.exclude' has no proven frame-exclusion semantics for this provider.
 - `window.frame` (Translated) ROWS/RANGE frames are represented structurally.
@@ -1826,6 +1870,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `aggregate.string` (Translated) String aggregation lowers to provider-native syntax.
 - `aggregate.string.dynamic_separator` (Rejected) Dynamic aggregate separators remain fail-closed.
 - `aggregate.string.ordering` (Rejected) SQL Server ordered STRING_AGG remains fail-closed unless the target capability profile explicitly declares ServerVersion 14.0+ and CompatibilityLevel 110+.
+- `ddl.truncate_table` (Supported) Destructive same-provider TRUNCATE TABLE requires one qualified table and independent live validation.
 - `dml.advanced` (Rejected) Portable column-only DML RETURNING is tracked separately by dml.returning_output, deterministic explicit-target INSERT conflict handling by dml.upsert_merge, and metadata-assured single-row SQL Server MERGE by dml.merge.single_row. general MERGE with multi-row/table/query sources, Oracle MERGE, cross-provider MERGE lowering, MySQL any-unique-key ON DUPLICATE KEY lowering without a sole-enforced-key equivalence proof, and conflict-update predicates/functions/subqueries remain outside the proven contract.
 - `dml.basic` (Translated) INSERT VALUES, UPDATE, and DELETE use the structured DML path.
 - `dml.conflict_do_nothing_any` (Rejected) Targetless ON CONFLICT DO NOTHING is available only for native PostgreSQL and version-proven SQLite; other providers remain fail-closed.
@@ -1941,6 +1986,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.center` (Rejected) SQL capability 'function.center' is unavailable for MsSqlServer.
 - `function.char` (Supported) Native-only CHAR accepts 1 argument(s). Types and semantics follow the server.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for MsSqlServer.
+- `function.chartorowid` (Rejected) SQL capability 'function.chartorowid' is unavailable for MsSqlServer.
 - `function.chr` (Rejected) SQL capability 'function.chr' is unavailable for MsSqlServer.
 - `function.cidr` (Rejected) SQL capability 'function.cidr' is unavailable for MsSqlServer.
 - `function.circle` (Rejected) SQL capability 'function.circle' is unavailable for MsSqlServer.
@@ -2023,6 +2069,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.format_type` (Rejected) SQL capability 'function.format_type' is unavailable for MsSqlServer.
 - `function.from_base64` (Rejected) SQL capability 'function.from_base64' is unavailable for MsSqlServer.
 - `function.from_days` (Rejected) SQL capability 'function.from_days' is unavailable for MsSqlServer.
+- `function.from_tz` (Rejected) SQL capability 'function.from_tz' is unavailable for MsSqlServer.
 - `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for MsSqlServer.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for MsSqlServer.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' requires SQL Server 2022+.
@@ -2264,9 +2311,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.nls_charset_decl_len` (Rejected) SQL capability 'function.nls_charset_decl_len' is unavailable for MsSqlServer.
 - `function.nls_charset_id` (Rejected) SQL capability 'function.nls_charset_id' is unavailable for MsSqlServer.
 - `function.nls_charset_name` (Rejected) SQL capability 'function.nls_charset_name' is unavailable for MsSqlServer.
+- `function.nls_collation_id` (Rejected) SQL capability 'function.nls_collation_id' is unavailable for MsSqlServer.
+- `function.nls_collation_name` (Rejected) SQL capability 'function.nls_collation_name' is unavailable for MsSqlServer.
 - `function.nls_initcap` (Rejected) SQL capability 'function.nls_initcap' is unavailable for MsSqlServer.
 - `function.nls_lower` (Rejected) SQL capability 'function.nls_lower' is unavailable for MsSqlServer.
 - `function.nls_upper` (Rejected) SQL capability 'function.nls_upper' is unavailable for MsSqlServer.
+- `function.nlssort` (Rejected) SQL capability 'function.nlssort' is unavailable for MsSqlServer.
 - `function.normalize` (Rejected) SQL capability 'function.normalize' is unavailable for MsSqlServer.
 - `function.normalize_decfloat` (Rejected) SQL capability 'function.normalize_decfloat' is unavailable for MsSqlServer.
 - `function.npoints` (Rejected) SQL capability 'function.npoints' is unavailable for MsSqlServer.
@@ -2299,6 +2349,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.ord` (Rejected) SQL capability 'function.ord' is unavailable for MsSqlServer.
 - `function.overlaps` (Rejected) SQL capability 'function.overlaps' is unavailable for MsSqlServer.
+- `function.overlay` (Rejected) SQL capability 'function.overlay' is unavailable for MsSqlServer.
 - `function.parse_ident` (Rejected) SQL capability 'function.parse_ident' is unavailable for MsSqlServer.
 - `function.path` (Rejected) SQL capability 'function.path' is unavailable for MsSqlServer.
 - `function.patindex` (Supported) Native-only PATINDEX accepts 2 argument(s). Types and semantics follow the server.
@@ -2334,11 +2385,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.point` (Rejected) SQL capability 'function.point' is unavailable for MsSqlServer.
 - `function.polygon` (Rejected) SQL capability 'function.polygon' is unavailable for MsSqlServer.
 - `function.popen` (Rejected) SQL capability 'function.popen' is unavailable for MsSqlServer.
+- `function.position` (Rejected) POSITION source syntax is unavailable for this provider. Canonical two-argument searches use its native equivalent.
 - `function.pow` (Rejected) SQL capability 'function.pow' is unavailable for MsSqlServer.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for MsSqlServer.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
 - `function.quantize` (Rejected) SQL capability 'function.quantize' is unavailable for MsSqlServer.
+- `function.querytree` (Rejected) SQL capability 'function.querytree' is unavailable for MsSqlServer.
 - `function.quote` (Rejected) SQL capability 'function.quote' is unavailable for MsSqlServer.
 - `function.quote_ident` (Rejected) SQL capability 'function.quote_ident' is unavailable for MsSqlServer.
 - `function.quote_literal` (Rejected) SQL capability 'function.quote_literal' is unavailable for MsSqlServer.
@@ -2379,6 +2432,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Translated) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Rejected) SQL capability 'function.round_ties_to_even' is unavailable for MsSqlServer.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rowidtochar` (Rejected) SQL capability 'function.rowidtochar' is unavailable for MsSqlServer.
+- `function.rowidtonchar` (Rejected) SQL capability 'function.rowidtonchar' is unavailable for MsSqlServer.
 - `function.rpad` (Rejected) SQL capability 'function.rpad' is unavailable for MsSqlServer.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.scale` (Rejected) SQL capability 'function.scale' is unavailable for MsSqlServer.
@@ -2390,6 +2445,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sha` (Rejected) SQL capability 'function.sha' is unavailable for MsSqlServer.
 - `function.sha1` (Rejected) SQL capability 'function.sha1' is unavailable for MsSqlServer.
 - `function.sha2` (Rejected) SQL capability 'function.sha2' is unavailable for MsSqlServer.
+- `function.sha224` (Rejected) SQL capability 'function.sha224' is unavailable for MsSqlServer.
+- `function.sha256` (Rejected) SQL capability 'function.sha256' is unavailable for MsSqlServer.
+- `function.sha384` (Rejected) SQL capability 'function.sha384' is unavailable for MsSqlServer.
+- `function.sha512` (Rejected) SQL capability 'function.sha512' is unavailable for MsSqlServer.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sind` (Rejected) SQL capability 'function.sind' is unavailable for MsSqlServer.
@@ -2511,10 +2570,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.strip` (Rejected) SQL capability 'function.strip' is unavailable for MsSqlServer.
 - `function.stuff` (Supported) Native-only STUFF accepts 4 argument(s). Types and semantics follow the server.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for MsSqlServer.
+- `function.substr` (Rejected) SQL capability 'function.substr' is unavailable for MsSqlServer.
 - `function.substr2` (Rejected) SQL capability 'function.substr2' is unavailable for MsSqlServer.
 - `function.substr4` (Rejected) SQL capability 'function.substr4' is unavailable for MsSqlServer.
 - `function.substrb` (Rejected) SQL capability 'function.substrb' is unavailable for MsSqlServer.
 - `function.substrc` (Rejected) SQL capability 'function.substrc' is unavailable for MsSqlServer.
+- `function.substring` (Supported) Native-only SUBSTRING accepts 3 argument(s). Types and semantics follow the server.
 - `function.substring_index` (Rejected) SQL capability 'function.substring_index' is unavailable for MsSqlServer.
 - `function.subtime` (Rejected) SQL capability 'function.subtime' is unavailable for MsSqlServer.
 - `function.subtype` (Rejected) SQL capability 'function.subtype' is unavailable for MsSqlServer.
@@ -2647,6 +2708,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlagg` (Rejected) SQL capability 'function.xmlagg' is unavailable for MsSqlServer.
 - `function.xmlcomment` (Rejected) SQL capability 'function.xmlcomment' is unavailable for MsSqlServer.
 - `function.xmltext` (Rejected) SQL capability 'function.xmltext' is unavailable for MsSqlServer.
+- `function.xpath` (Rejected) SQL capability 'function.xpath' is unavailable for MsSqlServer.
 - `function.xpath_exists` (Rejected) SQL capability 'function.xpath_exists' is unavailable for MsSqlServer.
 - `function.yearweek` (Rejected) SQL capability 'function.yearweek' is unavailable for MsSqlServer.
 - `function.zeroblob` (Rejected) SQL capability 'function.zeroblob' is unavailable for MsSqlServer.
@@ -2683,9 +2745,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `select.fetch_percent` (Rejected) SQL capability 'select.fetch_percent' has no proven native or semantics-preserving lowering for MsSqlServer.
 - `select.fetch_with_ties` (Rejected) SQL capability 'select.fetch_with_ties' has no proven native or semantics-preserving lowering for MsSqlServer.
 - `select.lateral_derived` (Rejected) SQL capability 'select.lateral_derived' has no proven native support for MsSqlServer.
+- `select.pivot` (Supported) Native, single-measure table rotation with a fixed IN list.
 - `select.recursive_cte` (Rejected) SQL capability 'select.recursive_cte' remains fail-closed for MsSqlServer because its recursive CTE syntax is not the modeled WITH RECURSIVE contract.
 - `select.row_limit` (Translated) Structured Core row-count limits are translated to provider-native target syntax. Raw LIMIT spelling is accepted only for PostgreSQL, MySQL, and SQLite source dialects. PostgreSQL LIMIT ALL is canonicalized to no row-count limit, including LIMIT ALL OFFSET n where only the offset remains; MySQL and SQLite reject LIMIT ALL. MySQL and SQLite additionally accept native LIMIT offset,row_count and canonicalize the first integer to OFFSET and the second to LIMIT; PostgreSQL comma-form LIMIT is rejected. Raw bare OFFSET remains valid PostgreSQL syntax; MySQL and SQLite accept OFFSET only after LIMIT, and comma-form LIMIT cannot be combined with a separate OFFSET clause. PostgreSQL, Oracle, and Firebird raw source may use the modeled SQL-standard integer OFFSET ... ROW(S) and FETCH FIRST/NEXT ... ROW(S) ONLY forms, including FETCH without OFFSET; PostgreSQL may omit ROW/ROWS after OFFSET and may omit the FETCH count, which canonicalizes to one row. Explicit LIMIT and FETCH clauses remain mutually exclusive at the raw source boundary, including LIMIT ALL, matching PostgreSQL's alternative-syntax grammar. SQL Server raw OFFSET/FETCH requires statement-level ORDER BY, FETCH requires a preceding OFFSET, and TOP cannot share the same query scope. Oracle FETCH ... PERCENT is modeled separately by select.fetch_percent as a typed native percentage; percentage expressions beyond numeric literals and non-integer row-count expressions remain fail-closed. FETCH ... WITH TIES is modeled separately by select.fetch_with_ties because its result cardinality can exceed the FETCH count.
 - `select.singleton` (Translated) SELECT without FROM preserves singleton-row semantics.
+- `select.tablesample` (Supported) Native base-table sampling with a literal size. Oracle uses SAMPLE. MySQL requires HeatWave.
+- `select.unpivot` (Supported) Native, single-measure table rotation with a fixed IN list.
 - `set.except_all` (Rejected) Duplicate-preserving EXCEPT ALL remains fail-closed for this target provider until a provider/version-specific semantic contract is declared.
 - `set.intersect_all` (Rejected) Duplicate-preserving INTERSECT ALL remains fail-closed for this target provider until a provider/version-specific semantic contract is declared.
 - `temporal.current_keywords` (Supported) CURRENT_DATE/TIME/TIMESTAMP use provider translation where required.
@@ -2704,6 +2769,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `temporal.offset_timestamp` (Translated) Offset timestamps use the provider declared representation.
 - `temporal.standalone_time` (Translated) Standalone TIME follows provider type capability.
 - `temporal.typed_literals` (Translated) Structured Core DATE, TIME, and TIMESTAMP values are represented as typed temporal values and bound as provider parameters. Raw typed-literal spelling is source-profiled before AST canonicalization: PostgreSQL accepts DATE, TIME, TIMESTAMP, TIMESTAMP WITH TIME ZONE, and TIMESTAMP WITHOUT TIME ZONE; TIME WITH TIME ZONE remains fail-closed because the Core scalar model has no offset-time representation. MySQL accepts the basic forms (DATE/TIME/TIMESTAMP) but not WITH/WITHOUT TIME ZONE qualifiers; SQLite rejects ANSI typed-literal spelling; Oracle accepts DATE and TIMESTAMP basic spelling but not standalone TIME or the Core TIMESTAMP WITH/WITHOUT TIME ZONE spelling; Firebird accepts basic DATE/TIME/TIMESTAMP spelling, with zone information carried inside the literal value rather than a WITH/WITHOUT TIME ZONE type qualifier; SQL Server rejects ANSI typed-literal spelling and uses string values with CAST/CONVERT instead.
+- `transaction.savepoint` (Supported) Static savepoint analysis with provider-specific transaction boundaries. SQL Server uses SAVE TRANSACTION.
 - `window.basic` (Translated) OVER with PARTITION BY and ORDER BY is represented structurally.
 - `window.exclude` (Rejected) SQL capability 'window.exclude' has no proven frame-exclusion semantics for this provider.
 - `window.frame` (Translated) ROWS/RANGE frames are represented structurally.
@@ -2720,6 +2786,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `aggregate.string` (Translated) String aggregation lowers to provider-native syntax.
 - `aggregate.string.dynamic_separator` (Rejected) Dynamic aggregate separators remain fail-closed.
 - `aggregate.string.ordering` (Supported) MySQL GROUP_CONCAT supports inline ORDER BY and SEPARATOR.
+- `ddl.truncate_table` (Supported) Destructive same-provider TRUNCATE TABLE requires one qualified table and independent live validation.
 - `dml.advanced` (Rejected) Portable column-only DML RETURNING is tracked separately by dml.returning_output, deterministic explicit-target INSERT conflict handling by dml.upsert_merge, and metadata-assured single-row SQL Server MERGE by dml.merge.single_row. general MERGE with multi-row/table/query sources, Oracle MERGE, cross-provider MERGE lowering, MySQL any-unique-key ON DUPLICATE KEY lowering without a sole-enforced-key equivalence proof, and conflict-update predicates/functions/subqueries remain outside the proven contract.
 - `dml.basic` (Translated) INSERT VALUES, UPDATE, and DELETE use the structured DML path.
 - `dml.conflict_do_nothing_any` (Rejected) Targetless ON CONFLICT DO NOTHING is available only for native PostgreSQL and version-proven SQLite; other providers remain fail-closed.
@@ -2835,6 +2902,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.center` (Rejected) SQL capability 'function.center' is unavailable for MySQL.
 - `function.char` (Rejected) SQL capability 'function.char' is unavailable for MySQL.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for MySQL.
+- `function.chartorowid` (Rejected) SQL capability 'function.chartorowid' is unavailable for MySQL.
 - `function.chr` (Rejected) SQL capability 'function.chr' is unavailable for MySQL.
 - `function.cidr` (Rejected) SQL capability 'function.cidr' is unavailable for MySQL.
 - `function.circle` (Rejected) SQL capability 'function.circle' is unavailable for MySQL.
@@ -2917,6 +2985,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.format_type` (Rejected) SQL capability 'function.format_type' is unavailable for MySQL.
 - `function.from_base64` (Supported) Native-only FROM_BASE64 accepts 1 argument(s). Types and semantics follow the server.
 - `function.from_days` (Supported) Native-only FROM_DAYS accepts 1 argument(s). Types and semantics follow the server.
+- `function.from_tz` (Rejected) SQL capability 'function.from_tz' is unavailable for MySQL.
 - `function.from_unixtime` (Supported) Native-only FROM_UNIXTIME accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for MySQL.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' is unavailable for MySQL.
@@ -3158,9 +3227,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.nls_charset_decl_len` (Rejected) SQL capability 'function.nls_charset_decl_len' is unavailable for MySQL.
 - `function.nls_charset_id` (Rejected) SQL capability 'function.nls_charset_id' is unavailable for MySQL.
 - `function.nls_charset_name` (Rejected) SQL capability 'function.nls_charset_name' is unavailable for MySQL.
+- `function.nls_collation_id` (Rejected) SQL capability 'function.nls_collation_id' is unavailable for MySQL.
+- `function.nls_collation_name` (Rejected) SQL capability 'function.nls_collation_name' is unavailable for MySQL.
 - `function.nls_initcap` (Rejected) SQL capability 'function.nls_initcap' is unavailable for MySQL.
 - `function.nls_lower` (Rejected) SQL capability 'function.nls_lower' is unavailable for MySQL.
 - `function.nls_upper` (Rejected) SQL capability 'function.nls_upper' is unavailable for MySQL.
+- `function.nlssort` (Rejected) SQL capability 'function.nlssort' is unavailable for MySQL.
 - `function.normalize` (Rejected) SQL capability 'function.normalize' is unavailable for MySQL.
 - `function.normalize_decfloat` (Rejected) SQL capability 'function.normalize_decfloat' is unavailable for MySQL.
 - `function.npoints` (Rejected) SQL capability 'function.npoints' is unavailable for MySQL.
@@ -3193,6 +3265,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.ord` (Supported) Native-only ORD accepts 1 argument(s). Types and semantics follow the server.
 - `function.overlaps` (Rejected) SQL capability 'function.overlaps' is unavailable for MySQL.
+- `function.overlay` (Rejected) SQL capability 'function.overlay' is unavailable for MySQL.
 - `function.parse_ident` (Rejected) SQL capability 'function.parse_ident' is unavailable for MySQL.
 - `function.path` (Rejected) SQL capability 'function.path' is unavailable for MySQL.
 - `function.patindex` (Rejected) SQL capability 'function.patindex' is unavailable for MySQL.
@@ -3228,11 +3301,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.point` (Rejected) SQL capability 'function.point' is unavailable for MySQL.
 - `function.polygon` (Rejected) SQL capability 'function.polygon' is unavailable for MySQL.
 - `function.popen` (Rejected) SQL capability 'function.popen' is unavailable for MySQL.
+- `function.position` (Supported) POSITION(needle IN haystack) uses the canonical string-search operation. Firebird also accepts comma syntax and a native-only optional start position.
 - `function.pow` (Supported) Native-only POW accepts 2 argument(s). Types and semantics follow the server.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for MySQL.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
 - `function.quantize` (Rejected) SQL capability 'function.quantize' is unavailable for MySQL.
+- `function.querytree` (Rejected) SQL capability 'function.querytree' is unavailable for MySQL.
 - `function.quote` (Supported) Native-only QUOTE accepts 1 argument(s). Types and semantics follow the server.
 - `function.quote_ident` (Rejected) SQL capability 'function.quote_ident' is unavailable for MySQL.
 - `function.quote_literal` (Rejected) SQL capability 'function.quote_literal' is unavailable for MySQL.
@@ -3273,6 +3348,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Rejected) SQL capability 'function.round_ties_to_even' is unavailable for MySQL.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rowidtochar` (Rejected) SQL capability 'function.rowidtochar' is unavailable for MySQL.
+- `function.rowidtonchar` (Rejected) SQL capability 'function.rowidtonchar' is unavailable for MySQL.
 - `function.rpad` (Supported) Native-only RPAD accepts 3 argument(s). Types and semantics follow the server.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.scale` (Rejected) SQL capability 'function.scale' is unavailable for MySQL.
@@ -3284,6 +3361,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sha` (Supported) Native-only SHA accepts 1 argument(s). Types and semantics follow the server.
 - `function.sha1` (Supported) Native-only SHA1 accepts 1 argument(s). Types and semantics follow the server.
 - `function.sha2` (Supported) Native-only SHA2 accepts 2 argument(s). Types and semantics follow the server.
+- `function.sha224` (Rejected) SQL capability 'function.sha224' is unavailable for MySQL.
+- `function.sha256` (Rejected) SQL capability 'function.sha256' is unavailable for MySQL.
+- `function.sha384` (Rejected) SQL capability 'function.sha384' is unavailable for MySQL.
+- `function.sha512` (Rejected) SQL capability 'function.sha512' is unavailable for MySQL.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sind` (Rejected) SQL capability 'function.sind' is unavailable for MySQL.
@@ -3405,10 +3486,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.strip` (Rejected) SQL capability 'function.strip' is unavailable for MySQL.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for MySQL.
 - `function.subdate` (Supported) Native-only SUBDATE accepts 2 argument(s). Types and semantics follow the server.
+- `function.substr` (Supported) Native-only SUBSTR accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substr2` (Rejected) SQL capability 'function.substr2' is unavailable for MySQL.
 - `function.substr4` (Rejected) SQL capability 'function.substr4' is unavailable for MySQL.
 - `function.substrb` (Rejected) SQL capability 'function.substrb' is unavailable for MySQL.
 - `function.substrc` (Rejected) SQL capability 'function.substrc' is unavailable for MySQL.
+- `function.substring` (Supported) Native-only SUBSTRING accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substring_index` (Supported) Native-only SUBSTRING_INDEX accepts 3 argument(s). Types and semantics follow the server.
 - `function.subtime` (Supported) Native-only SUBTIME accepts 2 argument(s). Types and semantics follow the server.
 - `function.subtype` (Rejected) SQL capability 'function.subtype' is unavailable for MySQL.
@@ -3541,6 +3624,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlagg` (Rejected) SQL capability 'function.xmlagg' is unavailable for MySQL.
 - `function.xmlcomment` (Rejected) SQL capability 'function.xmlcomment' is unavailable for MySQL.
 - `function.xmltext` (Rejected) SQL capability 'function.xmltext' is unavailable for MySQL.
+- `function.xpath` (Rejected) SQL capability 'function.xpath' is unavailable for MySQL.
 - `function.xpath_exists` (Rejected) SQL capability 'function.xpath_exists' is unavailable for MySQL.
 - `function.yearweek` (Supported) Native-only YEARWEEK accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.zeroblob` (Rejected) SQL capability 'function.zeroblob' is unavailable for MySQL.
@@ -3577,9 +3661,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `select.fetch_percent` (Rejected) SQL capability 'select.fetch_percent' has no proven native or semantics-preserving lowering for MySQL.
 - `select.fetch_with_ties` (Rejected) SQL capability 'select.fetch_with_ties' has no proven native or semantics-preserving lowering for MySQL.
 - `select.lateral_derived` (Rejected) MySQL LATERAL derived-table correlation requires explicit target ServerVersion 8.0.14+; undeclared versions remain fail-closed.
+- `select.pivot` (Rejected) PIVOT and UNPIVOT are native only to SQL Server and Oracle.
 - `select.recursive_cte` (Rejected) WITH RECURSIVE requires an explicit target ServerVersion; minimum proven version is 8.0.1.
 - `select.row_limit` (Translated) Structured Core row-count limits are translated to provider-native target syntax. Raw LIMIT spelling is accepted only for PostgreSQL, MySQL, and SQLite source dialects. PostgreSQL LIMIT ALL is canonicalized to no row-count limit, including LIMIT ALL OFFSET n where only the offset remains; MySQL and SQLite reject LIMIT ALL. MySQL and SQLite additionally accept native LIMIT offset,row_count and canonicalize the first integer to OFFSET and the second to LIMIT; PostgreSQL comma-form LIMIT is rejected. Raw bare OFFSET remains valid PostgreSQL syntax; MySQL and SQLite accept OFFSET only after LIMIT, and comma-form LIMIT cannot be combined with a separate OFFSET clause. PostgreSQL, Oracle, and Firebird raw source may use the modeled SQL-standard integer OFFSET ... ROW(S) and FETCH FIRST/NEXT ... ROW(S) ONLY forms, including FETCH without OFFSET; PostgreSQL may omit ROW/ROWS after OFFSET and may omit the FETCH count, which canonicalizes to one row. Explicit LIMIT and FETCH clauses remain mutually exclusive at the raw source boundary, including LIMIT ALL, matching PostgreSQL's alternative-syntax grammar. SQL Server raw OFFSET/FETCH requires statement-level ORDER BY, FETCH requires a preceding OFFSET, and TOP cannot share the same query scope. Oracle FETCH ... PERCENT is modeled separately by select.fetch_percent as a typed native percentage; percentage expressions beyond numeric literals and non-integer row-count expressions remain fail-closed. FETCH ... WITH TIES is modeled separately by select.fetch_with_ties because its result cardinality can exceed the FETCH count.
 - `select.singleton` (Translated) SELECT without FROM preserves singleton-row semantics.
+- `select.tablesample` (Rejected) TABLESAMPLE requires a MySQL 8.4+ profile with MYSQL_HEATWAVE=1 for the secondary engine.
+- `select.unpivot` (Rejected) PIVOT and UNPIVOT are native only to SQL Server and Oracle.
 - `set.except_all` (Rejected) MySQL 8.0.31+ EXCEPT ALL uses native duplicate-preserving syntax; source and target version profiles are independently validated. Cross-provider character collation and coercion equivalence is not asserted.
 - `set.intersect_all` (Rejected) MySQL 8.0.31+ INTERSECT ALL uses native duplicate-preserving syntax; source and target version profiles are independently validated. Cross-provider character collation and coercion equivalence is not asserted.
 - `temporal.current_keywords` (Supported) CURRENT_DATE/TIME/TIMESTAMP use provider translation where required.
@@ -3598,6 +3685,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `temporal.offset_timestamp` (Rejected) MySQL has no native timestamp type that preserves an input UTC offset.
 - `temporal.standalone_time` (Translated) Standalone TIME follows provider type capability.
 - `temporal.typed_literals` (Translated) Structured Core DATE, TIME, and TIMESTAMP values are represented as typed temporal values and bound as provider parameters. Raw typed-literal spelling is source-profiled before AST canonicalization: PostgreSQL accepts DATE, TIME, TIMESTAMP, TIMESTAMP WITH TIME ZONE, and TIMESTAMP WITHOUT TIME ZONE; TIME WITH TIME ZONE remains fail-closed because the Core scalar model has no offset-time representation. MySQL accepts the basic forms (DATE/TIME/TIMESTAMP) but not WITH/WITHOUT TIME ZONE qualifiers; SQLite rejects ANSI typed-literal spelling; Oracle accepts DATE and TIMESTAMP basic spelling but not standalone TIME or the Core TIMESTAMP WITH/WITHOUT TIME ZONE spelling; Firebird accepts basic DATE/TIME/TIMESTAMP spelling, with zone information carried inside the literal value rather than a WITH/WITHOUT TIME ZONE type qualifier; SQL Server rejects ANSI typed-literal spelling and uses string values with CAST/CONVERT instead.
+- `transaction.savepoint` (Supported) Static savepoint analysis with provider-specific transaction boundaries. SQL Server uses SAVE TRANSACTION.
 - `window.basic` (Translated) OVER with PARTITION BY and ORDER BY is represented structurally.
 - `window.exclude` (Rejected) SQL capability 'window.exclude' has no proven frame-exclusion semantics for this provider.
 - `window.frame` (Translated) ROWS/RANGE frames are represented structurally.
@@ -3614,6 +3702,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `aggregate.string` (Translated) String aggregation lowers to provider-native syntax.
 - `aggregate.string.dynamic_separator` (Rejected) Dynamic aggregate separators remain fail-closed.
 - `aggregate.string.ordering` (Rejected) Oracle ordered LISTAGG remains fail-closed unless the target capability profile explicitly declares ServerVersion 11.2 or newer.
+- `ddl.truncate_table` (Supported) Destructive same-provider TRUNCATE TABLE requires one qualified table and independent live validation.
 - `dml.advanced` (Rejected) Portable column-only DML RETURNING is tracked separately by dml.returning_output, deterministic explicit-target INSERT conflict handling by dml.upsert_merge, and metadata-assured single-row SQL Server MERGE by dml.merge.single_row. general MERGE with multi-row/table/query sources, Oracle MERGE, cross-provider MERGE lowering, MySQL any-unique-key ON DUPLICATE KEY lowering without a sole-enforced-key equivalence proof, and conflict-update predicates/functions/subqueries remain outside the proven contract.
 - `dml.basic` (Translated) INSERT VALUES, UPDATE, and DELETE use the structured DML path.
 - `dml.conflict_do_nothing_any` (Rejected) Targetless ON CONFLICT DO NOTHING is available only for native PostgreSQL and version-proven SQLite; other providers remain fail-closed.
@@ -3729,6 +3818,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.center` (Rejected) SQL capability 'function.center' is unavailable for Oracle.
 - `function.char` (Rejected) SQL capability 'function.char' is unavailable for Oracle.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for Oracle.
+- `function.chartorowid` (Supported) Native-only CHARTOROWID accepts 1 argument(s). Types and semantics follow the server.
 - `function.chr` (Supported) Native-only CHR accepts 1 argument(s). Types and semantics follow the server.
 - `function.cidr` (Rejected) SQL capability 'function.cidr' is unavailable for Oracle.
 - `function.circle` (Rejected) SQL capability 'function.circle' is unavailable for Oracle.
@@ -3811,6 +3901,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.format_type` (Rejected) SQL capability 'function.format_type' is unavailable for Oracle.
 - `function.from_base64` (Rejected) SQL capability 'function.from_base64' is unavailable for Oracle.
 - `function.from_days` (Rejected) SQL capability 'function.from_days' is unavailable for Oracle.
+- `function.from_tz` (Supported) Native-only FROM_TZ accepts 2 argument(s). Types and semantics follow the server.
 - `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for Oracle.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for Oracle.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' is unavailable for Oracle.
@@ -4052,9 +4143,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.nls_charset_decl_len` (Supported) Native-only NLS_CHARSET_DECL_LEN accepts 2 argument(s). Types and semantics follow the server.
 - `function.nls_charset_id` (Supported) Native-only NLS_CHARSET_ID accepts 1 argument(s). Types and semantics follow the server.
 - `function.nls_charset_name` (Supported) Native-only NLS_CHARSET_NAME accepts 1 argument(s). Types and semantics follow the server.
+- `function.nls_collation_id` (Rejected) SQL capability 'function.nls_collation_id' requires Oracle 12.2+.
+- `function.nls_collation_name` (Rejected) SQL capability 'function.nls_collation_name' requires Oracle 12.2+.
 - `function.nls_initcap` (Supported) Native-only NLS_INITCAP accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.nls_lower` (Supported) Native-only NLS_LOWER accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.nls_upper` (Supported) Native-only NLS_UPPER accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.nlssort` (Supported) Native-only NLSSORT accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.normalize` (Rejected) SQL capability 'function.normalize' is unavailable for Oracle.
 - `function.normalize_decfloat` (Rejected) SQL capability 'function.normalize_decfloat' is unavailable for Oracle.
 - `function.npoints` (Rejected) SQL capability 'function.npoints' is unavailable for Oracle.
@@ -4087,6 +4181,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.oracle_sysdate` (Supported) Oracle bare SYSDATE is represented as a dedicated server-clock DATE semantic and emitted natively without parentheses.
 - `function.ord` (Rejected) SQL capability 'function.ord' is unavailable for Oracle.
 - `function.overlaps` (Rejected) SQL capability 'function.overlaps' is unavailable for Oracle.
+- `function.overlay` (Rejected) SQL capability 'function.overlay' is unavailable for Oracle.
 - `function.parse_ident` (Rejected) SQL capability 'function.parse_ident' is unavailable for Oracle.
 - `function.path` (Rejected) SQL capability 'function.path' is unavailable for Oracle.
 - `function.patindex` (Rejected) SQL capability 'function.patindex' is unavailable for Oracle.
@@ -4122,11 +4217,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.point` (Rejected) SQL capability 'function.point' is unavailable for Oracle.
 - `function.polygon` (Rejected) SQL capability 'function.polygon' is unavailable for Oracle.
 - `function.popen` (Rejected) SQL capability 'function.popen' is unavailable for Oracle.
+- `function.position` (Rejected) POSITION source syntax is unavailable for this provider. Canonical two-argument searches use its native equivalent.
 - `function.pow` (Rejected) SQL capability 'function.pow' is unavailable for Oracle.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for Oracle.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
 - `function.quantize` (Rejected) SQL capability 'function.quantize' is unavailable for Oracle.
+- `function.querytree` (Rejected) SQL capability 'function.querytree' is unavailable for Oracle.
 - `function.quote` (Rejected) SQL capability 'function.quote' is unavailable for Oracle.
 - `function.quote_ident` (Rejected) SQL capability 'function.quote_ident' is unavailable for Oracle.
 - `function.quote_literal` (Rejected) SQL capability 'function.quote_literal' is unavailable for Oracle.
@@ -4167,6 +4264,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Supported) Native-only ROUND_TIES_TO_EVEN accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rowidtochar` (Supported) Native-only ROWIDTOCHAR accepts 1 argument(s). Types and semantics follow the server.
+- `function.rowidtonchar` (Supported) Native-only ROWIDTONCHAR accepts 1 argument(s). Types and semantics follow the server.
 - `function.rpad` (Supported) Native-only RPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.scale` (Rejected) SQL capability 'function.scale' is unavailable for Oracle.
@@ -4178,6 +4277,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sha` (Rejected) SQL capability 'function.sha' is unavailable for Oracle.
 - `function.sha1` (Rejected) SQL capability 'function.sha1' is unavailable for Oracle.
 - `function.sha2` (Rejected) SQL capability 'function.sha2' is unavailable for Oracle.
+- `function.sha224` (Rejected) SQL capability 'function.sha224' is unavailable for Oracle.
+- `function.sha256` (Rejected) SQL capability 'function.sha256' is unavailable for Oracle.
+- `function.sha384` (Rejected) SQL capability 'function.sha384' is unavailable for Oracle.
+- `function.sha512` (Rejected) SQL capability 'function.sha512' is unavailable for Oracle.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sind` (Rejected) SQL capability 'function.sind' is unavailable for Oracle.
@@ -4299,10 +4402,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.strip` (Rejected) SQL capability 'function.strip' is unavailable for Oracle.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for Oracle.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for Oracle.
+- `function.substr` (Supported) Native-only SUBSTR accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substr2` (Supported) Native-only SUBSTR2 accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substr4` (Supported) Native-only SUBSTR4 accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substrb` (Supported) Native-only SUBSTRB accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substrc` (Supported) Native-only SUBSTRC accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.substring` (Rejected) SQL capability 'function.substring' is unavailable for Oracle.
 - `function.substring_index` (Rejected) SQL capability 'function.substring_index' is unavailable for Oracle.
 - `function.subtime` (Rejected) SQL capability 'function.subtime' is unavailable for Oracle.
 - `function.subtype` (Rejected) SQL capability 'function.subtype' is unavailable for Oracle.
@@ -4435,6 +4540,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlagg` (Rejected) SQL capability 'function.xmlagg' is unavailable for Oracle.
 - `function.xmlcomment` (Rejected) SQL capability 'function.xmlcomment' is unavailable for Oracle.
 - `function.xmltext` (Rejected) SQL capability 'function.xmltext' is unavailable for Oracle.
+- `function.xpath` (Rejected) SQL capability 'function.xpath' is unavailable for Oracle.
 - `function.xpath_exists` (Rejected) SQL capability 'function.xpath_exists' is unavailable for Oracle.
 - `function.yearweek` (Rejected) SQL capability 'function.yearweek' is unavailable for Oracle.
 - `function.zeroblob` (Rejected) SQL capability 'function.zeroblob' is unavailable for Oracle.
@@ -4471,9 +4577,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `select.fetch_percent` (Supported) Oracle 12.1+ FETCH ... PERCENT is represented as a typed non-negative decimal percentage and emitted natively. The current proven source subset accepts numeric literals; general numeric expressions remain fail-closed.
 - `select.fetch_with_ties` (Supported) Oracle 12.1+ FETCH ... WITH TIES is represented explicitly in the canonical Query, requires ORDER BY, and is emitted natively. An explicitly declared target older than 12.1 is rejected.
 - `select.lateral_derived` (Rejected) Oracle LATERAL inline views require explicit target ServerVersion 12.1+; undeclared runtime versions remain fail-closed.
+- `select.pivot` (Supported) Native, single-measure table rotation with a fixed IN list.
 - `select.recursive_cte` (Rejected) SQL capability 'select.recursive_cte' remains fail-closed for Oracle because its recursive CTE syntax is not the modeled WITH RECURSIVE contract.
 - `select.row_limit` (Translated) Structured Core row-count limits are translated to provider-native target syntax. Raw LIMIT spelling is accepted only for PostgreSQL, MySQL, and SQLite source dialects. PostgreSQL LIMIT ALL is canonicalized to no row-count limit, including LIMIT ALL OFFSET n where only the offset remains; MySQL and SQLite reject LIMIT ALL. MySQL and SQLite additionally accept native LIMIT offset,row_count and canonicalize the first integer to OFFSET and the second to LIMIT; PostgreSQL comma-form LIMIT is rejected. Raw bare OFFSET remains valid PostgreSQL syntax; MySQL and SQLite accept OFFSET only after LIMIT, and comma-form LIMIT cannot be combined with a separate OFFSET clause. PostgreSQL, Oracle, and Firebird raw source may use the modeled SQL-standard integer OFFSET ... ROW(S) and FETCH FIRST/NEXT ... ROW(S) ONLY forms, including FETCH without OFFSET; PostgreSQL may omit ROW/ROWS after OFFSET and may omit the FETCH count, which canonicalizes to one row. Explicit LIMIT and FETCH clauses remain mutually exclusive at the raw source boundary, including LIMIT ALL, matching PostgreSQL's alternative-syntax grammar. SQL Server raw OFFSET/FETCH requires statement-level ORDER BY, FETCH requires a preceding OFFSET, and TOP cannot share the same query scope. Oracle FETCH ... PERCENT is modeled separately by select.fetch_percent as a typed native percentage; percentage expressions beyond numeric literals and non-integer row-count expressions remain fail-closed. FETCH ... WITH TIES is modeled separately by select.fetch_with_ties because its result cardinality can exceed the FETCH count.
 - `select.singleton` (Translated) SELECT without FROM preserves singleton-row semantics.
+- `select.tablesample` (Supported) Native base-table sampling with a literal size. Oracle uses SAMPLE. MySQL requires HeatWave.
+- `select.unpivot` (Supported) Native, single-measure table rotation with a fixed IN list.
 - `set.except_all` (Rejected) Oracle 21c+ MINUS ALL / EXCEPT ALL requires target ServerVersion 21.0+ and NLS_SORT=BINARY. Canonical lowering preserves duplicate and NULL cardinalities without guessing collation equivalence.
 - `set.intersect_all` (Rejected) Oracle 21c+ INTERSECT ALL requires target ServerVersion 21.0+ and NLS_SORT=BINARY; source and target profiles are independently validated.
 - `temporal.current_keywords` (Translated) CURRENT_DATE/TIME/TIMESTAMP use provider translation where required.
@@ -4492,6 +4601,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `temporal.offset_timestamp` (Translated) Offset timestamps use the provider declared representation.
 - `temporal.standalone_time` (Rejected) Standalone TIME follows provider type capability.
 - `temporal.typed_literals` (Translated) Structured Core DATE, TIME, and TIMESTAMP values are represented as typed temporal values and bound as provider parameters. Raw typed-literal spelling is source-profiled before AST canonicalization: PostgreSQL accepts DATE, TIME, TIMESTAMP, TIMESTAMP WITH TIME ZONE, and TIMESTAMP WITHOUT TIME ZONE; TIME WITH TIME ZONE remains fail-closed because the Core scalar model has no offset-time representation. MySQL accepts the basic forms (DATE/TIME/TIMESTAMP) but not WITH/WITHOUT TIME ZONE qualifiers; SQLite rejects ANSI typed-literal spelling; Oracle accepts DATE and TIMESTAMP basic spelling but not standalone TIME or the Core TIMESTAMP WITH/WITHOUT TIME ZONE spelling; Firebird accepts basic DATE/TIME/TIMESTAMP spelling, with zone information carried inside the literal value rather than a WITH/WITHOUT TIME ZONE type qualifier; SQL Server rejects ANSI typed-literal spelling and uses string values with CAST/CONVERT instead.
+- `transaction.savepoint` (Supported) Static savepoint analysis with provider-specific transaction boundaries. SQL Server uses SAVE TRANSACTION.
 - `window.basic` (Translated) OVER with PARTITION BY and ORDER BY is represented structurally.
 - `window.exclude` (Rejected) Oracle 21+ native EXCLUDE CURRENT ROW/GROUP/TIES/NO OTHERS requires explicit source and target profiles; cross-provider lowering remains rejected.
 - `window.frame` (Translated) ROWS/RANGE frames are represented structurally.
@@ -4508,6 +4618,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `aggregate.string` (Translated) String aggregation lowers to provider-native syntax.
 - `aggregate.string.dynamic_separator` (Rejected) Dynamic aggregate separators remain fail-closed.
 - `aggregate.string.ordering` (Supported) PostgreSQL STRING_AGG supports inline ORDER BY.
+- `ddl.truncate_table` (Supported) Destructive same-provider TRUNCATE TABLE requires one qualified table and independent live validation.
 - `dml.advanced` (Rejected) Portable column-only DML RETURNING is tracked separately by dml.returning_output, deterministic explicit-target INSERT conflict handling by dml.upsert_merge, and metadata-assured single-row SQL Server MERGE by dml.merge.single_row. general MERGE with multi-row/table/query sources, Oracle MERGE, cross-provider MERGE lowering, MySQL any-unique-key ON DUPLICATE KEY lowering without a sole-enforced-key equivalence proof, and conflict-update predicates/functions/subqueries remain outside the proven contract.
 - `dml.basic` (Translated) INSERT VALUES, UPDATE, and DELETE use the structured DML path.
 - `dml.conflict_do_nothing_any` (Translated) Targetless ON CONFLICT DO NOTHING is preserved natively for PostgreSQL. Because omitting a conflict target depends on the provider's complete native conflict domain, compilation requires source and target providers to be identical; cross-provider lowering remains fail-closed.
@@ -4623,6 +4734,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.center` (Supported) Native-only CENTER accepts 1 argument(s). Types and semantics follow the server.
 - `function.char` (Supported) Native-only CHAR accepts 1 argument(s). Types and semantics follow the server.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for Postgres.
+- `function.chartorowid` (Rejected) SQL capability 'function.chartorowid' is unavailable for Postgres.
 - `function.chr` (Supported) Native-only CHR accepts 1 argument(s). Types and semantics follow the server.
 - `function.cidr` (Supported) Native-only CIDR accepts 1 argument(s). Types and semantics follow the server.
 - `function.circle` (Supported) Native-only CIRCLE accepts 1 to 2 argument(s). Types and semantics follow the server.
@@ -4705,6 +4817,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.format_type` (Supported) Native-only FORMAT_TYPE accepts 2 argument(s). Types and semantics follow the server.
 - `function.from_base64` (Rejected) SQL capability 'function.from_base64' is unavailable for Postgres.
 - `function.from_days` (Rejected) SQL capability 'function.from_days' is unavailable for Postgres.
+- `function.from_tz` (Rejected) SQL capability 'function.from_tz' is unavailable for Postgres.
 - `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for Postgres.
 - `function.gcd` (Supported) Native-only GCD accepts 2 argument(s). Types and semantics follow the server.
 - `function.get_bit` (Supported) Native-only GET_BIT accepts 2 argument(s). Types and semantics follow the server.
@@ -4946,9 +5059,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.nls_charset_decl_len` (Rejected) SQL capability 'function.nls_charset_decl_len' is unavailable for Postgres.
 - `function.nls_charset_id` (Rejected) SQL capability 'function.nls_charset_id' is unavailable for Postgres.
 - `function.nls_charset_name` (Rejected) SQL capability 'function.nls_charset_name' is unavailable for Postgres.
+- `function.nls_collation_id` (Rejected) SQL capability 'function.nls_collation_id' is unavailable for Postgres.
+- `function.nls_collation_name` (Rejected) SQL capability 'function.nls_collation_name' is unavailable for Postgres.
 - `function.nls_initcap` (Rejected) SQL capability 'function.nls_initcap' is unavailable for Postgres.
 - `function.nls_lower` (Rejected) SQL capability 'function.nls_lower' is unavailable for Postgres.
 - `function.nls_upper` (Rejected) SQL capability 'function.nls_upper' is unavailable for Postgres.
+- `function.nlssort` (Rejected) SQL capability 'function.nlssort' is unavailable for Postgres.
 - `function.normalize` (Rejected) SQL capability 'function.normalize' requires PostgreSQL 13.0+.
 - `function.normalize_decfloat` (Rejected) SQL capability 'function.normalize_decfloat' is unavailable for Postgres.
 - `function.npoints` (Supported) Native-only NPOINTS accepts 1 argument(s). Types and semantics follow the server.
@@ -4981,6 +5097,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.ord` (Rejected) SQL capability 'function.ord' is unavailable for Postgres.
 - `function.overlaps` (Supported) Native-only OVERLAPS accepts 4 argument(s). Types and semantics follow the server.
+- `function.overlay` (Supported) Native-only OVERLAY accepts 3 to 4 argument(s). Types and semantics follow the server.
 - `function.parse_ident` (Supported) Native-only PARSE_IDENT accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.path` (Supported) Native-only PATH accepts 1 argument(s). Types and semantics follow the server.
 - `function.patindex` (Rejected) SQL capability 'function.patindex' is unavailable for Postgres.
@@ -5016,11 +5133,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.point` (Supported) Native-only POINT accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.polygon` (Supported) Native-only POLYGON accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.popen` (Supported) Native-only POPEN accepts 1 argument(s). Types and semantics follow the server.
+- `function.position` (Supported) POSITION(needle IN haystack) uses the canonical string-search operation. Firebird also accepts comma syntax and a native-only optional start position.
 - `function.pow` (Supported) Native-only POW accepts 2 argument(s). Types and semantics follow the server.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for Postgres.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
 - `function.quantize` (Rejected) SQL capability 'function.quantize' is unavailable for Postgres.
+- `function.querytree` (Supported) Native-only QUERYTREE accepts 1 argument(s). Types and semantics follow the server.
 - `function.quote` (Rejected) SQL capability 'function.quote' is unavailable for Postgres.
 - `function.quote_ident` (Supported) Native-only QUOTE_IDENT accepts 1 argument(s). Types and semantics follow the server.
 - `function.quote_literal` (Supported) Native-only QUOTE_LITERAL accepts 1 argument(s). Types and semantics follow the server.
@@ -5061,6 +5180,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Rejected) SQL capability 'function.round_ties_to_even' is unavailable for Postgres.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rowidtochar` (Rejected) SQL capability 'function.rowidtochar' is unavailable for Postgres.
+- `function.rowidtonchar` (Rejected) SQL capability 'function.rowidtonchar' is unavailable for Postgres.
 - `function.rpad` (Supported) Native-only RPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.scale` (Supported) Native-only SCALE accepts 1 argument(s). Types and semantics follow the server.
@@ -5072,6 +5193,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sha` (Rejected) SQL capability 'function.sha' is unavailable for Postgres.
 - `function.sha1` (Rejected) SQL capability 'function.sha1' is unavailable for Postgres.
 - `function.sha2` (Rejected) SQL capability 'function.sha2' is unavailable for Postgres.
+- `function.sha224` (Rejected) SQL capability 'function.sha224' requires PostgreSQL 11.0+.
+- `function.sha256` (Rejected) SQL capability 'function.sha256' requires PostgreSQL 11.0+.
+- `function.sha384` (Rejected) SQL capability 'function.sha384' requires PostgreSQL 11.0+.
+- `function.sha512` (Rejected) SQL capability 'function.sha512' requires PostgreSQL 11.0+.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sind` (Supported) Native-only SIND accepts 1 argument(s). Types and semantics follow the server.
@@ -5193,10 +5318,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.strip` (Supported) Native-only STRIP accepts 1 argument(s). Types and semantics follow the server.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for Postgres.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for Postgres.
+- `function.substr` (Supported) Native-only SUBSTR accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substr2` (Rejected) SQL capability 'function.substr2' is unavailable for Postgres.
 - `function.substr4` (Rejected) SQL capability 'function.substr4' is unavailable for Postgres.
 - `function.substrb` (Rejected) SQL capability 'function.substrb' is unavailable for Postgres.
 - `function.substrc` (Rejected) SQL capability 'function.substrc' is unavailable for Postgres.
+- `function.substring` (Supported) Native-only SUBSTRING accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substring_index` (Rejected) SQL capability 'function.substring_index' is unavailable for Postgres.
 - `function.subtime` (Rejected) SQL capability 'function.subtime' is unavailable for Postgres.
 - `function.subtype` (Rejected) SQL capability 'function.subtype' is unavailable for Postgres.
@@ -5329,6 +5456,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlagg` (Supported) Native-only XMLAGG accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.xmlcomment` (Supported) Native-only XMLCOMMENT accepts 1 argument(s). Types and semantics follow the server.
 - `function.xmltext` (Supported) Native-only XMLTEXT accepts 1 argument(s). Types and semantics follow the server.
+- `function.xpath` (Supported) Native-only XPATH accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.xpath_exists` (Supported) Native-only XPATH_EXISTS accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.yearweek` (Rejected) SQL capability 'function.yearweek' is unavailable for Postgres.
 - `function.zeroblob` (Rejected) SQL capability 'function.zeroblob' is unavailable for Postgres.
@@ -5365,9 +5493,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `select.fetch_percent` (Rejected) SQL capability 'select.fetch_percent' has no proven native or semantics-preserving lowering for Postgres.
 - `select.fetch_with_ties` (Supported) PostgreSQL 13+ FETCH ... WITH TIES is represented explicitly in the canonical Query, requires ORDER BY, and is emitted natively. An explicitly declared target older than 13.0 is rejected.
 - `select.lateral_derived` (Supported) PostgreSQL 9.3+ LATERAL derived subqueries are represented explicitly. Only LATERAL sources may reference preceding FROM items; ordinary derived tables remain independent.
+- `select.pivot` (Rejected) PIVOT and UNPIVOT are native only to SQL Server and Oracle.
 - `select.recursive_cte` (Supported) PostgreSQL 8.4+ WITH RECURSIVE scope is represented explicitly. Self-reference is admitted only as one direct source in a single anchor UNION/UNION ALL recursive term.
 - `select.row_limit` (Translated) Structured Core row-count limits are translated to provider-native target syntax. Raw LIMIT spelling is accepted only for PostgreSQL, MySQL, and SQLite source dialects. PostgreSQL LIMIT ALL is canonicalized to no row-count limit, including LIMIT ALL OFFSET n where only the offset remains; MySQL and SQLite reject LIMIT ALL. MySQL and SQLite additionally accept native LIMIT offset,row_count and canonicalize the first integer to OFFSET and the second to LIMIT; PostgreSQL comma-form LIMIT is rejected. Raw bare OFFSET remains valid PostgreSQL syntax; MySQL and SQLite accept OFFSET only after LIMIT, and comma-form LIMIT cannot be combined with a separate OFFSET clause. PostgreSQL, Oracle, and Firebird raw source may use the modeled SQL-standard integer OFFSET ... ROW(S) and FETCH FIRST/NEXT ... ROW(S) ONLY forms, including FETCH without OFFSET; PostgreSQL may omit ROW/ROWS after OFFSET and may omit the FETCH count, which canonicalizes to one row. Explicit LIMIT and FETCH clauses remain mutually exclusive at the raw source boundary, including LIMIT ALL, matching PostgreSQL's alternative-syntax grammar. SQL Server raw OFFSET/FETCH requires statement-level ORDER BY, FETCH requires a preceding OFFSET, and TOP cannot share the same query scope. Oracle FETCH ... PERCENT is modeled separately by select.fetch_percent as a typed native percentage; percentage expressions beyond numeric literals and non-integer row-count expressions remain fail-closed. FETCH ... WITH TIES is modeled separately by select.fetch_with_ties because its result cardinality can exceed the FETCH count.
 - `select.singleton` (Translated) SELECT without FROM preserves singleton-row semantics.
+- `select.tablesample` (Supported) Native base-table sampling with a literal size. Oracle uses SAMPLE. MySQL requires HeatWave.
+- `select.unpivot` (Rejected) PIVOT and UNPIVOT are native only to SQL Server and Oracle.
 - `set.except_all` (Supported) PostgreSQL EXCEPT ALL duplicate-preserving semantics are represented explicitly and rendered natively.
 - `set.intersect_all` (Supported) PostgreSQL INTERSECT ALL duplicate-preserving semantics are represented explicitly and rendered natively.
 - `temporal.current_keywords` (Supported) CURRENT_DATE/TIME/TIMESTAMP use provider translation where required.
@@ -5386,6 +5517,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `temporal.offset_timestamp` (Translated) Offset timestamps use the provider declared representation.
 - `temporal.standalone_time` (Translated) Standalone TIME follows provider type capability.
 - `temporal.typed_literals` (Translated) Structured Core DATE, TIME, and TIMESTAMP values are represented as typed temporal values and bound as provider parameters. Raw typed-literal spelling is source-profiled before AST canonicalization: PostgreSQL accepts DATE, TIME, TIMESTAMP, TIMESTAMP WITH TIME ZONE, and TIMESTAMP WITHOUT TIME ZONE; TIME WITH TIME ZONE remains fail-closed because the Core scalar model has no offset-time representation. MySQL accepts the basic forms (DATE/TIME/TIMESTAMP) but not WITH/WITHOUT TIME ZONE qualifiers; SQLite rejects ANSI typed-literal spelling; Oracle accepts DATE and TIMESTAMP basic spelling but not standalone TIME or the Core TIMESTAMP WITH/WITHOUT TIME ZONE spelling; Firebird accepts basic DATE/TIME/TIMESTAMP spelling, with zone information carried inside the literal value rather than a WITH/WITHOUT TIME ZONE type qualifier; SQL Server rejects ANSI typed-literal spelling and uses string values with CAST/CONVERT instead.
+- `transaction.savepoint` (Supported) Static savepoint analysis with provider-specific transaction boundaries. SQL Server uses SAVE TRANSACTION.
 - `window.basic` (Translated) OVER with PARTITION BY and ORDER BY is represented structurally.
 - `window.exclude` (Supported) SQL capability 'window.exclude' preserves explicit CURRENT ROW/GROUP/TIES/NO OTHERS frame membership natively for PostgreSQL 11+ / SQLite 3.28+. An explicitly older ServerVersion is rejected. Without a profile Core assumes the current-supported-release baseline; Host must attest the actual engine.
 - `window.frame` (Translated) ROWS/RANGE frames are represented structurally.
@@ -5402,6 +5534,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `aggregate.string` (Translated) String aggregation lowers to provider-native syntax.
 - `aggregate.string.dynamic_separator` (Rejected) Dynamic aggregate separators remain fail-closed.
 - `aggregate.string.ordering` (Rejected) SQLite aggregate-local ORDER BY remains fail-closed unless the target capability profile explicitly declares ServerVersion 3.44 or newer.
+- `ddl.truncate_table` (Rejected) Destructive same-provider TRUNCATE TABLE requires one qualified table and independent live validation.
 - `dml.advanced` (Rejected) Portable column-only DML RETURNING is tracked separately by dml.returning_output, deterministic explicit-target INSERT conflict handling by dml.upsert_merge, and metadata-assured single-row SQL Server MERGE by dml.merge.single_row. general MERGE with multi-row/table/query sources, Oracle MERGE, cross-provider MERGE lowering, MySQL any-unique-key ON DUPLICATE KEY lowering without a sole-enforced-key equivalence proof, and conflict-update predicates/functions/subqueries remain outside the proven contract.
 - `dml.basic` (Translated) INSERT VALUES, UPDATE, and DELETE use the structured DML path.
 - `dml.conflict_do_nothing_any` (Rejected) Targetless ON CONFLICT DO NOTHING is available only for native PostgreSQL and version-proven SQLite; other providers remain fail-closed.
@@ -5517,6 +5650,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.center` (Rejected) SQL capability 'function.center' is unavailable for Sqlite.
 - `function.char` (Supported) Native-only CHAR accepts 1 to 127 argument(s). Types and semantics follow the server.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for Sqlite.
+- `function.chartorowid` (Rejected) SQL capability 'function.chartorowid' is unavailable for Sqlite.
 - `function.chr` (Rejected) SQL capability 'function.chr' is unavailable for Sqlite.
 - `function.cidr` (Rejected) SQL capability 'function.cidr' is unavailable for Sqlite.
 - `function.circle` (Rejected) SQL capability 'function.circle' is unavailable for Sqlite.
@@ -5599,6 +5733,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.format_type` (Rejected) SQL capability 'function.format_type' is unavailable for Sqlite.
 - `function.from_base64` (Rejected) SQL capability 'function.from_base64' is unavailable for Sqlite.
 - `function.from_days` (Rejected) SQL capability 'function.from_days' is unavailable for Sqlite.
+- `function.from_tz` (Rejected) SQL capability 'function.from_tz' is unavailable for Sqlite.
 - `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for Sqlite.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for Sqlite.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' is unavailable for Sqlite.
@@ -5840,9 +5975,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.nls_charset_decl_len` (Rejected) SQL capability 'function.nls_charset_decl_len' is unavailable for Sqlite.
 - `function.nls_charset_id` (Rejected) SQL capability 'function.nls_charset_id' is unavailable for Sqlite.
 - `function.nls_charset_name` (Rejected) SQL capability 'function.nls_charset_name' is unavailable for Sqlite.
+- `function.nls_collation_id` (Rejected) SQL capability 'function.nls_collation_id' is unavailable for Sqlite.
+- `function.nls_collation_name` (Rejected) SQL capability 'function.nls_collation_name' is unavailable for Sqlite.
 - `function.nls_initcap` (Rejected) SQL capability 'function.nls_initcap' is unavailable for Sqlite.
 - `function.nls_lower` (Rejected) SQL capability 'function.nls_lower' is unavailable for Sqlite.
 - `function.nls_upper` (Rejected) SQL capability 'function.nls_upper' is unavailable for Sqlite.
+- `function.nlssort` (Rejected) SQL capability 'function.nlssort' is unavailable for Sqlite.
 - `function.normalize` (Rejected) SQL capability 'function.normalize' is unavailable for Sqlite.
 - `function.normalize_decfloat` (Rejected) SQL capability 'function.normalize_decfloat' is unavailable for Sqlite.
 - `function.npoints` (Rejected) SQL capability 'function.npoints' is unavailable for Sqlite.
@@ -5875,6 +6013,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.ord` (Rejected) SQL capability 'function.ord' is unavailable for Sqlite.
 - `function.overlaps` (Rejected) SQL capability 'function.overlaps' is unavailable for Sqlite.
+- `function.overlay` (Rejected) SQL capability 'function.overlay' is unavailable for Sqlite.
 - `function.parse_ident` (Rejected) SQL capability 'function.parse_ident' is unavailable for Sqlite.
 - `function.path` (Rejected) SQL capability 'function.path' is unavailable for Sqlite.
 - `function.patindex` (Rejected) SQL capability 'function.patindex' is unavailable for Sqlite.
@@ -5910,11 +6049,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.point` (Rejected) SQL capability 'function.point' is unavailable for Sqlite.
 - `function.polygon` (Rejected) SQL capability 'function.polygon' is unavailable for Sqlite.
 - `function.popen` (Rejected) SQL capability 'function.popen' is unavailable for Sqlite.
+- `function.position` (Rejected) POSITION source syntax is unavailable for this provider. Canonical two-argument searches use its native equivalent.
 - `function.pow` (Rejected) SQL capability 'function.pow' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.power` (Rejected) SQL capability 'function.power' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.printf` (Supported) Native-only PRINTF accepts 1 to 127 argument(s). Types and semantics follow the server.
 - `function.qualified` (Rejected) SQLite scalar function-call grammar uses an unqualified function-name; schema-qualified scalar function calls remain fail-closed.
 - `function.quantize` (Rejected) SQL capability 'function.quantize' is unavailable for Sqlite.
+- `function.querytree` (Rejected) SQL capability 'function.querytree' is unavailable for Sqlite.
 - `function.quote` (Supported) Native-only QUOTE accepts 1 argument(s). Types and semantics follow the server.
 - `function.quote_ident` (Rejected) SQL capability 'function.quote_ident' is unavailable for Sqlite.
 - `function.quote_literal` (Rejected) SQL capability 'function.quote_literal' is unavailable for Sqlite.
@@ -5955,6 +6096,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Rejected) SQL capability 'function.round_ties_to_even' is unavailable for Sqlite.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.rowidtochar` (Rejected) SQL capability 'function.rowidtochar' is unavailable for Sqlite.
+- `function.rowidtonchar` (Rejected) SQL capability 'function.rowidtonchar' is unavailable for Sqlite.
 - `function.rpad` (Rejected) SQL capability 'function.rpad' is unavailable for Sqlite.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.scale` (Rejected) SQL capability 'function.scale' is unavailable for Sqlite.
@@ -5966,6 +6109,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sha` (Rejected) SQL capability 'function.sha' is unavailable for Sqlite.
 - `function.sha1` (Rejected) SQL capability 'function.sha1' is unavailable for Sqlite.
 - `function.sha2` (Rejected) SQL capability 'function.sha2' is unavailable for Sqlite.
+- `function.sha224` (Rejected) SQL capability 'function.sha224' is unavailable for Sqlite.
+- `function.sha256` (Rejected) SQL capability 'function.sha256' is unavailable for Sqlite.
+- `function.sha384` (Rejected) SQL capability 'function.sha384' is unavailable for Sqlite.
+- `function.sha512` (Rejected) SQL capability 'function.sha512' is unavailable for Sqlite.
 - `function.sign` (Rejected) SQL capability 'function.sign' requires SQLite 3.35+.
 - `function.sin` (Rejected) SQL capability 'function.sin' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.sind` (Rejected) SQL capability 'function.sind' is unavailable for Sqlite.
@@ -6087,10 +6234,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.strip` (Rejected) SQL capability 'function.strip' is unavailable for Sqlite.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for Sqlite.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for Sqlite.
+- `function.substr` (Supported) Native-only SUBSTR accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substr2` (Rejected) SQL capability 'function.substr2' is unavailable for Sqlite.
 - `function.substr4` (Rejected) SQL capability 'function.substr4' is unavailable for Sqlite.
 - `function.substrb` (Rejected) SQL capability 'function.substrb' is unavailable for Sqlite.
 - `function.substrc` (Rejected) SQL capability 'function.substrc' is unavailable for Sqlite.
+- `function.substring` (Supported) Native-only SUBSTRING accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substring_index` (Rejected) SQL capability 'function.substring_index' is unavailable for Sqlite.
 - `function.subtime` (Rejected) SQL capability 'function.subtime' is unavailable for Sqlite.
 - `function.subtype` (Rejected) SQL capability 'function.subtype' requires SQLite 3.9+.
@@ -6223,6 +6372,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlagg` (Rejected) SQL capability 'function.xmlagg' is unavailable for Sqlite.
 - `function.xmlcomment` (Rejected) SQL capability 'function.xmlcomment' is unavailable for Sqlite.
 - `function.xmltext` (Rejected) SQL capability 'function.xmltext' is unavailable for Sqlite.
+- `function.xpath` (Rejected) SQL capability 'function.xpath' is unavailable for Sqlite.
 - `function.xpath_exists` (Rejected) SQL capability 'function.xpath_exists' is unavailable for Sqlite.
 - `function.yearweek` (Rejected) SQL capability 'function.yearweek' is unavailable for Sqlite.
 - `function.zeroblob` (Supported) Native-only ZEROBLOB accepts 1 argument(s). Types and semantics follow the server.
@@ -6259,9 +6409,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `select.fetch_percent` (Rejected) SQL capability 'select.fetch_percent' has no proven native or semantics-preserving lowering for Sqlite.
 - `select.fetch_with_ties` (Rejected) SQL capability 'select.fetch_with_ties' has no proven native or semantics-preserving lowering for Sqlite.
 - `select.lateral_derived` (Rejected) SQL capability 'select.lateral_derived' has no proven native support for Sqlite.
+- `select.pivot` (Rejected) PIVOT and UNPIVOT are native only to SQL Server and Oracle.
 - `select.recursive_cte` (Rejected) WITH RECURSIVE requires an explicit target ServerVersion; minimum proven version is 3.8.3.
 - `select.row_limit` (Translated) Structured Core row-count limits are translated to provider-native target syntax. Raw LIMIT spelling is accepted only for PostgreSQL, MySQL, and SQLite source dialects. PostgreSQL LIMIT ALL is canonicalized to no row-count limit, including LIMIT ALL OFFSET n where only the offset remains; MySQL and SQLite reject LIMIT ALL. MySQL and SQLite additionally accept native LIMIT offset,row_count and canonicalize the first integer to OFFSET and the second to LIMIT; PostgreSQL comma-form LIMIT is rejected. Raw bare OFFSET remains valid PostgreSQL syntax; MySQL and SQLite accept OFFSET only after LIMIT, and comma-form LIMIT cannot be combined with a separate OFFSET clause. PostgreSQL, Oracle, and Firebird raw source may use the modeled SQL-standard integer OFFSET ... ROW(S) and FETCH FIRST/NEXT ... ROW(S) ONLY forms, including FETCH without OFFSET; PostgreSQL may omit ROW/ROWS after OFFSET and may omit the FETCH count, which canonicalizes to one row. Explicit LIMIT and FETCH clauses remain mutually exclusive at the raw source boundary, including LIMIT ALL, matching PostgreSQL's alternative-syntax grammar. SQL Server raw OFFSET/FETCH requires statement-level ORDER BY, FETCH requires a preceding OFFSET, and TOP cannot share the same query scope. Oracle FETCH ... PERCENT is modeled separately by select.fetch_percent as a typed native percentage; percentage expressions beyond numeric literals and non-integer row-count expressions remain fail-closed. FETCH ... WITH TIES is modeled separately by select.fetch_with_ties because its result cardinality can exceed the FETCH count.
 - `select.singleton` (Translated) SELECT without FROM preserves singleton-row semantics.
+- `select.tablesample` (Rejected) Table sampling is not supported for Sqlite.
+- `select.unpivot` (Rejected) PIVOT and UNPIVOT are native only to SQL Server and Oracle.
 - `set.except_all` (Rejected) Duplicate-preserving EXCEPT ALL remains fail-closed for this target provider until a provider/version-specific semantic contract is declared.
 - `set.intersect_all` (Rejected) Duplicate-preserving INTERSECT ALL remains fail-closed for this target provider until a provider/version-specific semantic contract is declared.
 - `temporal.current_keywords` (Supported) CURRENT_DATE/TIME/TIMESTAMP use provider translation where required.
@@ -6280,6 +6433,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `temporal.offset_timestamp` (Translated) Offset timestamps use the provider declared representation.
 - `temporal.standalone_time` (Translated) Standalone TIME follows provider type capability.
 - `temporal.typed_literals` (Translated) Structured Core DATE, TIME, and TIMESTAMP values are represented as typed temporal values and bound as provider parameters. Raw typed-literal spelling is source-profiled before AST canonicalization: PostgreSQL accepts DATE, TIME, TIMESTAMP, TIMESTAMP WITH TIME ZONE, and TIMESTAMP WITHOUT TIME ZONE; TIME WITH TIME ZONE remains fail-closed because the Core scalar model has no offset-time representation. MySQL accepts the basic forms (DATE/TIME/TIMESTAMP) but not WITH/WITHOUT TIME ZONE qualifiers; SQLite rejects ANSI typed-literal spelling; Oracle accepts DATE and TIMESTAMP basic spelling but not standalone TIME or the Core TIMESTAMP WITH/WITHOUT TIME ZONE spelling; Firebird accepts basic DATE/TIME/TIMESTAMP spelling, with zone information carried inside the literal value rather than a WITH/WITHOUT TIME ZONE type qualifier; SQL Server rejects ANSI typed-literal spelling and uses string values with CAST/CONVERT instead.
+- `transaction.savepoint` (Supported) Static savepoint analysis with provider-specific transaction boundaries. SQL Server uses SAVE TRANSACTION.
 - `window.basic` (Translated) OVER with PARTITION BY and ORDER BY is represented structurally.
 - `window.exclude` (Supported) SQL capability 'window.exclude' preserves explicit CURRENT ROW/GROUP/TIES/NO OTHERS frame membership natively for PostgreSQL 11+ / SQLite 3.28+. An explicitly older ServerVersion is rejected. Without a profile Core assumes the current-supported-release baseline; Host must attest the actual engine.
 - `window.frame` (Translated) ROWS/RANGE frames are represented structurally.

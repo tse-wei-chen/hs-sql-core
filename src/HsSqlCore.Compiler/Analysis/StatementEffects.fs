@@ -27,6 +27,7 @@ module internal RewriteStatementEffects =
     let private catalogOperation = function
         | SqlCatalogOperation.CreateTable -> SqlStatementEffectOperation.CreateTable
         | SqlCatalogOperation.DropTable -> SqlStatementEffectOperation.DropTable
+        | SqlCatalogOperation.TruncateTable -> SqlStatementEffectOperation.TruncateTable
         | SqlCatalogOperation.AddColumn -> SqlStatementEffectOperation.AddColumn
         | SqlCatalogOperation.DropColumn -> SqlStatementEffectOperation.DropColumn
         | SqlCatalogOperation.RenameColumn -> SqlStatementEffectOperation.RenameColumn
@@ -52,7 +53,8 @@ module internal RewriteStatementEffects =
         // schema effect. Preserve its single structured entry while marking
         // that other potential effects remain unknown.
         let kind =
-            if unknown && change.Certainty <> SqlCatalogKnowledge.Known then
+            if change.Operation = SqlCatalogOperation.TruncateTable then SqlEffectKind.WriteData
+            elif unknown && change.Certainty <> SqlCatalogKnowledge.Known then
                 SqlEffectKind.ChangeSchema ||| SqlEffectKind.UnknownEffects
             else SqlEffectKind.ChangeSchema
         SqlStatementEffect(kind, catalogOperation change.Operation,

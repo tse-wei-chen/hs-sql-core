@@ -30,7 +30,7 @@ module internal RewriteDmlCardinalityProof =
                     match Identifier.parts identifier with
                     | [ name ] -> singleton.Contains(key name)
                     | _ -> false
-                | NamedTable _ | DerivedTable _ | LateralDerivedTable _ -> false
+                | ModifiedTable _ | NamedTable _ | DerivedTable _ | LateralDerivedTable _ -> false
 
             for cte in ctes do
                 RewriteResourceBudget.checkpoint ()

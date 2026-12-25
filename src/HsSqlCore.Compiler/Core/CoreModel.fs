@@ -551,6 +551,41 @@ module SqlSyntax =
         | IgnoreNulls
         | RespectNulls
 
+    [<RequireQualifiedAccess>]
+    type SampleMethod = System | Bernoulli | Row | Block | SystemRows
+
+    [<RequireQualifiedAccess>]
+    type PivotAggregate = Sum | Avg | Min | Max | Count
+
+    type PivotItem =
+        | PivotColumn of IdentifierPart
+        | PivotNumber of int64 * IdentifierPart option
+        | PivotText of string * IdentifierPart option
+
+    type TableClause =
+        | TableSample of method: SampleMethod * amount: decimal * seed: uint32 option
+        | Pivot of aggregate: PivotAggregate * measure: IdentifierPart * key: IdentifierPart * items: NonEmpty<PivotItem>
+        | Unpivot of value: IdentifierPart * key: IdentifierPart * columns: NonEmpty<IdentifierPart> * includeNulls: bool
+
+    module TableClause =
+        /// The input columns consumed by a rotation disappear from its output.
+        /// All other input columns remain visible, in their original order.
+        let columns key = function
+            | TableSample _ -> [], []
+            | Pivot(_, measure, category, items) ->
+                let output = function
+                    | PivotColumn name | PivotNumber(_, Some name) | PivotText(_, Some name) -> key name
+                    | PivotNumber(n, None) -> n.ToString(Globalization.CultureInfo.InvariantCulture)
+                    | PivotText(text, None) -> "'" + text.Replace("'", "''") + "'"
+                [measure; category], items |> NonEmpty.toList |> List.map output
+            | Unpivot(value, category, inputs, _) ->
+                NonEmpty.toList inputs, [key category; key value]
+
+    type TableModifier =
+        { Provider: SqlAgentToolType
+          Clause: TableClause
+          Alias: IdentifierPart option }
+
     type ColumnBinding =
         | LocalRowSource
         | OuterRowSource
@@ -617,6 +652,7 @@ module SqlSyntax =
         | CteTable of Identifier * IdentifierPart option
         | DerivedTable of Query * IdentifierPart
         | LateralDerivedTable of Query * IdentifierPart
+        | ModifiedTable of input: TableSource * modifier: TableModifier
 
     and Join =
         | CrossJoin of TableSource

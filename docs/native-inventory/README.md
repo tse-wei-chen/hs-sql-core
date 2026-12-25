@@ -14,29 +14,41 @@ Each provider index groups names by kind. The `source` and `live` arrays point t
 | [Oracle](Oracle.jsonl) | ANTLR grammars-v4 PL/SQL | 1,238 | 4,739 | 7,226 | 5,624 | [SQL](Oracle.probes.jsonl) |
 | Total | | 5,381 | 16,370 | 26,306 | 21,287 | |
 
-## Review queue
+## Compiler changes since this snapshot
 
-[review.jsonl](review.jsonl) groups 1,738 provider candidates into 1,712 distinct IDs, ordered by provider count and ID. The counts indicate evidence availability only. For instance, the SQL Server system object catalog does not enumerate all scalar built-ins.
+Matrix `2026-12-25.1` covers all 15 non-function provider/ID pairs from the original CI queue. Run `dotnet build tools/native-inventory/live/Live.csproj` and `node tools/native-inventory/assess.mjs --grammar-only` from the repository root to verify them offline. The command prints the inputs, rendered query SQL and analyzed transaction operations. The historical CI indexes and rejection counts retain their original evidence.
+
+| Grammar | Providers | Supported form |
+|---|---|---|
+| TRUNCATE TABLE | PostgreSQL, MySQL, SQL Server, Oracle | One qualified `schema.table` without options. Destructive compilation requires independent live checks and approval. |
+| TABLESAMPLE or SAMPLE | PostgreSQL, MySQL, SQL Server, Oracle | Native literal sample sizes. Both MySQL 8.4+ profiles require `MYSQL_HEATWAVE=1` to attest the [HeatWave secondary engine](https://dev.mysql.com/doc/heatwave/en/mys-hw-select.html). |
+| PIVOT and UNPIVOT | SQL Server, Oracle | Single measure, fixed IN list. SQL Server requires an output alias. |
+| SAVEPOINT | MySQL, Firebird, Oracle | Use `AnalyzeScript` for transaction semantics. The fixtures start a MySQL transaction with `START TRANSACTION` and a Firebird transaction with `SET TRANSACTION`. Oracle accepts an initial savepoint. |
+
+Table clauses are query-only and require matching source and target dialects. The [matrix](../compiler-matrix.md) also covers 23 previously pending function pairs, including POSITION, SUBSTR, SUBSTRING and OVERLAY. Compiler coverage and live database verification are tracked separately.
+
+## Current review queue
+
+[review.jsonl](review.jsonl) groups 1,700 provider candidates into 1,690 distinct IDs, ordered by provider count and ID. The counts indicate evidence availability only. For instance, the SQL Server system object catalog does not enumerate all scalar built-ins.
 
 ### Changes since [the previous snapshot](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51330224210)
 
-The queue fell from 1,825 to 1,738 provider/ID pairs. [The audit](review-delta.json) records 87 previously pending pairs with successful compiled examples and 0 new candidates. Rejected spellings remain pending even if another provider supports the same name.
+The last live CI run reduced the queue from 1,825 to 1,738 provider/ID pairs. [The audit](review-delta.json) records 87 previously pending pairs with successful compiled examples and 0 new candidates. Rejected spellings remain pending even if another provider supports the same name.
 
 The [Oracle rejection log](oracle-rejected-examples.jsonl) records 25 array examples and two sparse vector examples from [the diagnostic run](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51333889472/job/158588623820). All 27 remain pending. Each error applies to the recorded query, including any outer wrapper. The results do not rule out other input types or server versions.
 
 ### Offline compiler assessment
 
-[Assessment totals](assessments.json) and [all inputs and outcomes](assessments.jsonl) cover 1,884 queries for all 1,738 remaining provider/ID pairs. Every row links back to its source and live evidence. These probes do not open a database connection.
+Compiler checks covered 15 grammar and 23 function pairs, reducing the queue from 1,738 to 1,700 pairs. Live results remain tied to the CI run above.
+
+[Assessment totals](assessments.json) and [all inputs and outcomes](assessments.jsonl) cover 1,830 queries for all 1,700 remaining provider/ID pairs. Every row links back to its source and live evidence. These probes do not open a database connection.
 
 | Outcome | Pairs | Interpretation |
 |---|---:|---|
-| Unregistered | 1,680 | All sampled calls reached Core's missing-function diagnostic for the requested name. |
+| Unregistered | 1,660 | All sampled calls reached Core's missing-function diagnostic for the requested name. |
 | Compiled | 5 | At least one query compiled. Check the emitted SQL and execute a controlled example before claiming runtime support. |
 | CompileRejected | 32 | Core rejected the sampled calls for another reason, including dialect and profile requirements. |
-| ParseRejected | 11 | The query parser rejected the sampled syntax. |
-| DdlRejected | 4 | The DDL compiler rejected the sample statement. |
-| ScriptUnsupported | 3 | The script parser classified the statement as unsupported. |
-| MixedRejections | 3 | Different samples failed at different stages. |
+| ParseRejected | 3 | The query parser rejected the sampled syntax. |
 
 The [probe generator](../../tools/native-inventory/assess.mjs) samples catalog argument counts, registration minima and a few syntax-specific examples. It tries zero through three arguments when counts are unavailable. The default profile, placeholder column types and syntax choices limit the findings. A missing registration does not establish that a catalog entry is a public SQL function or that all overloads fail. Internal names, optional modules and stateful operations require separate review. Only explicit fixtures go to the live databases.
 

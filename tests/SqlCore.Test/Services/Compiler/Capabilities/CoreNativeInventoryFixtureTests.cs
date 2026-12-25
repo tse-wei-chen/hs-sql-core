@@ -65,6 +65,12 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData(SqlAgentToolType.MsSqlServer, "CONCAT_WS(v, v)")]
     [InlineData(SqlAgentToolType.MySQL, "GREATEST(v)")]
     [InlineData(SqlAgentToolType.MySQL, "UNHEX(v, v)")]
+    [InlineData(SqlAgentToolType.Oracle, "FROM_TZ(v)")]
+    [InlineData(SqlAgentToolType.Oracle, "CHARTOROWID(v,v)")]
+    [InlineData(SqlAgentToolType.Oracle, "NLS_COLLATION_NAME(v,v,v)")]
+    [InlineData(SqlAgentToolType.Postgres, "XPATH(v)")]
+    [InlineData(SqlAgentToolType.Postgres, "SHA256(v,v)")]
+    [InlineData(SqlAgentToolType.Postgres, "QUERYTREE()")]
     [InlineData(SqlAgentToolType.Postgres, "JSON_OBJECT()")]
     [InlineData(SqlAgentToolType.Postgres, "JSON_OBJECT(v,v,v)")]
     [InlineData(SqlAgentToolType.Postgres, "BOUND_BOX(v)")]
@@ -109,6 +115,10 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData("SHA224", 11)]
+    [InlineData("SHA256", 11)]
+    [InlineData("SHA384", 11)]
+    [InlineData("SHA512", 11)]
     [InlineData("PG_SNAPSHOT_XMIN", 13)]
     [InlineData("PG_SNAPSHOT_XMAX", 13)]
     [InlineData("PG_BASETYPE", 17)]

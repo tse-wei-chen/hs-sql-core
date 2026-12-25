@@ -375,6 +375,29 @@ module internal RewriteSchemaValidation =
 
         and source catalog ctes parent value =
             match value with
+            | ModifiedTable(input, modifier) ->
+                let original =
+                    match input, modifier.Clause with
+                    | NamedTable(name, alias), TableSample _ ->
+                        namedSource catalog.Dialect name alias (physicalTable catalog name)
+                    | _ -> source catalog ctes parent input
+                let key = keyPart catalog.Dialect
+                let inputs, outputs = TableClause.columns key modifier.Clause
+                let available = Set.ofList original.Columns
+                if available.Count <> original.Columns.Length then
+                    reject "SQL_SCHEMA_SHAPE_UNPROVABLE" Span.unknown "Table clause has ambiguous input columns."
+                for part in inputs do
+                    if not (Set.contains (key part) available) then
+                        reject "SQL_SCHEMA_COLUMN_NOT_FOUND" part.Span ("Unknown table input column '" + part.Value + "'.")
+                let consumed = inputs |> List.map key |> Set.ofList
+                if consumed.Count <> inputs.Length then
+                    reject "SQL_SCHEMA_SHAPE_UNPROVABLE" Span.unknown "Table clause repeats an input column."
+                let columns = (original.Columns |> List.filter (fun name -> not (Set.contains name consumed))) @ outputs
+                if (Set.ofList columns).Count <> columns.Length then
+                    reject "SQL_SCHEMA_SHAPE_UNPROVABLE" Span.unknown "Table clause produces duplicate column names."
+                match modifier.Alias with
+                | Some alias -> aliasedSource catalog.Dialect alias columns
+                | None -> { original with Columns = columns }
             | NamedTable(name, alias) ->
                 namedSource catalog.Dialect name alias (readableTable catalog name)
             | CteTable(name, alias) ->

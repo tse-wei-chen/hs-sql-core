@@ -7857,7 +7857,7 @@
 {"kind":"production","name":"permission","source":[908],"live":[]}
 {"kind":"production","name":"permissionsList","source":[920],"live":[]}
 {"kind":"production","name":"persistSamplePercentStatisticsOption","source":[873],"live":[]}
-{"kind":"production","name":"pivotedTableReference","id":"select.pivot","state":"ReviewCandidate","source":[1226],"live":[]}
+{"kind":"production","name":"pivotedTableReference","id":"select.pivot","state":"NameOverlap","source":[1226],"live":[]}
 {"kind":"production","name":"poolAffinityRange","source":[1453],"live":[]}
 {"kind":"production","name":"populationOption","source":[778],"live":[]}
 {"kind":"production","name":"portsProtocolOption","source":[488],"live":[]}
@@ -8166,7 +8166,7 @@
 {"kind":"production","name":"tablePeriodDefinition","source":[1837],"live":[]}
 {"kind":"production","name":"tableReplicateDistributionPolicy","source":[1748],"live":[]}
 {"kind":"production","name":"tableRoundRobinDistributionPolicy","source":[1749],"live":[]}
-{"kind":"production","name":"tableSampleClause","id":"select.tablesample","state":"ReviewCandidate","source":[1207],"live":[]}
+{"kind":"production","name":"tableSampleClause","id":"select.tablesample","state":"NameOverlap","source":[1207],"live":[]}
 {"kind":"production","name":"tableSwitchOptionList","source":[1831,1832],"live":[]}
 {"kind":"production","name":"tableXmlCompressionOption","source":[1773],"live":[]}
 {"kind":"production","name":"targetDeclaration","source":[553],"live":[]}
@@ -8186,7 +8186,7 @@
 {"kind":"production","name":"trim3ArgsBuiltInFunctionCall","source":[2028],"live":[]}
 {"kind":"production","name":"trimBuiltInFunctionCall","source":[2027],"live":[]}
 {"kind":"production","name":"trimCall","source":[2040],"live":[]}
-{"kind":"production","name":"truncateTableStatement","id":"ddl.truncate_table","state":"ReviewCandidate","source":[907],"live":[]}
+{"kind":"production","name":"truncateTableStatement","id":"ddl.truncate_table","state":"NameOverlap","source":[907],"live":[]}
 {"kind":"production","name":"truncateTargetOption","source":[1143],"live":[]}
 {"kind":"production","name":"tryCastCall","source":[1993],"live":[]}
 {"kind":"production","name":"tryCatchStatement","source":[1056],"live":[]}
@@ -8205,7 +8205,7 @@
 {"kind":"production","name":"uniqueRowFilter","source":[1187,1188],"live":[]}
 {"kind":"production","name":"uniqueRowFilterOpt","source":[1186],"live":[]}
 {"kind":"production","name":"uniqueTableConstraint","source":[1878],"live":[]}
-{"kind":"production","name":"unpivotedTableReference","id":"select.unpivot","state":"ReviewCandidate","source":[1227],"live":[]}
+{"kind":"production","name":"unpivotedTableReference","id":"select.unpivot","state":"NameOverlap","source":[1227],"live":[]}
 {"kind":"production","name":"unqualifiedJoin","source":[1263],"live":[]}
 {"kind":"production","name":"updateCall","source":[1947],"live":[]}
 {"kind":"production","name":"updateForClause","source":[1416],"live":[]}

@@ -45,6 +45,7 @@ module internal RewriteScriptAnalyzer =
                     let mutable sessionOperation = SqlStatementEffectOperation.Unknown
                     let mutable controlOperation = SqlTransactionControlOperation.None
                     let mutable controlSavepointName : string | null = null
+                    let mutable rollbackTarget : int option = None
                     let mutable sourceMatchCardinality =
                         if syntax.Kind = SqlScriptStatementKind.Mutation then
                             SqlMutationSourceMatchCardinality.Unverified
@@ -57,11 +58,12 @@ module internal RewriteScriptAnalyzer =
                             (if Object.ReferenceEquals(syntax.Diagnostic, null) then []
                              else [nonNull syntax.Diagnostic])
                         elif syntax.Kind = SqlScriptStatementKind.Transaction then
-                            let status, certainty, next, nextSession, newTransaction, changes, diagnostics, parsedControl, parsedSavepoint =
+                            let status, certainty, next, nextSession, newTransaction, changes, diagnostics, parsedControl, target, parsedSavepoint =
                                 RewriteTransactionAnalyzer.analyze
-                                    sourceDialect sourceProfile current session transaction syntax
+                                    sourceDialect sourceProfile current session transaction statementIndex syntax
                             controlOperation <- parsedControl
                             controlSavepointName <- parsedSavepoint
+                            rollbackTarget <- target
                             // A transaction boundary or savepoint rollback is
                             // responsible for BOTH catalog and session state.
                             // No separate coordinator-side rollback heuristic.
@@ -180,6 +182,10 @@ module internal RewriteScriptAnalyzer =
                         elif syntax.Kind = SqlScriptStatementKind.Schema then
                             let status, certainty, next, changes, diagnostics =
                                 DdlAnalysis.analyze sourceDialect sourceProfile (RewriteSessionAnalyzer.scope session) current syntax
+                            let ddlEffect =
+                                match changes with
+                                | [change] when change.Operation = SqlCatalogOperation.TruncateTable -> SqlEffectKind.WriteData
+                                | _ -> SqlEffectKind.ChangeSchema
                             let effects =
                                 if sourceDialect = SqlAgentToolType.Oracle
                                    || sourceDialect = SqlAgentToolType.MySQL then
@@ -188,8 +194,8 @@ module internal RewriteScriptAnalyzer =
                                     // The static Outside context cannot prove
                                     // that a MySQL session has autocommit enabled.
                                     // Runtime DML effects remain unproven.
-                                    SqlEffectKind.ChangeSchema ||| SqlEffectKind.ChangeTransaction
-                                else SqlEffectKind.ChangeSchema
+                                    ddlEffect ||| SqlEffectKind.ChangeTransaction
+                                else ddlEffect
                             status, effects, certainty, SqlCatalogBindingStatus.NotApplicable,
                             SqlCatalogBindingStatus.NotApplicable, SqlCatalogBindingStatus.NotApplicable,
                             next, changes, diagnostics
@@ -317,7 +323,7 @@ module internal RewriteScriptAnalyzer =
                             RewriteTransactionProvenance.describe
                                 sourceDialect syntax status runtimeCertainty effects
                                 transactionBefore (RewriteTransactionAnalyzer.status transaction)
-                                controlOperation controlSavepointName
+                                controlOperation controlSavepointName rollbackTarget
                                 (readOnly allDiagnostics))
                     current <- after
                     for item in allDiagnostics do errors.Add item

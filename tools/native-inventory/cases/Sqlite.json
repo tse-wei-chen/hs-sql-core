@@ -1,4 +1,6 @@
 {
+  "SUBSTR": ["'abc', 2, 1","b"],
+  "SUBSTRING": ["'abc', 2, 1","b"],
   "TYPEOF": ["123","integer"],
   "QUOTE": ["'abc'","'abc'"],
   "GLOB": ["'a*', 'abc'",1],

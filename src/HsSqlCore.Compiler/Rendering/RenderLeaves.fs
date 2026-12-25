@@ -89,6 +89,48 @@ module internal RenderLeaves =
             SqlDocument.ReservedText(ctx, String.Concat("'", value.Replace("'", "''", StringComparison.Ordinal), "'"))
 
     let tableAliasPrefix = function Oracle -> " " | _ -> " AS "
+    let renderTableModifier (ctx: RenderContext) (modifier: TableModifier) =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let part = renderAlias ctx
+        let alias prefix = function
+            | Some value -> prefix + part value
+            | None -> doc ctx ""
+        let pivotItem = function
+            | PivotColumn name -> part name
+            | PivotNumber(n, name) -> n.ToString(Globalization.CultureInfo.InvariantCulture) + alias " AS " name
+            // Oracle's pivot IN list defines result columns and cannot contain binds.
+            | PivotText(value, name) -> quoteSqlLiteral ctx value + alias " AS " name
+        let clause =
+            match modifier.Clause with
+            | TableSample(method, amount, seed) ->
+                let prefix, unit =
+                    match method with
+                    | SampleMethod.SystemRows -> " TABLESAMPLE SYSTEM (", " ROWS)"
+                    // PostgreSQL resolves sampling methods using the function search path.
+                    | SampleMethod.System when ctx.Provider = PostgreSql -> " TABLESAMPLE pg_catalog.system (", ")"
+                    | SampleMethod.Bernoulli when ctx.Provider = PostgreSql -> " TABLESAMPLE pg_catalog.bernoulli (", ")"
+                    | SampleMethod.System when ctx.Provider = SqlServer -> " TABLESAMPLE SYSTEM (", " PERCENT)"
+                    | SampleMethod.System -> " TABLESAMPLE SYSTEM (", ")"
+                    | SampleMethod.Bernoulli -> " TABLESAMPLE BERNOULLI (", ")"
+                    | SampleMethod.Row -> " SAMPLE (", ")"
+                    | SampleMethod.Block -> " SAMPLE BLOCK (", ")"
+                let repeat =
+                    match seed with
+                    | None -> doc ctx ""
+                    | Some n ->
+                        (if ctx.Provider = Oracle then " SEED (" else " REPEATABLE (")
+                        + n.ToString(Globalization.CultureInfo.InvariantCulture) + ")"
+                prefix + amount.ToString(Globalization.CultureInfo.InvariantCulture) + unit + repeat
+            | Pivot(aggregate, measure, key, items) ->
+                let columns = items |> NonEmpty.toList |> List.map pivotItem |> joinDocuments ctx ", "
+                " PIVOT (" + (string aggregate).ToUpperInvariant() + "(" + part measure
+                + ") FOR " + part key + " IN (" + columns + "))"
+            | Unpivot(value, key, inputs, includeNulls) ->
+                let columns = inputs |> NonEmpty.toList |> List.map part |> joinDocuments ctx ", "
+                (if includeNulls then " UNPIVOT INCLUDE NULLS (" else " UNPIVOT (")
+                + part value + " FOR " + part key + " IN (" + columns + "))"
+        clause + alias (tableAliasPrefix ctx.Provider) modifier.Alias
+
     let private providerName = function
         | PostgreSql -> "Postgres"
         | MySql -> "MySQL"

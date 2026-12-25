@@ -182,7 +182,7 @@ public sealed class CoreDdlSchemaCompilerTests
             "DROP TABLE safe_schema.disposable CASCADE",
             "DROP TABLE safe_schema.disposable, safe_schema.other",
             "DROP TABLE safe_schema.disposable; DROP TABLE safe_schema.other",
-            "TRUNCATE TABLE safe_schema.disposable",
+            "TRUNCATE TABLE safe_schema.disposable CASCADE",
             "ALTER TABLE safe_schema.disposable DROP COLUMN x",
             "DROP VIEW safe_schema.disposable",
             "DROP INDEX safe_schema.disposable",

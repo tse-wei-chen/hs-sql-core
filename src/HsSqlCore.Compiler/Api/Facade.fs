@@ -484,7 +484,7 @@ type SqlCoreFacade private () =
             RewriteResourceBudget.withCompilation (fun () ->
                 let plan = SqlCoreFacade.CompileDdl(sql, options)
                 RewriteResourceBudget.withStage "DdlPreview" SqlDiagnosticStage.SemanticValidation
-                    (fun () -> RewriteDdlPreview.project plan initialCatalog)))
+                    (fun () -> RewriteDdlPreview.project options.SourceProfile plan initialCatalog)))
 
     /// <summary>Attempt a static preview of compiled DDL.</summary>
     /// <param name="sql">The source SQL text.</param>

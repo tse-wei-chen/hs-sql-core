@@ -133,8 +133,8 @@
 {"kind":"compiled","name":"function.sqlite_compileoption_used","id":"function.sqlite_compileoption_used","state":"NameOverlap","source":[],"live":[133]}
 {"kind":"compiled","name":"function.sqrt","id":"function.sqrt","state":"NameOverlap","source":[],"live":[134]}
 {"kind":"compiled","name":"function.strftime","id":"function.strftime","state":"NameOverlap","source":[],"live":[135]}
-{"kind":"compiled","name":"function.substr","id":"function.substr","state":"VerifiedForm","source":[],"live":[136]}
-{"kind":"compiled","name":"function.substring","id":"function.substring","state":"VerifiedForm","source":[],"live":[137]}
+{"kind":"compiled","name":"function.substr","id":"function.substr","state":"NameOverlap","source":[],"live":[136]}
+{"kind":"compiled","name":"function.substring","id":"function.substring","state":"NameOverlap","source":[],"live":[137]}
 {"kind":"compiled","name":"function.subtype","id":"function.subtype","state":"NameOverlap","source":[],"live":[138]}
 {"kind":"compiled","name":"function.tan","id":"function.tan","state":"NameOverlap","source":[],"live":[139]}
 {"kind":"compiled","name":"function.tanh","id":"function.tanh","state":"NameOverlap","source":[],"live":[140]}
@@ -305,8 +305,8 @@
 {"kind":"function","name":"sqrt","id":"function.sqrt","state":"NameOverlap","source":[520],"live":[315]}
 {"kind":"function","name":"strftime","id":"function.strftime","state":"NameOverlap","source":[532],"live":[316]}
 {"kind":"function","name":"string_agg","id":"function.string_agg","state":"ReviewCandidate","source":[485],"live":[317]}
-{"kind":"function","name":"substr","id":"function.substr","state":"VerifiedForm","source":[474,475],"live":[318,319]}
-{"kind":"function","name":"substring","id":"function.substring","state":"VerifiedForm","source":[476,477],"live":[320,321]}
+{"kind":"function","name":"substr","id":"function.substr","state":"NameOverlap","source":[474,475],"live":[318,319]}
+{"kind":"function","name":"substring","id":"function.substring","state":"NameOverlap","source":[476,477],"live":[320,321]}
 {"kind":"function","name":"subtype","id":"function.subtype","state":"NameOverlap","source":[439],"live":[322]}
 {"kind":"function","name":"sum","id":"function.sum","state":"NameOverlap","source":[478],"live":[323]}
 {"kind":"function","name":"tan","id":"function.tan","state":"NameOverlap","source":[513],"live":[324]}

@@ -61,6 +61,7 @@ module internal CompileEvidenceBuilder =
             match provider with
             | SqlAgentToolType.MsSqlServer -> [ "CONCAT_NULL_YIELDS_NULL" ]
             | SqlAgentToolType.Sqlite -> [ "SQLITE_ENABLE_MATH_FUNCTIONS" ]
+            | SqlAgentToolType.MySQL -> [ "MYSQL_HEATWAVE" ]
             // Oracle Set ALL uses this declared invariant to preserve values
             // under duplicate-preserving native and cross-dialect operations.
             | SqlAgentToolType.Oracle -> [ "NLS_SORT" ]

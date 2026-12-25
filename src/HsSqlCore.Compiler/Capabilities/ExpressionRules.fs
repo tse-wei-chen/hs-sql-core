@@ -93,6 +93,9 @@ module internal NativeFunctionRules =
                 "DAYOFMONTH DAYOFWEEK DAYOFYEAR WEEKDAY WEEKOFYEAR", 1, 1, [ MySQL ]
                 "CONV SUBSTRING_INDEX", 3, 3, [ MySQL ]
                 "MID", 2, 3, [ MySQL ]
+                "SUBSTR", 2, 3, [ Postgres; MySQL; Sqlite; Oracle ]
+                "SUBSTRING", 2, 3, except Oracle
+                "OVERLAY", 3, 4, [ Postgres; Firebird ]
                 "STRCMP FIND_IN_SET", 2, 2, [ MySQL ]
                 "ELT FIELD", 2, Int32.MaxValue, [ MySQL ]
                 "QUOTE", 1, 1, [ MySQL; Sqlite ]
@@ -243,7 +246,11 @@ module internal NativeFunctionRules =
                 "NORMALIZE_DECFLOAT", 1, 1, [ Firebird ]
                 "COMPARE_DECFLOAT QUANTIZE", 2, 2, [ Firebird ]
                 "BOUND_BOX INT2LARGER INT2SMALLER INT4LARGER INT4SMALLER INT8LARGER INT8SMALLER FLOAT4LARGER FLOAT4SMALLER FLOAT8LARGER FLOAT8SMALLER NUMERIC_LARGER NUMERIC_SMALLER OIDLARGER OIDSMALLER TEXT_LARGER TEXT_SMALLER BPCHAR_LARGER BPCHAR_SMALLER DATE_LARGER DATE_SMALLER TIMESTAMP_LARGER TIMESTAMP_SMALLER TIMESTAMPTZ_LARGER TIMESTAMPTZ_SMALLER TIME_LARGER TIME_SMALLER ARRAY_LARGER ARRAY_SMALLER NETWORK_LARGER NETWORK_SMALLER INTERVAL_LARGER INTERVAL_SMALLER INT4RANGE_SUBDIFF INT8RANGE_SUBDIFF NUMRANGE_SUBDIFF DATERANGE_SUBDIFF TSRANGE_SUBDIFF TSTZRANGE_SUBDIFF NUMERIC_DIV_TRUNC NUMERIC_LOG", 2, 2, [ Postgres ]
-                "XPATH_EXISTS", 2, 3, [ Postgres ]
+                "XPATH XPATH_EXISTS", 2, 3, [ Postgres ]
+                "QUERYTREE SHA224 SHA256 SHA384 SHA512", 1, 1, [ Postgres ]
+                "CHARTOROWID ROWIDTOCHAR ROWIDTONCHAR NLS_COLLATION_ID", 1, 1, [ Oracle ]
+                "NLS_COLLATION_NAME NLSSORT", 1, 2, [ Oracle ]
+                "FROM_TZ", 2, 2, [ Oracle ]
                 "INT4INC INT8INC INT8DEC NUMERIC_INC NUMERIC_EXP NUMERIC_LN NUMERIC_SQRT DEXP DLOG1 DLOG10 DROUND DTRUNC TEXTLEN INT4RANGE_CANONICAL INT8RANGE_CANONICAL DATERANGE_CANONICAL UUID_EXTRACT_VERSION UUID_EXTRACT_TIMESTAMP PCLOSE POPEN MULTIRANGE", 1, 1, [ Postgres ]
                 "TSQUERY_PHRASE", 2, 3, [ Postgres ]
                 "TS_RANK TS_RANK_CD TS_HEADLINE", 2, 4, [ Postgres ]
@@ -286,6 +293,7 @@ module internal NativeFunctionRules =
     let arity name provider =
         let lo, hi, _ = contracts[name]
         match name, provider with
+        | "SUBSTRING", SqlAgentToolType.MsSqlServer -> 3, 3
         | ("LPAD" | "RPAD"), SqlAgentToolType.MySQL -> 3, 3
         | "LOG", (SqlAgentToolType.Oracle | SqlAgentToolType.Firebird) -> 2, 2
         | "REGEXP_INSTR", SqlAgentToolType.MySQL -> 2, 6
@@ -331,6 +339,9 @@ module internal NativeFunctionRules =
             else reason () + "requires SQL Server 2022+."
         elif provider = Oracle then
             match name with
+            | "NLS_COLLATION_ID" | "NLS_COLLATION_NAME" ->
+                if CapabilityProfile.profileAtLeast provider profile (Version(12,2)) then null
+                else reason () + "requires Oracle 12.2+."
             | "JSON" | "TO_BOOLEAN" | "VECTOR_SERIALIZE"
             | "IS_UUID" | "JSON_SCALAR"
             | "UUID_TO_RAW" | "RAW_TO_UUID" | "VECTOR" | "VECTOR_DIMENSION_COUNT" | "VECTOR_DIMENSION_FORMAT"
@@ -344,6 +355,7 @@ module internal NativeFunctionRules =
                 if CapabilityProfile.profileAtLeast provider profile minimum then null
                 else reason () + "requires PostgreSQL " + string minimum + "+."
             match name with
+            | "SHA224" | "SHA256" | "SHA384" | "SHA512" -> since 11
             | "PG_BASETYPE" | "UUID_EXTRACT_TIMESTAMP" | "UUID_EXTRACT_VERSION"
             | "ERF" | "ERFC" | "TO_BIN" | "TO_OCT" | "UNICODE_ASSIGNED" -> since 17
             | "ANY_VALUE" | "DATE_ADD" | "DATE_SUBTRACT" | "ARRAY_SAMPLE" | "ARRAY_SHUFFLE"
@@ -363,7 +375,7 @@ module internal NativeFunctionRules =
                 if CapabilityProfile.profileAtLeast provider profile minimum then null
                 else reason () + "requires SQLite " + string minimum + "+."
             match name with
-            | "TOTAL" | "ZEROBLOB" -> null
+            | "SUBSTR" | "SUBSTRING" | "TOTAL" | "ZEROBLOB" -> null
             | "UNHEX" -> since 42
             | "CONCAT" | "CONCAT_WS" -> since 44
             | "JSONB" | "JSONB_ARRAY" | "JSONB_OBJECT" | "JSONB_EXTRACT" | "JSONB_INSERT"

@@ -54,13 +54,16 @@ module internal RewriteDdlPreview =
         |> Seq.distinctBy (fun impact -> impact.Kind, impact.ObjectIdentity.Key)
         |> readonly
 
-    let project (plan: CompiledDdlPlan) (catalog: SqlCatalogState) =
+    let project sourceProfile (plan: CompiledDdlPlan) (catalog: SqlCatalogState) =
         ArgumentNullException.ThrowIfNull(plan)
         ArgumentNullException.ThrowIfNull(catalog)
         if plan.Changes.Count <> 1 then
             invalidOp "Only one closed DDL schema change can be previewed."
         let change = plan.Changes.[0]
-        let identity = change.ObjectIdentity
+        let identity =
+            if change.Operation = DdlSchemaOperation.TruncateTable then
+                RewriteSchemaAnalyzer.truncateCatalogIdentity plan.TargetDialect sourceProfile change.ObjectIdentity
+            else change.ObjectIdentity
         let table = RewriteCatalogModel.lookup catalog identity
         let view = RewriteCatalogModel.lookupView catalog identity
         // An unqualified identity is NOT equivalent to a same-final-component
@@ -83,6 +86,7 @@ module internal RewriteDdlPreview =
             | Some item when item.Knowledge = SqlCatalogKnowledge.Known -> Some item
             | _ -> None
 
+        let deps = dependencyImpact catalog identity
         let status, after =
             match change.Operation with
             | DdlSchemaOperation.CreateTable ->
@@ -143,6 +147,16 @@ module internal RewriteDdlPreview =
                             DdlPreviewPreconditionStatus.ContradictedByCallerCatalog
                         else DdlPreviewPreconditionStatus.Unverified
                     status, projected DdlObjectPresence.Unknown emptyColumns emptyIndexes
+            | DdlSchemaOperation.TruncateTable ->
+                let referenced =
+                    deps |> Seq.exists (fun dependency ->
+                        dependency.Kind = DdlDependencyKind.ForeignKey
+                        && dependency.ObjectIdentity.Key <> identity.Key)
+                let status =
+                    if beforePresence = DdlObjectPresence.Absent || view.IsSome || referenced then
+                        DdlPreviewPreconditionStatus.ContradictedByCallerCatalog
+                    else DdlPreviewPreconditionStatus.Unverified
+                status, projected beforePresence before.Columns before.Indexes
             | DdlSchemaOperation.DropTable ->
                 // A virtual Catalog never proves physical emptiness, dependencies,
                 // privileges or transactional DROP safety. Even Known remains
@@ -154,12 +168,13 @@ module internal RewriteDdlPreview =
                 status, projected DdlObjectPresence.Absent emptyColumns emptyIndexes
             | _ -> invalidOp "Unrecognized closed DDL schema operation."
 
-        let deps = dependencyImpact catalog identity
         let warnings = ResizeArray<string>()
         warnings.Add("This is a caller-declared virtual Catalog, not a live database/schema identity or freshness proof.")
         warnings.Add("ExpectedAfter is hypothetical; DDL execution requires live metadata, independent DDL permission and approval.")
         warnings.Add("Physical dependency graph completeness, affected rows and lock duration are unknown.")
-        if plan.Impact.MayLoseData then
+        if change.Operation = DdlSchemaOperation.TruncateTable then
+            warnings.Add("TRUNCATE risks permanent data loss. Verify the target, dependent tables, partitions, identity resets, triggers and permissions before approval.")
+        elif plan.Impact.MayLoseData then
             warnings.Add("Destructive DDL has permanent data loss risk: table schema and data may be deleted after COMMIT. Only a live, transaction-locked empty table with separate high-risk approval may execute.")
         if plan.Impact.MayLockSchema then
             warnings.Add("The DDL may acquire schema/metadata locks; the lock duration is unknown.")

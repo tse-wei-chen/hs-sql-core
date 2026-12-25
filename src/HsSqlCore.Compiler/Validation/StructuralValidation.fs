@@ -162,6 +162,7 @@ module internal RewriteStructuralValidation =
 
     and private validateNestedCteTable targetRuntime source =
         match source with
+        | ModifiedTable(input, _) -> validateNestedCteTable targetRuntime input
         | NamedTable _ | CteTable _ -> ()
         | DerivedTable(query, _)
         | LateralDerivedTable(query, _) ->
@@ -208,6 +209,7 @@ module internal RewriteStructuralValidation =
                     pending.Add(CteProofQuery(CteDefinition, cte.Query))
             | CteProofSource source ->
                 match source with
+                | ModifiedTable(input, _) -> pending.Add(CteProofSource input)
                 | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     pending.Add(CteProofQuery(DerivedTablePosition, query))
@@ -311,6 +313,7 @@ module internal RewriteStructuralValidation =
 
     and private validateNoFromSource source =
         match source with
+        | ModifiedTable(input, _) -> validateNoFromSource input
         | NamedTable _ | CteTable _ -> ()
         | DerivedTable(query, _)
         | LateralDerivedTable(query, _) ->
@@ -355,6 +358,7 @@ module internal RewriteStructuralValidation =
                     pending.Add(NoFromProofQuery cte.Query)
             | NoFromProofSource source ->
                 match source with
+                | ModifiedTable(input, _) -> pending.Add(NoFromProofSource input)
                 | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     pending.Add(NoFromProofQuery query)
