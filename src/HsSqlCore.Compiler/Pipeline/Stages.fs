@@ -330,12 +330,15 @@ module internal RewriteStages =
                     canonicalCall call "CORE_DATE_PARSE" [ arguments[0]; Literal(ScalarValue.Text translated) ]
 
                 | SqlSourceFunctionCanonicalizationKind.Position ->
-                    if arguments.Length <> 2 then compilationError (sourceName + " requires exactly 2 arguments.")
                     let canonicalArguments =
-                        if sourceName = "STRPOS" || sourceName = "INSTR" then
-                            [ arguments[0]; arguments[1] ]
-                        else
-                            [ arguments[1]; arguments[0] ]
+                        match arguments with
+                        | [_; _] when sourceName = "STRPOS" || sourceName = "INSTR" -> arguments
+                        | [needle; haystack] -> [haystack; needle]
+                        | [needle; haystack; start] when sourceName = "POSITION" && sourceTool = SqlAgentToolType.Firebird ->
+                            if targetTool <> SqlAgentToolType.Firebird then
+                                compilationError "Three-argument POSITION requires a Firebird target."
+                            [haystack; needle; start]
+                        | _ -> compilationError (sourceName + " requires exactly 2 arguments.")
                     canonicalCall call "CORE_POSITION" canonicalArguments
 
                 | SqlSourceFunctionCanonicalizationKind.JsonExtract ->
@@ -553,7 +556,7 @@ module internal RewriteStages =
             let select = query.Head
             let plainSource = function
                 | NamedTable _ | CteTable _ -> true
-                | DerivedTable _ | LateralDerivedTable _ -> false
+                | ModifiedTable _ | DerivedTable _ | LateralDerivedTable _ -> false
             let queryFree expression =
                 not (RewriteAstTraversal.exists true
                     (function

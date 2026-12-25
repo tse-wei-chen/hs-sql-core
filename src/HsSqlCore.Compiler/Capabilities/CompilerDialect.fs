@@ -406,6 +406,8 @@ module internal RewriteCompilerDialect =
           ApplyJoin =
             SqlApplyJoinCapabilityRules.SourceValidationError(source, sourceProfile)
             |> sourceCapabilityProof
+          TableSample = SqlTableClauseRules.sampleError source sourceProfile |> sourceCapabilityProof
+          TableRotation = SqlTableClauseRules.rotationError source sourceProfile |> sourceCapabilityProof
           NaturalJoin =
             SqlNaturalJoinCapabilityRules.SourceValidationError(source, sourceProfile)
             |> sourceCapabilityProof

@@ -114,6 +114,7 @@ module internal RewriteSourceValidation =
                 push (WalkExpr order.Expression)
             | WalkSource source ->
                 match source with
+                | ModifiedTable(input, _) -> push (WalkSource input)
                 | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     push (WalkQuery query)

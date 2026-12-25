@@ -1,4 +1,6 @@
 {
+  "SUBSTR": ["'abc', 2, 1","b"],
+  "SUBSTRING": ["'abc' FROM 2 FOR 1","b"],
   "LEFT": ["'abc', 2","ab"],
   "RIGHT": ["'abc', 2","bc"],
   "BIN": ["5","101"],

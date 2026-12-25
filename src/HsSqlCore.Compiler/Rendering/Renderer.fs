@@ -879,18 +879,25 @@ module internal RewriteRenderer =
             let value = literalText label expression
             quoteSqlLiteral ctx value
 
+        // PostgreSQL expects int4 for string offsets. The generic integer
+        // binder supplies int8, so preserve the source type of small literals.
+        let renderArgument index argument =
+            let sql = renderExpr ctx argument
+            match ctx.Provider, dispatchName, Expr.unspan argument with
+            | PostgreSql, "ROUND", _ when call.Arguments.Length = 2 && index = 0 ->
+                "CAST(" + sql + " AS numeric)"
+            | PostgreSql, ("SUBSTR" | "SUBSTRING" | "OVERLAY" | "PG_CATALOG.SUBSTR" | "PG_CATALOG.SUBSTRING" | "PG_CATALOG.OVERLAY"), Literal(ScalarValue.Integer value)
+                when index >= (if dispatchName.EndsWith("OVERLAY", StringComparison.Ordinal) then 2 else 1)
+                     && value >= int64 Int32.MinValue && value <= int64 Int32.MaxValue ->
+                "CAST(" + sql + " AS INTEGER)"
+            | _ -> sql
+
         let renderOrdinary () =
             if dispatchName.StartsWith("CORE_", StringComparison.OrdinalIgnoreCase) then
                 fail ("Canonical function '" + name + "' has no native lowering implementation; compilation was rejected.")
             if not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then
                 fail ("Aggregate-local modifiers are not supported for ordinary function '" + name + "'.")
-            let rendered =
-                call.Arguments
-                |> List.mapi (fun index argument ->
-                    let sql = renderExpr ctx argument
-                    if ctx.Provider = PostgreSql && dispatchName = "ROUND" && call.Arguments.Length = 2 && index = 0 then
-                        "CAST(" + sql + " AS numeric)"
-                    else sql)
+            let rendered = call.Arguments |> List.mapi renderArgument
             let args = joinDocuments ctx ", " rendered
             let ordinaryArgs =
                 if ctx.Provider = SqlServer && dispatchName = "ROUND" && call.Arguments.Length = 1
@@ -966,8 +973,22 @@ module internal RewriteRenderer =
             | Oracle -> "TO_DATE(" + value + ", " + format + ")"
             | _ -> fail "formatted date parsing is not supported by this provider."
 
+        | "OVERLAY"
+        | "SUBSTRING" when ctx.Provider = Firebird || dispatchName = "OVERLAY" ->
+            let beginning, length =
+                match dispatchName, call.Arguments |> List.mapi renderArgument with
+                | "OVERLAY", value :: replacement :: start :: tail ->
+                    "OVERLAY(" + value + " PLACING " + replacement + " FROM " + start, tail
+                | "SUBSTRING", value :: start :: tail ->
+                    "SUBSTRING(" + value + " FROM " + start, tail
+                | _ -> fail "Invalid positional string function."
+            match length with
+            | [] -> beginning + ")"
+            | [count] -> beginning + " FOR " + count + ")"
+            | _ -> fail "Invalid positional string length."
+
         | "CORE_POSITION" ->
-            requireCount 2
+            if ctx.Provider <> Firebird || call.Arguments.Length <> 3 then requireCount 2
             let haystack = renderExpr ctx call.Arguments[0]
             let needle = renderExpr ctx call.Arguments[1]
             match ctx.Provider with
@@ -976,6 +997,8 @@ module internal RewriteRenderer =
             | MySql -> "LOCATE(" + needle + ", " + haystack + ")"
             | SQLite
             | Oracle -> "INSTR(" + haystack + ", " + needle + ")"
+            | Firebird when call.Arguments.Length = 3 ->
+                "POSITION(" + needle + ", " + haystack + ", " + renderExpr ctx call.Arguments[2] + ")"
             | Firebird -> "POSITION(" + needle + ", " + haystack + ")"
 
         | "CORE_JSON_EXTRACT"
@@ -1201,6 +1224,10 @@ module internal RewriteRenderer =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
         let invalidOp message = invalidDocument ctx message
         match source with
+        | TableSource.ModifiedTable(input, modifier) ->
+            if modifier.Provider <> providerTool ctx.Provider then
+                invalidOp "Table clause reached a different target dialect."
+            else renderSource ctx input + renderTableModifier ctx modifier
         | TableSource.NamedTable(identifier, alias) | TableSource.CteTable(identifier, alias) ->
             renderIdentifier ctx identifier + (alias |> Option.map (fun value -> tableAliasPrefix ctx.Provider + renderAlias ctx value) |> Option.defaultValue (doc ctx ""))
         | TableSource.DerivedTable(query, alias) ->

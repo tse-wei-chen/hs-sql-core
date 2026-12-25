@@ -7,6 +7,31 @@ open System.Globalization
 open HsSqlCore.Compiler.Enums
 open HsSqlCore.Compiler.Core.Compilation
 
+module internal SqlTableClauseRules =
+    let private versionError id provider (profile: SqlProviderCapabilityProfile | null) (minimum: Version) : string | null =
+        match profile with
+        | null -> null
+        | p when isNull p.ServerVersion || nonNull p.ServerVersion >= minimum -> null
+        | _ -> "SQL capability '" + id + "' requires " + string provider + " " + string minimum + "+."
+
+    let sampleError provider (profile: SqlProviderCapabilityProfile | null) : string | null =
+        let id = "select.tablesample"
+        match provider with
+        | SqlAgentToolType.Postgres -> versionError id provider profile (Version(9,5))
+        | SqlAgentToolType.MsSqlServer -> versionError id provider profile (Version(9,0))
+        | SqlAgentToolType.Oracle -> null
+        | SqlAgentToolType.MySQL ->
+            if CapabilityProfile.profileAtLeast provider profile (Version(8,4))
+               && (nonNull profile).GetSessionSetting("MYSQL_HEATWAVE") = "1" then null
+            else "TABLESAMPLE requires a MySQL 8.4+ profile with MYSQL_HEATWAVE=1 for the secondary engine."
+        | _ -> "Table sampling is not supported for " + string provider + "."
+
+    let rotationError provider profile : string | null =
+        match provider with
+        | SqlAgentToolType.MsSqlServer -> versionError "select.pivot" provider profile (Version(9,0))
+        | SqlAgentToolType.Oracle -> versionError "select.pivot" provider profile (Version(11,0))
+        | _ -> "PIVOT and UNPIVOT are native only to SQL Server and Oracle."
+
 module internal SqlJoinCapabilityRules =
     let private sqliteMin = Version(3,39)
     let private normalize (kind: string) = kind.Trim().ToUpperInvariant()

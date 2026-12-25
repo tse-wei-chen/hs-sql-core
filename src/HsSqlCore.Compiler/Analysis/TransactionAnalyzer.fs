@@ -15,6 +15,7 @@ module internal RewriteTransactionAnalyzer =
 
     type SavepointMark = {
         Name: string
+        StatementIndex: int
         Catalog: SqlCatalogState
         Session: RewriteSessionAnalyzer.SessionContext
     }
@@ -39,17 +40,21 @@ module internal RewriteTransactionAnalyzer =
         | Rollback
         | Savepoint of string
         | RollbackTo of string
-        | Release of string
+        | Release of name: string * onlyNamed: bool
         | Unsupported
 
     let private nameOf sourceDialect (token: Token) =
         match token.Kind with
         | Identifier(value, false) when
             RewriteCatalogIdentifierProof.isSimpleAsciiIdentifier value
+            && ((sourceDialect <> SqlAgentToolType.Oracle && sourceDialect <> SqlAgentToolType.Firebird)
+                || Char.IsAsciiLetter value[0])
             && value.Length <= (if sourceDialect = SqlAgentToolType.MsSqlServer then 32 else 63) ->
             let name =
                 if sourceDialect = SqlAgentToolType.Postgres then value.ToLowerInvariant()
-                elif sourceDialect = SqlAgentToolType.Sqlite
+                elif sourceDialect = SqlAgentToolType.Oracle
+                     || sourceDialect = SqlAgentToolType.Firebird
+                     || sourceDialect = SqlAgentToolType.Sqlite
                      || sourceDialect = SqlAgentToolType.MySQL then value.ToUpperInvariant()
                 else value
             Some name
@@ -64,6 +69,7 @@ module internal RewriteTransactionAnalyzer =
                         || sourceDialect = SqlAgentToolType.Sqlite
                         || sourceDialect = SqlAgentToolType.MsSqlServer
                         || sourceDialect = SqlAgentToolType.Oracle
+                        || sourceDialect = SqlAgentToolType.Firebird
         // The longest supported form is ROLLBACK TRANSACTION TO SAVEPOINT name.
         if not supported || values.Length > 5 then Unsupported
         else
@@ -74,13 +80,27 @@ module internal RewriteTransactionAnalyzer =
                     | Identifier(value, false) -> value.ToUpperInvariant()
                     | _ -> "<other>")
             match sourceDialect, words with
-            // Oracle starts DML transactions implicitly. BEGIN TRANSACTION is
-            // not Oracle SQL and there is no tracked transactional DDL
-            // snapshot: successful DDL commits before and after execution.
-            // COMMIT / ROLLBACK therefore cannot undo proven Catalog DDL.
-            | SqlAgentToolType.Oracle, ([|"COMMIT"|] | [|"COMMIT"; "WORK"|]) -> Commit
-            | SqlAgentToolType.Oracle, ([|"ROLLBACK"|] | [|"ROLLBACK"; "WORK"|]) -> Rollback
-            | SqlAgentToolType.Oracle, _ -> Unsupported
+            | dialect, [|"SAVEPOINT"; _|] when dialect <> SqlAgentToolType.MsSqlServer ->
+                match idAt 1 with Some name -> Savepoint name | _ -> Unsupported
+            | dialect, ([|"ROLLBACK"; "TO"; _|] | [|"ROLLBACK"; "TO"; "SAVEPOINT"; _|])
+                when dialect <> SqlAgentToolType.MsSqlServer ->
+                match idAt (values.Length - 1) with Some name -> RollbackTo name | _ -> Unsupported
+            | (SqlAgentToolType.Oracle | SqlAgentToolType.Firebird | SqlAgentToolType.MySQL),
+              ([|"ROLLBACK"; "WORK"; "TO"; _|]
+              | [|"ROLLBACK"; "WORK"; "TO"; "SAVEPOINT"; _|]) ->
+                match idAt (values.Length - 1) with Some name -> RollbackTo name | _ -> Unsupported
+            | SqlAgentToolType.Firebird, [|"SET"; "TRANSACTION"|] -> Begin
+            | SqlAgentToolType.Firebird, [|"RELEASE"; "SAVEPOINT"; _; "ONLY"|]
+            | SqlAgentToolType.MySQL, [|"RELEASE"; "SAVEPOINT"; _|] ->
+                match idAt 2 with Some name -> Release(name, true) | _ -> Unsupported
+            | SqlAgentToolType.Firebird, [|"RELEASE"; "SAVEPOINT"; _|] ->
+                match idAt 2 with Some name -> Release(name, false) | _ -> Unsupported
+            // Neither dialect starts a SQL transaction with BEGIN.
+            | (SqlAgentToolType.Oracle | SqlAgentToolType.Firebird),
+              ([|"COMMIT"|] | [|"COMMIT"; "WORK"|]) -> Commit
+            | (SqlAgentToolType.Oracle | SqlAgentToolType.Firebird),
+              ([|"ROLLBACK"|] | [|"ROLLBACK"; "WORK"|]) -> Rollback
+            | (SqlAgentToolType.Oracle | SqlAgentToolType.Firebird), _ -> Unsupported
             | SqlAgentToolType.Postgres, ([|"END"|] | [|"END"; ("WORK" | "TRANSACTION")|]) -> Commit
             | SqlAgentToolType.Postgres, ([|"ABORT"|] | [|"ABORT"; ("WORK" | "TRANSACTION")|]) -> Rollback
             | SqlAgentToolType.MySQL, [|("BEGIN" | "COMMIT" | "ROLLBACK"); "TRANSACTION"|] -> Unsupported
@@ -109,14 +129,9 @@ module internal RewriteTransactionAnalyzer =
             | _, ([|"BEGIN"|] | [|"BEGIN"; "WORK"|] | [|"BEGIN"; "TRANSACTION"|] | [|"START"; "TRANSACTION"|]) -> Begin
             | _, ([|"COMMIT"|] | [|"COMMIT"; "WORK"|] | [|"COMMIT"; "TRANSACTION"|]) -> Commit
             | _, ([|"ROLLBACK"|] | [|"ROLLBACK"; "WORK"|] | [|"ROLLBACK"; "TRANSACTION"|]) -> Rollback
-            | _, [|"SAVEPOINT"; _|] ->
-                match idAt 1 with Some name -> Savepoint name | _ -> Unsupported
-            | _, ([|"ROLLBACK"; "TO"; _|] | [|"ROLLBACK"; "TO"; "SAVEPOINT"; _|]) ->
-                let index = if values.Length = 3 then 2 else 3
-                match idAt index with Some name -> RollbackTo name | _ -> Unsupported
             | _, ([|"RELEASE"; _|] | [|"RELEASE"; "SAVEPOINT"; _|]) ->
                 let index = if values.Length = 2 then 1 else 2
-                match idAt index with Some name -> Release name | _ -> Unsupported
+                match idAt index with Some name -> Release(name, false) | _ -> Unsupported
             | _ -> Unsupported
 
     let private controlOperation = function
@@ -130,7 +145,7 @@ module internal RewriteTransactionAnalyzer =
 
     let private savepointName (operation: Command) : string | null =
         match operation with
-        | Savepoint name | RollbackTo name | Release name -> name
+        | Savepoint name | RollbackTo name | Release(name, _) -> name
         | _ -> null
 
     let private identical (left: SqlCatalogState) (right: SqlCatalogState) =
@@ -184,7 +199,7 @@ module internal RewriteTransactionAnalyzer =
     /// than native SQL for uncertain implicit commits/distributed operations.
     let analyze sourceDialect (sourceProfile: SqlProviderCapabilityProfile | null)
                 (current: SqlCatalogState) (currentSession: RewriteSessionAnalyzer.SessionContext)
-                (context: TransactionContext) (syntax: SqlScriptStatementSyntax) =
+                (context: TransactionContext) statementIndex (syntax: SqlScriptStatementSyntax) =
         let parsed =
             RewriteResourceBudget.withStage "TransactionLexical" SqlDiagnosticStage.Lexical (fun () ->
                 SourceFrontend.tokenizeSourceValidated OmitEnd syntax.Text sourceDialect sourceProfile)
@@ -204,6 +219,8 @@ module internal RewriteTransactionAnalyzer =
         let rollbackEffects target =
             if identical current target then [] else [delta syntax SqlCatalogKnowledge.Known]
         let maxSavepoints = 32
+        let mark name =
+            { Name = name; StatementIndex = statementIndex; Catalog = current; Session = currentSession }
         let result =
             match operation, context with
             | (Commit | Rollback), Outside when sourceDialect = SqlAgentToolType.Oracle ->
@@ -230,18 +247,27 @@ module internal RewriteTransactionAnalyzer =
                     if sourceDialect = SqlAgentToolType.Postgres then originalSession
                     else currentSession
                 success original restoredSession Outside (rollbackEffects original)
-            | Savepoint name, Outside when sourceDialect = SqlAgentToolType.Sqlite ->
+            | Savepoint name, Outside when sourceDialect = SqlAgentToolType.Sqlite
+                                         || sourceDialect = SqlAgentToolType.Oracle ->
+                // Oracle starts its transaction implicitly. Only SQLite can
+                // also end the transaction by releasing the outermost mark.
+                let outer = if sourceDialect = SqlAgentToolType.Sqlite then Some name else None
                 success current currentSession
-                    (Active(current, currentSession,
-                            [{Name=name; Catalog=current; Session=currentSession}], Some name)) []
+                    (Active(current, currentSession, [mark name], outer)) []
             | Savepoint name, Active(original, originalSession, marks, outer) ->
+                // Reusing a name moves that mark in these dialects. It must
+                // not reappear after a release or rollback to an earlier mark.
+                let marks =
+                    match sourceDialect with
+                    | SqlAgentToolType.MySQL | SqlAgentToolType.Firebird | SqlAgentToolType.Oracle ->
+                        marks |> List.filter (fun existing -> existing.Name <> name)
+                    | _ -> marks
                 if List.length marks >= maxSavepoints then
                     uncertain "SQL_TRANSACTION_SAVEPOINT_BUDGET"
                         "Savepoint nesting exceeds the static analysis budget."
                 else
-                    let mark = {Name=name; Catalog=current; Session=currentSession}
                     success current currentSession
-                        (Active(original, originalSession, mark::marks, outer)) []
+                        (Active(original, originalSession, mark name :: marks, outer)) []
             | RollbackTo name, Active(original, originalSession, marks, outer) ->
                 // Most recent matching savepoint wins. The mark itself remains
                 // active, while newer marks are discarded. The PostgreSQL
@@ -259,14 +285,16 @@ module internal RewriteTransactionAnalyzer =
                 | None ->
                     uncertain "SQL_TRANSACTION_SAVEPOINT_UNKNOWN"
                         "ROLLBACK target is not a modeled active savepoint."
-            | Release name, Active(original, originalSession, marks, outer) ->
+            | Release(name, onlyNamed), Active(original, originalSession, marks, outer) ->
                 if sourceDialect = SqlAgentToolType.MsSqlServer then
                     uncertain "SQL_TRANSACTION_RELEASE_UNSUPPORTED"
                         "SQL Server SAVE TRAN has no RELEASE; only COMMIT or rollback is modeled."
                 else
                     match marks |> List.tryFindIndex (fun mark -> mark.Name = name) with
                     | Some index ->
-                        let remaining = marks |> List.skip (index + 1)
+                        let remaining =
+                            if onlyNamed then marks |> List.removeAt index
+                            else marks |> List.skip (index + 1)
                         if outer.IsSome && remaining.IsEmpty then
                             // SQLite outermost RELEASE commits the transaction.
                             success current currentSession Outside []
@@ -295,8 +323,15 @@ module internal RewriteTransactionAnalyzer =
                     "SAVEPOINT requires an active transaction for this provider."
 
         let status, certainty, catalog, session, nextContext, changes, diagnostics = result
+        // A successful ROLLBACK TO retains the exact target as the newest
+        // mark. Pass its ordinal to DML reconciliation so there is one
+        // authority for duplicate names and provider-specific RELEASE rules.
+        let rollbackTarget =
+            match operation, nextContext with
+            | RollbackTo _, Active(_, _, target :: _, _) -> Some target.StatementIndex
+            | _ -> None
         status, certainty, catalog, session, nextContext, changes, diagnostics,
-        controlOperation operation,
+        controlOperation operation, rollbackTarget,
         (if status = SqlStatementAnalysisStatus.Analyzed then
              savepointName operation
          else null)
@@ -310,6 +345,11 @@ module internal RewriteTransactionAnalyzer =
         // connection-state attestation. Opaque SQL can change the effective
         // transaction boundary even when no explicit BEGIN was analyzed.
         | Outside when outsideBoundaryUnproven -> Unknown
+        // Oracle DDL ends the transaction that owned the savepoints. Never
+        // restore the pre-DDL catalog through an earlier rollback snapshot.
+        | Active _ when sourceDialect = SqlAgentToolType.Oracle
+                        && kind = SqlScriptStatementKind.Schema ->
+            if status = SqlStatementAnalysisStatus.Analyzed then Outside else Unknown
         | Active(_, _, marks, _) when status = SqlStatementAnalysisStatus.Invalid
                                   || status = SqlStatementAnalysisStatus.Unsupported
                                   || kind = SqlScriptStatementKind.Utility

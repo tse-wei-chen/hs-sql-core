@@ -6,8 +6,8 @@ import {execFileSync} from 'node:child_process'
 const out = 'artifacts/native-comparison/'
 const read = path => readFileSync(path,'utf8').trim().split(/\r?\n/).map(JSON.parse)
 const syntax = {
-  'ddl.truncate_table': 'TRUNCATE TABLE samples',
-  'transaction.savepoint': 'SAVEPOINT point1',
+  'ddl.truncate_table': 'TRUNCATE TABLE app.samples',
+  'transaction.savepoint': 'SAVEPOINT point1; ROLLBACK TO SAVEPOINT point1; COMMIT',
   'select.tablesample': 'SELECT * FROM samples TABLESAMPLE SYSTEM (10)',
   'select.pivot': 'SELECT * FROM samples PIVOT (SUM(v) FOR k IN (1,2)) p',
   'select.unpivot': 'SELECT * FROM samples UNPIVOT (v FOR k IN (a,b)) u'
@@ -24,6 +24,8 @@ const special = {
 function queries(provider,id,rows) {
   if (!id.startsWith('function.')) {
     assert(Object.hasOwn(syntax,id),id)
+    if (id==='transaction.savepoint' && provider==='MySQL') return ['START TRANSACTION; '+syntax[id]]
+    if (id==='transaction.savepoint' && provider==='Firebird') return ['SET TRANSACTION; '+syntax[id]]
     if (provider==='Oracle' && id==='select.tablesample') return ['SELECT * FROM samples SAMPLE (10)']
     if (provider==='MsSqlServer' && id==='select.pivot') return ['SELECT * FROM samples PIVOT (SUM(v) FOR k IN ([a],[b])) p']
     if (provider==='MsSqlServer' && id==='select.tablesample') return ['SELECT * FROM samples TABLESAMPLE (10 PERCENT)']
@@ -52,6 +54,28 @@ function queries(provider,id,rows) {
   return [...new Set(expressions)].map(expr=>'SELECT '+expr+' FROM samples')
 }
 
+// Exercise the mapped grammar even once a matrix declaration removes it from discovery.
+const grammar = read('docs/capabilities.jsonl')
+  .filter(r=>Object.hasOwn(syntax,r.id) && (r.status==='Supported' ||
+    (r.provider==='MySQL' && r.id==='select.tablesample')))
+  .filter(r=>r.id!=='transaction.savepoint' || ['MySQL','Firebird','Oracle'].includes(r.provider))
+  .map(({provider,id})=>({provider,id,queries:queries(provider,id,[])}))
+assert.equal(grammar.length,15)
+const samples = execFileSync('dotnet',['tools/native-inventory/live/bin/Debug/net10.0/Live.dll','--assess'],
+  {input:grammar.map(r=>JSON.stringify(r)+'\n').join(''),encoding:'utf8'})
+const verified = samples.trim().split(/\r?\n/).map(JSON.parse)
+assert.equal(verified.length,grammar.length)
+for (const [i,row] of verified.entries()) {
+  assert.equal(row.provider,grammar[i].provider)
+  assert.equal(row.id,grammar[i].id)
+  assert.deepEqual(row.probes.map(p=>p.sql),grammar[i].queries)
+  assert.equal(row.probes[0].outcome,row.id==='transaction.savepoint'?'ScriptAnalyzed':'Compiled',JSON.stringify(row))
+}
+console.log(verified.length+' grammar checks passed')
+if (process.argv.includes('--grammar-only')) {
+  process.stdout.write(samples)
+  process.exitCode = 0
+} else {
 const totals = []
 for (const {provider,ReviewCandidate} of JSON.parse(readFileSync(out+'summary.json'))) {
   const inputs = {source:read('artifacts/native-inventory/'+provider+'.jsonl'),
@@ -87,3 +111,4 @@ for (const {provider,ReviewCandidate} of JSON.parse(readFileSync(out+'summary.js
 }
 console.log(totals)
 writeFileSync(out+'assessments.json',JSON.stringify(totals,null,2)+'\n')
+}

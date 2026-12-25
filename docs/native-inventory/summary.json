@@ -9,12 +9,12 @@
     "catalog": 5308,
     "probes": 427,
     "unmapped": 7016,
-    "ReviewCandidate": 509,
+    "ReviewCandidate": 497,
     "ReviewedCatalogRole": 1735,
     "VerifiedForm": 12,
     "ExcludedSideEffect": 39,
-    "NameOverlap": 434,
-    "NoMappedEvidence": 455
+    "NameOverlap": 446,
+    "NoMappedEvidence": 465
   },
   {
     "provider": "MySQL",
@@ -26,12 +26,12 @@
     "catalog": 1031,
     "probes": 279,
     "unmapped": 4935,
-    "ReviewCandidate": 45,
+    "ReviewCandidate": 39,
     "ReviewedCatalogRole": 59,
     "VerifiedForm": 16,
     "ExcludedSideEffect": 3,
-    "NameOverlap": 272,
-    "NoMappedEvidence": 617
+    "NameOverlap": 278,
+    "NoMappedEvidence": 633
   },
   {
     "provider": "Sqlite",
@@ -45,10 +45,10 @@
     "unmapped": 542,
     "ReviewCandidate": 51,
     "ReviewedCatalogRole": 0,
-    "VerifiedForm": 14,
+    "VerifiedForm": 12,
     "ExcludedSideEffect": 1,
-    "NameOverlap": 112,
-    "NoMappedEvidence": 778
+    "NameOverlap": 114,
+    "NoMappedEvidence": 798
   },
   {
     "provider": "Firebird",
@@ -60,12 +60,12 @@
     "catalog": 943,
     "probes": 85,
     "unmapped": 3168,
-    "ReviewCandidate": 24,
+    "ReviewCandidate": 21,
     "ReviewedCatalogRole": 0,
     "VerifiedForm": 4,
     "ExcludedSideEffect": 0,
-    "NameOverlap": 81,
-    "NoMappedEvidence": 809
+    "NameOverlap": 84,
+    "NoMappedEvidence": 828
   },
   {
     "provider": "MsSqlServer",
@@ -77,12 +77,12 @@
     "catalog": 8060,
     "probes": 61,
     "unmapped": 11580,
-    "ReviewCandidate": 4,
+    "ReviewCandidate": 0,
     "ReviewedCatalogRole": 0,
     "VerifiedForm": 0,
     "ExcludedSideEffect": 0,
-    "NameOverlap": 61,
-    "NoMappedEvidence": 830
+    "NameOverlap": 65,
+    "NoMappedEvidence": 848
   },
   {
     "provider": "Oracle",
@@ -94,11 +94,11 @@
     "catalog": 5624,
     "probes": 162,
     "unmapped": 11395,
-    "ReviewCandidate": 1105,
+    "ReviewCandidate": 1092,
     "ReviewedCatalogRole": 0,
     "VerifiedForm": 8,
     "ExcludedSideEffect": 0,
-    "NameOverlap": 174,
-    "NoMappedEvidence": 700
+    "NameOverlap": 187,
+    "NoMappedEvidence": 709
   }
 ]

@@ -1323,7 +1323,7 @@
 {"kind":"function","name":"CARDINALITY","id":"function.cardinality","state":"ReviewCandidate","source":[],"live":[2329]}
 {"kind":"function","name":"CAST","id":"function.cast","state":"VerifiedForm","source":[],"live":[1944]}
 {"kind":"function","name":"CEIL","id":"function.ceil","state":"VerifiedForm","source":[],"live":[1497,1499,2235,2236,2456]}
-{"kind":"function","name":"CHARTOROWID","id":"function.chartorowid","state":"ReviewCandidate","source":[],"live":[1882]}
+{"kind":"function","name":"CHARTOROWID","id":"function.chartorowid","state":"NameOverlap","source":[],"live":[1882]}
 {"kind":"function","name":"CHECKSUM","id":"function.checksum","state":"ReviewCandidate","source":[],"live":[1419,1420]}
 {"kind":"function","name":"CHR","id":"function.chr","state":"NameOverlap","source":[],"live":[2002]}
 {"kind":"function","name":"CLASSIFIER","id":"function.classifier","state":"ReviewCandidate","source":[],"live":[2636]}
@@ -1420,7 +1420,7 @@
 {"kind":"function","name":"FISCAL_YEAR_NUMBER","id":"function.fiscal_year_number","state":"ReviewCandidate","source":[],"live":[1700]}
 {"kind":"function","name":"FISCAL_YEAR_START_DATE","id":"function.fiscal_year_start_date","state":"ReviewCandidate","source":[],"live":[1673]}
 {"kind":"function","name":"FLOOR","id":"function.floor","state":"NameOverlap","source":[],"live":[1496,1498,2240,2241,2446]}
-{"kind":"function","name":"FROM_TZ","id":"function.from_tz","state":"ReviewCandidate","source":[],"live":[2029]}
+{"kind":"function","name":"FROM_TZ","id":"function.from_tz","state":"NameOverlap","source":[],"live":[2029]}
 {"kind":"function","name":"FUZZY_MATCH","id":"function.fuzzy_match","state":"ReviewCandidate","source":[],"live":[1490]}
 {"kind":"function","name":"GET_MVISPEC","id":"function.get_mvispec","state":"ReviewCandidate","source":[],"live":[1587]}
 {"kind":"function","name":"GET_MVISPECS","id":"function.get_mvispecs","state":"ReviewCandidate","source":[],"live":[1590]}
@@ -1525,12 +1525,12 @@
 {"kind":"function","name":"NEW_TIME","id":"function.new_time","state":"NameOverlap","source":[],"live":[2187]}
 {"kind":"function","name":"NEXT","id":"function.next","state":"ReviewCandidate","source":[],"live":[2633]}
 {"kind":"function","name":"NEXT_DAY","id":"function.next_day","state":"NameOverlap","source":[],"live":[2198]}
-{"kind":"function","name":"NLSSORT","id":"function.nlssort","state":"ReviewCandidate","source":[],"live":[1388]}
+{"kind":"function","name":"NLSSORT","id":"function.nlssort","state":"NameOverlap","source":[],"live":[1388]}
 {"kind":"function","name":"NLS_CHARSET_DECL_LEN","id":"function.nls_charset_decl_len","state":"NameOverlap","source":[],"live":[1870]}
 {"kind":"function","name":"NLS_CHARSET_ID","id":"function.nls_charset_id","state":"NameOverlap","source":[],"live":[1867]}
 {"kind":"function","name":"NLS_CHARSET_NAME","id":"function.nls_charset_name","state":"NameOverlap","source":[],"live":[1866]}
-{"kind":"function","name":"NLS_COLLATION_ID","id":"function.nls_collation_id","state":"ReviewCandidate","source":[],"live":[1291]}
-{"kind":"function","name":"NLS_COLLATION_NAME","id":"function.nls_collation_name","state":"ReviewCandidate","source":[],"live":[1290]}
+{"kind":"function","name":"NLS_COLLATION_ID","id":"function.nls_collation_id","state":"NameOverlap","source":[],"live":[1291]}
+{"kind":"function","name":"NLS_COLLATION_NAME","id":"function.nls_collation_name","state":"NameOverlap","source":[],"live":[1290]}
 {"kind":"function","name":"NLS_INITCAP","id":"function.nls_initcap","state":"NameOverlap","source":[],"live":[1693]}
 {"kind":"function","name":"NLS_LOWER","id":"function.nls_lower","state":"NameOverlap","source":[],"live":[1671]}
 {"kind":"function","name":"NLS_UPPER","id":"function.nls_upper","state":"NameOverlap","source":[],"live":[1682]}
@@ -2125,8 +2125,8 @@
 {"kind":"function","name":"REVERSE","id":"function.reverse","state":"ReviewCandidate","source":[],"live":[1336]}
 {"kind":"function","name":"ROUND","id":"function.round","state":"NameOverlap","source":[],"live":[1501,2024,2248,2249]}
 {"kind":"function","name":"ROUND_TIES_TO_EVEN","id":"function.round_ties_to_even","state":"NameOverlap","source":[],"live":[1373]}
-{"kind":"function","name":"ROWIDTOCHAR","id":"function.rowidtochar","state":"ReviewCandidate","source":[],"live":[1893]}
-{"kind":"function","name":"ROWIDTONCHAR","id":"function.rowidtonchar","state":"ReviewCandidate","source":[],"live":[2106]}
+{"kind":"function","name":"ROWIDTOCHAR","id":"function.rowidtochar","state":"NameOverlap","source":[],"live":[1893]}
+{"kind":"function","name":"ROWIDTONCHAR","id":"function.rowidtonchar","state":"NameOverlap","source":[],"live":[2106]}
 {"kind":"function","name":"ROW_NUMBER","id":"function.row_number","state":"NameOverlap","source":[],"live":[1316,1985]}
 {"kind":"function","name":"RPAD","id":"function.rpad","state":"NameOverlap","source":[],"live":[2487]}
 {"kind":"function","name":"RTRIM","id":"function.rtrim","state":"NameOverlap","source":[],"live":[2614]}
@@ -2170,7 +2170,7 @@
 {"kind":"function","name":"STDDEV_POP","id":"function.stddev_pop","state":"NameOverlap","source":[],"live":[2004]}
 {"kind":"function","name":"STDDEV_SAMP","id":"function.stddev_samp","state":"NameOverlap","source":[],"live":[2006]}
 {"kind":"function","name":"SUBMULTISET","id":"function.submultiset","state":"ReviewCandidate","source":[],"live":[2330]}
-{"kind":"function","name":"SUBSTR","id":"function.substr","state":"ReviewCandidate","source":[],"live":[1937]}
+{"kind":"function","name":"SUBSTR","id":"function.substr","state":"NameOverlap","source":[],"live":[1937]}
 {"kind":"function","name":"SUBSTR2","id":"function.substr2","state":"NameOverlap","source":[],"live":[2126]}
 {"kind":"function","name":"SUBSTR4","id":"function.substr4","state":"NameOverlap","source":[],"live":[2127]}
 {"kind":"function","name":"SUBSTRB","id":"function.substrb","state":"NameOverlap","source":[],"live":[1726]}
@@ -6469,7 +6469,7 @@
 {"kind":"production","name":"physical_properties","source":[1116,1117,1118,1119,1120,1121,1122,1123],"live":[]}
 {"kind":"production","name":"pipe_row_statement","source":[1673],"live":[]}
 {"kind":"production","name":"pipelined_using_clause","source":[237],"live":[]}
-{"kind":"production","name":"pivot_clause","id":"select.pivot","state":"ReviewCandidate","source":[1771],"live":[]}
+{"kind":"production","name":"pivot_clause","id":"select.pivot","state":"NameOverlap","source":[1771],"live":[]}
 {"kind":"production","name":"pivot_element","source":[1772],"live":[]}
 {"kind":"production","name":"pivot_for_clause","source":[1773],"live":[]}
 {"kind":"production","name":"pivot_in_clause","source":[1774],"live":[]}
@@ -6575,9 +6575,9 @@
 {"kind":"production","name":"rollup_cube_clause","source":[1789],"live":[]}
 {"kind":"production","name":"routine_name","source":[2143],"live":[]}
 {"kind":"production","name":"row_movement_clause","source":[1221],"live":[]}
-{"kind":"production","name":"sample_clause","id":"select.tablesample","state":"ReviewCandidate","source":[1862],"live":[]}
+{"kind":"production","name":"sample_clause","id":"select.tablesample","state":"NameOverlap","source":[1862],"live":[]}
 {"kind":"production","name":"savepoint_name","source":[2140],"live":[]}
-{"kind":"production","name":"savepoint_statement","id":"transaction.savepoint","state":"ReviewCandidate","source":[1716],"live":[]}
+{"kind":"production","name":"savepoint_statement","id":"transaction.savepoint","state":"NameOverlap","source":[1716],"live":[]}
 {"kind":"production","name":"schema_name","source":[2142],"live":[]}
 {"kind":"production","name":"schema_object_name","source":[2179],"live":[]}
 {"kind":"production","name":"scoped_table_ref_constraint","source":[960],"live":[]}
@@ -6734,7 +6734,7 @@
 {"kind":"production","name":"trigger_name","source":[2162],"live":[]}
 {"kind":"production","name":"trigger_when_clause","source":[308],"live":[]}
 {"kind":"production","name":"truncate_cluster","source":[1272],"live":[]}
-{"kind":"production","name":"truncate_table","id":"ddl.truncate_table","state":"ReviewCandidate","source":[1235],"live":[]}
+{"kind":"production","name":"truncate_table","id":"ddl.truncate_table","state":"NameOverlap","source":[1235],"live":[]}
 {"kind":"production","name":"truncate_table_partition","source":[1457],"live":[]}
 {"kind":"production","name":"ts_file_name_convert","source":[1412],"live":[]}
 {"kind":"production","name":"type_body","source":[372],"live":[]}
@@ -6757,7 +6757,7 @@
 {"kind":"production","name":"unified_auditing","source":[727],"live":[]}
 {"kind":"production","name":"unite_keystore","source":[662],"live":[]}
 {"kind":"production","name":"universal_expression","source":[435],"live":[]}
-{"kind":"production","name":"unpivot_clause","id":"select.unpivot","state":"ReviewCandidate","source":[1778],"live":[]}
+{"kind":"production","name":"unpivot_clause","id":"select.unpivot","state":"NameOverlap","source":[1778],"live":[]}
 {"kind":"production","name":"unpivot_in_clause","source":[1779],"live":[]}
 {"kind":"production","name":"unpivot_in_elements","source":[1780],"live":[]}
 {"kind":"production","name":"until_part","source":[1810],"live":[]}

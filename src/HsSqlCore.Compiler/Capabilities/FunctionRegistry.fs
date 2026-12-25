@@ -116,7 +116,7 @@ module internal SqlCanonicalFunctionRegistry =
           scalar "CORE_DATE_FORMAT" 2 2 false
           scalar "CORE_DATE_PARSE" 2 2 false
           scalar "CORE_DATE_ONLY" 1 1 false
-          scalar "CORE_POSITION" 2 2 false
+          scalar "CORE_POSITION" 2 3 false
           scalar "CORE_JSON_EXTRACT" 2 2 false
           scalar "CORE_MYSQL_JSON_TEXT" 2 2 false
           scalar "CORE_JSON_SET" 3 3 false
@@ -245,6 +245,7 @@ module internal SqlSourceFunctionRegistry =
           contract "DATE_FORMAT" SqlSourceFunctionCanonicalizationKind.DateFormat "DATE_FORMAT is modeled as MySQL source syntax." [any SqlAgentToolType.MySQL]
           contract "FORMAT" SqlSourceFunctionCanonicalizationKind.DateFormat "Core models FORMAT as SQL Server date-format syntax; MySQL/SQLite FORMAT functions have different semantics." [any SqlAgentToolType.MsSqlServer]
           contract "TO_DATE" SqlSourceFunctionCanonicalizationKind.DateParse "TO_DATE is modeled only for PostgreSQL and Oracle source syntax." [any SqlAgentToolType.Postgres; any SqlAgentToolType.Oracle]
+          contract "POSITION" SqlSourceFunctionCanonicalizationKind.Position "POSITION accepts needle IN haystack. Firebird also accepts comma-separated operands with an optional start position." [exact SqlAgentToolType.Postgres 2; exact SqlAgentToolType.MySQL 2; range SqlAgentToolType.Firebird 2 3]
           contract "CHARINDEX" SqlSourceFunctionCanonicalizationKind.Position "CHARINDEX is modeled as MsSqlServer source syntax." [any SqlAgentToolType.MsSqlServer]
           contract "LOCATE" SqlSourceFunctionCanonicalizationKind.Position "LOCATE is modeled as MySQL source syntax." [any SqlAgentToolType.MySQL]
           contract "STRPOS" SqlSourceFunctionCanonicalizationKind.Position "STRPOS is modeled as Postgres source syntax." [any SqlAgentToolType.Postgres]

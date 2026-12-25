@@ -13,7 +13,7 @@ open HsSqlCore.Compiler.Rewrite.RewriteViewJoinProof
 /// Structured DDL name resolution; retain raw identity facts before qualification.
 module internal DdlNameResolution =
 
-    let resolveOperation scope operation =
+    let resolveOperation dialect profile scope operation =
         let resolve = RewriteCatalogSchemaResolution.resolve scope
         let resolveConstraint (constraintInfo: SqlCatalogConstraint) =
             if isNull constraintInfo.ReferencedIdentity then constraintInfo
@@ -38,6 +38,7 @@ module internal DdlNameResolution =
         | DropViewBatch(views, conditional, mode) ->
             DropViewBatch(List.map resolve views, conditional, mode)
         | Drop(name, conditional) -> Drop(resolve name, conditional)
+        | Truncate name -> Truncate(resolve (truncateCatalogIdentity dialect profile name))
         | DropTableBatch(names, conditional, mode) ->
             DropTableBatch(List.map resolve names, conditional, mode)
         | AlterColumns(name, actions) -> AlterColumns(resolve name, actions)
@@ -84,6 +85,7 @@ module internal DdlNameResolution =
                     (if isNull constraintInfo.ReferencedIdentity then []
                      else [constraintInfo.ReferencedIdentity])
                 | Drop(name, _)
+                | Truncate name
                 | AlterColumns(name, _)
                 | RenameColumn(name, _, _)
                 | RenameConstraint(name, _, _)
@@ -111,6 +113,7 @@ module internal DdlNameResolution =
         | CreateView(name, _, _, _, _, _, _)
         | DropView(name, _, _)
         | Drop(name, _)
+        | Truncate name
         | AlterColumns(name, _)
         | RenameColumn(name, _, _)
         | RenameConstraint(name, _, _)

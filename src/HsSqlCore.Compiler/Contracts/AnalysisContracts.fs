@@ -60,6 +60,7 @@ type SqlStatementEffectOperation =
     | DropView = 32
     | ReplaceView = 33
     | RenameColumn = 34
+    | TruncateTable = 35
 
 /// Static potential effect. ObjectName and Dependencies are diagnostic names,
 /// not trusted resolved identities. Only Catalog operations can have ObjectIdentity.
@@ -501,13 +502,15 @@ type SqlTransactionEffectProvenance internal (
     transactionBefore: SqlTransactionState,
     transactionAfter: SqlTransactionState,
     span: SqlDiagnosticSpan,
-    savepointName: string | null) =
+    savepointName: string | null,
+    rollbackTarget: int option) =
     member _.Origin = origin
     member _.RollbackScope = rollbackScope
     member _.ControlOperation = controlOperation
     /// Normalized by the existing TCL grammar. Null for non-savepoint
     /// controls or unsupported commands; no new textual parsing is performed.
     member _.SavepointName = savepointName
+    member internal _.RollbackTargetStatementIndex = rollbackTarget
     member _.PotentialEffects = effects
     member _.TransactionBefore = transactionBefore
     member _.TransactionAfter = transactionAfter
@@ -639,8 +642,6 @@ type SqlScriptAnalysisResult internal (
             Array.create statements.Count SqlDmlEffectDisposition.Unproven
         let boundaries = Array.create statements.Count -1
         let pending = ResizeArray<int>()
-        // Newest savepoint last; matches the existing TCL analyzer semantics.
-        let marks = ResizeArray<string * int>()
         let mutable uncertain = false
 
         let invalidate () =
@@ -648,7 +649,6 @@ type SqlScriptAnalysisResult internal (
                 dispositions[id] <- SqlDmlEffectDisposition.Unproven
                 boundaries[id] <- -1
             pending.Clear()
-            marks.Clear()
             uncertain <- true
 
         let finalizePending fate boundary =
@@ -656,24 +656,13 @@ type SqlScriptAnalysisResult internal (
                 dispositions[id] <- fate
                 boundaries[id] <- boundary
             pending.Clear()
-            marks.Clear()
             uncertain <- false
-
-        let markIndex (name: string | null) =
-            let mutable index = -1
-            if not (isNull name) then
-                for i = 0 to marks.Count - 1 do
-                    let savedName, _ = marks[i]
-                    if String.Equals(savedName, name, StringComparison.Ordinal) then
-                        index <- i
-            index
 
         for index = 0 to statements.Count - 1 do
             let statement = statements[index]
             let before = statement.TransactionBefore
             let after = statement.TransactionAfter
             let control = statement.TransactionProvenance.ControlOperation
-            let name = statement.TransactionProvenance.SavepointName
             if before = SqlTransactionState.Unknown
                || after = SqlTransactionState.Unknown
                || (before = SqlTransactionState.Active
@@ -686,36 +675,28 @@ type SqlScriptAnalysisResult internal (
                  && statement.Status = SqlStatementAnalysisStatus.Analyzed then
                 match control with
                 | SqlTransactionControlOperation.Begin
+                | SqlTransactionControlOperation.Savepoint
                     when before = SqlTransactionState.Outside
                          && after = SqlTransactionState.Active ->
                     pending.Clear()
-                    marks.Clear()
                     uncertain <- false
-                | SqlTransactionControlOperation.Savepoint
-                    when after = SqlTransactionState.Active && not uncertain ->
-                    if isNull name then invalidate()
-                    else marks.Add((nonNull name, pending.Count))
                 | SqlTransactionControlOperation.RollbackToSavepoint
                     when after = SqlTransactionState.Active && not uncertain ->
-                    let target = markIndex name
-                    if target < 0 then invalidate()
-                    else
-                        let _, start = marks[target]
-                        for i = start to pending.Count - 1 do
-                            let id = pending[i]
+                    match statement.TransactionProvenance.RollbackTargetStatementIndex with
+                    | None -> invalidate()
+                    | Some target ->
+                        // The TCL analyzer already resolved the target mark.
+                        // Only writes after its statement are rolled back.
+                        while pending.Count > 0 && pending[pending.Count - 1] > target do
+                            let id = pending[pending.Count - 1]
                             dispositions[id] <- SqlDmlEffectDisposition.StaticRollbackExpected
                             boundaries[id] <- index
-                        pending.RemoveRange(start, pending.Count - start)
-                        marks.RemoveRange(target + 1, marks.Count - target - 1)
+                            pending.RemoveAt(pending.Count - 1)
                 | SqlTransactionControlOperation.ReleaseSavepoint
-                    when before = SqlTransactionState.Active && not uncertain ->
-                    let target = markIndex name
-                    if target < 0 then invalidate()
-                    elif after = SqlTransactionState.Outside then
-                        // SQLite's outer SAVEPOINT is also a transaction.
-                        finalizePending SqlDmlEffectDisposition.StaticCommitBoundary index
-                    else
-                        marks.RemoveRange(target, marks.Count - target)
+                    when before = SqlTransactionState.Active
+                         && after = SqlTransactionState.Outside && not uncertain ->
+                    // SQLite's outer SAVEPOINT is also a transaction.
+                    finalizePending SqlDmlEffectDisposition.StaticCommitBoundary index
                 | SqlTransactionControlOperation.Rollback
                     when before = SqlTransactionState.Active
                          && after = SqlTransactionState.Outside
@@ -825,6 +806,7 @@ type SqlScriptAnalysisResult internal (
                              | SqlStatementEffectOperation.Insert
                              | SqlStatementEffectOperation.Update
                              | SqlStatementEffectOperation.Delete
+                             | SqlStatementEffectOperation.TruncateTable
                              | SqlStatementEffectOperation.Merge ->
                                  Some SqlScriptDependencyKind.MutationTarget
                              | SqlStatementEffectOperation.GrantPrivilege
@@ -959,10 +941,13 @@ type SqlScriptAnalysisResult internal (
             add SqlScriptCompositionConcern.CrossDomainComposition
                 (statements |> Seq.findIndex (fun statement ->
                     statement.Kind <> statements[0].Kind))
-        if query && mutation then
-            add SqlScriptCompositionConcern.ReadWriteComposition
-                (statements |> Seq.findIndex (fun statement ->
-                    statement.Kind = SqlScriptStatementKind.Mutation))
+        if query && (mutation || schema) then
+            statements
+            |> Seq.tryFindIndex (fun statement ->
+                statement.Kind = SqlScriptStatementKind.Mutation
+                || (statement.Kind = SqlScriptStatementKind.Schema
+                    && (statement.Effects &&& SqlEffectKind.WriteData) <> SqlEffectKind.None))
+            |> Option.iter (add SqlScriptCompositionConcern.ReadWriteComposition)
         if schema && mutation then
             add SqlScriptCompositionConcern.SchemaMutationComposition
                 (statements |> Seq.findIndex (fun statement ->

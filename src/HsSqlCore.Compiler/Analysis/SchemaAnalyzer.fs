@@ -127,6 +127,7 @@ module internal RewriteSchemaAnalyzer =
         | DropViewBatch of views: SqlCatalogQualifiedName list * ifExists: bool *
                            dependencyMode: DropDependencyMode
         | Drop of table: SqlCatalogQualifiedName * ifExists: bool
+        | Truncate of table: SqlCatalogQualifiedName
         /// One PostgreSQL statement; validate the whole target set before mutation.
         | DropTableBatch of tables: SqlCatalogQualifiedName list * ifExists: bool *
                             dependencyMode: DropDependencyMode
@@ -313,6 +314,16 @@ module internal RewriteSchemaAnalyzer =
         | Identifier(value, false) -> value.ToUpperInvariant()
         | _ -> ""
 
+    // Keep physical spelling in a destructive plan. Only a virtual Catalog
+    // lookup may convert a SQL Server or MySQL name to its comparison key.
+    let truncateCatalogIdentity dialect profile (table: SqlCatalogQualifiedName) =
+        match dialect with
+        | SqlAgentToolType.MsSqlServer | SqlAgentToolType.MySQL ->
+            table.Parts
+            |> Seq.map (fun part -> RewriteCatalogIdentifierProof.canonicalName dialect profile part false)
+            |> Seq.toArray |> Array.AsReadOnly |> SqlCatalogQualifiedName
+        | _ -> table
+
     let parseForWith sourceDialect (sourceProfile: SqlProviderCapabilityProfile | null) (tokens: Token[]) =
         let rules = grammar sourceProfile sourceDialect
         let mutable index = 0
@@ -337,7 +348,7 @@ module internal RewriteSchemaAnalyzer =
                 raise (Malformed("Expected '" + string c + "' in TABLE DDL."))
         let normalizeName (name: string) quoted =
             RewriteCatalogIdentifierProof.canonicalName sourceDialect sourceProfile name quoted
-        let namePart () =
+        let namePartWith normalize () =
             match (current ()).Kind with
             | Identifier(name, quoted) ->
                 if RewriteCatalogIdentifierProof.mode sourceDialect sourceProfile =
@@ -347,14 +358,16 @@ module internal RewriteSchemaAnalyzer =
                     // publish a known Catalog from an ambiguous flat name.
                     raise OutsideSubset
                 index <- index + 1
-                normalizeName name quoted
+                normalize name quoted
             | _ -> raise (Malformed("Expected a SQL identifier in TABLE DDL."))
-        let qualifiedName () =
-            let first = namePart ()
+        let namePart = namePartWith normalizeName
+        let qualifiedNameWith part =
+            let first = part ()
             let parts =
-                if symbol '.' then [| first; namePart () |]
+                if symbol '.' then [| first; part () |]
                 else [| first |]
             SqlCatalogQualifiedName(Array.AsReadOnly(parts))
+        let qualifiedName () = qualifiedNameWith namePart
 
         // One comma-list owner: keep the first item mandatory and charge
         // the existing work budget once for each subsequent item.
@@ -1318,6 +1331,33 @@ module internal RewriteSchemaAnalyzer =
             | "CREATE" -> parseCreate false
             | "RECREATE" -> parseCreate true
             | "DROP" -> parseDrop ()
+            | "TRUNCATE" when sourceDialect = SqlAgentToolType.Postgres
+                              || sourceDialect = SqlAgentToolType.MySQL
+                              || sourceDialect = SqlAgentToolType.MsSqlServer
+                              || sourceDialect = SqlAgentToolType.Oracle ->
+                expect "TRUNCATE"
+                expect "TABLE"
+                // Never emit an uppercased Catalog key against a potentially
+                // case-sensitive SQL Server or MySQL physical table.
+                let table =
+                    match sourceDialect with
+                    | SqlAgentToolType.MsSqlServer | SqlAgentToolType.MySQL ->
+                        qualifiedNameWith (namePartWith (fun name _ -> name))
+                    | _ -> qualifiedName ()
+                endOfStatement ()
+                // A truncated identifier can select a different object. The
+                // compiler separately requires simple ASCII for plan emission.
+                let maxLength =
+                    match sourceDialect with
+                    | SqlAgentToolType.Postgres -> 63
+                    | SqlAgentToolType.MySQL -> 64
+                    | SqlAgentToolType.Oracle when not (isNull sourceProfile)
+                                                  && not (isNull (nonNull sourceProfile).ServerVersion)
+                                                  && not (hasVersion sourceProfile 12 2) -> 30
+                    | _ -> 128
+                if table.Parts |> Seq.exists (fun part -> part.Length > maxLength) then
+                    raise OutsideSubset
+                Recognized(Truncate table)
             | "ALTER" -> parseAlter ()
             | _ -> Unsupported
         with

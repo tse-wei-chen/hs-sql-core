@@ -42,6 +42,8 @@ module internal SourceDialectConfig =
           FetchPercent: CapabilityProof
           FetchWithTies: CapabilityProof
           ApplyJoin: CapabilityProof
+          TableSample: CapabilityProof
+          TableRotation: CapabilityProof
           NaturalJoin: CapabilityProof
           LateralDerivedTable: CapabilityProof
           RecursiveCte: CapabilityProof
@@ -111,6 +113,8 @@ module internal SourceDialectConfig =
               FetchPercent = ProvenCapability
               FetchWithTies = ProvenCapability
               ApplyJoin = ProvenCapability
+              TableSample = ProvenCapability
+              TableRotation = ProvenCapability
               NaturalJoin = ProvenCapability
               LateralDerivedTable = ProvenCapability
               RecursiveCte = ProvenCapability
@@ -145,6 +149,8 @@ module internal SourceDialectConfig =
               FetchPercent = ProvenCapability
               FetchWithTies = ProvenCapability
               ApplyJoin = ProvenCapability
+              TableSample = ProvenCapability
+              TableRotation = ProvenCapability
               NaturalJoin = ProvenCapability
               LateralDerivedTable = ProvenCapability
               RecursiveCte = ProvenCapability

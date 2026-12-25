@@ -640,6 +640,20 @@ module internal RewriteSchemaTypeValidation =
 
         and tableSource catalog ctes parent table =
             match table with
+            | ModifiedTable(input, modifier) ->
+                let original = tableSource catalog ctes parent input
+                let key = keyPart catalog.Dialect
+                let inputs, outputs = TableClause.columns key modifier.Clause
+                let consumed = inputs |> List.map key |> Set.ofList
+                let retained =
+                    original.Columns
+                    |> List.filter (fun name -> not (Set.contains name consumed))
+                    |> List.map (fun name -> name, Map.tryFind name original.Kinds)
+                // Aggregate and unpivot result types depend on provider coercions.
+                let columns = retained @ (outputs |> List.map (fun name -> name, None))
+                match modifier.Alias with
+                | Some alias -> sourceAlias catalog alias columns
+                | None -> columnsSource original.Qualifiers columns
             | NamedTable(name, alias) -> readableNamedSource catalog name alias
             | CteTable(name, alias) -> cteSource catalog name alias ctes
             | DerivedTable(query, alias) ->

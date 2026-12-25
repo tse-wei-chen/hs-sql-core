@@ -273,9 +273,9 @@
 {"kind":"function","name":"MINVALUE","id":"function.minvalue","state":"NameOverlap","source":[2283],"live":[]}
 {"kind":"function","name":"MOD","id":"function.mod","state":"NameOverlap","source":[2284],"live":[]}
 {"kind":"function","name":"NORMALIZE_DECFLOAT","id":"function.normalize_decfloat","state":"NameOverlap","source":[2285],"live":[]}
-{"kind":"function","name":"OVERLAY","id":"function.overlay","state":"ReviewCandidate","source":[2286],"live":[]}
+{"kind":"function","name":"OVERLAY","id":"function.overlay","state":"NameOverlap","source":[2286],"live":[]}
 {"kind":"function","name":"PI","id":"function.pi","state":"NameOverlap","source":[2287],"live":[]}
-{"kind":"function","name":"POSITION","id":"function.position","state":"ReviewCandidate","source":[2288],"live":[]}
+{"kind":"function","name":"POSITION","id":"function.position","state":"NameOverlap","source":[2288],"live":[]}
 {"kind":"function","name":"POWER","id":"function.power","state":"NameOverlap","source":[2289],"live":[]}
 {"kind":"function","name":"QUANTIZE","id":"function.quantize","state":"NameOverlap","source":[2290],"live":[]}
 {"kind":"function","name":"RAND","id":"function.rand","state":"ReviewCandidate","source":[2291],"live":[]}
@@ -1306,7 +1306,7 @@
 {"kind":"production","name":"rows_clause","source":[1348,1349],"live":[]}
 {"kind":"production","name":"rows_clause_optional","source":[1350,1351],"live":[]}
 {"kind":"production","name":"rsa_encrypt_decrypt","source":[1836,1837],"live":[]}
-{"kind":"production","name":"savepoint","id":"transaction.savepoint","state":"ReviewCandidate","source":[1064,1065,1066],"live":[]}
+{"kind":"production","name":"savepoint","id":"transaction.savepoint","state":"NameOverlap","source":[1064,1065,1066],"live":[]}
 {"kind":"production","name":"scroll_opt","source":[520,521,522],"live":[]}
 {"kind":"production","name":"search_condition","source":[1426],"live":[]}
 {"kind":"production","name":"searched_case","source":[1898,1899],"live":[]}
@@ -1332,7 +1332,7 @@
 {"kind":"production","name":"set_noise","source":[1496,1497],"live":[]}
 {"kind":"production","name":"set_optimize","source":[1104,1105],"live":[]}
 {"kind":"production","name":"set_role","source":[1083,1084],"live":[]}
-{"kind":"production","name":"set_savepoint","id":"transaction.savepoint","state":"ReviewCandidate","source":[1067],"live":[]}
+{"kind":"production","name":"set_savepoint","id":"transaction.savepoint","state":"NameOverlap","source":[1067],"live":[]}
 {"kind":"production","name":"set_statistics","source":[1163],"live":[]}
 {"kind":"production","name":"set_system_privileges","source":[285],"live":[]}
 {"kind":"production","name":"set_time_zone","source":[1117],"live":[]}

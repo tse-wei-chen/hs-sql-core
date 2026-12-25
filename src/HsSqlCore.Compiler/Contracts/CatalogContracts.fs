@@ -26,6 +26,7 @@ type SqlCatalogOperation =
     | ReplaceView = 11
     | RenameColumn = 12
     | RenameConstraint = 13
+    | TruncateTable = 14
 
 /// Exact, normalized SQL identifier parts. A single quoted "a.b" is one
 /// part, while schema.table has two; neither can collide in Key.

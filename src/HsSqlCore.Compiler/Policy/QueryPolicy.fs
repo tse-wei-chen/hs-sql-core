@@ -73,7 +73,7 @@ module internal RewriteQueryPolicy =
             "LPAD"; "RPAD"; "REVERSE"; "POW"; "ASCII"; "CHR"; "INITCAP"; "TRANSLATE"
             "LOWER"; "UPPER"; "LENGTH"; "CHAR_LENGTH"; "OCTET_LENGTH"
             "BIT_LENGTH"; "BTRIM"; "LTRIM"; "RTRIM"; "TRIM"
-            "SUBSTR"; "SUBSTRING"; "LEFT"; "RIGHT"; "REPLACE"
+            "SUBSTR"; "SUBSTRING"; "OVERLAY"; "LEFT"; "RIGHT"; "REPLACE"
             "SPLIT_PART"; "STRPOS"; "CONCAT"; "CONCAT_WS"
             "ACOSD"; "ASIND"; "ATAND"; "ATAN2D"; "COSD"; "COTD"; "SIND"; "TAND"
             "CBRT"; "SCALE"; "MIN_SCALE"; "TRIM_SCALE"; "WIDTH_BUCKET"
@@ -122,6 +122,7 @@ module internal RewriteQueryPolicy =
             "TIME_SMALLER"; "ARRAY_LARGER"; "ARRAY_SMALLER"; "NETWORK_LARGER"; "NETWORK_SMALLER"
             "INTERVAL_LARGER"; "INTERVAL_SMALLER"; "INT4RANGE_SUBDIFF"; "INT8RANGE_SUBDIFF"; "NUMRANGE_SUBDIFF"
             "DATERANGE_SUBDIFF"; "TSRANGE_SUBDIFF"; "TSTZRANGE_SUBDIFF"; "NUMERIC_DIV_TRUNC"; "NUMERIC_LOG"
+            "XPATH"; "QUERYTREE"; "SHA224"; "SHA256"; "SHA384"; "SHA512"
             "XPATH_EXISTS"; "INT4INC"; "INT8INC"; "INT8DEC"; "NUMERIC_INC"
             "NUMERIC_EXP"; "NUMERIC_LN"; "NUMERIC_SQRT"; "DEXP"; "DLOG1"
             "DLOG10"; "DROUND"; "DTRUNC"; "TEXTLEN"; "INT4RANGE_CANONICAL"
@@ -190,7 +191,9 @@ module internal RewriteQueryPolicy =
                                           && String.Equals(schema.Value, "pg_catalog", StringComparison.OrdinalIgnoreCase) ->
                         name.Value.ToUpperInvariant()
                     | _ -> reject functionName
-                if Set.contains nativeName safePostgresFunctions then
+                if nativeName = "CORE_POSITION" && parts.Length = 1 && call.Arguments.Length = 2 then
+                    FunctionCall { call with Name = FunctionName.create "pg_catalog.STRPOS" }
+                elif Set.contains nativeName safePostgresFunctions then
                     FunctionCall { call with Name = FunctionName.create ("pg_catalog." + nativeName) }
                 elif parts.Length = 1 && Set.contains nativeName specialPostgresExpressions then
                     expression

@@ -66,7 +66,8 @@ module internal DdlAnalysis =
         let struct (rawUnqualified, rawSystemName) = DdlNameResolution.rawNameFacts parsed
         let parsed =
             match parsed with
-            | Recognized operation -> Recognized(DdlNameResolution.resolveOperation scope operation)
+            | Recognized operation ->
+                Recognized(DdlNameResolution.resolveOperation sourceDialect sourceProfile scope operation)
             | other -> other
 
         let possiblySameIndexSchema = DdlNameResolution.possiblySameIndexSchema sourceDialect
@@ -481,6 +482,23 @@ module internal DdlAnalysis =
                     SqlStatementAnalysisStatus.Analyzed, SqlCatalogKnowledge.Known,
                     nextWithViews, tableDeltas @ constraintDeltas @ viewDeltas,
                     ([]: SqlDiagnostic list)
+        | Recognized (Truncate name) ->
+            // Preserve columns, indexes, and view bindings. Neither row count
+            // nor trigger, partition or identity effects are Catalog facts.
+            if RewriteCatalogModel.lookupView state name |> Option.isSome then
+                fail ("TRUNCATE TABLE " + name.DisplayName + " names a known View.")
+            elif RewriteCatalogModel.isKnownAbsent state name then
+                fail ("TRUNCATE TABLE " + name.DisplayName + " does not exist in the known Catalog.")
+            elif RewriteCatalogModel.inboundForeignKeys state name
+                 |> Seq.exists (fun (owner, _) -> owner.QualifiedName.Key <> name.Key) then
+                fail ("TRUNCATE TABLE " + name.DisplayName + " is blocked by a referencing FOREIGN KEY.")
+            else
+                match RewriteCatalogModel.lookup state name with
+                | Some table when table.Knowledge = SqlCatalogKnowledge.Known && state.IsClosedWorld ->
+                    exact name SqlCatalogOperation.TruncateTable state
+                | _ ->
+                    SqlStatementAnalysisStatus.PartiallyAnalyzed, SqlCatalogKnowledge.Unknown,
+                    state, [changed syntax name.DisplayName SqlCatalogOperation.TruncateTable SqlCatalogKnowledge.Unknown], []
         | Recognized (Drop(name, _)) when
             RewriteCatalogModel.lookupView state name |> Option.isSome ->
             fail ("DROP TABLE " + name.DisplayName + " names a known View, not a table.")

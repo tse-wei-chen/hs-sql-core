@@ -63,6 +63,7 @@ module internal RewritePlanCapabilityValidation =
                     pending.Add(VisitJoinQuery cte.Query)
             | VisitJoinSource source ->
                 match source with
+                | ModifiedTable(input, _) -> pending.Add(VisitJoinSource input)
                 | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     pending.Add(VisitJoinQuery query)
@@ -70,8 +71,9 @@ module internal RewritePlanCapabilityValidation =
                 proveJoinKind capabilityMessage proofs join.Kind
                 pending.Add(VisitJoinSource join.Source)
 
-    let private proveJoinSource capabilityMessage proofs source =
+    let rec private proveJoinSource capabilityMessage proofs source =
         match source with
+        | ModifiedTable(input, _) -> proveJoinSource capabilityMessage proofs input
         | NamedTable _ | CteTable _ -> ()
         | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
             proveJoinQuery capabilityMessage proofs query
@@ -432,6 +434,7 @@ module internal RewritePlanCapabilityValidation =
                 push (OrderingExpr order.Expression)
             | OrderingSource source ->
                 match source with
+                | ModifiedTable(input, _) -> push (OrderingSource input)
                 | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     push (OrderingQuery query)

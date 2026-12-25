@@ -13,13 +13,19 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-23.5"
+    static member Version = "2026-12-25.1"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
             match error with
             | null -> SqlCapability(id, "function", SqlCapabilityStatus.Supported, detail)
             | reason -> SqlCapability(id, "function", SqlCapabilityStatus.Rejected, reason)
+        match provider with
+        | SqlAgentToolType.Postgres | SqlAgentToolType.MySQL | SqlAgentToolType.Firebird ->
+            yield entry "function.position"
+                "POSITION(needle IN haystack) uses the canonical string-search operation. Firebird also accepts comma syntax and a native-only optional start position." null
+        | _ ->
+            yield entry "function.position" "" "POSITION source syntax is unavailable for this provider. Canonical two-argument searches use its native equivalent."
         for name in NativeFunctionRules.contracts.Keys do
             let lo, hi = NativeFunctionRules.arity name provider
             let count =
@@ -519,6 +525,24 @@ type SqlCapabilityMatrix private () =
                     "Provider metadata readers inventory PRIMARY and UNIQUE conflict sources across PostgreSQL, MySQL, SQLite, SQL Server, Oracle, and Firebird. Simple enforced full-column keys are distinguishable from partial, expression/computed, prefix, disabled/invalid, or otherwise richer key shapes, and richer enforced keys remain visible instead of being filtered out. This metadata is an assurance prerequisite only; it does not by itself authorize a SQL lowering.")
                 yield SqlCapabilityMatrix.ApplyCapability(provider, profile)
                 yield cap("select.basic","query",translated,"SELECT/WHERE/GROUP BY/HAVING/ORDER BY and JOIN are represented structurally.")
+                let sampleError = SqlTableClauseRules.sampleError provider profile
+                yield cap("select.tablesample","query",(if isNull sampleError then supported else rejected),
+                    if isNull sampleError then "Native base-table sampling with a literal size. Oracle uses SAMPLE. MySQL requires HeatWave."
+                    else nonNull sampleError)
+                let rotationError = SqlTableClauseRules.rotationError provider profile
+                for id in ["select.pivot"; "select.unpivot"] do
+                    yield cap(id,"query",(if isNull rotationError then supported else rejected),
+                        if isNull rotationError then "Native, single-measure table rotation with a fixed IN list."
+                        else nonNull rotationError)
+                let truncate =
+                    match provider with
+                    | SqlAgentToolType.Postgres | SqlAgentToolType.MySQL
+                    | SqlAgentToolType.MsSqlServer | SqlAgentToolType.Oracle -> supported
+                    | _ -> rejected
+                yield cap("ddl.truncate_table","ddl",truncate,
+                    "Destructive same-provider TRUNCATE TABLE requires one qualified table and independent live validation.")
+                yield cap("transaction.savepoint","transaction",supported,
+                    "Static savepoint analysis with provider-specific transaction boundaries. SQL Server uses SAVE TRANSACTION.")
                 yield cap("select.distinct_on","query",(if provider = SqlAgentToolType.Postgres then supported else rejected),
                     if provider = SqlAgentToolType.Postgres then
                         "PostgreSQL DISTINCT ON expressions are represented structurally, bound and validated with the SELECT scope, and emitted natively."

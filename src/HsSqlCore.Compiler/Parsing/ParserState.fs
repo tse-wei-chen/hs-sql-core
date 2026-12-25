@@ -16,6 +16,7 @@ module internal ParserState =
     [<Struct>]
     type ParseBoundary =
         | ExpressionBoundary of expressionPosition: int
+        | PositionNeedleBoundary of needlePosition: int
         | QueryBoundary of queryPosition: int
 
     type BoundaryResult =
@@ -244,6 +245,9 @@ module internal ParserState =
         member _.SourceFetchPercent = semantics.FetchPercent
         member _.SourceFetchWithTies = semantics.FetchWithTies
         member _.SourceApplyJoin = semantics.ApplyJoin
+        member _.SourceTableSample = semantics.TableSample
+        member _.SourceTableRotation = semantics.TableRotation
+        member val TableModifierToken: Token voption = ValueNone with get, set
         member _.SourceNaturalJoin = semantics.NaturalJoin
         member _.SourceLateralDerivedTable = semantics.LateralDerivedTable
         member _.SourceRecursiveCte = semantics.RecursiveCte

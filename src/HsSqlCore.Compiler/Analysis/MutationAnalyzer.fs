@@ -398,7 +398,7 @@ module internal RewriteMutationSourceMatchProof =
                                 { relation with Qualifiers = sourceQualifiers dialect name alias })
                         | _ -> None
                     | DerivedTable(query, alias) -> derivedSource 1 query alias
-                    | LateralDerivedTable _ -> None
+                    | ModifiedTable _ | LateralDerivedTable _ -> None
                 for cte in ctes do
                     RewriteResourceBudget.checkpoint ()
                     let name = keyPart dialect cte.Name
@@ -534,7 +534,7 @@ module internal RewriteMutationSourceMatchProof =
                                 Position = index + 1
                                 Qualifiers = sourceQualifiers dialect name alias })
                     | _ -> None
-                | CteTable _ | DerivedTable _ | LateralDerivedTable _ -> None)
+                | ModifiedTable _ | CteTable _ | DerivedTable _ | LateralDerivedTable _ -> None)
         if targetRelation.IsNone || (readRelations |> List.exists Option.isNone) then
             SqlMutationSourceMatchCardinality.Unverified
         else

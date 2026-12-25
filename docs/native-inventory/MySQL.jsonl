@@ -778,7 +778,7 @@
 {"kind":"function","name":"PERIOD_ADD","id":"function.period_add","state":"NameOverlap","source":[3258],"live":[]}
 {"kind":"function","name":"PERIOD_DIFF","id":"function.period_diff","state":"NameOverlap","source":[3259],"live":[]}
 {"kind":"function","name":"PI","id":"function.pi","state":"NameOverlap","source":[3260],"live":[]}
-{"kind":"function","name":"POSITION","id":"function.position","state":"ReviewCandidate","source":[3491],"live":[]}
+{"kind":"function","name":"POSITION","id":"function.position","state":"NameOverlap","source":[3491],"live":[]}
 {"kind":"function","name":"POW","id":"function.pow","state":"NameOverlap","source":[3261],"live":[]}
 {"kind":"function","name":"POWER","id":"function.power","state":"NameOverlap","source":[3262],"live":[]}
 {"kind":"function","name":"PS_CURRENT_THREAD_ID","id":"function.ps_current_thread_id","state":"ReviewCandidate","source":[3263],"live":[]}
@@ -914,8 +914,8 @@
 {"kind":"function","name":"ST_X","id":"function.st_x","state":"NameOverlap","source":[3387],"live":[]}
 {"kind":"function","name":"ST_Y","id":"function.st_y","state":"NameOverlap","source":[3388],"live":[]}
 {"kind":"function","name":"SUBDATE","id":"function.subdate","state":"NameOverlap","source":[3498],"live":[]}
-{"kind":"function","name":"SUBSTR","id":"function.substr","state":"ReviewCandidate","source":[3499],"live":[]}
-{"kind":"function","name":"SUBSTRING","id":"function.substring","state":"ReviewCandidate","source":[3500],"live":[]}
+{"kind":"function","name":"SUBSTR","id":"function.substr","state":"NameOverlap","source":[3499],"live":[]}
+{"kind":"function","name":"SUBSTRING","id":"function.substring","state":"NameOverlap","source":[3500],"live":[]}
 {"kind":"function","name":"SUBSTRING_INDEX","id":"function.substring_index","state":"NameOverlap","source":[3389],"live":[]}
 {"kind":"function","name":"SUBTIME","id":"function.subtime","state":"NameOverlap","source":[3390],"live":[]}
 {"kind":"function","name":"SUM","id":"function.sum","state":"NameOverlap","source":[3501],"live":[]}
@@ -2228,7 +2228,7 @@
 {"kind":"production","name":"opt_table","source":[1953,1954],"live":[]}
 {"kind":"production","name":"opt_table_alias","source":[1763,1764],"live":[]}
 {"kind":"production","name":"opt_table_list","source":[2080,2081],"live":[]}
-{"kind":"production","name":"opt_tablesample_clause","id":"select.tablesample","state":"ReviewCandidate","source":[1538,1539],"live":[]}
+{"kind":"production","name":"opt_tablesample_clause","id":"select.tablesample","state":"NameOverlap","source":[1538,1539],"live":[]}
 {"kind":"production","name":"opt_tablespace_options","source":[497,498],"live":[]}
 {"kind":"production","name":"opt_temporary","source":[1879,1880],"live":[]}
 {"kind":"production","name":"opt_to","source":[1135,1136,1137,1138],"live":[]}
@@ -2350,7 +2350,7 @@
 {"kind":"production","name":"rvalue_system_variable","source":[2785,2786],"live":[]}
 {"kind":"production","name":"sampling_method","source":[1533,1534],"live":[]}
 {"kind":"production","name":"sampling_percentage","source":[1535,1536,1537],"live":[]}
-{"kind":"production","name":"savepoint","id":"transaction.savepoint","state":"ReviewCandidate","source":[2999],"live":[]}
+{"kind":"production","name":"savepoint","id":"transaction.savepoint","state":"NameOverlap","source":[2999],"live":[]}
 {"kind":"production","name":"schema","source":[2249],"live":[]}
 {"kind":"production","name":"searched_case_stmt","source":[470],"live":[]}
 {"kind":"production","name":"searched_when_clause","source":[476],"live":[]}
@@ -2557,7 +2557,7 @@
 {"kind":"production","name":"trigger_action_order","source":[3050,3051],"live":[]}
 {"kind":"production","name":"trigger_follows_precedes_clause","source":[3052,3053],"live":[]}
 {"kind":"production","name":"trigger_tail","source":[3054],"live":[]}
-{"kind":"production","name":"truncate_stmt","id":"ddl.truncate_table","state":"ReviewCandidate","source":[1952],"live":[]}
+{"kind":"production","name":"truncate_stmt","id":"ddl.truncate_table","state":"NameOverlap","source":[1952],"live":[]}
 {"kind":"production","name":"ts_datafile","source":[546],"live":[]}
 {"kind":"production","name":"ts_option_autoextend_size","source":[551],"live":[]}
 {"kind":"production","name":"ts_option_comment","source":[558],"live":[]}

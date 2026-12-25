@@ -92,8 +92,13 @@ module internal RewriteBinder =
 
     let private scopeId parentScope = parentScope |> Option.map (fun (scope: Scope) -> scope.Id + 1) |> Option.defaultValue 0
 
-    let private sourceBinding dialect (source: TableSource) : SourceBinding =
+    let rec private sourceBinding dialect (source: TableSource) : SourceBinding =
         match source with
+        | ModifiedTable(input, { Alias = None }) -> sourceBinding dialect input
+        | ModifiedTable(_, { Alias = Some alias }) ->
+            { QualifierKeys = [ partKey dialect alias ]
+              Alias = Some alias.Value
+              AliasKey = Some(partKey dialect alias) }
         | NamedTable(name, alias) | CteTable(name, alias) ->
             let parts = identifierParts name
             let tailKey = parts |> List.last |> partKey dialect
@@ -205,6 +210,7 @@ module internal RewriteBinder =
                     select.From |> Option.iter (fun source -> push (CteProofSource source))
                 | CteProofSource source ->
                     match source with
+                    | ModifiedTable(input, _) -> push (CteProofSource input)
                     | NamedTable _ | CteTable _ -> ()
                     | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                         push (CteProofQuery query)
@@ -344,9 +350,21 @@ module internal RewriteBinder =
         | GraphSelectFinish of selection: BindGraphSelectContext
         | GraphSourceEnter of source: TableSource * parent: Scope option * visibleCtes: string list
         | GraphSourceDone of source: TableSource
+        | GraphModifierDone of modifier: TableModifier
         | GraphExprEnter of expression: Expr * scope: Scope
         | GraphExprScan of expression: Expr * scope: Scope
         | GraphExprDone of expression: Expr * scope: Scope * queryCount: int
+
+    let private bindModifier input modifier =
+        match input, modifier.Clause with
+        | CteTable(name, _), TableSample _ ->
+            let part = Identifier.parts name |> List.head
+            let message = "Table sampling requires a base table. A CTE cannot be sampled."
+            let diagnostic =
+                SqlDiagnostic("SQL_TABLESAMPLE_CTE", SqlDiagnosticStage.Binding, SqlDiagnosticCategory.Binding,
+                              message, SqlDiagnosticSpan(part.Span.Start, part.Span.Length))
+            raise (SqlCompilationException(message, diagnostic))
+        | _ -> ModifiedTable(input, modifier)
 
     let private queryRequiresMixedBinding (query: Query) =
         // Query-free SQL continues through the original fast binder. The
@@ -357,7 +375,7 @@ module internal RewriteBinder =
                  | ScalarSubquery _ | Exists _ | InSubquery _ -> true
                  | _ -> false) expr
         let isDerived = function
-            | DerivedTable _ | LateralDerivedTable _ -> true
+            | ModifiedTable _ | DerivedTable _ | LateralDerivedTable _ -> true
             | NamedTable _ | CteTable _ -> false
         let select = query.Head
         not select.Ctes.IsEmpty
@@ -433,6 +451,8 @@ module internal RewriteBinder =
     and private bindTableSource dialect (parentScope: Scope option) visibleCtes (source: TableSource) : TableSource =
         match source with
         | NamedTable(name, alias) when containsName (identifierKey dialect name) visibleCtes -> CteTable(name, alias)
+        | ModifiedTable(input, modifier) ->
+            bindModifier (bindTableSource dialect parentScope visibleCtes input) modifier
         | NamedTable _ | CteTable _ -> source
         | DerivedTable(query, alias) -> DerivedTable(bindQuery dialect parentScope visibleCtes query, alias)
         | LateralDerivedTable(query, alias) ->
@@ -1021,10 +1041,15 @@ module internal RewriteBinder =
                 | NamedTable(name, alias)
                     when containsName (identifierKey dialect name) visible ->
                     sourceResults.Add(CteTable(name, alias))
+                | ModifiedTable(input, modifier) ->
+                    push (GraphModifierDone modifier)
+                    push (GraphSourceEnter(input, parent, visible))
                 | NamedTable _ | CteTable _ -> sourceResults.Add source
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     push (GraphSourceDone source)
                     push (GraphQueryEnter(makeQuery query parent visible))
+            | GraphModifierDone modifier ->
+                sourceResults.Add(bindModifier (popSource ()) modifier)
             | GraphSourceDone source ->
                 let query = popQuery ()
                 match source with

@@ -1,22 +1,13 @@
-{"id":"ddl.truncate_table","providerCount":4,"providers":{"Postgres":{"sourceRows":1,"liveRows":0,"assessment":"DdlRejected"},"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"DdlRejected"},"MsSqlServer":{"sourceRows":1,"liveRows":0,"assessment":"DdlRejected"},"Oracle":{"sourceRows":1,"liveRows":0,"assessment":"DdlRejected"}}}
-{"id":"select.tablesample","providerCount":4,"providers":{"Postgres":{"sourceRows":1,"liveRows":0,"assessment":"ParseRejected"},"MySQL":{"sourceRows":2,"liveRows":0,"assessment":"ParseRejected"},"MsSqlServer":{"sourceRows":1,"liveRows":0,"assessment":"ParseRejected"},"Oracle":{"sourceRows":1,"liveRows":0,"assessment":"ParseRejected"}}}
-{"id":"function.position","providerCount":3,"providers":{"Postgres":{"sourceRows":3,"liveRows":3,"assessment":"MixedRejections"},"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"MixedRejections"},"Firebird":{"sourceRows":1,"liveRows":0,"assessment":"MixedRejections"}}}
-{"id":"function.substr","providerCount":3,"providers":{"Postgres":{"sourceRows":4,"liveRows":4,"assessment":"Unregistered"},"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"},"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
-{"id":"transaction.savepoint","providerCount":3,"providers":{"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"ScriptUnsupported"},"Firebird":{"sourceRows":4,"liveRows":0,"assessment":"ScriptUnsupported"},"Oracle":{"sourceRows":1,"liveRows":0,"assessment":"ScriptUnsupported"}}}
 {"id":"function.format","providerCount":2,"providers":{"Postgres":{"sourceRows":2,"liveRows":2,"assessment":"CompileRejected"},"Sqlite":{"sourceRows":1,"liveRows":1,"assessment":"CompileRejected"}}}
-{"id":"function.overlay","providerCount":2,"providers":{"Postgres":{"sourceRows":6,"liveRows":6,"assessment":"Unregistered"},"Firebird":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
 {"id":"function.percentile_cont","providerCount":2,"providers":{"Postgres":{"sourceRows":4,"liveRows":4,"assessment":"Unregistered"},"Oracle":{"sourceRows":0,"liveRows":2,"assessment":"Unregistered"}}}
 {"id":"function.percentile_disc","providerCount":2,"providers":{"Postgres":{"sourceRows":2,"liveRows":2,"assessment":"Unregistered"},"Oracle":{"sourceRows":0,"liveRows":2,"assessment":"Unregistered"}}}
 {"id":"function.rand","providerCount":2,"providers":{"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"Compiled"},"Firebird":{"sourceRows":1,"liveRows":0,"assessment":"Compiled"}}}
 {"id":"function.random","providerCount":2,"providers":{"Postgres":{"sourceRows":4,"liveRows":4,"assessment":"Compiled"},"Sqlite":{"sourceRows":1,"liveRows":1,"assessment":"Compiled"}}}
 {"id":"function.regexp_like","providerCount":2,"providers":{"Postgres":{"sourceRows":2,"liveRows":2,"assessment":"CompileRejected"},"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"CompileRejected"}}}
 {"id":"function.session_user","providerCount":2,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"},"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
-{"id":"function.substring","providerCount":2,"providers":{"Postgres":{"sourceRows":8,"liveRows":8,"assessment":"Unregistered"},"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
 {"id":"function.system_user","providerCount":2,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"},"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
 {"id":"function.uuid","providerCount":2,"providers":{"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"},"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.version","providerCount":2,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"},"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
-{"id":"select.pivot","providerCount":2,"providers":{"MsSqlServer":{"sourceRows":1,"liveRows":0,"assessment":"ParseRejected"},"Oracle":{"sourceRows":1,"liveRows":0,"assessment":"ParseRejected"}}}
-{"id":"select.unpivot","providerCount":2,"providers":{"MsSqlServer":{"sourceRows":1,"liveRows":0,"assessment":"ParseRejected"},"Oracle":{"sourceRows":1,"liveRows":0,"assessment":"ParseRejected"}}}
 {"id":"function.aclcontains","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.acldefault","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.aclexplode","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
@@ -138,7 +129,6 @@
 {"id":"function.cardinality","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"CompileRejected"}}}
 {"id":"function.cash_words","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.changes","providerCount":1,"providers":{"Sqlite":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
-{"id":"function.chartorowid","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.checksum","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":2,"assessment":"Unregistered"}}}
 {"id":"function.classifier","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.clock_timestamp","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
@@ -258,7 +248,6 @@
 {"id":"function.fmgr_sql_validator","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.found_rows","providerCount":1,"providers":{"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
 {"id":"function.fpdecode","providerCount":1,"providers":{"Sqlite":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
-{"id":"function.from_tz","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.fts3_tokenizer","providerCount":1,"providers":{"Sqlite":{"sourceRows":0,"liveRows":2,"assessment":"Unregistered"}}}
 {"id":"function.fts5","providerCount":1,"providers":{"Sqlite":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.fts5_get_locale","providerCount":1,"providers":{"Sqlite":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
@@ -430,9 +419,6 @@
 {"id":"function.mxid_age","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.nameconcatoid","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.next","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
-{"id":"function.nls_collation_id","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
-{"id":"function.nls_collation_name","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
-{"id":"function.nlssort","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.notlike","providerCount":1,"providers":{"Postgres":{"sourceRows":3,"liveRows":3,"assessment":"Unregistered"}}}
 {"id":"function.obj_description","providerCount":1,"providers":{"Postgres":{"sourceRows":2,"liveRows":2,"assessment":"Unregistered"}}}
 {"id":"function.obj_id","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
@@ -1265,7 +1251,6 @@
 {"id":"function.query_to_xml","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.query_to_xml_and_xmlschema","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.query_to_xmlschema","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
-{"id":"function.querytree","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.random_bytes","providerCount":1,"providers":{"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
 {"id":"function.random_normal","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.range_intersect_agg_transfn","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
@@ -1313,8 +1298,6 @@
 {"id":"function.roles_graphml","providerCount":1,"providers":{"MySQL":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
 {"id":"function.row_security_active","providerCount":1,"providers":{"Postgres":{"sourceRows":2,"liveRows":2,"assessment":"Unregistered"}}}
 {"id":"function.row_to_json","providerCount":1,"providers":{"Postgres":{"sourceRows":2,"liveRows":2,"assessment":"Unregistered"}}}
-{"id":"function.rowidtochar","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
-{"id":"function.rowidtonchar","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.rsa_decrypt","providerCount":1,"providers":{"Firebird":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
 {"id":"function.rsa_encrypt","providerCount":1,"providers":{"Firebird":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
 {"id":"function.rsa_private","providerCount":1,"providers":{"Firebird":{"sourceRows":1,"liveRows":0,"assessment":"Unregistered"}}}
@@ -1340,10 +1323,6 @@
 {"id":"function.sdo_tolerance","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.sessiontimezone","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.set","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"ParseRejected"}}}
-{"id":"function.sha224","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
-{"id":"function.sha256","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
-{"id":"function.sha384","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
-{"id":"function.sha512","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.shard_chunk_id","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.shard_chunk_id_all_ru","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.share_of","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
@@ -1708,5 +1687,4 @@
 {"id":"function.xmltransform","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.xmltransformblob","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}
 {"id":"function.xmlvalidate","providerCount":1,"providers":{"Postgres":{"sourceRows":1,"liveRows":1,"assessment":"Unregistered"}}}
-{"id":"function.xpath","providerCount":1,"providers":{"Postgres":{"sourceRows":2,"liveRows":2,"assessment":"Unregistered"}}}
 {"id":"function.xs_sys_context","providerCount":1,"providers":{"Oracle":{"sourceRows":0,"liveRows":1,"assessment":"Unregistered"}}}

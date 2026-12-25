@@ -69,9 +69,8 @@ module internal RewriteDdlCompiler =
             sourceSyntax "DDL is outside the proven schema compilation grammar."
         | RewriteStatementDispatch.InvalidSchema message -> sourceSyntax message
 
-    /// DDL binder accepts only one fully typed additive physical operation;
-    /// constraints, conditionals, cascading/partial schema updates, DDL
-    /// batches and destructive operations have no construction path.
+    /// Bind one typed physical operation. Destructive statements require
+    /// an explicit schema and cannot include conditional or cascading actions.
     let private bind (ParsedDdl operation) =
         let boundedColumns (columns: SqlCatalogColumn list) =
             if List.isEmpty columns || List.length columns > 128 then
@@ -101,13 +100,14 @@ module internal RewriteDdlCompiler =
             if List.distinct columns |> List.length <> List.length columns then
                 policy "Duplicate physical columns in DDL index."
             BoundDdl operation
+        | Truncate table
         | Drop(table, false) ->
             ensureIdentity table
             if table.Parts.Count <> 2 then
-                policy "Destructive DROP requires an exact qualified schema.table identity."
+                policy "Destructive DDL requires an exact qualified schema.table identity."
             BoundDdl operation
         | _ ->
-            policy "DDL must be additive or a separately proven qualified DROP TABLE RESTRICT."
+            policy "DDL must be additive or a proven qualified DROP TABLE RESTRICT or TRUNCATE TABLE."
 
     let private validate (options: DdlCompilationOptions) (BoundDdl operation) =
         if options.SourceDialect <> options.TargetDialect then
@@ -187,6 +187,10 @@ module internal RewriteDdlCompiler =
             sql, table, DdlSchemaOperation.CreateIndex,
             DdlPrecondition.RequireTableAndColumnsPresentAndIndexAbsent,
             columns, (indexName : string | null), DdlExecutionRisk.PotentialLock, DdlSchemaImpact(true, false), []
+        | Truncate table ->
+            "TRUNCATE TABLE " + qualified table, table, DdlSchemaOperation.TruncateTable,
+            DdlPrecondition.RequireTablePresentAndTruncatable,
+            [], null, DdlExecutionRisk.Destructive, DdlSchemaImpact(true, true), []
         | Drop(table, false) when options.TargetDialect = SqlAgentToolType.Postgres ->
             let sql = "DROP TABLE " + qualified table + " RESTRICT"
             sql, table, DdlSchemaOperation.DropTable,

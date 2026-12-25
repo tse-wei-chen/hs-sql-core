@@ -20,6 +20,7 @@ module internal RewriteTransactionProvenance =
                  (after: SqlTransactionState)
                  (control: SqlTransactionControlOperation)
                  (savepointName: string | null)
+                 (rollbackTarget: int option)
                  (diagnostics: IReadOnlyList<SqlDiagnostic>) =
         let active = before = SqlTransactionState.Active
         let supported = status = SqlStatementAnalysisStatus.Analyzed
@@ -52,8 +53,8 @@ module internal RewriteTransactionProvenance =
                         | SqlTransactionControlOperation.Rollback
                         | SqlTransactionControlOperation.RollbackToSavepoint
                         | SqlTransactionControlOperation.Savepoint ->
-                            if sourceDialect = SqlAgentToolType.Oracle
-                               && before = SqlTransactionState.Outside then
+                            // Oracle savepoints never restore DDL snapshots.
+                            if sourceDialect = SqlAgentToolType.Oracle then
                                 SqlTransactionRollbackScope.NotApplicable
                             else staticScope
                         | _ -> SqlTransactionRollbackScope.NotApplicable
@@ -72,6 +73,7 @@ module internal RewriteTransactionProvenance =
                 SqlTransactionEffectOrigin.UnprovenRuntimeEffects,
                 SqlTransactionRollbackScope.Unproven
             elif syntax.Kind = SqlScriptStatementKind.Schema
+                 && (effects &&& SqlEffectKind.ChangeSchema) <> SqlEffectKind.None
                  && certainty = SqlCatalogKnowledge.Known then
                 // Only an in-memory Catalog delta/snapshot is proven here.
                 SqlTransactionEffectOrigin.CatalogMutation,
@@ -92,4 +94,4 @@ module internal RewriteTransactionProvenance =
 
         SqlTransactionEffectProvenance(
             origin, rollbackScope, control, effects, before, after, syntax.Span,
-            savepointName)
+            savepointName, rollbackTarget)

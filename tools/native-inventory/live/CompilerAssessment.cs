@@ -5,6 +5,9 @@ using HsSqlCore.Compiler.Core.Pipeline;
 using HsSqlCore.Compiler.Ddl;
 using HsSqlCore.Compiler.Enums;
 using HsSqlCore.Compiler.SqlParsing;
+using HsSqlCore.Compiler.Catalog;
+using HsSqlCore.Compiler.Models;
+using HsSqlCore.Compiler.Script;
 
 // Compiler-only inventory. No connection, provider commands or SQL execution.
 internal static class CompilerAssessment
@@ -18,13 +21,23 @@ internal static class CompilerAssessment
         }
         if (id.StartsWith("transaction.", StringComparison.Ordinal))
         {
-            var statement = SqlCoreFacade.ParseScript(sql, provider).Statements.Single();
-            return new { sql, outcome = "Script" + statement.Status, kind = statement.Kind.ToString() };
+            var report = SqlCoreFacade.AnalyzeScript(sql, provider, SqlCatalogState.KnownEmpty());
+            var operations = report.Statements.Select(s => s.TransactionProvenance.ControlOperation).ToArray();
+            var verified = report.Diagnostics.Count == 0 &&
+                report.Statements.All(s => s.Status == SqlStatementAnalysisStatus.Analyzed) &&
+                operations.Contains(SqlTransactionControlOperation.Savepoint) &&
+                operations.Contains(SqlTransactionControlOperation.RollbackToSavepoint);
+            return new { sql, outcome = verified ? "ScriptAnalyzed" : "ScriptUnsupported",
+                operations = operations.Select(op => op.ToString()) };
         }
         try
         {
-            var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(sql, provider), provider,
-                new SqlPlanValidationContext("offline-inventory"), new SqlExecutionPlanPolicy(), null);
+            var profile = provider == SqlAgentToolType.MySQL && id == "select.tablesample"
+                ? new SqlProviderCapabilityProfile(provider, new Version(8, 4), null, null,
+                    new Dictionary<string, string> { ["MYSQL_HEATWAVE"] = "1" })
+                : null;
+            var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(sql, provider, profile), provider,
+                new SqlPlanValidationContext("offline-inventory"), new SqlExecutionPlanPolicy(), profile);
             return new { sql, outcome = "Compiled", output = command.Sql };
         }
         catch (SqlParseException ex)

@@ -316,6 +316,7 @@ module internal AggregateValidation =
                 | Literal _ | Interval _ -> ()
             | AggregateSource table ->
                 match table with
+                | ModifiedTable(input, _) -> push (AggregateSource input)
                 | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) -> push (AggregateQuery query)
                 | LateralDerivedTable(query, _) ->

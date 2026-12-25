@@ -159,6 +159,15 @@ module internal RewriteInspection =
                     pending.Add(VisitQuery cte.Query)
             | VisitSource(scope, source) ->
                 match source with
+                | ModifiedTable(input, modifier) ->
+                    // Only the resulting alias is visible in this SELECT.
+                    let visible =
+                        match input, modifier.Alias with
+                        | NamedTable(name, _), Some alias -> NamedTable(name, Some alias)
+                        | CteTable(name, _), Some alias -> CteTable(name, Some alias)
+                        | DerivedTable(query, _), Some alias -> DerivedTable(query, alias)
+                        | _ -> input
+                    pending.Add(VisitSource(scope, visible))
                 | NamedTable(name, alias) ->
                     let target = identifierText name
                     state.Tables.Add(target) |> ignore

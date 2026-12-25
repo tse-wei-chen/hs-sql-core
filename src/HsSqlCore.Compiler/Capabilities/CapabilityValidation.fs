@@ -286,6 +286,7 @@ module internal RewriteCapabilityValidation =
             | VisitCapabilitySource source ->
                 onSource source
                 match source with
+                | ModifiedTable(input, _) -> pending.Add(VisitCapabilitySource input)
                 | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     pending.Add(VisitCapabilityQuery query)
@@ -525,6 +526,16 @@ module internal RewriteCapabilityValidation =
             match source with
             | LateralDerivedTable _ ->
                 match SqlLateralDerivedTableCapabilityRules.SyntaxEmissionValidationError(provider) with
+                | null -> ()
+                | message -> raise (SqlCompilationException(message))
+            | ModifiedTable(_, modifier) ->
+                if modifier.Provider <> provider then
+                    raise (SqlCompilationException("Table sampling, PIVOT and UNPIVOT cannot be translated across providers."))
+                let error =
+                    match modifier.Clause with
+                    | TableSample _ -> SqlTableClauseRules.sampleError provider targetProfile
+                    | Pivot _ | Unpivot _ -> SqlTableClauseRules.rotationError provider targetProfile
+                match error with
                 | null -> ()
                 | message -> raise (SqlCompilationException(message))
             | NamedTable _ | CteTable _ | DerivedTable _ -> ()
