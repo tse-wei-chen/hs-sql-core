@@ -33,6 +33,8 @@ internal static class NativeReplay
             if (checks != 1 || fixture.ExpectedRows < 0 || fixture.MinimumRows < 1)
                 throw new InvalidDataException($"Expected exactly one valid result check for {provider}.{name}");
         }
+        var recovery = RecoveryReplay.Cases(provider);
+        var release = Version.Parse(string.Join(".", version.Split(' ')[0].Split("-V").Last().Split('.').Take(2)));
         var results = new List<string>();
         var available = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         async Task Setup(string sql)
@@ -333,7 +335,29 @@ internal static class NativeReplay
                   (SELECT BITMAP_CONSTRUCT_AGG(1) FROM dual) bitmapval FROM dual
                 """);
         }
-        if (provider == "Oracle") await OracleContextReplay.Run(db,version);
+        if (provider == "Oracle")
+        {
+            await OracleContextReplay.Run(db,version);
+            await Setup("CREATE INDEX replay_k_idx ON replay_partition(k)");
+            await Setup("""
+                CREATE VIEW replay_typed AS SELECT p.rowid rid, p.k kval, 0 zeroarg, 1 ival,
+                  'int' ice_type, 'abc' labelval, 'AL32UTF8' cs, 32 buflen, 1.0d dblval,
+                  USER ownername, 'REPLAY_PK' tabname, 'REPLAY_GLM' modelval,
+                  HEXTORAW('4142') rawval, HEXTORAW('0123456789ABCDEF0123456789ABCDEF') etagval,
+                  TO_BLOB(HEXTORAW('3C722F3E')) blobval, TO_CLOB('<r/>') xmltext,
+                  XMLTYPE('<r><a>7</a></r>') doc, JSON('{"a":7}') jsonval,
+                  XMLTYPE('<p:r xmlns:p="urn:test"/>').extract('/*') nsnode,
+                  'p' prefixval, 'p:r' qnameval, 'en' langval,
+                  TO_TIMESTAMP_TZ('2024-01-03 12:34:56 UTC','YYYY-MM-DD HH24:MI:SS TZR') stampval
+                FROM replay_partition p
+                """);
+            await Setup("""
+                CREATE VIEW replay_collections AS SELECT 1 ival, replay_item(7) itemval,
+                  SYS.ANYDATA.ConvertNumber(7) anyval, SYS.ODCINUMBERLIST(1,2) listval,
+                  MDSYS.SDO_GEOMETRY(2001,NULL,MDSYS.SDO_POINT_TYPE(1,2,NULL),NULL,NULL) geom FROM dual
+                """);
+            await Setup("CREATE VIEW replay_predicate AS SELECT aval,65 posval,1 ival,CAST(NULL AS VARCHAR2(1)) emptyval FROM replay_codes");
+        }
         if (provider == "Firebird")
         {
             // Only in the disposable inventory database. Never log key material.
@@ -374,6 +398,7 @@ internal static class NativeReplay
         {
             string? sql = null, problem = null, executedSql = null, nativeProblem = null;
             var status = "Pending";
+            string? targetRejection = null;
             OraclePairReplay.Comparison? comparison = null;
             int rows = 0;
             if (fixtures.TryGetValue(name, out var fixture))
@@ -393,10 +418,26 @@ internal static class NativeReplay
                         settings[name == "hextoref" ? "NATIVE_REFTOHEX" : "NATIVE_REFTORAW"] = "1";
                     if (provider == "Postgres" && fixture.Sql.Contains("ROW_TO_JSON("))
                         settings["NATIVE_ROW_TO_JSON"] = "1";
-                    var profile = new SqlProviderCapabilityProfile(dialect, Version.Parse(
-                        string.Join(".", version.Split(' ')[0].Split("-V").Last().Split('.').Take(2))), null, null, settings);
-                    var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(fixture.Sql, dialect), dialect,
-                        new SqlPlanValidationContext("native-replay"), new SqlExecutionPlanPolicy(), profile);
+                    var profile = new SqlProviderCapabilityProfile(dialect, release, null, null, settings);
+                    var document = SqlDocument.ParseQuery(fixture.Sql, dialect);
+                    CompiledSqlCommand Compile(SqlProviderCapabilityProfile target) =>
+                        SqlCoreFacade.CompileQuery(document, dialect,
+                            new SqlPlanValidationContext("native-replay"), new SqlExecutionPlanPolicy(), target);
+                    if (recovery.TryGetValue(name, out var plan) && plan.Guard)
+                    {
+                        // Assert the actual release refuses the unsupported call, then
+                        // preserve the old grammar-only projection as a negative control.
+                        var entry = SqlCapabilityMatrix.ForProvider(dialect, profile).Capabilities
+                            .Single(x => x.Id == "function." + name);
+                        if (entry.Status != SqlCapabilityStatus.Rejected)
+                            throw new InvalidDataException("Unexpected native capability " + name);
+                        try { Compile(profile); }
+                        catch (SqlCompilationException) { targetRejection = entry.Detail; }
+                        if (targetRejection == null) throw new InvalidDataException("Missing target rejection " + name);
+                        if (provider == "Sqlite") settings["SQLITE_SOUNDEX"] = "1";
+                        profile = new SqlProviderCapabilityProfile(dialect, null, null, null, settings);
+                    }
+                    var compiled = Compile(profile);
                     sql = compiled.Sql;
                     if (!sql.Contains(name + "(", StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("Native name missing");
@@ -577,7 +618,7 @@ internal static class NativeReplay
                 }
             }
             if (db.State != System.Data.ConnectionState.Open) throw new InvalidOperationException($"Replay lost the {provider} session at {name}: {problem}");
-            results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,executedSql,nativeProblem,problem,comparison}));
+            results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,executedSql,nativeProblem,problem,comparison,targetRejection}));
             Console.WriteLine($"REPLAY {name} {status} {rows} {problem}");
         }
         if (provider == "Postgres")
@@ -586,5 +627,6 @@ internal static class NativeReplay
             await Setup("SELECT pg_drop_replication_slot('replay_slot')");
         }
         File.WriteAllLines($"artifacts/native-live/{provider}.replay.jsonl", results);
+        await RecoveryReplay.Run(db, dialect, release, version, recovery);
     }
 }

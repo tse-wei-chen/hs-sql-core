@@ -285,7 +285,9 @@ public sealed class CoreNativeInventoryFixtureTests
         CompiledSqlCommand CompileWith(SqlAgentToolType target, string setting) =>
             SqlCoreFacade.CompileQuery(document, target, new SqlPlanValidationContext("inventory"),
                 new SqlExecutionPlanPolicy(), new SqlProviderCapabilityProfile(target, new Version(26, 0),
-                    null, null, new Dictionary<string, string> { [setting] = "1" }));
+                    null, null, target == SqlAgentToolType.Sqlite && name == "SOUNDEX"
+                        ? new Dictionary<string, string> { [setting] = "1", ["SQLITE_SOUNDEX"] = "1" }
+                        : new Dictionary<string, string> { [setting] = "1" }));
 
         var key = "NATIVE_" + name;
         Assert.Throws<SqlCompilationException>(() => CompileWith(provider, "NATIVE_UNRELATED"));
@@ -293,6 +295,80 @@ public sealed class CoreNativeInventoryFixtureTests
         var command = CompileWith(provider, key);
         Assert.Contains(name + "(", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("CORE_INVENTORY_", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Oracle, "VECTOR_ORIGIN(3, FLOAT32)", "VECTOR_ORIGIN", 23, 26)]
+    [InlineData(SqlAgentToolType.Oracle, "AV_AGGREGATE(amt)", "AV_AGGREGATE", 23, 26)]
+    public void OracleReviewedOverloadsKeepGrammarTokens(SqlAgentToolType provider, string expression,
+        string name, int major, int minor)
+    {
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(major,minor), null, null,
+            new Dictionary<string,string> { ["NATIVE_" + name] = "1" });
+        var input = SqlDocument.ParseQuery($"SELECT {expression} FROM samples", provider);
+        var result = SqlCoreFacade.CompileQuery(input, provider, new SqlPlanValidationContext("native"),
+            new SqlExecutionPlanPolicy(), profile);
+        Assert.Contains(expression.ToUpperInvariant(),result.Sql.Replace("\"","").ToUpperInvariant());
+        Assert.Empty(result.Parameters);
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, provider, provider));
+    }
+
+    [Theory]
+    [InlineData("v, FLOAT32")]
+    [InlineData("0, FLOAT32")]
+    [InlineData("65536, FLOAT32")]
+    [InlineData("3, 'FLOAT32'")]
+    [InlineData("3, bogus")]
+    [InlineData("3, s.FLOAT64")]
+    [InlineData("3, \"FLOAT32\"")]
+    public void OracleRejectsInvalidOriginSyntax(string args)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(23,26), null, null,
+            new Dictionary<string,string> { ["NATIVE_VECTOR_ORIGIN"] = "1" });
+        var input = SqlDocument.ParseQuery($"SELECT VECTOR_ORIGIN({args}) FROM samples", provider);
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(input, provider,
+            new SqlPlanValidationContext("native"),new SqlExecutionPlanPolicy(), profile));
+    }
+
+    public static IEnumerable<object[]> RejectedReleaseInputs()
+    {
+        var assembly = typeof(CoreNativeInventoryFixtureTests).Assembly;
+        using var plans = JsonDocument.Parse(assembly.GetManifestResourceStream("SqlCore.Test.NativeInventory.recovery.json")!);
+        using var fixtures = JsonDocument.Parse(assembly.GetManifestResourceStream("SqlCore.Test.NativeInventory.replay.json")!);
+        foreach (var engine in plans.RootElement.EnumerateObject())
+        {
+            var provider = Enum.Parse<SqlAgentToolType>(engine.Name);
+            foreach (var item in engine.Value.EnumerateObject())
+            {
+                if (item.Value.TryGetProperty("Guard",out var guard) && guard.GetBoolean())
+                    yield return [provider,item.Name,fixtures.RootElement.GetProperty(engine.Name)
+                        .GetProperty(item.Name).GetProperty("Sql").GetString()!];
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(RejectedReleaseInputs))]
+    public void ObservedReleaseRejectsInvalidScalarEvenWithOptIn(SqlAgentToolType provider,string name,string sql)
+    {
+        var version = provider == SqlAgentToolType.Oracle ? new Version(23,26,3) : Profile(provider).ServerVersion!;
+        var settings = new Dictionary<string,string> { ["NATIVE_"+name.ToUpperInvariant()]="1" };
+        var profile = new SqlProviderCapabilityProfile(provider,version,null,null,settings);
+        var entry = Assert.Single(SqlCapabilityMatrix.ForProvider(provider,profile).Capabilities,
+            c => c.Id == "function."+name);
+        Assert.Equal(SqlCapabilityStatus.Rejected,entry.Status);
+        Assert.Contains(name,entry.Detail,StringComparison.OrdinalIgnoreCase);
+        var document = SqlDocument.ParseQuery(sql,provider);
+        CompiledSqlCommand Run(SqlProviderCapabilityProfile target) => SqlCoreFacade.CompileQuery(document, provider,
+            new SqlPlanValidationContext("native"), new SqlExecutionPlanPolicy(), target);
+        Assert.Throws<SqlCompilationException>(() => Run(profile));
+        if (name == "soundex" || name.StartsWith("ora_dst_",StringComparison.Ordinal))
+        {
+            settings[name == "soundex" ? "SQLITE_SOUNDEX" : "ORACLE_DST_PREPARE"] = "1";
+            Assert.Contains(name+"(",Run(new SqlProviderCapabilityProfile(provider,version,null,null,settings)).Sql,
+                StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     public static IEnumerable<object[]> ReviewedReplayInputs()

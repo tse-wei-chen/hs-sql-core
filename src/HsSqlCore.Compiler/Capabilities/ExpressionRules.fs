@@ -111,7 +111,7 @@ module internal InventoryCalls =
             Oracle, [1], "SYS_XQRYWRP SYS_XQSEQ2CON SYS_XQSEQ2CON4XC SYS_XQSEQRVS SYS_XQSEQTYPMATCH SYS_XQSTR2CODEP SYS_XQTREATAS SYS_XQXFORM"
             Oracle, [1], "SYS_XSID_TO_RAW TBL$OR$IDX$PART$NUM TIMESTAMP_TO_NUMBER TO_ACLID TO_APPROX_COUNT_DISTINCT TO_ISO_STRING TO_LOB"
             Oracle, [1; 3; 4], "UPDATEXML"
-            Oracle, [1], "VECTOR_ENCODE VECTOR_ORIGIN VECTOR_RANDOM VECTOR_RANDOM_PER_ROW VECTOR_SPARSE_DIMENSION_COUNT VECTOR_SPARSE_MAX_DIMENSION_POSITION XML2OBJECT"
+            Oracle, [1], "VECTOR_ENCODE VECTOR_RANDOM VECTOR_RANDOM_PER_ROW VECTOR_SPARSE_DIMENSION_COUNT VECTOR_SPARSE_MAX_DIMENSION_POSITION XML2OBJECT"
             Oracle, [1; 2], "VALIDATE_CONVERSION"
             Oracle, [1], "XMLEXISTS2 XMLISNODE XMLQUERY XMLQUERYVAL XMLTOJSON"
             Oracle, [1; 2], "XMLTRANSFORM EXTRACTCLOBXML XMLTRANSFORMBLOB"
@@ -120,7 +120,7 @@ module internal InventoryCalls =
             Oracle, [2; 3], "ARRAY_GENERATE_RANGE ARRAY_INSERT"
             Oracle, [2], "ARRAY_OVERLAP ARRAY_POSITION ARRAY_PREPEND ARRAY_REMOVE ARRAY_REMOVE_AT ARRAY_SIZE ARRAY_SORT"
             Oracle, [2; 3], "ARRAY_SLICE"
-            Oracle, [2], "ARRAY_TO_OBJECT ARRAY_TO_STRING ARRAY_UNION AUDIT_DATA_SHARE AV_AGGREGATE BFILENAME"
+            Oracle, [2], "ARRAY_TO_OBJECT ARRAY_TO_STRING ARRAY_UNION AUDIT_DATA_SHARE BFILENAME"
             Oracle, [1; 2], "CALENDAR_DAY_OF_MONTH CALENDAR_DAY_OF_QUARTER"
             Oracle, [1; 2], "CALENDAR_DAY_OF_YEAR CALENDAR_MONTH_END_DATE CALENDAR_MONTH_OF_QUARTER CALENDAR_MONTH_OF_YEAR CALENDAR_QUARTER_END_DATE CALENDAR_QUARTER_OF_YEAR CALENDAR_QUARTER_START_DATE CALENDAR_WEEK_END_DATE"
             Oracle, [2], "CLUSTER_DETAILS CLUSTER_SET COLLATE"
@@ -190,6 +190,7 @@ module internal InventoryCalls =
             Oracle, [2; 4], "XMLDIFF"
             Oracle, [10], "SYS_CTXINFOPK"
             Oracle, [7], "SYS_MAKE_XMLNODEID"
+            Oracle, [1; 2], "AV_AGGREGATE VECTOR_ORIGIN"
         ]
 
     let entries =
@@ -208,8 +209,63 @@ module internal InventoryCalls =
 
     let targetError provider (name: string) (profile: SqlProviderCapabilityProfile | null) : string | null =
         let key = "NATIVE_" + name
-        if contains provider name && not (isNull profile) && (nonNull profile).GetSessionSetting(key) = "1" then null
-        else "Native " + name + " requires " + key + "=1 on the corresponding target profile."
+        if not (contains provider name) || isNull profile || (nonNull profile).GetSessionSetting(key) <> "1" then
+            "Native " + name + " requires " + key + "=1 on the corresponding target profile."
+        else
+            // A catalog entry is insufficient on a release that explicitly rejects it.
+            // Keep this scoped to the tested release lines. Operand mismatches alone
+            // are not a reason to disable a whole function.
+            let target = nonNull profile
+            match provider, target.ServerVersion, name with
+            | Sqlite, _, "SOUNDEX" when target.GetSessionSetting("SQLITE_SOUNDEX") <> "1" ->
+                "SQLite SOUNDEX requires SQLITE_SOUNDEX=1 on a build that registers the function."
+            | _, null, _ -> null
+            | Postgres, v, ("ACLINSERT" | "ACLREMOVE") when v.Major = 17 ->
+                name + " is no longer supported by PostgreSQL 17."
+            | Postgres, v, ("SHELL_IN" | "SHELL_OUT") when v.Major = 17 ->
+                name + " is a PostgreSQL shell type handler without a callable scalar representation."
+            | Postgres, v, "XMLVALIDATE" when v.Major = 17 ->
+                "PostgreSQL 17 does not implement XMLVALIDATE."
+            | Postgres, v, "BTVARSTREQUALIMAGE" when v.Major = 17 ->
+                "BTVARSTREQUALIMAGE requires the collation provided by the B-tree access method."
+            | Firebird, v, ("BIN_SHL_ROT" | "BIN_SHR_ROT") when v.Major = 5 && v.Minor = 0 ->
+                name + " is absent from Firebird 5.0 SQL. Use explicit shifts and a width mask."
+            | Oracle, v, _ when v.Major = 23 && v.Minor = 26 ->
+                match name with
+                | "ORA_DST_AFFECTED" | "ORA_DST_CONVERT" | "ORA_DST_ERROR" ->
+                    if target.GetSessionSetting("ORACLE_DST_PREPARE") = "1" then null
+                    else name + " requires ORACLE_DST_PREPARE=1 during a DBMS_DST prepare window."
+                | "ARRAY_AGG" | "ARRAY_APPEND" | "ARRAY_CAT" | "ARRAY_COMPACT" | "ARRAY_COMPARE"
+                | "ARRAY_CONSTRUCT" | "ARRAY_CONSTRUCT_COMPACT" | "ARRAY_CONTAINS" | "ARRAY_DISTINCT"
+                | "ARRAY_EXCEPT" | "ARRAY_FLATTEN" | "ARRAY_GENERATE_RANGE" | "ARRAY_INSERT"
+                | "ARRAY_INTERSECT" | "ARRAY_MAX" | "ARRAY_MIN" | "ARRAY_OVERLAP" | "ARRAY_POSITION"
+                | "ARRAY_PREPEND" | "ARRAY_REMOVE" | "ARRAY_REMOVE_AT" | "ARRAY_SIZE" | "ARRAY_SLICE"
+                | "ARRAY_SORT" | "ARRAY_TO_OBJECT" | "ARRAY_TO_STRING" | "ARRAY_UNION" ->
+                    name + " is unimplemented on Oracle 23.26 (ORA-40569)."
+                | "LOBNVL" | "SYS_EXTRACT_BINXML" | "SYS_OP_ADT2BIN" | "SYS_OP_VECTOR_POS_GET"
+                | "SYS_OP_XPTHIDX" | "SYS_OP_XPTHOP" | "SYS_XQ_ASQLCNV" ->
+                    name + " is unimplemented on Oracle 23.26 (ORA-03001)."
+                | "TO_TIME" | "TO_TIME_TZ" | "OPTCNVTLAB" | "OPTTERR" | "ORA_IS_COLUMN_AUTHORIZED" ->
+                    name + " is not a resolvable scalar on Oracle 23.26 (ORA-00904)."
+                | "SYS_PLSQL_COUNT" | "SYS_PLSQL_CPU" | "SYS_PLSQL_IO" ->
+                    name + " requires a WITH clause context (ORA-39966)."
+                | "FEATURE_COMPARE" | "ORA_DM_PARTITION_NAME" | "VECTOR_EMBEDDING" ->
+                    name + " requires a model and USING clause."
+                | "HIER_COLUMN" | "HIER_COUNT" | "HIER_POSITION" | "HIER_HAS_CHILDREN" | "HIER_LISTAGG" ->
+                    name + " requires an analytic view hierarchy expression."
+                | "SYS_OP_PIVOT" | "SYS_OP_DENSE_RANKM" | "SYS_OP_RANKM" | "SYS_OP_PERCENT_RANKM"
+                | "SYS_OP_FIRSTM" | "SYS_OP_CUME_DISTM" | "SYS_ROW_DELTA" ->
+                    name + " is not a standalone Oracle 23.26 scalar. Use the owning SQL operation."
+                | "JSON_MKMVI" | "GET_MVISPEC" | "GET_MVISPECS" | "SYS_CTX_MKIVIDX"
+                | "JSON_COMMAND" | "JSON_EXECUTE" | "ORA_CONCAT_RWKEY" | "ORA_SEARCH_RWKEY"
+                | "SHD$COL$MAP" | "ORA_END_USER_CONTEXT" | "SYS_CHECK_PRIVILEGE"
+                | "SYS_OP_KEY_VECTOR_SUCCEEDED" | "SYS_OP_PAR" | "SYS_OP_PARGID"
+                | "DATAOBJ_TO_MAT_PARTITION" | "SYS_XQRYENVPGET" | "SYS_XQRYVARGET"
+                | "WITH_EXPRESSION" | "SYS_XMLI_LOC_ISTEXT" | "SYS_XMLLOCATOR_GETSVAL"
+                | "ETAG_MATCHES" | "SYS_AGG_ETAGS" | "SYS_XOR_ETAGS" | "SYS_XQFTCONTAIN" ->
+                    name + " has no verified standalone signature for the modeled Oracle 23.26 arity."
+                | _ -> null
+            | _ -> null
 
 module internal NativeFunctionRules =
     open type SqlAgentToolType

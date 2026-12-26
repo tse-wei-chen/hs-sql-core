@@ -168,6 +168,7 @@ jobs:
       - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll ${{ matrix.provider }}
         env:
           INVENTORY_CONNECTION: ${{ matrix.connection }}
+          INVENTORY_DISPOSABLE_DST: ${{ matrix.provider == 'Oracle' && '1' || '0' }}
       - if: matrix.provider == 'Sqlite'
         run: python3 tools/native-inventory/check-soundex.py
       - uses: actions/upload-artifact@v4

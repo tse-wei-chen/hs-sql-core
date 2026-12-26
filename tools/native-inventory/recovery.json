@@ -1,0 +1,980 @@
+{
+  "Firebird": {
+    "bin_shl_rot": {
+      "Kind": "CompiledAlternative",
+      "Sql": "SELECT BIN_AND(BIN_OR(BIN_SHL(CAST(2147483649 AS BIGINT),1),BIN_SHR(CAST(2147483649 AS BIGINT),31)),CAST(4294967295 AS BIGINT)) FROM RDB$DATABASE",
+      "Expected": "3",
+      "Guard": true
+    },
+    "bin_shr_rot": {
+      "Kind": "CompiledAlternative",
+      "Sql": "SELECT BIN_AND(BIN_OR(BIN_SHL(CAST(2147483649 AS BIGINT),31),BIN_SHR(CAST(2147483649 AS BIGINT),1)),CAST(4294967295 AS BIGINT)) FROM RDB$DATABASE",
+      "Expected": "3221225472",
+      "Guard": true
+    }
+  },
+  "Oracle": {
+    "adj_date": {
+      "Kind": "Compare",
+      "Sql": "SELECT ADJ_DATE(stampval) FROM replay_typed"
+    },
+    "array_agg": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(x ORDER BY i) FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$'))",
+      "Expected": "[3,1,2]",
+      "Guard": true
+    },
+    "array_append": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_TRANSFORM('[1,2]', APPEND '$' = 3) FROM dual",
+      "Expected": "[1,2,3]",
+      "Guard": true
+    },
+    "array_cat": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(x ORDER BY grp,i) FROM (SELECT 1 grp,i,x FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$')) UNION ALL SELECT 2,j,y FROM JSON_TABLE('[2,4]', '$[*]' COLUMNS (j FOR ORDINALITY, y NUMBER PATH '$')))",
+      "Expected": "[3,1,2,2,4]",
+      "Guard": true
+    },
+    "array_compact": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(x ORDER BY i ABSENT ON NULL) FROM JSON_TABLE('[3,null,1]', '$[*]' COLUMNS(i FOR ORDINALITY,x NUMBER PATH '$'))",
+      "Expected": "[3,1]",
+      "Guard": true
+    },
+    "array_compare": {
+      "Kind": "Alternative",
+      "Sql": "SELECT CASE WHEN JSON_EQUAL('[1,2]','[2,1]') THEN 1 ELSE 0 END FROM dual",
+      "Expected": "0",
+      "Guard": true
+    },
+    "array_construct": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAY(1,2,NULL NULL ON NULL) FROM dual",
+      "Expected": "[1,2,null]",
+      "Guard": true
+    },
+    "array_construct_compact": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAY(1,NULL,2 ABSENT ON NULL) FROM dual",
+      "Expected": "[1,2]",
+      "Guard": true
+    },
+    "array_contains": {
+      "Kind": "Alternative",
+      "Sql": "SELECT COUNT(*) FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$')) WHERE x=2",
+      "Expected": "1",
+      "Guard": true
+    },
+    "array_distinct": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(x ORDER BY x) FROM (SELECT DISTINCT x FROM JSON_TABLE('[1,2,1]', '$[*]' COLUMNS(x NUMBER PATH '$')))",
+      "Expected": "[1,2]",
+      "Guard": true
+    },
+    "array_except": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(x ORDER BY i) FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$')) WHERE x NOT IN (SELECT y FROM JSON_TABLE('[2,4]', '$[*]' COLUMNS (j FOR ORDINALITY, y NUMBER PATH '$')))",
+      "Expected": "[3,1]",
+      "Guard": true
+    },
+    "array_flatten": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(x ORDER BY i) FROM JSON_TABLE('[[3,1],[2]]', '$[*][*]' COLUMNS(i FOR ORDINALITY,x NUMBER PATH '$'))",
+      "Expected": "[3,1,2]",
+      "Guard": true
+    },
+    "array_generate_range": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(n ORDER BY n) FROM (SELECT LEVEL+1 n FROM dual CONNECT BY LEVEL <= 4)",
+      "Expected": "[2,3,4,5]",
+      "Guard": true
+    },
+    "array_insert": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_TRANSFORM('[1,3]', INSERT '$[1]' = 2) FROM dual",
+      "Expected": "[1,2,3]",
+      "Guard": true
+    },
+    "array_intersect": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(x ORDER BY i) FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$')) WHERE x IN (SELECT y FROM JSON_TABLE('[2,4]', '$[*]' COLUMNS (j FOR ORDINALITY, y NUMBER PATH '$')))",
+      "Expected": "[2]",
+      "Guard": true
+    },
+    "array_max": {
+      "Kind": "Alternative",
+      "Sql": "SELECT MAX(x) FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$'))",
+      "Expected": "3",
+      "Guard": true
+    },
+    "array_min": {
+      "Kind": "Alternative",
+      "Sql": "SELECT MIN(x) FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$'))",
+      "Expected": "1",
+      "Guard": true
+    },
+    "array_overlap": {
+      "Kind": "Alternative",
+      "Sql": "SELECT CASE WHEN EXISTS (SELECT 1 FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$')) JOIN JSON_TABLE('[2,4]', '$[*]' COLUMNS (j FOR ORDINALITY, y NUMBER PATH '$')) ON x=y) THEN 1 ELSE 0 END FROM dual",
+      "Expected": "1",
+      "Guard": true
+    },
+    "array_position": {
+      "Kind": "Alternative",
+      "Sql": "SELECT MIN(i)-1 FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$')) WHERE x=1",
+      "Expected": "1",
+      "Guard": true
+    },
+    "array_prepend": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_TRANSFORM('[1,2]', PREPEND '$' = 3) FROM dual",
+      "Expected": "[3,1,2]",
+      "Guard": true
+    },
+    "array_remove": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(x ORDER BY i) FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$')) WHERE x<>1",
+      "Expected": "[3,2]",
+      "Guard": true
+    },
+    "array_remove_at": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_TRANSFORM('[3,1,2]', REMOVE '$[1]') FROM dual",
+      "Expected": "[3,2]",
+      "Guard": true
+    },
+    "array_size": {
+      "Kind": "Alternative",
+      "Sql": "SELECT COUNT(*) FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$'))",
+      "Expected": "3",
+      "Guard": true
+    },
+    "array_slice": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(x ORDER BY i) FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$')) WHERE i>1 AND i<=3",
+      "Expected": "[1,2]",
+      "Guard": true
+    },
+    "array_sort": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(x ORDER BY x) FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$'))",
+      "Expected": "[1,2,3]",
+      "Guard": true
+    },
+    "array_to_object": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_VALUE(JSON_OBJECTAGG(KEY k VALUE v),'$.b') FROM JSON_TABLE('[[\"a\",1],[\"b\",2]]','$[*]' COLUMNS(k VARCHAR2(10) PATH '$[0]',v NUMBER PATH '$[1]'))",
+      "Expected": "2",
+      "Guard": true
+    },
+    "array_to_string": {
+      "Kind": "Alternative",
+      "Sql": "SELECT LISTAGG(x,',') WITHIN GROUP (ORDER BY i) FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$'))",
+      "Expected": "3,1,2",
+      "Guard": true
+    },
+    "array_union": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_ARRAYAGG(x ORDER BY x) FROM (SELECT x FROM JSON_TABLE('[3,1,2]', '$[*]' COLUMNS (i FOR ORDINALITY, x NUMBER PATH '$')) UNION SELECT y FROM JSON_TABLE('[2,4]', '$[*]' COLUMNS (j FOR ORDINALITY, y NUMBER PATH '$')))",
+      "Expected": "[1,2,3,4]",
+      "Guard": true
+    },
+    "av_aggregate": {
+      "Kind": "Compiled",
+      "Sql": "SELECT AV_AGGREGATE(amt) FROM replay_av",
+      "Expected": "7",
+      "Wrapper": "{sql} FACT ROWS"
+    },
+    "binding_count": {
+      "Kind": "Compiled",
+      "Sql": "SELECT BINDING_COUNT(b) FROM dual",
+      "Expected": "1",
+      "Wrapper": "SELECT cnt FROM GRAPH_TABLE (replay_graph MATCH (a) (-[e]->(b)){1,2} COLUMNS ({call} AS cnt))"
+    },
+    "co_auth_ind": {
+      "Kind": "Describe",
+      "Sql": "SELECT CO_AUTH_IND(replay_pk) FROM replay_typed"
+    },
+    "currentv": {
+      "Kind": "Compiled",
+      "Sql": "SELECT CURRENTV(k) FROM dual",
+      "Expected": "1",
+      "Wrapper": "SELECT val FROM (SELECT 1 k, 0 val FROM dual) MODEL DIMENSION BY (k) MEASURES (val) RULES (val[1] = {call})"
+    },
+    "dataobj_to_mat_partition": {
+      "Kind": "Restricted",
+      "Reason": "No standalone partition operator signature for the reviewed arity.",
+      "Guard": true
+    },
+    "dataobj_to_partition": {
+      "Kind": "Alternative",
+      "Sql": "SELECT o.subobject_name FROM replay_partition p JOIN user_objects o ON o.data_object_id=DBMS_ROWID.ROWID_OBJECT(p.rowid) WHERE o.object_name='REPLAY_PARTITION'",
+      "Expected": "P1"
+    },
+    "etag_matches": {
+      "Kind": "Restricted",
+      "Reason": "No verified ETAG operand contract for this arity.",
+      "Guard": true
+    },
+    "feature_compare": {
+      "Kind": "Context",
+      "Guard": true
+    },
+    "get_mvispec": {
+      "Kind": "Restricted",
+      "Reason": "Index definition or maintenance metadata has no verified scalar signature.",
+      "Guard": true
+    },
+    "get_mvispecs": {
+      "Kind": "Restricted",
+      "Reason": "Index definition or maintenance metadata has no verified scalar signature.",
+      "Guard": true
+    },
+    "hier_column": {
+      "Kind": "Alternative",
+      "Sql": "SELECT labelval FROM replay_dim WHERE k=1",
+      "Expected": "Leaf",
+      "Guard": true
+    },
+    "hier_count": {
+      "Kind": "Context",
+      "Guard": true
+    },
+    "hier_has_children": {
+      "Kind": "Context",
+      "Guard": true
+    },
+    "hier_listagg": {
+      "Kind": "Alternative",
+      "Sql": "SELECT LISTAGG(replay_h.member_name,',') WITHIN GROUP (ORDER BY replay_h.hier_order) FROM replay_av HIERARCHIES(replay_h) WHERE replay_h.level_name='LEAF_LEVEL'",
+      "Expected": "Leaf",
+      "Guard": true
+    },
+    "hier_position": {
+      "Kind": "Context",
+      "Guard": true
+    },
+    "json_cast": {
+      "Kind": "Alternative",
+      "Sql": "SELECT JSON_VALUE('[7]', '$[0]' RETURNING NUMBER) FROM dual",
+      "Expected": "7"
+    },
+    "json_check": {
+      "Kind": "Alternative",
+      "Sql": "SELECT CASE WHEN '{\"x\":7}' IS JSON STRICT THEN 1 ELSE 0 END FROM dual",
+      "Expected": "1"
+    },
+    "json_command": {
+      "Kind": "Restricted",
+      "Reason": "No verified standalone JSON command grammar. Do not execute a command from a metadata probe.",
+      "Guard": true
+    },
+    "json_compare": {
+      "Kind": "Alternative",
+      "Sql": "SELECT CASE WHEN JSON_EQUAL('{\"a\":1,\"b\":2}','{\"b\":2,\"a\":1}') THEN 1 ELSE 0 END FROM dual",
+      "Expected": "1"
+    },
+    "json_execute": {
+      "Kind": "Restricted",
+      "Reason": "No verified standalone JSON command grammar. Do not execute a command from a metadata probe.",
+      "Guard": true
+    },
+    "json_mkmvi": {
+      "Kind": "Restricted",
+      "Reason": "Index definition or maintenance metadata has no verified scalar signature.",
+      "Guard": true
+    },
+    "json_projectpaths": {
+      "Kind": "Alternative",
+      "Sql": "SELECT x FROM JSON_TABLE('{\"a\":{\"x\":7}}','$' COLUMNS (x NUMBER PATH '$.a.x'))",
+      "Expected": "7"
+    },
+    "json_textcontains2": {
+      "Kind": "LiteralDescribe",
+      "Sql": "SELECT JSON_TEXTCONTAINS2(arr,'$','a',1) FROM replay_objects"
+    },
+    "lobnvl": {
+      "Kind": "Alternative",
+      "Sql": "SELECT DBMS_LOB.SUBSTR(COALESCE(TO_CLOB(NULL),secondval),3,1) FROM replay_lobs",
+      "Expected": "two",
+      "Guard": true
+    },
+    "optcnvtlab": {
+      "Kind": "Restricted",
+      "Reason": "Oracle cannot resolve this catalog spelling as a SQL identifier.",
+      "Guard": true
+    },
+    "optterr": {
+      "Kind": "Restricted",
+      "Reason": "Oracle cannot resolve this catalog spelling as a SQL identifier.",
+      "Guard": true
+    },
+    "ora_check_acl": {
+      "Kind": "Describe",
+      "Sql": "SELECT ORA_CHECK_ACL(rawval,rawval,rawval) FROM replay_typed"
+    },
+    "ora_check_data_privilege": {
+      "Kind": "Describe",
+      "Sql": "SELECT ORA_CHECK_DATA_PRIVILEGE(replay_pk,ownername,tabname) FROM replay_typed"
+    },
+    "ora_concat_rwkey": {
+      "Kind": "Restricted",
+      "Reason": "No public shard key datatype or verified SQL signature in the target profile.",
+      "Guard": true
+    },
+    "ora_dm_partition_name": {
+      "Kind": "Context",
+      "Guard": true
+    },
+    "ora_dst_affected": {
+      "Kind": "Dst",
+      "Sql": "SELECT ORA_DST_AFFECTED(stampval) FROM replay_typed",
+      "Expected": "0",
+      "Guard": true
+    },
+    "ora_dst_convert": {
+      "Kind": "Dst",
+      "Sql": "SELECT ORA_DST_CONVERT(stampval) FROM replay_typed",
+      "Expected": "2024-01-03 12:34:56",
+      "Wrapper": "SELECT TO_CHAR({call},'YYYY-MM-DD HH24:MI:SS') FROM replay_typed",
+      "Guard": true
+    },
+    "ora_dst_error": {
+      "Kind": "Dst",
+      "Sql": "SELECT ORA_DST_ERROR(stampval) FROM replay_typed",
+      "Expected": "0",
+      "Guard": true
+    },
+    "ora_end_user_context": {
+      "Kind": "Restricted",
+      "Reason": "No safe scalar contract for this session or privilege operation.",
+      "Guard": true
+    },
+    "ora_ibg_bucket": {
+      "Kind": "Compiled",
+      "Sql": "SELECT ORA_IBG_BUCKET(ival,kval,ice_type) FROM replay_typed",
+      "Expected": "0"
+    },
+    "ora_is_column_authorized": {
+      "Kind": "Restricted",
+      "Reason": "Oracle cannot resolve this catalog spelling as a SQL identifier.",
+      "Guard": true
+    },
+    "ora_search_rwkey": {
+      "Kind": "Restricted",
+      "Reason": "No public shard key datatype or verified SQL signature in the target profile.",
+      "Guard": true
+    },
+    "previous": {
+      "Kind": "Context"
+    },
+    "sdo_geom_key": {
+      "Kind": "Describe",
+      "Sql": "SELECT SDO_GEOM_KEY(geom,ival) FROM replay_collections"
+    },
+    "shd$col$map": {
+      "Kind": "Restricted",
+      "Reason": "No public shard key datatype or verified SQL signature in the target profile.",
+      "Guard": true
+    },
+    "sys_agg_etags": {
+      "Kind": "Restricted",
+      "Reason": "No verified ETAG operand contract for this arity.",
+      "Guard": true
+    },
+    "sys_check_privilege": {
+      "Kind": "Restricted",
+      "Reason": "No safe scalar contract for this session or privilege operation.",
+      "Guard": true
+    },
+    "sys_checkacl": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_CHECKACL(rawval,rawval,rawval) FROM replay_typed"
+    },
+    "sys_ctx_contains2": {
+      "Kind": "LiteralDescribe",
+      "Sql": "SELECT SYS_CTX_CONTAINS2(labelval,'$','a',1) FROM replay_inputs"
+    },
+    "sys_ctx_mkividx": {
+      "Kind": "Restricted",
+      "Reason": "Index definition or maintenance metadata has no verified scalar signature.",
+      "Guard": true
+    },
+    "sys_ctxinfopk": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_CTXINFOPK(labelval,labelval,labelval,labelval,labelval,labelval,labelval,labelval,labelval,labelval) FROM replay_typed"
+    },
+    "sys_dm_rxform_chr": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_DM_RXFORM_CHR(modelval,labelval,ival,ival,ival) FROM replay_typed"
+    },
+    "sys_dm_rxform_lab": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_DM_RXFORM_LAB(modelval,ival) FROM replay_typed"
+    },
+    "sys_dm_rxform_num": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_DM_RXFORM_NUM(modelval,ival,ival,ival,ival) FROM replay_typed"
+    },
+    "sys_et_blob_to_image": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_ET_BLOB_TO_IMAGE(blobval,zeroarg,zeroarg) FROM replay_typed"
+    },
+    "sys_et_image_to_blob": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_ET_IMAGE_TO_BLOB(anyval) FROM replay_collections"
+    },
+    "sys_extpdtxt": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_EXTPDTXT(listval) FROM replay_collections"
+    },
+    "sys_extract_binxml": {
+      "Kind": "Restricted",
+      "Reason": "Oracle reports ORA-03001 for the reviewed form.",
+      "Guard": true
+    },
+    "sys_extract_pk_col_from_oid": {
+      "Kind": "Alternative",
+      "Sql": "SELECT t.item_id FROM replay_pk t WHERE REF(t)=MAKE_REF(replay_pk,7)",
+      "Expected": "7"
+    },
+    "sys_get_aclids": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_GET_ACLIDS(replay_pk,ival) FROM replay_typed"
+    },
+    "sys_get_col_aclids": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_GET_COL_ACLIDS(replay_pk,ival,ival) FROM replay_typed"
+    },
+    "sys_get_privileges": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_GET_PRIVILEGES(doc) FROM replay_typed"
+    },
+    "sys_gettokenid": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_GETTOKENID(labelval,labelval) FROM replay_typed"
+    },
+    "sys_getxtival": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_GETXTIVAL(blobval) FROM replay_typed"
+    },
+    "sys_make_oid_from_pk": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_MAKE_OID_FROM_PK(replay_pk) FROM replay_typed"
+    },
+    "sys_make_xmlnodeid": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_MAKE_XMLNODEID(ival,ival,ival,ival,ival,ival,ival) FROM replay_typed"
+    },
+    "sys_makexml": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_MAKEXML(xmltext) FROM replay_typed"
+    },
+    "sys_mkxmlattr": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('/r/@a' PASSING XMLELEMENT(\"r\",XMLATTRIBUTES(7 AS \"a\")) RETURNING CONTENT) AS NUMBER) FROM dual",
+      "Expected": "7"
+    },
+    "sys_obj_etag": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OBJ_ETAG(etagval) FROM replay_typed"
+    },
+    "sys_op_adt2bin": {
+      "Kind": "Alternative",
+      "Sql": "SELECT UTL_RAW.CAST_TO_VARCHAR2(UTL_RAW.CAST_TO_RAW(XMLSERIALIZE(CONTENT OBJECT2XML(itemval) AS VARCHAR2(100)))) FROM replay_xquery",
+      "Expected": "<REPLAY_ITEM><ITEM_ID>7</ITEM_ID></REPLAY_ITEM>",
+      "Guard": true
+    },
+    "sys_op_ceg": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_CEG(listval,ival) FROM replay_collections"
+    },
+    "sys_op_convert": {
+      "Kind": "Compiled",
+      "Sql": "SELECT SYS_OP_CONVERT(labelval,cs,cs) FROM replay_typed",
+      "Expected": "abc"
+    },
+    "sys_op_countchg": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_OP_COUNTCHG(rid,ival) FROM replay_typed"
+    },
+    "sys_op_csconv": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_OP_CSCONV(labelval,cs,cs) FROM replay_typed"
+    },
+    "sys_op_csconvtest": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_OP_CSCONVTEST(labelval,cs,cs) FROM replay_typed"
+    },
+    "sys_op_cume_distm": {
+      "Kind": "Alternative",
+      "Sql": "SELECT CUME_DIST() OVER (ORDER BY k) FROM replay_partition",
+      "Expected": "1",
+      "Guard": true
+    },
+    "sys_op_cycled_seq": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_CYCLED_SEQ(zeroarg) FROM replay_typed"
+    },
+    "sys_op_dense_rankm": {
+      "Kind": "Alternative",
+      "Sql": "SELECT DENSE_RANK() OVER (ORDER BY k) FROM replay_partition",
+      "Expected": "1",
+      "Guard": true
+    },
+    "sys_op_firstm": {
+      "Kind": "Alternative",
+      "Sql": "SELECT FIRST_VALUE(k) OVER (ORDER BY k) FROM replay_partition",
+      "Expected": "7",
+      "Guard": true
+    },
+    "sys_op_grouping": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_OP_GROUPING(ival,zeroarg,zeroarg,zeroarg) FROM replay_typed"
+    },
+    "sys_op_iix": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_IIX(itemval,ival) FROM replay_collections"
+    },
+    "sys_op_itr": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_ITR(anyval,ival) FROM replay_collections"
+    },
+    "sys_op_key_vector_create": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_KEY_VECTOR_CREATE(zeroarg,ival,ival) FROM replay_typed"
+    },
+    "sys_op_key_vector_payload": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_KEY_VECTOR_PAYLOAD(zeroarg) FROM replay_typed"
+    },
+    "sys_op_key_vector_succeeded": {
+      "Kind": "Restricted",
+      "Reason": "An optimizer key vector must come from the owning operator.",
+      "Guard": true
+    },
+    "sys_op_key_vector_use": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_KEY_VECTOR_USE(rawval,zeroarg) FROM replay_typed"
+    },
+    "sys_op_lbid": {
+      "Kind": "NativeContext",
+      "Sql": "SELECT COUNT(DISTINCT SYS_OP_LBID((SELECT object_id FROM user_objects WHERE object_name='REPLAY_K_IDX' AND object_type='INDEX'),'L',p.rowid)) FROM replay_partition p",
+      "Expected": "1"
+    },
+    "sys_op_makeoid": {
+      "Kind": "Alternative",
+      "Sql": "SELECT CASE WHEN REF(t)=MAKE_REF(replay_pk,7) THEN 1 ELSE 0 END FROM replay_pk t",
+      "Expected": "1"
+    },
+    "sys_op_nii": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_NII(anyval,ival) FROM replay_collections"
+    },
+    "sys_op_oidvalue": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_OIDVALUE(replay_pk,ival,zeroarg) FROM replay_typed"
+    },
+    "sys_op_par": {
+      "Kind": "Restricted",
+      "Reason": "No standalone partition operator signature for the reviewed arity.",
+      "Guard": true
+    },
+    "sys_op_pargid": {
+      "Kind": "Restricted",
+      "Reason": "No standalone partition operator signature for the reviewed arity.",
+      "Guard": true
+    },
+    "sys_op_part_id": {
+      "Kind": "Alternative",
+      "Sql": "SELECT COUNT(*) FROM replay_partition p JOIN user_objects o ON o.data_object_id=DBMS_ROWID.ROWID_OBJECT(p.rowid) WHERE o.object_name='REPLAY_PARTITION' AND o.subobject_name='P1'",
+      "Expected": "1"
+    },
+    "sys_op_percent_rankm": {
+      "Kind": "Alternative",
+      "Sql": "SELECT PERCENT_RANK() OVER (ORDER BY k) FROM replay_partition",
+      "Expected": "0",
+      "Guard": true
+    },
+    "sys_op_pivot": {
+      "Kind": "Alternative",
+      "Sql": "SELECT amount FROM (SELECT 1 k,7 v FROM dual) PIVOT (SUM(v) FOR k IN (1 AS amount))",
+      "Expected": "7",
+      "Guard": true
+    },
+    "sys_op_r2o": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_OP_R2O(itemref) FROM replay_refs"
+    },
+    "sys_op_rankm": {
+      "Kind": "Alternative",
+      "Sql": "SELECT RANK() OVER (ORDER BY k) FROM replay_partition",
+      "Expected": "1",
+      "Guard": true
+    },
+    "sys_op_rpb": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_RPB(rid) FROM replay_typed"
+    },
+    "sys_op_tosetid": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_TOSETID(collectionval) FROM replay_sets"
+    },
+    "sys_op_trtb": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_OP_TRTB(labelval,buflen,buflen,ival) FROM replay_typed"
+    },
+    "sys_op_user_ctx_jtrans": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_OP_USER_CTX_JTRANS(jsonval) FROM replay_typed"
+    },
+    "sys_op_vector_pos_get": {
+      "Kind": "Restricted",
+      "Reason": "Oracle reports ORA-03001 for the reviewed form.",
+      "Guard": true
+    },
+    "sys_op_xpthatg": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('count(/r/a)' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+      "Expected": "1"
+    },
+    "sys_op_xpthidx": {
+      "Kind": "Restricted",
+      "Reason": "Oracle reports ORA-03001 for the reviewed form.",
+      "Guard": true
+    },
+    "sys_op_xpthop": {
+      "Kind": "Alternative",
+      "Sql": "SELECT EXISTSNODE(doc,'/r/a') FROM replay_objects",
+      "Expected": "1",
+      "Guard": true
+    },
+    "sys_op_xtrowidtoobj": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_OP_XTROWIDTOOBJ(rid) FROM replay_typed"
+    },
+    "sys_op_xtxt2sqlt": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_OP_XTXT2SQLT(doc,ival) FROM replay_typed"
+    },
+    "sys_optxicmp": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_OPTXICMP(doc,doc,ival) FROM replay_typed"
+    },
+    "sys_path_reverse": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_PATH_REVERSE(rawval) FROM replay_typed"
+    },
+    "sys_plsql_count": {
+      "Kind": "Restricted",
+      "Reason": "Oracle requires a WITH-clause context for this operation.",
+      "Guard": true
+    },
+    "sys_plsql_cpu": {
+      "Kind": "Restricted",
+      "Reason": "Oracle requires a WITH-clause context for this operation.",
+      "Guard": true
+    },
+    "sys_plsql_io": {
+      "Kind": "Restricted",
+      "Reason": "Oracle requires a WITH-clause context for this operation.",
+      "Guard": true
+    },
+    "sys_pxqextract": {
+      "Kind": "Alternative",
+      "Sql": "SELECT val FROM replay_objects,XMLTABLE('/r/a' PASSING doc COLUMNS(val NUMBER PATH '.'))",
+      "Expected": "7"
+    },
+    "sys_remap_xmltype": {
+      "Kind": "NativeContext",
+      "Sql": "SELECT XMLCAST(XMLQUERY('/r/a/text()' PASSING SYS_REMAP_XMLTYPE(doc) RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+      "Expected": "7"
+    },
+    "sys_row_delta": {
+      "Kind": "Alternative",
+      "Sql": "SELECT delta FROM (SELECT k,k-LAG(k) OVER (ORDER BY k) delta FROM (SELECT 1 k FROM dual UNION ALL SELECT 4 FROM dual)) WHERE k=4",
+      "Expected": "3",
+      "Guard": true
+    },
+    "sys_row_etag": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_ROW_ETAG(etagval) FROM replay_typed"
+    },
+    "sys_sc_2_xmlt": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_SC_2_XMLT(blobval,ival) FROM replay_typed"
+    },
+    "sys_xmlcontains": {
+      "Kind": "Alternative",
+      "Sql": "SELECT CASE WHEN XMLEXISTS('/r/a' PASSING doc) THEN 1 ELSE 0 END FROM replay_objects",
+      "Expected": "1"
+    },
+    "sys_xmlconv": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLSERIALIZE(CONTENT elem AS VARCHAR2(100) NO INDENT) FROM replay_xquery",
+      "Expected": "<r>hello</r>"
+    },
+    "sys_xmlexnsuri": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('namespace-uri(/*)' PASSING XMLTYPE('<root xmlns=\"urn:example\"/>') RETURNING CONTENT) AS VARCHAR2(32)) FROM dual",
+      "Expected": "urn:example"
+    },
+    "sys_xmli_loc_istext": {
+      "Kind": "Restricted",
+      "Reason": "No verified XML locator constructor or argument contract.",
+      "Guard": true
+    },
+    "sys_xmllocator_getsval": {
+      "Kind": "Restricted",
+      "Reason": "No verified XML locator constructor or argument contract.",
+      "Guard": true
+    },
+    "sys_xmlnodeid_getlocator": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_XMLNODEID_GETLOCATOR(doc) FROM replay_typed"
+    },
+    "sys_xmlnodeid_getokey": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_XMLNODEID_GETOKEY(doc) FROM replay_typed"
+    },
+    "sys_xmlnodeid_getpathid": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_XMLNODEID_GETPATHID(doc) FROM replay_typed"
+    },
+    "sys_xmlnodeid_getptrid": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_XMLNODEID_GETPTRID(doc) FROM replay_typed"
+    },
+    "sys_xmlnodeid_getrid": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_XMLNODEID_GETRID(doc) FROM replay_typed"
+    },
+    "sys_xmlnodeid_getsval": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_XMLNODEID_GETSVAL(doc) FROM replay_typed"
+    },
+    "sys_xmltranslate": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('/out/text()' PASSING XMLTRANSFORM(doc,styleval) RETURNING CONTENT) AS VARCHAR2(20)) FROM replay_transform",
+      "Expected": "hello"
+    },
+    "sys_xmltype2sql": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XMLTYPE2SQL(elem) FROM replay_xquery"
+    },
+    "sys_xor_etags": {
+      "Kind": "Restricted",
+      "Reason": "No verified ETAG operand contract for this arity.",
+      "Guard": true
+    },
+    "sys_xq_asqlcnv": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(seven AS NUMBER) FROM replay_xquery",
+      "Expected": "7",
+      "Guard": true
+    },
+    "sys_xq_atomcnvchk": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQ_ATOMCNVCHK(labelval,ival,ival) FROM replay_typed"
+    },
+    "sys_xq_upkxml2sql": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQ_UPKXML2SQL(aval,ival,ival) FROM replay_predicate"
+    },
+    "sys_xqbaseuri": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQBASEURI(elem) FROM replay_xquery"
+    },
+    "sys_xqcastableerrh": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_XQCASTABLEERRH(doc,labelval) FROM replay_typed"
+    },
+    "sys_xqdocuri": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQDOCURI(docnode) FROM replay_xquery"
+    },
+    "sys_xqerr": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_XQERR(doc,doc,doc) FROM replay_typed"
+    },
+    "sys_xqerrh": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_XQERRH(dblval) FROM replay_typed"
+    },
+    "sys_xqexstwrp": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQEXSTWRP(ival) FROM replay_typed"
+    },
+    "sys_xqextract": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('/r/a/text()' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+      "Expected": "7"
+    },
+    "sys_xqextrref": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('text()' PASSING node_ref RETURNING CONTENT) AS VARCHAR2(30)) FROM replay_nodes",
+      "Expected": "hello"
+    },
+    "sys_xqfnpredtruth": {
+      "Kind": "Compiled",
+      "Sql": "SELECT SYS_XQFNPREDTRUTH(aval,posval) FROM replay_predicate",
+      "Expected": "1",
+      "Wrapper": "SELECT CASE WHEN {call} THEN 1 ELSE 0 END FROM replay_predicate"
+    },
+    "sys_xqfnroot": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQFNROOT(elem) FROM replay_xquery"
+    },
+    "sys_xqftcontain": {
+      "Kind": "Restricted",
+      "Reason": "No verified XQuery full-text operand contract.",
+      "Guard": true
+    },
+    "sys_xqfuncr": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_XQFUNCR(doc) FROM replay_typed"
+    },
+    "sys_xqindxof": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQINDXOF(aval,aval,emptyval) FROM replay_predicate"
+    },
+    "sys_xqinsert": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('/r/b/text()' PASSING APPENDCHILDXML(doc,'/r',nodeval) RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+      "Expected": "8"
+    },
+    "sys_xqinspfx": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQINSPFX(doc,prefixval) FROM replay_typed"
+    },
+    "sys_xqlang": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQLANG(langval) FROM replay_typed"
+    },
+    "sys_xqmknoderef": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(node_ref AS VARCHAR2(30)) FROM replay_nodes",
+      "Expected": "hello"
+    },
+    "sys_xqnsp4pfx": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQNSP4PFX(prefixval,nsnode) FROM replay_typed"
+    },
+    "sys_xqreplace": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('/r/a/text()' PASSING UPDATEXML(doc,'/r/a/text()','9') RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+      "Expected": "9"
+    },
+    "sys_xqrslvqnm": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQRSLVQNM(qnameval,nsnode) FROM replay_typed"
+    },
+    "sys_xqryenvpget": {
+      "Kind": "Restricted",
+      "Reason": "This XQuery runtime accessor needs arguments from the owning expression.",
+      "Guard": true
+    },
+    "sys_xqryvarget": {
+      "Kind": "Restricted",
+      "Reason": "This XQuery runtime accessor needs arguments from the owning expression.",
+      "Guard": true
+    },
+    "sys_xqseqtypmatch": {
+      "Kind": "Compare",
+      "Sql": "SELECT SYS_XQSEQTYPMATCH(aval) FROM replay_predicate"
+    },
+    "sys_xqxform": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('/out/text()' PASSING XMLTRANSFORM(doc,styleval) RETURNING CONTENT) AS VARCHAR2(20)) FROM replay_transform",
+      "Expected": "hello"
+    },
+    "sys_xsid_to_raw": {
+      "Kind": "Describe",
+      "Sql": "SELECT SYS_XSID_TO_RAW(ival) FROM replay_typed"
+    },
+    "tbl$or$idx$part$num": {
+      "Kind": "NativeContext",
+      "Sql": "SELECT TBL$OR$IDX$PART$NUM(replay_partition,0,4,0,t.rowid) FROM replay_partition t",
+      "Expected": "1",
+      "Wrapper": "SELECT COUNT(*) FROM replay_partition t JOIN user_objects o ON o.object_id={call} WHERE o.object_name='REPLAY_PARTITION' AND o.subobject_name='P1'"
+    },
+    "to_time": {
+      "Kind": "Alternative",
+      "Sql": "SELECT TO_CHAR(TO_TIMESTAMP('12:34:56','HH24:MI:SS'),'HH24:MI:SS') FROM dual",
+      "Expected": "12:34:56",
+      "Guard": true
+    },
+    "to_time_tz": {
+      "Kind": "Alternative",
+      "Sql": "SELECT TO_CHAR(TO_TIMESTAMP_TZ('12:34:56 +08:00','HH24:MI:SS TZH:TZM'),'HH24:MI:SS TZH:TZM') FROM dual",
+      "Expected": "12:34:56 +08:00",
+      "Guard": true
+    },
+    "vector_embedding": {
+      "Kind": "Restricted",
+      "Reason": "Embedding requires an installed embedding model and a USING clause.",
+      "Guard": true
+    },
+    "vector_origin": {
+      "Kind": "Compiled",
+      "Sql": "SELECT VECTOR_ORIGIN(3,FLOAT32) FROM dual",
+      "Expected": "0",
+      "Wrapper": "SELECT VECTOR_NORM({call}) FROM dual"
+    },
+    "with_expression": {
+      "Kind": "Restricted",
+      "Reason": "No verified standalone scalar form for this grammar construct.",
+      "Guard": true
+    },
+    "xml2object": {
+      "Kind": "Alternative",
+      "Sql": "SELECT t.obj.item_id FROM (SELECT replay_item(XMLCAST(XMLQUERY('/r/a/text()' PASSING doc RETURNING CONTENT) AS NUMBER)) obj FROM replay_objects) t",
+      "Expected": "7"
+    },
+    "xmlqueryval": {
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('7' RETURNING CONTENT) AS NUMBER) FROM dual",
+      "Expected": "7"
+    }
+  },
+  "Postgres": {
+    "aclinsert": {
+      "Kind": "Alternative",
+      "Sql": "SELECT cardinality(array_append(aclarr,makeaclitem(0,10,'SELECT',false))) FROM replay",
+      "Expected": "2",
+      "Guard": true
+    },
+    "aclremove": {
+      "Kind": "Alternative",
+      "Sql": "SELECT cardinality(array_remove(aclarr,aclval)) FROM replay",
+      "Expected": "0",
+      "Guard": true
+    },
+    "btvarstrequalimage": {
+      "Kind": "Owner",
+      "Guard": true
+    },
+    "shell_in": {
+      "Kind": "Restricted",
+      "Reason": "Shell types have no input or output representation.",
+      "Guard": true
+    },
+    "shell_out": {
+      "Kind": "Restricted",
+      "Reason": "Shell types have no input or output representation.",
+      "Guard": true
+    },
+    "xmlvalidate": {
+      "Kind": "Restricted",
+      "Reason": "PostgreSQL 17 reports XMLVALIDATE as unimplemented. XML well-formedness would not validate a schema.",
+      "Guard": true
+    }
+  },
+  "Sqlite": {
+    "soundex": {
+      "Kind": "AlternateBuild",
+      "Guard": true
+    }
+  }
+}

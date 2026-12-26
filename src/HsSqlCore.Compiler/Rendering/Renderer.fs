@@ -950,6 +950,24 @@ module internal RewriteRenderer =
             "XMLEXISTS(" + render path + " PASSING " + render value + ")"
         | PostgreSql, ("TIME" | "VARCHAR"), _ ->
             "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
+        | Oracle, "VECTOR_ORIGIN", [dimensions; formatExpr] ->
+            // Both operands are grammar tokens. Only emit a bounded integer and
+            // an unquoted format from this allowlist, never arbitrary SQL text.
+            let size =
+                match Expr.unspan dimensions with
+                | Literal(ScalarValue.Integer n) when n >= 1L && n <= 65535L -> n
+                | _ -> fail "VECTOR_ORIGIN needs a literal dimension between 1 and 65535."
+            let format =
+                match Expr.unspan formatExpr with
+                | Column id | BoundColumn(id, _) ->
+                    match Identifier.parts id with
+                    | [part] when not part.WasQuoted -> part.Value.ToUpperInvariant()
+                    | _ -> fail "VECTOR_ORIGIN needs a single unquoted format."
+                | _ -> fail "VECTOR_ORIGIN needs a vector format."
+            match format with
+            | "FLOAT32" | "FLOAT64" | "INT8" ->
+                "VECTOR_ORIGIN(" + size.ToString(System.Globalization.CultureInfo.InvariantCulture) + ", " + format + ")"
+            | _ -> fail "Unsupported VECTOR_ORIGIN format."
         | Oracle, "VALIDATE_CONVERSION", [value; target] ->
             match Expr.unspan target with
             | Literal(ScalarValue.Text "NUMBER") -> "VALIDATE_CONVERSION(" + render value + " AS NUMBER)"

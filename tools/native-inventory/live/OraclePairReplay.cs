@@ -27,6 +27,17 @@ internal static class OraclePairReplay
         return new Comparison(mode, direct, compiled);
     }
 
+    // These paths must be literals. Keep an exact allowlist outside the
+    // regular identifier-only projection grammar and do not fetch either call.
+    public static Task<Observation> DescribePath(DbConnection db, string name, string sql)
+    {
+        if ((name, sql) is not (
+            ("json_textcontains2", "SELECT JSON_TEXTCONTAINS2(arr,'$','a',1) FROM replay_objects") or
+            ("sys_ctx_contains2", "SELECT SYS_CTX_CONTAINS2(labelval,'$','a',1) FROM replay_inputs")))
+            throw new InvalidDataException(name);
+        return Observe(db, sql, "Describe");
+    }
+
     private static async Task<Observation> Observe(DbConnection db, string sql, string mode)
     {
         await using var command = (OracleCommand)db.CreateCommand();

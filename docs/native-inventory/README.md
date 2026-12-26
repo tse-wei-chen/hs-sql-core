@@ -48,7 +48,17 @@ For the 278 scalar gaps in run 51952751014, 223 additional compiler inputs compl
 
 PostgreSQL uses a nonempty WAL summary, a collated B-tree, and one OID allocation in the disposable cluster. SQLite logging and debug checks run only in the inventory process. The alternate SOUNDEX build is reported independently. Existing positive results cannot regress to rejections or weaker checks. A missing fixture requires verified context or owner evidence, or a confirmed SQLite absence.
 
-## Opt-in compiler coverage (2026-12-26.6)
+### Follow-up checks for the 199 rejections on 4594fc0
+
+[Recovery inputs](../../tools/native-inventory/recovery.json) cover 190 Oracle, six PostgreSQL, two Firebird and one SQLite case. Compare the original and the follow-up side by side in each `*.replay.jsonl` row. The follow-up is in `recovery` and has its own `recovery-summary.json`. The original status and the exact negative controls are retained.
+
+* The target profile is checked before a diagnostic projection. A nonempty `targetRejection` means the versioned compiler and the matrix rejected the call even with its name enabled. In those cases the historical control uses an unversioned grammar profile to obtain the SQL for comparison. SQLite uses the separate SOUNDEX-enabled build profile for this projection.
+* `Compiled` checks one value, sometimes inside the required SQL context. `Compare` checks a typed projection against its direct SQL equivalent. `Describe` and `LiteralDescribe` only parse and describe. The latter admits just two fixed path-literal projections. Context, owner, and alternate build checks link to their respective evidence.
+* `Alternative` and `CompiledAlternative` check a specific example with other SQL operations. These include numeric JSON arrays, unsigned 32-bit rotations over a BIGINT, and exact ACL array element changes. These examples establish neither general equivalence nor support for a missing function. No automatic substitution is performed.
+* `Restricted` requires a compiler rejection and independent server evidence. Unimplemented operations, unsupported calling conventions and missing owner contexts cannot pass as scalar values.
+* Only the disposable FREEPDB1 workflow opts into a temporary DBMS_DST prepare window. A finally block closes a window opened by this run. No upgrade is performed. For Oracle 23.26, `ORACLE_DST_PREPARE=1` attests that the window exists. For SQLite, `SQLITE_SOUNDEX=1` attests registration. Both require the individual native name setting as well.
+
+## Opt-in compiler coverage (2026-12-26.7)
 
 The 834 provider/name pairs in the historical queue have an experimental opt-in native call path.
 For example, a PostgreSQL target profile with session setting

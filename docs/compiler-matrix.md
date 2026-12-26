@@ -1,4 +1,4 @@
-# Compiler capabilities 2026-12-26.6
+# Compiler capabilities 2026-12-26.7
 
 Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no declaration. See provider details below for restrictions. Regenerate with dotnet fsi tools/inventory.fsx --write after a Debug net10.0 build.
 
