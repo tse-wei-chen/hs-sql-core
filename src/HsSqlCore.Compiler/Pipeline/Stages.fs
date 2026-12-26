@@ -205,6 +205,15 @@ module internal RewriteStages =
                     compilationError "MySQL DATE(expr) requires exactly 1 argument."
                 canonicalCall call "CORE_DATE_ONLY" arguments
 
+            | None when sourceName = "LENGTH" && sourceTool = SqlAgentToolType.MySQL ->
+                // MySQL LENGTH counts bytes, even for multibyte text.
+                if targetTool <> SqlAgentToolType.MySQL || arguments.Length <> 1 then
+                    compilationError "MySQL byte LENGTH requires one argument and a MySQL target."
+                canonicalCall call "OCTET_LENGTH" arguments
+            | None when sourceName = "SYSDATE" && sourceTool = SqlAgentToolType.MySQL ->
+                if targetTool <> sourceTool || not arguments.IsEmpty then
+                    compilationError "MySQL SYSDATE() requires a MySQL target and no arguments."
+                canonicalCall call "CORE_MYSQL_SYSDATE" []
             | None when sourceName = "JSON_UNQUOTE" ->
                 if sourceTool <> SqlAgentToolType.MySQL || targetTool <> SqlAgentToolType.MySQL
                    || call.IsDistinct || not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then
@@ -218,7 +227,8 @@ module internal RewriteStages =
                     | [ (Column _ | BoundColumn(_, _)); Literal(ScalarValue.Text _) ] ->
                         canonicalCall call "CORE_MYSQL_JSON_TEXT" extraction.Arguments
                     | _ -> compilationError "MySQL JSON text extraction requires a column and a constant JSON path."
-                | _ -> compilationError "JSON_UNQUOTE is only proven for the bounded JSON_EXTRACT(column, path) shape."
+                | [_] -> canonicalCall call "JSON_UNQUOTE" arguments
+                | _ -> compilationError "JSON_UNQUOTE requires exactly one argument."
 
             | None when not (isNull sourceContract) ->
                 match (requireSourceContract ()).CanonicalizationKind with

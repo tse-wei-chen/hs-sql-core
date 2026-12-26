@@ -141,6 +141,7 @@ var version = connection.ServerVersion;
 Console.WriteLine($"{provider} {version}");
 var lines = new List<string>();
 bool sqliteMath = false;
+var sqliteSettings = new Dictionary<string,string>();
 foreach (var (kind,sql) in queries)
 {
     await using var command = connection.CreateCommand();
@@ -152,8 +153,12 @@ foreach (var (kind,sql) in queries)
         var fields = new Dictionary<string,string?>();
         for (int i=0;i<reader.FieldCount;i++)
             fields.Add(reader.GetName(i), reader.IsDBNull(i) ? null : Convert.ToString(reader.GetValue(i), System.Globalization.CultureInfo.InvariantCulture)?.TrimEnd());
-        if (kind == "compile_option" && fields["compile_options"] == "ENABLE_MATH_FUNCTIONS")
-            sqliteMath = true;
+        if (kind == "compile_option" && fields["compile_options"] is string option &&
+            option is "ENABLE_MATH_FUNCTIONS" or "ENABLE_GEOPOLY" or "ENABLE_FTS5")
+        {
+            sqliteSettings["SQLITE_" + option] = "1";
+            if (option == "ENABLE_MATH_FUNCTIONS") sqliteMath = true;
+        }
         lines.Add(JsonSerializer.Serialize(new { provider, version, kind, fields }));
         count++;
     }
@@ -203,9 +208,11 @@ if (provider == "Firebird")
 }
 // Compile fixed inputs and execute their actual parameterized output on the same connection.
 var dialect = Enum.Parse<SqlAgentToolType>(provider);
-SqlProviderCapabilityProfile? profile = sqliteMath
-    ? new(dialect, Version.Parse(version), null, null, new Dictionary<string,string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"]="1" })
+SqlProviderCapabilityProfile? profile = provider == "Sqlite"
+    ? new(dialect, Version.Parse(version), null, null, sqliteSettings)
+    : provider == "Firebird" ? new(dialect, Version.Parse(version.Split(' ')[0].Split("-V").Last()))
     : provider == "Oracle" ? new(dialect, Version.Parse(string.Join(".", version.Split('.').Take(2))), null, null, null)
+    : provider == "MySQL" ? new(dialect, Version.Parse(version.Split('-')[0]))
     : provider is "MsSqlServer" or "Postgres" ? new(dialect, Version.Parse(version.Split(' ')[0]), null, null, null) : null;
 var math = new Dictionary<string,double> {
     ["acos"]=Math.Acos(0.5), ["asin"]=Math.Asin(0.5), ["atan"]=Math.Atan(0.5), ["cos"]=Math.Cos(0.5),
@@ -321,7 +328,7 @@ if (failures.Count > 0) throw new AggregateException(failures);
 async Task VerifyCompiledAsync(string id, string input)
 {
     var source = id == "function.replace" || expectedExtra.ContainsKey(id) ? dialect : SqlAgentToolType.Postgres;
-    var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,source), dialect,
+    var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,source,id == "function.json_unquote" ? profile : null), dialect,
         new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile);
     await using var command = connection.CreateCommand();
     command.CommandText = compiled.Sql;

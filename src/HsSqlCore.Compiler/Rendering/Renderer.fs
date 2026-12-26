@@ -1072,6 +1072,11 @@ module internal RewriteRenderer =
             if call.IsDistinct then fail "Canonical current temporal function 'CORE_CURRENT_TIMESTAMP' cannot be DISTINCT."
             doc ctx "CURRENT_TIMESTAMP"
 
+        | "CORE_MYSQL_SYSDATE" ->
+            requireCount 0
+            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL SYSDATE() call."
+            doc ctx "SYSDATE()"
+
         | "CORE_ORACLE_SYSDATE" ->
             requireCount 0
             if call.IsDistinct then fail "Oracle SYSDATE cannot be DISTINCT."

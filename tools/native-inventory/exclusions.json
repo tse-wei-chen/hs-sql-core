@@ -62,6 +62,18 @@
   ],
   "MySQL": [
     {
+      "reason": "Reads a file on the database server outside the query's bound table set",
+      "names": ["load_file"]
+    },
+    {
+      "reason": "Deliberately delays the session or repeatedly evaluates an expression outside the query row budget",
+      "names": ["sleep", "benchmark"]
+    },
+    {
+      "reason": "Blocks on server replication progress and depends on external transaction state",
+      "names": ["master_pos_wait", "source_pos_wait", "wait_for_executed_gtid_set"]
+    },
+    {
       "reason": "Acquires or releases named locks",
       "names": [
         "get_lock",

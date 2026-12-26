@@ -6,6 +6,72 @@ namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreNativeInventoryFixtureTests
 {
+    [Fact]
+    public void MySqlLengthCountsBytes()
+    {
+        const SqlAgentToolType mysql = SqlAgentToolType.MySQL;
+        Assert.Contains("OCTET_LENGTH(", Compile("LENGTH(v)", mysql, mysql).Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Throws<SqlCompilationException>(() => Compile("LENGTH(v)", mysql, SqlAgentToolType.Postgres));
+    }
+
+    [Theory]
+    [InlineData("CONNECTION_ID()")]
+    [InlineData("SYSDATE()")]
+    [InlineData("IS_FREE_LOCK('test')")]
+    [InlineData("IS_USED_LOCK('test')")]
+    [InlineData("RANDOM_BYTES(16)")]
+    [InlineData("CURDATE()")]
+    [InlineData("CURRENT_ROLE()")]
+    [InlineData("FOUND_ROWS()")]
+    [InlineData("ICU_VERSION()")]
+    [InlineData("SESSION_USER()")]
+    [InlineData("SYSTEM_USER()")]
+    [InlineData("UUID()")]
+    [InlineData("UUID_SHORT()")]
+    [InlineData("VERSION()")]
+    [InlineData("CURTIME()")]
+    [InlineData("ISNULL(NULL)")]
+    [InlineData("STATEMENT_DIGEST('SELECT 1')")]
+    [InlineData("STATEMENT_DIGEST_TEXT('SELECT 1')")]
+    [InlineData("LAST_INSERT_ID()")]
+    [InlineData("PS_CURRENT_THREAD_ID()")]
+    [InlineData("PS_THREAD_ID(CONNECTION_ID())")]
+    public void MySqlNativeInformationAndScalarCalls(string expression)
+    {
+        const SqlAgentToolType mysql = SqlAgentToolType.MySQL;
+        Assert.Contains(expression.Split('(')[0] + "(", Compile(expression, mysql, mysql).Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, mysql, SqlAgentToolType.Sqlite));
+    }
+
+    [Theory]
+    [InlineData("LAST_INSERT_ID(1)")]
+    [InlineData("SYSDATE(1)")]
+    [InlineData("PS_THREAD_ID()")]
+    [InlineData("ISNULL(v, v)")]
+    [InlineData("UUID(1)")]
+    public void MySqlRejectsUnmodeledOverloads(string expression) =>
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, SqlAgentToolType.MySQL, SqlAgentToolType.MySQL));
+
+    [Fact]
+    public void MySqlUnquoteRequiresIndependentProfiles()
+    {
+        const SqlAgentToolType mysql = SqlAgentToolType.MySQL;
+        CompiledSqlCommand Run(SqlProviderCapabilityProfile? source, SqlProviderCapabilityProfile? target,
+            string args = "v") =>
+            SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery($"SELECT JSON_UNQUOTE({args}) FROM samples", mysql, source),
+                mysql, new SqlPlanValidationContext("unquote"), new SqlExecutionPlanPolicy(), target);
+        var profile = new SqlProviderCapabilityProfile(mysql, new Version(5, 7, 13));
+        var old = new SqlProviderCapabilityProfile(mysql, new Version(5, 7, 12));
+        Assert.Contains("JSON_UNQUOTE(", Run(profile, profile).Sql);
+        Assert.Single(Run(profile, profile, "'\"abc\"'").Parameters);
+        Assert.Throws<SqlCompilationException>(() => Run(null, profile));
+        Assert.Throws<SqlCompilationException>(() => Run(profile, null));
+        Assert.Throws<SqlCompilationException>(() => Run(old, profile));
+        Assert.Throws<SqlCompilationException>(() => Run(profile, old));
+        Assert.Throws<SqlCompilationException>(() => Run(profile, profile, ""));
+        Assert.Throws<SqlCompilationException>(() => Run(profile, profile, "v,v"));
+    }
+
     private static readonly SqlAgentToolType[] Providers = Enum.GetValues<SqlAgentToolType>();
     private static SqlProviderCapabilityProfile Profile(SqlAgentToolType provider) => new(provider,
         provider switch

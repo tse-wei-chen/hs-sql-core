@@ -92,6 +92,14 @@ module internal NativeFunctionRules =
                 "BIN OCT ORD CRC32 LCASE UCASE TO_BASE64", 1, 1, [ MySQL ]
                 "DAYOFMONTH DAYOFWEEK DAYOFYEAR WEEKDAY WEEKOFYEAR", 1, 1, [ MySQL ]
                 "CONV SUBSTRING_INDEX", 3, 3, [ MySQL ]
+                "CONNECTION_ID CURDATE CURRENT_ROLE FOUND_ROWS ICU_VERSION SESSION_USER SYSTEM_USER UUID UUID_SHORT VERSION", 0, 0, [ MySQL ]
+                "CURTIME", 0, 0, [ MySQL ]
+                "ISNULL STATEMENT_DIGEST STATEMENT_DIGEST_TEXT", 1, 1, [ MySQL ]
+                "LAST_INSERT_ID", 0, 0, [ MySQL ]
+                "PS_CURRENT_THREAD_ID", 0, 0, [ MySQL ]
+                "PS_THREAD_ID", 1, 1, [ MySQL ]
+                "JSON_UNQUOTE", 1, 1, [ MySQL ]
+                "IS_FREE_LOCK IS_USED_LOCK RANDOM_BYTES", 1, 1, [ MySQL ]
                 "MID", 2, 3, [ MySQL ]
                 "SUBSTR", 2, 3, [ Postgres; MySQL; Sqlite; Oracle ]
                 "SUBSTRING", 2, 3, except Oracle
@@ -337,6 +345,18 @@ module internal NativeFunctionRules =
         elif provider = MsSqlServer && (match name with "BIT_COUNT" | "GET_BIT" | "SET_BIT" | "LEFT_SHIFT" | "RIGHT_SHIFT" -> true | _ -> false) then
             if CapabilityProfile.profileAtLeast provider profile (Version(16,0)) then null
             else reason () + "requires SQL Server 2022+."
+        elif provider = MySQL then
+            let since major minor patch : string | null =
+                let minimum = Version(major,minor,patch)
+                if CapabilityProfile.profileAtLeast provider profile minimum then null
+                else reason () + "requires MySQL " + string minimum + "+."
+            match name with
+            | "PS_CURRENT_THREAD_ID" | "PS_THREAD_ID" -> since 8 0 16
+            | "JSON_UNQUOTE" -> since 5 7 13
+            | "STATEMENT_DIGEST" | "STATEMENT_DIGEST_TEXT" -> since 8 0 4
+            | "ICU_VERSION" -> since 8 0 4
+            | "CURRENT_ROLE" -> since 8 0 0
+            | _ -> null
         elif provider = Oracle then
             match name with
             | "NLS_COLLATION_ID" | "NLS_COLLATION_NAME" ->
