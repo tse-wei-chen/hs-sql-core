@@ -38,14 +38,15 @@ Enable individual names only after confirming the exact overload, privileges,
 side effects and installed extensions on that server. No wildcard is supported.
 These settings are compiler attestations and do not install server features.
 
-The allowlist covers the 899 examples in assessments.jsonl and 55 additional
-argument counts. The latter include PostgreSQL default arguments, Oracle
+The allowlist covers the names in 899 historical examples in assessments.jsonl and additional
+argument counts. The current Oracle RATIO_TO_REPORT probe supplies the required OVER clause.
+Extra overloads include PostgreSQL default arguments, Oracle
 XML, JSON and statistical calls, and SQLite FTS auxiliary functions. For
 example, FTS5 uses `highlight(ft, 0, '[', ']')` and
 `snippet(ft, 0, '[', ']', '...', 5)` with an active full-text cursor.
 The target settings are `NATIVE_HIGHLIGHT=1` and `NATIVE_SNIPPET=1`.
 The default matrix reports these entries as rejected until explicitly enabled.
-Run `dotnet test tests/SqlCore.Test --filter FullyQualifiedName~CoreNativeInventoryFixtureTests.Inventory`
+Run `dotnet test --project tests/SqlCore.Test/SqlCore.Test.csproj --filter-class '*CoreNativeInventoryFixtureTests'`
 to check same-provider rendering, rejection without the setting, and rejection
 on SQL Server. The probes do not establish operand types, aggregate or window
 semantics, special keyword syntax, or successful execution. Some sampled
@@ -131,11 +132,25 @@ A [separate PostgreSQL extensions job](https://github.com/tse-wei-chen/hs-sql-co
 
 ## Reproduce
 
-Run the [workflow](../../.github/workflows/native-inventory.yml) on a branch by pushing a change to its watched files. The workflow uses independent disposable server containers and in-memory SQLite. It publishes `native-sources`, six `live-*` archives and `native-comparison`. To rebuild this snapshot locally from the repository root with Node 24 and GitHub CLI, use an empty artifact destination.
+Run the [workflow](../../.github/workflows/native-inventory.yml) on a branch by pushing a change to its watched files. The workflow uses independent disposable server containers and in-memory SQLite. It publishes `native-sources`, six `live-*` archives and `native-comparison`. Use Node 24, GitHub CLI and an empty destination. Choose a successful run for the exact fixture revision being reviewed.
+
+### Refresh live evidence
+
+From the repository root, download the matching artifacts and job metadata. Review the per-name changes before committing a new baseline. An error recorded in that baseline remains a failed execution and CI checks its exact message. A successful result must retain its previous level of validation.
+
+```sh
+run=$(node -p "require('./docs/native-inventory/live-replay.json').run")
+gh run download "$run" -p 'live-*' -D artifacts/ci-live
+gh run view "$run" --json databaseId,headSha,jobs,conclusion > artifacts/ci-live/run.json
+node tools/native-inventory/snapshot-replay.mjs artifacts/ci-live
+```
+
+### Rebuild the catalog
+
+The catalog indexes at the top of this page are historical. To generate a new catalog from the live archives above, use the following commands. The original run predates the replay files required by the current comparison job.
 
 ```sh
 node tools/native-inventory/extract.mjs
-gh run download 51894050332 -p 'live-*' -D artifacts/ci-live
 node tools/native-inventory/compare.mjs
 dotnet build tools/native-inventory/live/Live.csproj
 node tools/native-inventory/assess.mjs

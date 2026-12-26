@@ -363,7 +363,6 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData(SqlAgentToolType.Postgres, "CURRENT_SETTING", "v, v, v")]
     [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY", "v")]
     [InlineData(SqlAgentToolType.Oracle, "JSON_VALUE", "v")]
-    [InlineData(SqlAgentToolType.Oracle, "RATIO_TO_REPORT", "v")]
     [InlineData(SqlAgentToolType.Sqlite, "HIGHLIGHT", "v, v, v, v, v")]
     [InlineData(SqlAgentToolType.Firebird, "RSA_PUBLIC", "v, v")]
     public void InventorySettingDoesNotAuthorizeOtherArities(SqlAgentToolType provider, string name, string args)
@@ -371,6 +370,20 @@ public sealed class CoreNativeInventoryFixtureTests
         var profile = new SqlProviderCapabilityProfile(provider, new Version(26, 0), null, null,
             new Dictionary<string, string> { ["NATIVE_" + name] = "1" });
         var document = SqlDocument.ParseQuery($"SELECT {name}({args}) FROM samples", provider);
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(document, provider,
+            new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" OVER (ORDER BY k)")]
+    [InlineData(" OVER (PARTITION BY k ORDER BY v ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)")]
+    public void OracleRatioRequiresPartitionOnlyWindow(string suffix)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(23, 0), null, null,
+            new Dictionary<string, string> { ["NATIVE_RATIO_TO_REPORT"] = "1" });
+        var document = SqlDocument.ParseQuery($"SELECT RATIO_TO_REPORT(v){suffix} FROM samples", provider);
         Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(document, provider,
             new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile));
     }

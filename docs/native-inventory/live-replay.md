@@ -1,38 +1,49 @@
 # Native call execution evidence
 
-[Inventory run 51915275979](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51915275979) · [Per-name results](live-replay.json) · [Compiler inputs](../../tools/native-inventory/replay.json)
+[Inventory run 51926412039](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51926412039) · [Per-name results](live-replay.json) · [Compiler inputs](../../tools/native-inventory/replay.json)
 
-Tests run on disposable CI databases. Each fixture enables named native capabilities, compiles the query, binds parameters and reads the complete result. No unreviewed offline SQL is submitted.
+Each reviewed fixture runs compiled SQL with bound parameters on a disposable database. A passing example covers only its tested overload and server configuration.
 
 | Engine | Pairs | Scalar checked | Row count checked | Execution only | Attempted without passing | No fixture |
 |---|---:|---:|---:|---:|---:|---:|
-| [Postgres](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51915275979/job/160510006078) | 199 | 15 | 21 | 115 | 3 | 45 |
-| [Oracle](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51915275979/job/160510006140) | 583 | 6 | 0 | 175 | 35 | 367 |
-| [Sqlite](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51915275979/job/160510006118) | 40 | 9 | 0 | 15 | 1 | 15 |
-| [Firebird](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51915275979/job/160510006087) | 12 | 4 | 0 | 6 | 2 | 0 |
-| Total | 834 | 34 | 21 | 311 | 41 | 427 |
+| [Postgres 17.12](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51926412039/job/160545690036) | 199 | 48 | 122 | 0 | 3 | 26 |
+| [Oracle 23.26.3.0.0](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51926412039/job/160545690023) | 583 | 61 | 141 | 0 | 36 | 345 |
+| [Sqlite 3.50.3](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51926412039/job/160545690082) | 40 | 25 | 0 | 0 | 1 | 14 |
+| [Firebird LI-V5.0.4.1812](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51926412039/job/160545690030) | 12 | 9 | 1 | 0 | 2 | 0 |
+| Total | 834 | 143 | 264 | 0 | 42 | 385 |
 
-Execution only includes empty result sets and NULL. It does not assert a value. A passing fixture covers one overload on that server build. The comparison job checks previous successes and retains the complete replay files separately from the translation inventory.
+Row count checks assert exact cardinality or a minimum for variable system catalogs. They do not establish scalar correctness. All fixtures now require a value or row count assertion.
 
-PendingSys groups untested Oracle SYS_ names by spelling only. It does not establish that a name is internal or unsafe. Pending includes missing object types, aggregate and trigger contexts, optional services, and calls without a reviewed input. ExcludedStateChange identifies known state changes. NotInPragma means absent from this SQLite build’s function registry. None of these categories counts as a passing execution.
+## Cases without a fixture
 
-## Remaining execution failures
+| Engine | Pending review | Oracle SYS_ names | Excluded state changes | Absent from SQLite registry |
+|---|---:|---:|---:|---:|
+| Postgres | 25 | 0 | 1 | 0 |
+| Oracle | 112 | 233 | 0 | 0 |
+| Sqlite | 1 | 0 | 3 | 10 |
+| Firebird | 0 | 0 | 0 | 0 |
 
-- Oracle 23.26.3.0.0 returned ORA-40569 (unimplemented JSON feature) on 27 array calls with typed JSON operands. Three ORA_DST calls need secondary time zone data. TO_LOB needs a migration statement context. TO_TIME and TO_TIME_TZ were rejected as identifiers. JSON_COMPARE and JSON_ID remain unresolved.
-- PostgreSQL 17.12 reports ACLINSERT and ACLREMOVE as no longer supported. BTVARSTREQUALIMAGE requires a collation context absent from the scalar probe.
-- Firebird 5.0.4.1812 reports BIN_SHL_ROT and BIN_SHR_ROT as unknown functions.
-- SQLite 3.50.3 lacks SOUNDEX. See the alternate build below.
+SYS_ groups names by spelling only. None of these cases counts as passing. Never submit the historical assessment inputs as a batch.
 
-Of the 427 pairs without a live fixture, 12 are explicitly excluded for state changes, 10 were absent from the SQLite registry, 235 are unreviewed Oracle SYS_ names and 170 need additional review. The remaining queue is not a safety allowlist. In particular, do not invoke internal callbacks, execute application code, or change database state to increase coverage.
+## Remaining failures
+
+- Postgres · 0A000: aclinsert is no longer supported (1) `aclinsert`
+- Postgres · 0A000: aclremove is no longer supported (1) `aclremove`
+- Postgres · 42P22: could not determine which collation to use for string comparison (1) `btvarstrequalimage`
+- Oracle · ORA-40569: Unimplemented JSON feature. (27) `array_agg`, `array_append`, `array_cat`, `array_compact`, `array_compare`, `array_construct`, `array_construct_compact`, `array_contains`, `array_distinct`, `array_except`, `array_flatten`, `array_generate_range`, `array_insert`, `array_intersect`, `array_max`, `array_min`, `array_overlap`, `array_position`, `array_prepend`, `array_remove`, `array_remove_at`, `array_size`, `array_slice`, `array_sort`, `array_to_object`, `array_to_string`, `array_union`
+- Oracle · ORA-24360: Type Descriptor Object not specified for Object Bind/Define (1) `hextoref`
+- Oracle · ORA-00906: missing left parenthesis (1) `json_compare`
+- Oracle · ORA-40444: JSON processing error (1) `json_id`
+- Oracle · ORA-03001: unimplemented feature (1) `lobnvl`
+- Oracle · ORA-30091: secondary translation table not loaded (3) `ora_dst_affected`, `ora_dst_convert`, `ora_dst_error`
+- Oracle · ORA-00904: "TO_TIME": invalid identifier (1) `to_time`
+- Oracle · ORA-00904: "TO_TIME_TZ": invalid identifier (1) `to_time_tz`
+- Sqlite · SQLite Error 1: 'no such function: SOUNDEX'. (1) `soundex`
+- Firebird · Dynamic SQL Error SQL error code = -804 Function unknown BIN_SHL_ROT (1) `bin_shl_rot`
+- Firebird · Dynamic SQL Error SQL error code = -804 Function unknown BIN_SHR_ROT (1) `bin_shr_rot`
+
+The comparison job permits only these recorded server errors for their specific functions. A new error, a mismatch or a weaker check fails CI.
 
 ## Alternate SQLite build
 
-The primary CI build of SQLite 3.50.3 does not register SOUNDEX. On the system SQLite 3.46.1 build with SOUNDEX enabled, the exact compiled SQL from [the SQLite artifact](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51914405783/artifacts/17899405693) returned all four expected values. This is additional evidence for one pair and does not change the primary CI counts.
-
-```python
-import sqlite3
-db = sqlite3.connect(":memory:")
-assert db.execute("SELECT sqlite_compileoption_used('SOUNDEX')").fetchone() == (1,)
-for value, expected in [("Robert", "R163"), ("Rupert", "R163"), ("Ashcraft", "A226"), ("", "?000")]:
-    assert db.execute("SELECT SOUNDEX(@p0)", {"p0": value}).fetchone() == (expected,)
-```
+The [system SQLite check](../../tools/native-inventory/check-soundex.py) ran `SELECT SOUNDEX(@p0)` on SQLite 3.46.1 with four inputs. Its evidence is in `live-Sqlite/Sqlite.soundex.json`. The primary build totals above remain separate.

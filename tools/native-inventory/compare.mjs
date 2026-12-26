@@ -1,3 +1,4 @@
+import {checkReplay} from './check-replay.mjs'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {reviewOracle} from './review-oracle.mjs'
@@ -169,32 +170,10 @@ writeFileSync(out+'summary.json',JSON.stringify(summary,null,2)+'\n')
 // Keep opt-in probes separate from the original reviewed translation fixtures.
 // A successful read, checked cardinality and checked scalar are distinct proofs.
 const baseline = JSON.parse(readFileSync('docs/native-inventory/live-replay.json','utf8'))
-const sqliteReplay = JSON.parse(readFileSync(new URL('./replay.json',import.meta.url))).Sqlite
+const replayFixtures = JSON.parse(readFileSync(new URL('./replay.json',import.meta.url)))
 for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   const rows = read('artifacts/ci-live/live-'+provider+'/'+provider+'.replay.jsonl')
-  const byName = new Map(rows.map(row=>[row.name,row]))
-  const names = Object.values(snapshot.results).flatMap(group=>Array.isArray(group)?group:Object.keys(group))
-  assert.equal(rows.length,byName.size,provider+' duplicate replay row')
-  assert.equal(names.length,byName.size,provider+' replay inventory changed')
-  assert.deepEqual([...byName.keys()].sort(),names.sort())
-  for (const row of rows) assert.equal(row.provider,provider)
-  if (provider === 'Sqlite') {
-    for (const [name,fixture] of Object.entries(sqliteReplay)) {
-      // The pinned SQLite build omits SOUNDEX.
-      if (name === 'soundex') continue
-      const row = byName.get(name)
-      assert.equal(row.input,fixture.Sql,'Sqlite.'+name+' stale fixture')
-      assert.equal(row.status,'Verified','Sqlite.'+name+' '+(row.problem ?? row.status))
-    }
-  }
-  for (const status of ['Verified','RowCountChecked','Executed']) {
-    for (const name of snapshot.results[status] ?? []) {
-      const row = byName.get(name)
-      const allowed = status === 'Executed' ? ['Verified','RowCountChecked','Executed'] : [status]
-      assert(row.sql && allowed.includes(row.status),
-        provider+'.'+name+' lost '+status+': '+row.status+' '+(row.problem ?? ''))
-    }
-  }
+  checkReplay(provider,snapshot.results,replayFixtures[provider],rows)
   writeFileSync(out+provider+'.replay.jsonl',rows.map(row=>JSON.stringify(row)).join('\n')+'\n')
 }
 
