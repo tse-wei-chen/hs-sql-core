@@ -36,8 +36,14 @@ Enable individual names only after confirming the exact overload, privileges,
 side effects and installed extensions on that server. No wildcard is supported.
 These settings are compiler attestations and do not install server features.
 
-The allowlist covers the ordinary argument lists sampled in assessments.jsonl.
-Run `dotnet test tests/SqlCore.Test --filter FullyQualifiedName~InventoryProbeRequiresExplicitTargetSupport`
+The allowlist covers the 899 examples in assessments.jsonl and 55 additional
+argument counts. The latter include PostgreSQL default arguments, Oracle
+XML, JSON and statistical calls, and SQLite FTS auxiliary functions. For
+example, FTS5 uses `highlight(ft, 0, '[', ']')` and
+`snippet(ft, 0, '[', ']', '...', 5)` with an active full-text cursor.
+The target settings are `NATIVE_HIGHLIGHT=1` and `NATIVE_SNIPPET=1`.
+The default matrix reports these entries as rejected until explicitly enabled.
+Run `dotnet test tests/SqlCore.Test --filter FullyQualifiedName~CoreNativeInventoryFixtureTests.Inventory`
 to check same-provider rendering, rejection without the setting, and rejection
 on SQL Server. The probes do not establish operand types, aggregate or window
 semantics, special keyword syntax, or successful execution. Some sampled

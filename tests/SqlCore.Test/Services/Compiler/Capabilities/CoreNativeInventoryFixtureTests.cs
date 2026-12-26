@@ -213,6 +213,83 @@ public sealed class CoreNativeInventoryFixtureTests
         Assert.DoesNotContain("CORE_INVENTORY_", command.Sql, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres, "RANDOM_NORMAL", 0)]
+    [InlineData(SqlAgentToolType.Postgres, "RANDOM_NORMAL", 1)]
+    [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY", 2)]
+    [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY", 3)]
+    [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY_TZ", 2)]
+    [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY_TZ", 3)]
+    [InlineData(SqlAgentToolType.Postgres, "JSON_POPULATE_RECORD", 2)]
+    [InlineData(SqlAgentToolType.Postgres, "JSON_POPULATE_RECORDSET", 2)]
+    [InlineData(SqlAgentToolType.Sqlite, "HIGHLIGHT", 4)]
+    [InlineData(SqlAgentToolType.Sqlite, "SNIPPET", 4)]
+    [InlineData(SqlAgentToolType.Sqlite, "SNIPPET", 5)]
+    [InlineData(SqlAgentToolType.Sqlite, "SNIPPET", 6)]
+    [InlineData(SqlAgentToolType.Oracle, "APPENDCHILDXML", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "APPENDCHILDXML", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "DELETEXML", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "DELETEXML", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "EXISTSNODE", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "EXISTSNODE", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "EXTRACTVALUE", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "EXTRACTVALUE", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXML", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXML", 5)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXMLAFTER", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXMLAFTER", 5)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXMLBEFORE", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXMLBEFORE", 5)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTXMLAFTER", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTXMLAFTER", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTXMLBEFORE", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTXMLBEFORE", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "UPDATEXML", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "UPDATEXML", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "XMLTRANSFORM", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "CORR_K", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "CORR_S", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_CROSSTAB", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_KS_TEST", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_ONE_WAY_ANOVA", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_ONE", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_PAIRED", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_WSR_TEST", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "XMLISVALID", 1)]
+    [InlineData(SqlAgentToolType.Oracle, "XMLISVALID", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "JSON_EXISTS", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "JSON_QUERY", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "JSON_VALUE", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_BINOMIAL_TEST", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_F_TEST", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_F_TEST", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_MW_TEST", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_MW_TEST", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_INDEP", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_INDEP", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_INDEPU", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_INDEPU", 3)]
+    public void InventoryAdditionalCallShapes(SqlAgentToolType provider, string name, int count)
+    {
+        var args = string.Join(", ", Enumerable.Repeat("v", count));
+        InventoryProbeRequiresExplicitTargetSupport(provider, name, $"SELECT {name}({args}) FROM samples");
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres, "CURRENT_SETTING", "v, v, v")]
+    [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY", "v")]
+    [InlineData(SqlAgentToolType.Oracle, "JSON_VALUE", "v")]
+    [InlineData(SqlAgentToolType.Sqlite, "HIGHLIGHT", "v, v, v, v, v")]
+    [InlineData(SqlAgentToolType.Firebird, "RSA_PUBLIC", "v, v")]
+    public void InventorySettingDoesNotAuthorizeOtherArities(SqlAgentToolType provider, string name, string args)
+    {
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(26, 0), null, null,
+            new Dictionary<string, string> { ["NATIVE_" + name] = "1" });
+        var document = SqlDocument.ParseQuery($"SELECT {name}({args}) FROM samples", provider);
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(document, provider,
+            new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile));
+    }
+
     public static IEnumerable<object[]> TranslatedForms()
     {
         using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly

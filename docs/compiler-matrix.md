@@ -1,4 +1,4 @@
-# Compiler capabilities 2026-12-26.5
+# Compiler capabilities 2026-12-26.6
 
 Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no declaration. See provider details below for restrictions. Regenerate with dotnet fsi tools/inventory.fsx --write after a Debug net10.0 build.
 
@@ -38,40 +38,78 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | expression.unary_numeric | Translated | Translated | Translated | Translated | Translated | Translated |
 | function.abbrev | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.abs | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.aclcontains | - | Rejected | - | - | - | - |
+| function.acldefault | - | Rejected | - | - | - | - |
+| function.aclexplode | - | Rejected | - | - | - | - |
+| function.aclinsert | - | Rejected | - | - | - | - |
+| function.aclremove | - | Rejected | - | - | - | - |
 | function.acos | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.acosd | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.acosh | Rejected | Supported | Rejected | Rejected | Rejected | Supported |
 | function.add_months | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.adddate | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.addtime | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.adj_date | - | - | - | - | Rejected | - |
 | function.aes_decrypt | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.aes_encrypt | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.affinity | Rejected | - | - | - | - | - |
 | function.age | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.amvalidate | - | Rejected | - | - | - | - |
 | function.any_value | Rejected | Rejected | Supported | Rejected | Supported | Rejected |
+| function.appendchildxml | - | - | - | - | Rejected | - |
+| function.approx_count | - | - | - | - | Rejected | - |
 | function.approx_count_distinct | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.approx_count_distinct_agg | - | - | - | - | Rejected | - |
+| function.approx_count_distinct_detail | - | - | - | - | Rejected | - |
 | function.approx_median | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.approx_percentile | - | - | - | - | Rejected | - |
+| function.approx_percentile_agg | - | - | - | - | Rejected | - |
+| function.approx_percentile_detail | - | - | - | - | Rejected | - |
+| function.approx_rank | - | - | - | - | Rejected | - |
+| function.approx_sum | - | - | - | - | Rejected | - |
 | function.area | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_agg | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_append | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_cat | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.array_compact | - | - | - | - | Rejected | - |
+| function.array_compare | - | - | - | - | Rejected | - |
+| function.array_construct | - | - | - | - | Rejected | - |
+| function.array_construct_compact | - | - | - | - | Rejected | - |
+| function.array_contains | - | - | - | - | Rejected | - |
 | function.array_dims | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.array_distinct | - | - | - | - | Rejected | - |
+| function.array_except | - | - | - | - | Rejected | - |
 | function.array_fill | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.array_flatten | - | - | - | - | Rejected | - |
+| function.array_generate_range | - | - | - | - | Rejected | - |
+| function.array_insert | - | - | - | - | Rejected | - |
+| function.array_intersect | - | - | - | - | Rejected | - |
 | function.array_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_length | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_lower | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.array_max | - | - | - | - | Rejected | - |
+| function.array_min | - | - | - | - | Rejected | - |
 | function.array_ndims | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.array_overlap | - | - | - | - | Rejected | - |
 | function.array_position | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_positions | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_prepend | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_remove | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.array_remove_at | - | - | - | - | Rejected | - |
 | function.array_replace | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_sample | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.array_shuffle | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.array_size | - | - | - | - | Rejected | - |
+| function.array_slice | - | - | - | - | Rejected | - |
 | function.array_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.array_sort | - | - | - | - | Rejected | - |
 | function.array_to_json | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.array_to_object | - | - | - | - | Rejected | - |
 | function.array_to_string | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.array_to_tsvector | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.array_union | - | - | - | - | Rejected | - |
 | function.array_upper | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.as_json | - | - | - | - | Rejected | - |
 | function.ascii | Rejected | Supported | Supported | Supported | Supported | Rejected |
 | function.ascii_char | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.ascii_val | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
@@ -85,18 +123,25 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.atand | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.atanh | Rejected | Supported | Rejected | Rejected | Rejected | Supported |
 | function.atn2 | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
+| function.audit_data_share | - | - | - | - | Rejected | - |
+| function.av_aggregate | - | - | - | - | Rejected | - |
+| function.average_rank | - | - | - | - | Rejected | - |
 | function.avg | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.base64_decode | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.base64_encode | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
+| function.bfilename | - | - | - | - | Rejected | - |
 | function.bin | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.bin_and | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.bin_not | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.bin_or | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.bin_shl | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
+| function.bin_shl_rot | - | - | - | - | - | Rejected |
 | function.bin_shr | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
+| function.bin_shr_rot | - | - | - | - | - | Rejected |
 | function.bin_to_num | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.bin_to_uuid | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.bin_xor | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
+| function.binding_count | - | - | - | - | Rejected | - |
 | function.bit | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.bit_and | Rejected | Supported | Supported | Rejected | Rejected | Rejected |
 | function.bit_and_agg | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
@@ -109,19 +154,58 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.bitand | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.bitmap_bit_position | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.bitmap_bucket_number | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.bitmap_construct_agg | - | - | - | - | Rejected | - |
+| function.bitmap_count | - | - | - | - | Rejected | - |
+| function.bitmap_or_agg | - | - | - | - | Rejected | - |
 | function.bitor | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.bitxor | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.blob_append | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
+| function.bm25 | Rejected | - | - | - | - | - |
 | function.bool | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.bool_and | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.bool_or | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.boolean_and_agg | - | - | - | - | Rejected | - |
+| function.boolean_or_agg | - | - | - | - | Rejected | - |
 | function.bound_box | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.box | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.bpchar | - | Rejected | - | - | - | - |
 | function.bpchar_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.bpchar_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.broadcast | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.btequalimage | - | Rejected | - | - | - | - |
+| function.btrecordimagecmp | - | Rejected | - | - | - | - |
 | function.btrim | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.btvarstrequalimage | - | Rejected | - | - | - | - |
+| function.calendar_add_days | - | - | - | - | Rejected | - |
+| function.calendar_add_months | - | - | - | - | Rejected | - |
+| function.calendar_add_quarters | - | - | - | - | Rejected | - |
+| function.calendar_add_weeks | - | - | - | - | Rejected | - |
+| function.calendar_add_years | - | - | - | - | Rejected | - |
+| function.calendar_day | - | - | - | - | Rejected | - |
+| function.calendar_day_of_month | - | - | - | - | Rejected | - |
+| function.calendar_day_of_quarter | - | - | - | - | Rejected | - |
+| function.calendar_day_of_week | - | - | - | - | Rejected | - |
+| function.calendar_day_of_year | - | - | - | - | Rejected | - |
+| function.calendar_month | - | - | - | - | Rejected | - |
+| function.calendar_month_end_date | - | - | - | - | Rejected | - |
+| function.calendar_month_of_quarter | - | - | - | - | Rejected | - |
+| function.calendar_month_of_year | - | - | - | - | Rejected | - |
+| function.calendar_month_start_date | - | - | - | - | Rejected | - |
+| function.calendar_quarter | - | - | - | - | Rejected | - |
+| function.calendar_quarter_end_date | - | - | - | - | Rejected | - |
+| function.calendar_quarter_of_year | - | - | - | - | Rejected | - |
+| function.calendar_quarter_start_date | - | - | - | - | Rejected | - |
+| function.calendar_since | - | - | - | - | Rejected | - |
+| function.calendar_week | - | - | - | - | Rejected | - |
+| function.calendar_week_end_date | - | - | - | - | Rejected | - |
+| function.calendar_week_of_year | - | - | - | - | Rejected | - |
+| function.calendar_week_start_date | - | - | - | - | Rejected | - |
+| function.calendar_year | - | - | - | - | Rejected | - |
+| function.calendar_year_end_date | - | - | - | - | Rejected | - |
+| function.calendar_year_number | - | - | - | - | Rejected | - |
+| function.calendar_year_start_date | - | - | - | - | Rejected | - |
 | function.cardinality | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.cash_words | - | Rejected | - | - | - | - |
 | function.cashlarger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.cashsmaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.cbrt | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -130,14 +214,24 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.char | Supported | Supported | Rejected | Supported | Rejected | Rejected |
 | function.char_to_uuid | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.chartorowid | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.checksum | - | - | - | - | Rejected | - |
 | function.chr | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.cidr | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.circle | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.classifier | - | - | - | - | Rejected | - |
 | function.clock_timestamp | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.cluster_details | - | - | - | - | Rejected | - |
+| function.cluster_distance | - | - | - | - | Rejected | - |
+| function.cluster_id | - | - | - | - | Rejected | - |
+| function.cluster_probability | - | - | - | - | Rejected | - |
+| function.cluster_set | - | - | - | - | Rejected | - |
+| function.co_auth_ind | - | - | - | - | Rejected | - |
 | function.coalesce | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.coercibility | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.col_description | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.collate | - | - | - | - | Rejected | - |
 | function.collation | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.columns | - | - | - | - | Rejected | - |
 | function.compare_decfloat | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.compose | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.compress | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -158,6 +252,8 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.convert_to | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.convert_tz | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.corr | Rejected | Supported | Rejected | Rejected | Supported | Supported |
+| function.corr_k | - | - | - | - | Rejected | - |
+| function.corr_s | - | - | - | - | Rejected | - |
 | function.cos | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.cosd | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.cosh | Rejected | Supported | Rejected | Rejected | Supported | Supported |
@@ -169,15 +265,25 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.covar_samp | Rejected | Supported | Rejected | Rejected | Supported | Supported |
 | function.crc32 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.crypt_hash | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
+| function.csconvert | - | - | - | - | Rejected | - |
 | function.cume_dist | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.curdate | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.current_database | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.current_query | - | Rejected | - | - | - | - |
 | function.current_role | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.current_schema | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.current_schemas | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.current_setting | - | Rejected | - | - | - | - |
 | function.current_user | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.currentv | - | - | - | - | Rejected | - |
+| function.currtid2 | - | Rejected | - | - | - | - |
+| function.currval | - | Rejected | - | - | - | - |
 | function.curtime | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.cv | - | - | - | - | Rejected | - |
 | function.datalength | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
+| function.dataobj_to_mat_partition | - | - | - | - | Rejected | - |
+| function.dataobj_to_partition | - | - | - | - | Rejected | - |
+| function.date | - | Rejected | - | - | - | - |
 | function.date_add | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.date_bin | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.date_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -185,6 +291,9 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.date_sub | - | - | Supported | - | - | - |
 | function.date_subtract | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.date_trunc | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.dateadd | - | - | - | - | Rejected | - |
+| function.datedebug | Rejected | - | - | - | - | - |
+| function.datediff | - | - | - | - | Rejected | - |
 | function.datemultirange | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.daterange | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.daterange_canonical | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -194,10 +303,14 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.dayofmonth | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.dayofweek | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.dayofyear | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.dbstr2utf8 | - | - | - | - | Rejected | - |
 | function.decode | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.decompose | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.decrypt | - | - | - | - | - | Rejected |
 | function.degrees | Rejected | Supported | Supported | Supported | Rejected | Rejected |
+| function.deletexml | - | - | - | - | Rejected | - |
 | function.dense_rank | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.deref | - | - | - | - | Rejected | - |
 | function.dexp | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.diagonal | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.diameter | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -205,25 +318,79 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.div | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.dlog1 | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.dlog10 | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.domain_check | - | - | - | - | Rejected | - |
+| function.domain_check_type | - | - | - | - | Rejected | - |
+| function.domain_display | - | - | - | - | Rejected | - |
+| function.domain_name | - | - | - | - | Rejected | - |
+| function.domain_order | - | - | - | - | Rejected | - |
 | function.dround | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.dsnowball_init | - | Rejected | - | - | - | - |
+| function.dsnowball_lexize | - | Rejected | - | - | - | - |
 | function.dtrunc | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.dump | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.elt | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.empty_blob | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.empty_clob | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.encode | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.encrypt | - | - | - | - | - | Rejected |
+| function.enum_first | - | Rejected | - | - | - | - |
+| function.enum_in | - | Rejected | - | - | - | - |
+| function.enum_larger | - | Rejected | - | - | - | - |
+| function.enum_last | - | Rejected | - | - | - | - |
+| function.enum_out | - | Rejected | - | - | - | - |
+| function.enum_range | - | Rejected | - | - | - | - |
+| function.enum_send | - | Rejected | - | - | - | - |
+| function.enum_smaller | - | Rejected | - | - | - | - |
 | function.erf | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.erfc | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.etag_matches | - | - | - | - | Rejected | - |
 | function.every | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.existsnode | - | - | - | - | Rejected | - |
 | function.exp | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.export_set | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.expr_compare | Rejected | - | - | - | - | - |
+| function.expr_implies_expr | Rejected | - | - | - | - | - |
+| function.extractclobxml | - | - | - | - | Rejected | - |
 | function.extractvalue | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.factorial | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.family | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.feature_compare | - | - | - | - | Rejected | - |
+| function.feature_details | - | - | - | - | Rejected | - |
+| function.feature_id | - | - | - | - | Rejected | - |
+| function.feature_set | - | - | - | - | Rejected | - |
+| function.feature_value | - | - | - | - | Rejected | - |
 | function.field | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.find_in_set | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.first | - | - | - | - | Rejected | - |
 | function.first_day | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.first_value | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.fiscal_add_days | - | - | - | - | Rejected | - |
+| function.fiscal_add_months | - | - | - | - | Rejected | - |
+| function.fiscal_add_quarters | - | - | - | - | Rejected | - |
+| function.fiscal_add_weeks | - | - | - | - | Rejected | - |
+| function.fiscal_add_years | - | - | - | - | Rejected | - |
+| function.fiscal_day | - | - | - | - | Rejected | - |
+| function.fiscal_day_of_month | - | - | - | - | Rejected | - |
+| function.fiscal_day_of_quarter | - | - | - | - | Rejected | - |
+| function.fiscal_day_of_week | - | - | - | - | Rejected | - |
+| function.fiscal_day_of_year | - | - | - | - | Rejected | - |
+| function.fiscal_month | - | - | - | - | Rejected | - |
+| function.fiscal_month_end_date | - | - | - | - | Rejected | - |
+| function.fiscal_month_of_quarter | - | - | - | - | Rejected | - |
+| function.fiscal_month_of_year | - | - | - | - | Rejected | - |
+| function.fiscal_month_start_date | - | - | - | - | Rejected | - |
+| function.fiscal_quarter | - | - | - | - | Rejected | - |
+| function.fiscal_quarter_end_date | - | - | - | - | Rejected | - |
+| function.fiscal_quarter_of_year | - | - | - | - | Rejected | - |
+| function.fiscal_quarter_start_date | - | - | - | - | Rejected | - |
+| function.fiscal_week | - | - | - | - | Rejected | - |
+| function.fiscal_week_end_date | - | - | - | - | Rejected | - |
+| function.fiscal_week_of_year | - | - | - | - | Rejected | - |
+| function.fiscal_week_start_date | - | - | - | - | Rejected | - |
+| function.fiscal_year | - | - | - | - | Rejected | - |
+| function.fiscal_year_end_date | - | - | - | - | Rejected | - |
+| function.fiscal_year_number | - | - | - | - | Rejected | - |
+| function.fiscal_year_start_date | - | - | - | - | Rejected | - |
 | function.float4 | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.float4larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.float4smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -231,23 +398,51 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.float8larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.float8smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.floor | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.fmgr_c_validator | - | Rejected | - | - | - | - |
+| function.fmgr_internal_validator | - | Rejected | - | - | - | - |
+| function.fmgr_sql_validator | - | Rejected | - | - | - | - |
 | function.format | Rejected | Supported | - | - | - | - |
 | function.format_bytes | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.format_pico_time | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.format_type | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.found_rows | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.fpdecode | Rejected | - | - | - | - | - |
 | function.from_base64 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.from_days | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.from_tz | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.from_unixtime | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.fts3_tokenizer | Rejected | - | - | - | - | - |
+| function.fts5 | Rejected | - | - | - | - | - |
+| function.fts5_get_locale | Rejected | - | - | - | - | - |
+| function.fts5_insttoken | Rejected | - | - | - | - | - |
+| function.fts5_locale | Rejected | - | - | - | - | - |
 | function.fts5_source_id | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.fuzzy_match | - | - | - | - | Rejected | - |
 | function.gcd | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.gen_random_uuid | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.gen_uuid | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
+| function.generate_series | - | Rejected | - | - | - | - |
+| function.generate_subscripts | - | Rejected | - | - | - | - |
+| function.geopoly_area | Rejected | - | - | - | - | - |
+| function.geopoly_bbox | Rejected | - | - | - | - | - |
+| function.geopoly_blob | Rejected | - | - | - | - | - |
+| function.geopoly_ccw | Rejected | - | - | - | - | - |
+| function.geopoly_contains_point | Rejected | - | - | - | - | - |
+| function.geopoly_debug | Rejected | - | - | - | - | - |
+| function.geopoly_group_bbox | Rejected | - | - | - | - | - |
+| function.geopoly_json | Rejected | - | - | - | - | - |
+| function.geopoly_overlap | Rejected | - | - | - | - | - |
+| function.geopoly_regular | Rejected | - | - | - | - | - |
+| function.geopoly_svg | Rejected | - | - | - | - | - |
+| function.geopoly_within | Rejected | - | - | - | - | - |
+| function.geopoly_xform | Rejected | - | - | - | - | - |
 | function.get_bit | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.get_byte | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.get_current_ts_config | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.get_mvispec | - | - | - | - | Rejected | - |
+| function.get_mvispecs | - | - | - | - | Rejected | - |
 | function.getdatabaseencoding | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.getpgusername | - | Rejected | - | - | - | - |
 | function.glob | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.greatest | Rejected | Supported | Supported | Rejected | Supported | Rejected |
 | function.group_id | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
@@ -255,6 +450,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.grouping_id | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.gtid_subset | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.gtid_subtract | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.hamming_distance | - | - | - | - | Rejected | - |
 | function.has_any_column_privilege | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.has_column_privilege | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.has_database_privilege | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -269,24 +465,55 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.has_tablespace_privilege | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.has_type_privilege | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.hash | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
+| function.hash_multirange | - | Rejected | - | - | - | - |
+| function.hash_multirange_extended | - | Rejected | - | - | - | - |
+| function.hash_range | - | Rejected | - | - | - | - |
+| function.hash_range_extended | - | Rejected | - | - | - | - |
 | function.height | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.hex | Supported | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.hex_decode | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.hex_encode | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.hextoraw | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.hextoref | - | - | - | - | Rejected | - |
+| function.hier_caption | - | - | - | - | Rejected | - |
+| function.hier_child_count | - | - | - | - | Rejected | - |
+| function.hier_column | - | - | - | - | Rejected | - |
+| function.hier_count | - | - | - | - | Rejected | - |
+| function.hier_depth | - | - | - | - | Rejected | - |
+| function.hier_description | - | - | - | - | Rejected | - |
+| function.hier_has_children | - | - | - | - | Rejected | - |
+| function.hier_level | - | - | - | - | Rejected | - |
+| function.hier_listagg | - | - | - | - | Rejected | - |
+| function.hier_member_name | - | - | - | - | Rejected | - |
+| function.hier_member_unique_name | - | - | - | - | Rejected | - |
+| function.hier_order | - | - | - | - | Rejected | - |
+| function.hier_position | - | - | - | - | Rejected | - |
+| function.highlight | Rejected | - | - | - | - | - |
 | function.host | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.hostmask | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.icu_unicode_version | - | Rejected | - | - | - | - |
 | function.icu_version | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.if | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.iif | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.implies_nonnull_row | Rejected | - | - | - | - | - |
+| function.in_range | - | Rejected | - | - | - | - |
 | function.inet6_aton | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.inet6_ntoa | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.inet_aton | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.inet_client_addr | - | Rejected | - | - | - | - |
+| function.inet_client_port | - | Rejected | - | - | - | - |
 | function.inet_merge | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.inet_ntoa | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.inet_same_family | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.inet_server_addr | - | Rejected | - | - | - | - |
+| function.inet_server_port | - | Rejected | - | - | - | - |
 | function.initcap | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.inner_product | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.insertchildxml | - | - | - | - | Rejected | - |
+| function.insertchildxmlafter | - | - | - | - | Rejected | - |
+| function.insertchildxmlbefore | - | - | - | - | Rejected | - |
+| function.insertxmlafter | - | - | - | - | Rejected | - |
+| function.insertxmlbefore | - | - | - | - | Rejected | - |
 | function.instr2 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.instr4 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.instrb | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
@@ -303,8 +530,11 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.int4range_subdiff | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.int4smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.int8 | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.int8_sum | - | Rejected | - | - | - | - |
 | function.int8dec | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.int8dec_any | - | Rejected | - | - | - | - |
 | function.int8inc | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.int8inc_any | - | Rejected | - | - | - | - |
 | function.int8larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.int8multirange | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.int8range | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -334,25 +564,39 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.isparallel | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.isperp | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.isvertical | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.jaccard_distance | - | - | - | - | Rejected | - |
 | function.json | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.json_agg | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.json_agg_strict | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.json_array | Rejected | Rejected | Supported | Rejected | Supported | Rejected |
 | function.json_array_append | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.json_array_elements | - | Rejected | - | - | - | - |
+| function.json_array_elements_text | - | Rejected | - | - | - | - |
 | function.json_array_insert | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_array_length | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.json_arrayagg | Rejected | Rejected | Supported | Rejected | Supported | Rejected |
 | function.json_build_array | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.json_build_object | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.json_cast | - | - | - | - | Rejected | - |
+| function.json_check | - | - | - | - | Rejected | - |
+| function.json_command | - | - | - | - | Rejected | - |
+| function.json_compare | - | - | - | - | Rejected | - |
 | function.json_contains | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_contains_path | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_depth | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.json_diff | - | - | - | - | Rejected | - |
+| function.json_each | - | Rejected | - | - | - | - |
+| function.json_each_text | - | Rejected | - | - | - | - |
 | function.json_equal | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.json_error_position | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.json_execute | - | - | - | - | Rejected | - |
+| function.json_exists | - | - | - | - | Rejected | - |
 | function.json_extract_path | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.json_extract_path_text | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.json_group_array | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.json_group_object | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.json_hash | - | - | - | - | Rejected | - |
+| function.json_id | - | - | - | - | Rejected | - |
 | function.json_insert | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_keys | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_length | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -360,16 +604,22 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.json_merge_patch | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_merge_preserve | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_mergepatch | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.json_mkmvi | - | - | - | - | Rejected | - |
 | function.json_modify | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.json_object | Rejected | Supported | Supported | Rejected | Rejected | Rejected |
 | function.json_object_agg | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.json_object_agg_strict | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.json_object_agg_unique | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.json_object_agg_unique_strict | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.json_object_keys | - | Rejected | - | - | - | - |
 | function.json_objectagg | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_overlaps | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.json_parse | Rejected | - | - | - | - | - |
 | function.json_patch | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.json_populate_record | - | Rejected | - | - | - | - |
+| function.json_populate_recordset | - | Rejected | - | - | - | - |
 | function.json_pretty | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.json_projectpaths | - | - | - | - | Rejected | - |
 | function.json_query | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.json_quote | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_remove | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -382,7 +632,11 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.json_storage_free | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_storage_size | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_strip_nulls | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.json_textcontains2 | - | - | - | - | Rejected | - |
+| function.json_to_record | - | Rejected | - | - | - | - |
+| function.json_to_recordset | - | Rejected | - | - | - | - |
 | function.json_to_tsvector | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.json_transform | - | - | - | - | Rejected | - |
 | function.json_type | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_typeof | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.json_unquote | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -392,9 +646,13 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.jsonb_agg | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_agg_strict | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_array | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.jsonb_array_elements | - | Rejected | - | - | - | - |
+| function.jsonb_array_elements_text | - | Rejected | - | - | - | - |
 | function.jsonb_array_length | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_build_array | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_build_object | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.jsonb_each | - | Rejected | - | - | - | - |
+| function.jsonb_each_text | - | Rejected | - | - | - | - |
 | function.jsonb_extract | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_extract_path | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_extract_path_text | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -406,6 +664,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.jsonb_object_agg_strict | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_object_agg_unique | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_object_agg_unique_strict | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.jsonb_object_keys | - | Rejected | - | - | - | - |
 | function.jsonb_patch | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_path_exists | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_path_exists_opr | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -413,18 +672,26 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.jsonb_path_match | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_path_match_opr | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_path_match_tz | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.jsonb_path_query | - | Rejected | - | - | - | - |
 | function.jsonb_path_query_array | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_path_query_array_tz | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_path_query_first | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_path_query_first_tz | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.jsonb_path_query_tz | - | Rejected | - | - | - | - |
+| function.jsonb_populate_record | - | Rejected | - | - | - | - |
+| function.jsonb_populate_record_valid | - | Rejected | - | - | - | - |
+| function.jsonb_populate_recordset | - | Rejected | - | - | - | - |
 | function.jsonb_pretty | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_remove | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_replace | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_set | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_set_lax | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_strip_nulls | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.jsonb_to_record | - | Rejected | - | - | - | - |
+| function.jsonb_to_recordset | - | Rejected | - | - | - | - |
 | function.jsonb_to_tsvector | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.jsonb_typeof | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.jsontoxml | - | - | - | - | Rejected | - |
 | function.julianday | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.justify_days | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.justify_hours | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -435,14 +702,20 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.l2_distance | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.lag | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.lag.negative_offset | Supported | Supported | Rejected | Rejected | Supported | Supported |
+| function.lag_diff | - | - | - | - | Rejected | - |
+| function.lag_diff_percent | - | - | - | - | Rejected | - |
+| function.last | - | - | - | - | Rejected | - |
 | function.last_day | Rejected | Rejected | Supported | Rejected | Supported | Supported |
 | function.last_insert_id | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.last_insert_rowid | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.last_value | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.lastval | - | Rejected | - | - | - | - |
 | function.lcase | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.lcm | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.lead | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.lead.negative_offset | Supported | Supported | Rejected | Rejected | Supported | Supported |
+| function.lead_diff | - | - | - | - | Rejected | - |
+| function.lead_diff_percent | - | - | - | - | Rejected | - |
 | function.least | Rejected | Supported | Supported | Rejected | Supported | Rejected |
 | function.left | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.left_shift | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -458,9 +731,19 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.line | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.ln | Rejected | Supported | Supported | Rejected | Supported | Supported |
 | function.lnnvl | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.lo_close | - | Rejected | - | - | - | - |
+| function.lo_get | - | Rejected | - | - | - | - |
+| function.lo_lseek | - | Rejected | - | - | - | - |
+| function.lo_lseek64 | - | Rejected | - | - | - | - |
+| function.lo_open | - | Rejected | - | - | - | - |
+| function.lo_tell | - | Rejected | - | - | - | - |
+| function.lo_tell64 | - | Rejected | - | - | - | - |
+| function.lob_value | - | - | - | - | Rejected | - |
+| function.lobnvl | - | - | - | - | Rejected | - |
 | function.log | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.log10 | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.log2 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.loread | - | Rejected | - | - | - | - |
 | function.lower | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.lower_inc | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.lower_inf | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -473,13 +756,18 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.make_date | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.make_dbkey | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.make_interval | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.make_ref | - | - | - | - | Rejected | - |
 | function.make_set | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.make_time | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.make_timestamp | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.make_timestamptz | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.makeaclitem | - | Rejected | - | - | - | - |
 | function.makedate | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.maketime | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.masklen | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.match | Rejected | - | - | - | - | - |
+| function.match_number | - | - | - | - | Rejected | - |
+| function.matchinfo | Rejected | - | - | - | - | - |
 | function.max | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.maxvalue | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.mbrcontains | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -493,6 +781,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.mbrwithin | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.md5 | Rejected | Supported | Supported | Rejected | Rejected | Rejected |
 | function.median | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.merge$actions | - | - | - | - | Rejected | - |
 | function.mid | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.min | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.min_scale | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -503,8 +792,11 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.monthname | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.months_between | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.multirange | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.multirange_intersect_agg_transfn | - | Rejected | - | - | - | - |
+| function.mxid_age | - | Rejected | - | - | - | - |
 | function.name | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.name_const | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.nameconcatoid | - | Rejected | - | - | - | - |
 | function.nanvl | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.nchar | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.nchr | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
@@ -513,6 +805,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.network_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.network_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.new_time | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.next | - | - | - | - | Rejected | - |
 | function.next_day | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.nls_charset_decl_len | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.nls_charset_id | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
@@ -549,17 +842,52 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.numtoyminterval | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.nvl2 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.obj_description | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.obj_id | - | - | - | - | Rejected | - |
+| function.object2xml | - | - | - | - | Rejected | - |
 | function.oct | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.octet_length | Rejected | Supported | Supported | Rejected | Rejected | Supported |
+| function.offsets | Rejected | - | - | - | - | - |
 | function.oid | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.oidlarger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.oidsmaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.oidvectortypes | - | Rejected | - | - | - | - |
+| function.optcnvtlab | - | - | - | - | Rejected | - |
+| function.optimize | Rejected | - | - | - | - | - |
+| function.optterr | - | - | - | - | Rejected | - |
+| function.ora_check_acl | - | - | - | - | Rejected | - |
+| function.ora_check_data_grants | - | - | - | - | Rejected | - |
+| function.ora_check_data_privilege | - | - | - | - | Rejected | - |
+| function.ora_check_fine_grain_privilege | - | - | - | - | Rejected | - |
+| function.ora_check_privilege | - | - | - | - | Rejected | - |
+| function.ora_check_sys_privilege | - | - | - | - | Rejected | - |
+| function.ora_concat_rwkey | - | - | - | - | Rejected | - |
+| function.ora_dm_partition_name | - | - | - | - | Rejected | - |
+| function.ora_dst_affected | - | - | - | - | Rejected | - |
+| function.ora_dst_convert | - | - | - | - | Rejected | - |
+| function.ora_dst_error | - | - | - | - | Rejected | - |
+| function.ora_end_user_context | - | - | - | - | Rejected | - |
+| function.ora_epoch_day | - | - | - | - | Rejected | - |
+| function.ora_epoch_hour | - | - | - | - | Rejected | - |
+| function.ora_epoch_microsecond | - | - | - | - | Rejected | - |
+| function.ora_epoch_millisecond | - | - | - | - | Rejected | - |
+| function.ora_epoch_month | - | - | - | - | Rejected | - |
+| function.ora_epoch_nanosecond | - | - | - | - | Rejected | - |
+| function.ora_epoch_second | - | - | - | - | Rejected | - |
+| function.ora_epoch_year | - | - | - | - | Rejected | - |
 | function.ora_hash | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.ora_ibg_bucket | - | - | - | - | Rejected | - |
+| function.ora_is_column_authorized | - | - | - | - | Rejected | - |
+| function.ora_normalize | - | - | - | - | Rejected | - |
+| function.ora_partition_validation | - | - | - | - | Rejected | - |
+| function.ora_rawcompare | - | - | - | - | Rejected | - |
+| function.ora_search_rwkey | - | - | - | - | Rejected | - |
 | function.oracle_sysdate | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.ord | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.oson | - | - | - | - | Rejected | - |
 | function.overlaps | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.overlay | Rejected | Supported | Rejected | Rejected | Rejected | Supported |
 | function.parse_ident | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.part$num$inst | - | - | - | - | Rejected | - |
 | function.path | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.patindex | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.pclose | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -568,6 +896,9 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.percentile_disc | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.period_add | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.period_diff | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.pg_available_extension_versions | - | Rejected | - | - | - | - |
+| function.pg_available_extensions | - | Rejected | - | - | - | - |
+| function.pg_available_wal_summaries | - | Rejected | - | - | - | - |
 | function.pg_backend_pid | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_basetype | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_blocking_pids | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -581,19 +912,35 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.pg_column_size | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_column_toast_chunk_id | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_conf_load_time | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_config | - | Rejected | - | - | - | - |
+| function.pg_control_checkpoint | - | Rejected | - | - | - | - |
+| function.pg_control_init | - | Rejected | - | - | - | - |
+| function.pg_control_recovery | - | Rejected | - | - | - | - |
+| function.pg_control_system | - | Rejected | - | - | - | - |
 | function.pg_conversion_is_visible | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_current_logfile | - | Rejected | - | - | - | - |
 | function.pg_current_snapshot | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_current_wal_flush_lsn | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_current_wal_insert_lsn | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_current_wal_lsn | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_current_xact_id | - | Rejected | - | - | - | - |
 | function.pg_current_xact_id_if_assigned | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_cursor | - | Rejected | - | - | - | - |
 | function.pg_database_collation_actual_version | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_database_size | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_describe_object | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_encoding_max_length | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_encoding_to_char | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_event_trigger_ddl_commands | - | Rejected | - | - | - | - |
+| function.pg_event_trigger_dropped_objects | - | Rejected | - | - | - | - |
+| function.pg_event_trigger_table_rewrite_oid | - | Rejected | - | - | - | - |
+| function.pg_event_trigger_table_rewrite_reason | - | Rejected | - | - | - | - |
+| function.pg_export_snapshot | - | Rejected | - | - | - | - |
+| function.pg_extension_update_paths | - | Rejected | - | - | - | - |
 | function.pg_filenode_relation | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_function_is_visible | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_get_backend_memory_contexts | - | Rejected | - | - | - | - |
+| function.pg_get_catalog_foreign_keys | - | Rejected | - | - | - | - |
 | function.pg_get_constraintdef | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_get_expr | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_get_function_arg_default | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -603,18 +950,32 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.pg_get_function_sqlbody | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_get_functiondef | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_get_indexdef | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_get_keywords | - | Rejected | - | - | - | - |
+| function.pg_get_multixact_members | - | Rejected | - | - | - | - |
+| function.pg_get_object_address | - | Rejected | - | - | - | - |
 | function.pg_get_partition_constraintdef | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_get_partkeydef | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_get_publication_tables | - | Rejected | - | - | - | - |
 | function.pg_get_replica_identity_index | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_get_replication_slots | - | Rejected | - | - | - | - |
 | function.pg_get_ruledef | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_get_serial_sequence | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_get_shmem_allocations | - | Rejected | - | - | - | - |
 | function.pg_get_statisticsobjdef | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_get_statisticsobjdef_columns | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_get_statisticsobjdef_expressions | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_get_triggerdef | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_get_userbyid | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_get_viewdef | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_get_wait_events | - | Rejected | - | - | - | - |
+| function.pg_get_wal_replay_pause_state | - | Rejected | - | - | - | - |
+| function.pg_get_wal_resource_managers | - | Rejected | - | - | - | - |
+| function.pg_get_wal_summarizer_state | - | Rejected | - | - | - | - |
 | function.pg_has_role | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_hba_file_rules | - | Rejected | - | - | - | - |
+| function.pg_ident_file_mappings | - | Rejected | - | - | - | - |
+| function.pg_identify_object | - | Rejected | - | - | - | - |
+| function.pg_identify_object_as_address | - | Rejected | - | - | - | - |
 | function.pg_index_column_has_property | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_index_has_property | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_indexam_has_property | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -624,39 +985,70 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.pg_input_is_valid | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_is_in_recovery | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_is_other_temp_schema | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_is_wal_replay_paused | - | Rejected | - | - | - | - |
+| function.pg_isolation_test_session_is_blocked | - | Rejected | - | - | - | - |
 | function.pg_jit_available | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_last_committed_xact | - | Rejected | - | - | - | - |
 | function.pg_last_wal_receive_lsn | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_last_wal_replay_lsn | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_last_xact_replay_timestamp | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_listening_channels | - | Rejected | - | - | - | - |
+| function.pg_lock_status | - | Rejected | - | - | - | - |
+| function.pg_logical_slot_peek_binary_changes | - | Rejected | - | - | - | - |
+| function.pg_logical_slot_peek_changes | - | Rejected | - | - | - | - |
 | function.pg_lsn | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_lsn_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_lsn_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_mcv_list_items | - | Rejected | - | - | - | - |
 | function.pg_my_temp_schema | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_nextoid | - | Rejected | - | - | - | - |
 | function.pg_notification_queue_usage | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_opclass_is_visible | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_operator_is_visible | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_opfamily_is_visible | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_options_to_table | - | Rejected | - | - | - | - |
+| function.pg_partition_ancestors | - | Rejected | - | - | - | - |
 | function.pg_partition_root | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_partition_tree | - | Rejected | - | - | - | - |
 | function.pg_postmaster_start_time | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_prepared_statement | - | Rejected | - | - | - | - |
+| function.pg_prepared_xact | - | Rejected | - | - | - | - |
 | function.pg_relation_filenode | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_relation_filepath | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_relation_is_publishable | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_relation_is_updatable | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_relation_size | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_replication_origin_oid | - | Rejected | - | - | - | - |
+| function.pg_replication_origin_progress | - | Rejected | - | - | - | - |
+| function.pg_replication_origin_session_is_setup | - | Rejected | - | - | - | - |
+| function.pg_replication_origin_session_progress | - | Rejected | - | - | - | - |
 | function.pg_safe_snapshot_blocking_pids | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_sequence_last_value | - | Rejected | - | - | - | - |
+| function.pg_sequence_parameters | - | Rejected | - | - | - | - |
 | function.pg_settings_get_flags | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_show_all_file_settings | - | Rejected | - | - | - | - |
+| function.pg_show_all_settings | - | Rejected | - | - | - | - |
+| function.pg_show_replication_origin_status | - | Rejected | - | - | - | - |
 | function.pg_size_bytes | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_size_pretty | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_snapshot_xip | - | Rejected | - | - | - | - |
 | function.pg_snapshot_xmax | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_snapshot_xmin | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_split_walfile_name | - | Rejected | - | - | - | - |
+| function.pg_stat_get_activity | - | Rejected | - | - | - | - |
 | function.pg_stat_get_analyze_count | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_stat_get_archiver | - | Rejected | - | - | - | - |
 | function.pg_stat_get_autoanalyze_count | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_autovacuum_count | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_stat_get_backend_activity | - | Rejected | - | - | - | - |
 | function.pg_stat_get_backend_activity_start | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_stat_get_backend_client_addr | - | Rejected | - | - | - | - |
 | function.pg_stat_get_backend_client_port | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_backend_dbid | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_stat_get_backend_idset | - | Rejected | - | - | - | - |
 | function.pg_stat_get_backend_pid | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_backend_start | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_stat_get_backend_subxact | - | Rejected | - | - | - | - |
 | function.pg_stat_get_backend_userid | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_backend_wait_event | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_backend_wait_event_type | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -713,6 +1105,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.pg_stat_get_function_self_time | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_function_total_time | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_ins_since_vacuum | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_stat_get_io | - | Rejected | - | - | - | - |
 | function.pg_stat_get_last_analyze_time | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_last_autoanalyze_time | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_last_autovacuum_time | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -721,7 +1114,13 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.pg_stat_get_live_tuples | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_mod_since_analyze | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_numscans | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_stat_get_progress_info | - | Rejected | - | - | - | - |
+| function.pg_stat_get_recovery_prefetch | - | Rejected | - | - | - | - |
+| function.pg_stat_get_replication_slot | - | Rejected | - | - | - | - |
+| function.pg_stat_get_slru | - | Rejected | - | - | - | - |
 | function.pg_stat_get_snapshot_timestamp | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_stat_get_subscription | - | Rejected | - | - | - | - |
+| function.pg_stat_get_subscription_stats | - | Rejected | - | - | - | - |
 | function.pg_stat_get_tuples_deleted | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_tuples_fetched | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_tuples_hot_updated | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -730,6 +1129,9 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.pg_stat_get_tuples_returned | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_tuples_updated | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_vacuum_count | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_stat_get_wal | - | Rejected | - | - | - | - |
+| function.pg_stat_get_wal_receiver | - | Rejected | - | - | - | - |
+| function.pg_stat_get_wal_senders | - | Rejected | - | - | - | - |
 | function.pg_stat_get_xact_blocks_fetched | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_xact_blocks_hit | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_xact_function_calls | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -743,10 +1145,15 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.pg_stat_get_xact_tuples_newpage_updated | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_xact_tuples_returned | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_stat_get_xact_tuples_updated | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.pg_stat_have_stats | - | Rejected | - | - | - | - |
 | function.pg_statistics_obj_is_visible | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_table_is_visible | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_table_size | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_tablespace_databases | - | Rejected | - | - | - | - |
+| function.pg_tablespace_location | - | Rejected | - | - | - | - |
 | function.pg_tablespace_size | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_timezone_abbrevs | - | Rejected | - | - | - | - |
+| function.pg_timezone_names | - | Rejected | - | - | - | - |
 | function.pg_total_relation_size | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_trigger_depth | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_ts_config_is_visible | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -757,21 +1164,43 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.pg_typeof | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_visible_in_snapshot | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.pg_wal_lsn_diff | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_wal_summary_contents | - | Rejected | - | - | - | - |
 | function.pg_walfile_name | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pg_walfile_name_offset | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.pg_xact_commit_timestamp | - | Rejected | - | - | - | - |
+| function.pg_xact_commit_timestamp_origin | - | Rejected | - | - | - | - |
+| function.pg_xact_status | - | Rejected | - | - | - | - |
+| function.phonic_encode | - | - | - | - | Rejected | - |
 | function.phraseto_tsquery | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.pi | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.plainto_tsquery | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.plpgsql_call_handler | - | Rejected | - | - | - | - |
+| function.plpgsql_inline_handler | - | Rejected | - | - | - | - |
+| function.plpgsql_validator | - | Rejected | - | - | - | - |
 | function.point | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.polygon | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.popen | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.position | Rejected | Supported | Supported | Rejected | Rejected | Supported |
+| function.postgresql_fdw_validator | - | Rejected | - | - | - | - |
 | function.pow | Rejected | Supported | Supported | Rejected | Rejected | Rejected |
 | function.power | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.powermultiset | - | - | - | - | Rejected | - |
+| function.powermultiset_by_cardinality | - | - | - | - | Rejected | - |
+| function.prediction | - | - | - | - | Rejected | - |
+| function.prediction_bounds | - | - | - | - | Rejected | - |
+| function.prediction_cost | - | - | - | - | Rejected | - |
+| function.prediction_details | - | - | - | - | Rejected | - |
+| function.prediction_probability | - | - | - | - | Rejected | - |
+| function.prediction_set | - | - | - | - | Rejected | - |
+| function.presentnnv | - | - | - | - | Rejected | - |
+| function.presentv | - | - | - | - | Rejected | - |
+| function.prev | - | - | - | - | Rejected | - |
+| function.previous | - | - | - | - | Rejected | - |
 | function.printf | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.ps_current_thread_id | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.ps_thread_id | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.qualified | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.qualify | - | - | - | - | Rejected | - |
 | function.quantize | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.querytree | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.quote | Supported | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -785,20 +1214,32 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.rand | - | - | Supported | - | - | Supported |
 | function.random | Supported | Supported | - | - | - | - |
 | function.random_bytes | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.random_normal | - | Rejected | - | - | - | - |
 | function.randomblob | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.range_agg | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.range_intersect_agg | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.range_intersect_agg_transfn | - | Rejected | - | - | - | - |
 | function.range_merge | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.rank | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.ratio_to_report | - | - | - | - | Rejected | - |
 | function.raw_to_uuid | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.rawtohex | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.rawtonhex | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.rawtoref | - | - | - | - | Rejected | - |
+| function.rdb$get_transaction_cn | - | - | - | - | - | Rejected |
 | function.rdb$role_in_use | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
+| function.rdb$system_privilege | - | - | - | - | - | Rejected |
+| function.reftohex | - | - | - | - | Rejected | - |
+| function.reftoraw | - | - | - | - | Rejected | - |
+| function.regclass | - | Rejected | - | - | - | - |
 | function.regexp_count | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.regexp_instr | Rejected | Supported | Supported | Rejected | Supported | Rejected |
+| function.regexp_like | - | Rejected | - | - | - | - |
 | function.regexp_match | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.regexp_matches | - | Rejected | - | - | - | - |
 | function.regexp_replace | Rejected | Supported | Supported | Rejected | Supported | Rejected |
 | function.regexp_split_to_array | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.regexp_split_to_table | - | Rejected | - | - | - | - |
 | function.regexp_substr | Rejected | Supported | Supported | Rejected | Supported | Rejected |
 | function.regr_avgx | Rejected | Supported | Rejected | Rejected | Supported | Supported |
 | function.regr_avgy | Rejected | Supported | Rejected | Rejected | Supported | Supported |
@@ -811,6 +1252,36 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.regr_syy | Rejected | Supported | Rejected | Rejected | Supported | Supported |
 | function.remainder | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.replace | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.retail_add_days | - | - | - | - | Rejected | - |
+| function.retail_add_months | - | - | - | - | Rejected | - |
+| function.retail_add_quarters | - | - | - | - | Rejected | - |
+| function.retail_add_weeks | - | - | - | - | Rejected | - |
+| function.retail_add_years | - | - | - | - | Rejected | - |
+| function.retail_day | - | - | - | - | Rejected | - |
+| function.retail_day_exists | - | - | - | - | Rejected | - |
+| function.retail_day_of_month | - | - | - | - | Rejected | - |
+| function.retail_day_of_quarter | - | - | - | - | Rejected | - |
+| function.retail_day_of_week | - | - | - | - | Rejected | - |
+| function.retail_day_of_year | - | - | - | - | Rejected | - |
+| function.retail_month | - | - | - | - | Rejected | - |
+| function.retail_month_end_date | - | - | - | - | Rejected | - |
+| function.retail_month_of_quarter | - | - | - | - | Rejected | - |
+| function.retail_month_of_year | - | - | - | - | Rejected | - |
+| function.retail_month_start_date | - | - | - | - | Rejected | - |
+| function.retail_quarter | - | - | - | - | Rejected | - |
+| function.retail_quarter_end_date | - | - | - | - | Rejected | - |
+| function.retail_quarter_of_year | - | - | - | - | Rejected | - |
+| function.retail_quarter_start_date | - | - | - | - | Rejected | - |
+| function.retail_week | - | - | - | - | Rejected | - |
+| function.retail_week_end_date | - | - | - | - | Rejected | - |
+| function.retail_week_of_month | - | - | - | - | Rejected | - |
+| function.retail_week_of_quarter | - | - | - | - | Rejected | - |
+| function.retail_week_of_year | - | - | - | - | Rejected | - |
+| function.retail_week_start_date | - | - | - | - | Rejected | - |
+| function.retail_year | - | - | - | - | Rejected | - |
+| function.retail_year_end_date | - | - | - | - | Rejected | - |
+| function.retail_year_number | - | - | - | - | Rejected | - |
+| function.retail_year_start_date | - | - | - | - | Rejected | - |
 | function.reverse | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.right | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.right_shift | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -820,14 +1291,36 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.round_ties_to_even | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.row_number | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.row_security_active | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.row_to_json | - | Rejected | - | - | - | - |
 | function.rowidtochar | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.rowidtonchar | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.rpad | Rejected | Supported | Supported | Rejected | Supported | Supported |
+| function.rsa_decrypt | - | - | - | - | - | Rejected |
+| function.rsa_encrypt | - | - | - | - | - | Rejected |
+| function.rsa_private | - | - | - | - | - | Rejected |
+| function.rsa_public | - | - | - | - | - | Rejected |
+| function.rsa_sign_hash | - | - | - | - | - | Rejected |
+| function.rsa_verify_hash | - | - | - | - | - | Rejected |
+| function.rtreecheck | Rejected | - | - | - | - | - |
+| function.rtreedepth | Rejected | - | - | - | - | - |
+| function.rtreenode | Rejected | - | - | - | - | - |
 | function.rtrim | Supported | Supported | Supported | Supported | Supported | Translated |
+| function.satisfies_hash_partition | - | Rejected | - | - | - | - |
 | function.scale | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.sdo_geom_key | - | - | - | - | Rejected | - |
+| function.sdo_geom_max_x | - | - | - | - | Rejected | - |
+| function.sdo_geom_max_y | - | - | - | - | Rejected | - |
+| function.sdo_geom_max_z | - | - | - | - | Rejected | - |
+| function.sdo_geom_mbb | - | - | - | - | Rejected | - |
+| function.sdo_geom_mbr | - | - | - | - | Rejected | - |
+| function.sdo_geom_min_x | - | - | - | - | Rejected | - |
+| function.sdo_geom_min_y | - | - | - | - | Rejected | - |
+| function.sdo_geom_min_z | - | - | - | - | Rejected | - |
+| function.sdo_tolerance | - | - | - | - | Rejected | - |
 | function.sec_to_time | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.session_user | Rejected | Supported | Supported | Rejected | Rejected | Rejected |
 | function.sessiontimezone | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.set | - | - | - | - | Rejected | - |
 | function.set_bit | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.set_byte | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.set_masklen | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -839,8 +1332,15 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.sha256 | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.sha384 | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.sha512 | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.shard_chunk_id | - | - | - | - | Rejected | - |
+| function.shard_chunk_id_all_ru | - | - | - | - | Rejected | - |
+| function.share_of | - | - | - | - | Rejected | - |
+| function.shd$col$map | - | - | - | - | Rejected | - |
+| function.shell_in | - | Rejected | - | - | - | - |
+| function.shell_out | - | Rejected | - | - | - | - |
 | function.shobj_description | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.sign | Rejected | Supported | Supported | Supported | Supported | Supported |
+| function.similar_escape | - | Rejected | - | - | - | - |
 | function.similar_to_escape | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.sin | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.sind | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -848,11 +1348,16 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.skewness_pop | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.skewness_samp | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.slope | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.snippet | Rejected | - | - | - | - | - |
 | function.soundex | Rejected | Rejected | Supported | Supported | Supported | Rejected |
 | function.space | Rejected | Rejected | Supported | Supported | Rejected | Rejected |
+| function.spg_poly_quad_compress | - | Rejected | - | - | - | - |
 | function.split_part | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.sqlite_compileoption_get | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.sqlite_compileoption_used | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.sqlite_crypt | Rejected | - | - | - | - | - |
+| function.sqlite_log | Rejected | - | - | - | - | - |
+| function.sqlite_offset | Rejected | - | - | - | - | - |
 | function.sqlite_source_id | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.sqlite_version | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.sqrt | Rejected | Supported | Supported | Supported | Supported | Supported |
@@ -956,7 +1461,18 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.statement_digest | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.statement_digest_text | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.statement_timestamp | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.stats_binomial_test | - | - | - | - | Rejected | - |
+| function.stats_crosstab | - | - | - | - | Rejected | - |
+| function.stats_f_test | - | - | - | - | Rejected | - |
+| function.stats_ks_test | - | - | - | - | Rejected | - |
 | function.stats_mode | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.stats_mw_test | - | - | - | - | Rejected | - |
+| function.stats_one_way_anova | - | - | - | - | Rejected | - |
+| function.stats_t_test_indep | - | - | - | - | Rejected | - |
+| function.stats_t_test_indepu | - | - | - | - | Rejected | - |
+| function.stats_t_test_one | - | - | - | - | Rejected | - |
+| function.stats_t_test_paired | - | - | - | - | Rejected | - |
+| function.stats_wsr_test | - | - | - | - | Rejected | - |
 | function.std | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.stddev | Rejected | Supported | Supported | Rejected | Supported | Rejected |
 | function.stddev_pop | Rejected | Supported | Supported | Rejected | Supported | Supported |
@@ -969,9 +1485,11 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.string_agg | Rejected | - | - | - | - | - |
 | function.string_escape | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.string_to_array | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.string_to_table | - | Rejected | - | - | - | - |
 | function.strip | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.stuff | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.subdate | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.submultiset | - | - | - | - | Rejected | - |
 | function.substr | Supported | Supported | Supported | Rejected | Supported | Rejected |
 | function.substr2 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.substr4 | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
@@ -982,19 +1500,271 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.subtime | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.subtype | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.sum | Supported | Supported | Supported | Supported | Supported | Supported |
+| function.sys_agg_etags | - | - | - | - | Rejected | - |
+| function.sys_check_privilege | - | - | - | - | Rejected | - |
+| function.sys_checkacl | - | - | - | - | Rejected | - |
+| function.sys_connect_by_path | - | - | - | - | Rejected | - |
+| function.sys_cons_any_scalar | - | - | - | - | Rejected | - |
 | function.sys_context | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.sys_ctx_contains2 | - | - | - | - | Rejected | - |
+| function.sys_ctx_mkividx | - | - | - | - | Rejected | - |
+| function.sys_ctxinfopk | - | - | - | - | Rejected | - |
+| function.sys_dburigen | - | - | - | - | Rejected | - |
+| function.sys_dir_shard_key2cid | - | - | - | - | Rejected | - |
+| function.sys_dm_rxform_chr | - | - | - | - | Rejected | - |
+| function.sys_dm_rxform_lab | - | - | - | - | Rejected | - |
+| function.sys_dm_rxform_num | - | - | - | - | Rejected | - |
+| function.sys_dom_compare | - | - | - | - | Rejected | - |
+| function.sys_et_bfile_to_raw | - | - | - | - | Rejected | - |
+| function.sys_et_blob_to_image | - | - | - | - | Rejected | - |
+| function.sys_et_image_to_blob | - | - | - | - | Rejected | - |
+| function.sys_et_raw_to_bfile | - | - | - | - | Rejected | - |
+| function.sys_extpdtxt | - | - | - | - | Rejected | - |
+| function.sys_extract_binxml | - | - | - | - | Rejected | - |
+| function.sys_extract_pk_col_from_oid | - | - | - | - | Rejected | - |
 | function.sys_extract_utc | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.sys_filter_acls | - | - | - | - | Rejected | - |
+| function.sys_fnmatches | - | - | - | - | Rejected | - |
+| function.sys_fnreplace | - | - | - | - | Rejected | - |
+| function.sys_get_aclids | - | - | - | - | Rejected | - |
+| function.sys_get_any_scalar | - | - | - | - | Rejected | - |
+| function.sys_get_col_aclids | - | - | - | - | Rejected | - |
+| function.sys_get_hash_from_etag | - | - | - | - | Rejected | - |
+| function.sys_get_privileges | - | - | - | - | Rejected | - |
+| function.sys_get_scn_from_etag | - | - | - | - | Rejected | - |
+| function.sys_gettokenid | - | - | - | - | Rejected | - |
+| function.sys_getxtival | - | - | - | - | Rejected | - |
 | function.sys_guid | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.sys_jsonconvscalar | - | - | - | - | Rejected | - |
+| function.sys_make_oid_from_pk | - | - | - | - | Rejected | - |
+| function.sys_make_xmlnodeid | - | - | - | - | Rejected | - |
+| function.sys_makexml | - | - | - | - | Rejected | - |
+| function.sys_mk_full_etag | - | - | - | - | Rejected | - |
+| function.sys_mkxmlattr | - | - | - | - | Rejected | - |
+| function.sys_mkxti | - | - | - | - | Rejected | - |
+| function.sys_obj_etag | - | - | - | - | Rejected | - |
+| function.sys_op_adt2bin | - | - | - | - | Rejected | - |
+| function.sys_op_bl2r | - | - | - | - | Rejected | - |
+| function.sys_op_c2c | - | - | - | - | Rejected | - |
+| function.sys_op_ceg | - | - | - | - | Rejected | - |
+| function.sys_op_cl2c | - | - | - | - | Rejected | - |
+| function.sys_op_combined_hash | - | - | - | - | Rejected | - |
+| function.sys_op_convert | - | - | - | - | Rejected | - |
+| function.sys_op_countchg | - | - | - | - | Rejected | - |
+| function.sys_op_csconv | - | - | - | - | Rejected | - |
+| function.sys_op_csconvtest | - | - | - | - | Rejected | - |
+| function.sys_op_csx_patch | - | - | - | - | Rejected | - |
+| function.sys_op_cume_distm | - | - | - | - | Rejected | - |
+| function.sys_op_cycled_seq | - | - | - | - | Rejected | - |
+| function.sys_op_dbupgrade_check | - | - | - | - | Rejected | - |
+| function.sys_op_dense_rankm | - | - | - | - | Rejected | - |
+| function.sys_op_descend | - | - | - | - | Rejected | - |
+| function.sys_op_distinct | - | - | - | - | Rejected | - |
+| function.sys_op_dsb_deserialize | - | - | - | - | Rejected | - |
+| function.sys_op_dsb_serialize | - | - | - | - | Rejected | - |
+| function.sys_op_dump | - | - | - | - | Rejected | - |
+| function.sys_op_dv_check | - | - | - | - | Rejected | - |
+| function.sys_op_firstm | - | - | - | - | Rejected | - |
+| function.sys_op_grouping | - | - | - | - | Rejected | - |
+| function.sys_op_guid | - | - | - | - | Rejected | - |
+| function.sys_op_iix | - | - | - | - | Rejected | - |
+| function.sys_op_interval_high_bound | - | - | - | - | Rejected | - |
+| function.sys_op_itr | - | - | - | - | Rejected | - |
+| function.sys_op_key_vector_create | - | - | - | - | Rejected | - |
+| function.sys_op_key_vector_payload | - | - | - | - | Rejected | - |
+| function.sys_op_key_vector_succeeded | - | - | - | - | Rejected | - |
+| function.sys_op_key_vector_use | - | - | - | - | Rejected | - |
+| function.sys_op_lbid | - | - | - | - | Rejected | - |
+| function.sys_op_lvl | - | - | - | - | Rejected | - |
+| function.sys_op_makeoid | - | - | - | - | Rejected | - |
+| function.sys_op_map_nonnull | - | - | - | - | Rejected | - |
+| function.sys_op_nii | - | - | - | - | Rejected | - |
+| function.sys_op_numtoraw | - | - | - | - | Rejected | - |
+| function.sys_op_obj_upd_in_txn | - | - | - | - | Rejected | - |
+| function.sys_op_oidvalue | - | - | - | - | Rejected | - |
+| function.sys_op_opnsize | - | - | - | - | Rejected | - |
+| function.sys_op_par | - | - | - | - | Rejected | - |
+| function.sys_op_pargid | - | - | - | - | Rejected | - |
+| function.sys_op_part_id | - | - | - | - | Rejected | - |
+| function.sys_op_percent_rankm | - | - | - | - | Rejected | - |
+| function.sys_op_pivot | - | - | - | - | Rejected | - |
+| function.sys_op_pmarker | - | - | - | - | Rejected | - |
+| function.sys_op_r2o | - | - | - | - | Rejected | - |
+| function.sys_op_rankm | - | - | - | - | Rejected | - |
+| function.sys_op_rawtonum | - | - | - | - | Rejected | - |
+| function.sys_op_rowidtoobj | - | - | - | - | Rejected | - |
+| function.sys_op_rpb | - | - | - | - | Rejected | - |
+| function.sys_op_tosetid | - | - | - | - | Rejected | - |
+| function.sys_op_trtb | - | - | - | - | Rejected | - |
+| function.sys_op_undescend | - | - | - | - | Rejected | - |
+| function.sys_op_user_ctx_jtrans | - | - | - | - | Rejected | - |
+| function.sys_op_vecand | - | - | - | - | Rejected | - |
+| function.sys_op_vecbit | - | - | - | - | Rejected | - |
+| function.sys_op_vecor | - | - | - | - | Rejected | - |
+| function.sys_op_vector_pos_get | - | - | - | - | Rejected | - |
+| function.sys_op_vecxor | - | - | - | - | Rejected | - |
+| function.sys_op_version | - | - | - | - | Rejected | - |
+| function.sys_op_xpthatg | - | - | - | - | Rejected | - |
+| function.sys_op_xpthidx | - | - | - | - | Rejected | - |
+| function.sys_op_xpthop | - | - | - | - | Rejected | - |
+| function.sys_op_xtrowidtoobj | - | - | - | - | Rejected | - |
+| function.sys_op_xtxt2sqlt | - | - | - | - | Rejected | - |
+| function.sys_op_zone_id | - | - | - | - | Rejected | - |
+| function.sys_optxicmp | - | - | - | - | Rejected | - |
+| function.sys_optxqcastasnq | - | - | - | - | Rejected | - |
+| function.sys_orderkey_depth | - | - | - | - | Rejected | - |
+| function.sys_orderkey_maxchild | - | - | - | - | Rejected | - |
+| function.sys_orderkey_parent | - | - | - | - | Rejected | - |
+| function.sys_path_reverse | - | - | - | - | Rejected | - |
+| function.sys_pathid_is_attr | - | - | - | - | Rejected | - |
+| function.sys_pathid_is_nmspc | - | - | - | - | Rejected | - |
+| function.sys_pathid_lastname | - | - | - | - | Rejected | - |
+| function.sys_pathid_lastnmspc | - | - | - | - | Rejected | - |
+| function.sys_plsql_count | - | - | - | - | Rejected | - |
+| function.sys_plsql_cpu | - | - | - | - | Rejected | - |
+| function.sys_plsql_io | - | - | - | - | Rejected | - |
+| function.sys_pxqextract | - | - | - | - | Rejected | - |
+| function.sys_raw_to_xsid | - | - | - | - | Rejected | - |
+| function.sys_remap_xmltype | - | - | - | - | Rejected | - |
+| function.sys_row_delta | - | - | - | - | Rejected | - |
+| function.sys_row_etag | - | - | - | - | Rejected | - |
+| function.sys_sc_2_xmlt | - | - | - | - | Rejected | - |
+| function.sys_typeid | - | - | - | - | Rejected | - |
+| function.sys_xmlanalyze | - | - | - | - | Rejected | - |
+| function.sys_xmlcontains | - | - | - | - | Rejected | - |
+| function.sys_xmlconv | - | - | - | - | Rejected | - |
+| function.sys_xmlexnsuri | - | - | - | - | Rejected | - |
+| function.sys_xmlgen | - | - | - | - | Rejected | - |
+| function.sys_xmli_loc_isnode | - | - | - | - | Rejected | - |
+| function.sys_xmli_loc_istext | - | - | - | - | Rejected | - |
+| function.sys_xmlinstr | - | - | - | - | Rejected | - |
+| function.sys_xmllocator_getsval | - | - | - | - | Rejected | - |
+| function.sys_xmlnodeid_getlocator | - | - | - | - | Rejected | - |
+| function.sys_xmlnodeid_getokey | - | - | - | - | Rejected | - |
+| function.sys_xmlnodeid_getpathid | - | - | - | - | Rejected | - |
+| function.sys_xmlnodeid_getptrid | - | - | - | - | Rejected | - |
+| function.sys_xmlnodeid_getrid | - | - | - | - | Rejected | - |
+| function.sys_xmlnodeid_getsval | - | - | - | - | Rejected | - |
+| function.sys_xmlt_2_sc | - | - | - | - | Rejected | - |
+| function.sys_xmlt_2_tbx | - | - | - | - | Rejected | - |
+| function.sys_xmltranslate | - | - | - | - | Rejected | - |
+| function.sys_xmltype2sql | - | - | - | - | Rejected | - |
+| function.sys_xor_etags | - | - | - | - | Rejected | - |
+| function.sys_xq_asqlcnv | - | - | - | - | Rejected | - |
+| function.sys_xq_atomcnvchk | - | - | - | - | Rejected | - |
+| function.sys_xq_nrng | - | - | - | - | Rejected | - |
+| function.sys_xq_pksql2xml | - | - | - | - | Rejected | - |
+| function.sys_xq_upkxml2sql | - | - | - | - | Rejected | - |
+| function.sys_xqbaseuri | - | - | - | - | Rejected | - |
+| function.sys_xqcastableerrh | - | - | - | - | Rejected | - |
+| function.sys_xqcodep2str | - | - | - | - | Rejected | - |
+| function.sys_xqcodepeq | - | - | - | - | Rejected | - |
+| function.sys_xqcon2seq | - | - | - | - | Rejected | - |
+| function.sys_xqconcat | - | - | - | - | Rejected | - |
+| function.sys_xqdelete | - | - | - | - | Rejected | - |
+| function.sys_xqdfltcolation | - | - | - | - | Rejected | - |
+| function.sys_xqdoc | - | - | - | - | Rejected | - |
+| function.sys_xqdocuri | - | - | - | - | Rejected | - |
+| function.sys_xqdurdiv | - | - | - | - | Rejected | - |
+| function.sys_xqed4uri | - | - | - | - | Rejected | - |
+| function.sys_xqendswith | - | - | - | - | Rejected | - |
+| function.sys_xqerr | - | - | - | - | Rejected | - |
+| function.sys_xqerrh | - | - | - | - | Rejected | - |
+| function.sys_xqeshtmluri | - | - | - | - | Rejected | - |
+| function.sys_xqexlobval | - | - | - | - | Rejected | - |
+| function.sys_xqexstwrp | - | - | - | - | Rejected | - |
+| function.sys_xqextract | - | - | - | - | Rejected | - |
+| function.sys_xqextrref | - | - | - | - | Rejected | - |
+| function.sys_xqexval | - | - | - | - | Rejected | - |
+| function.sys_xqfb2str | - | - | - | - | Rejected | - |
+| function.sys_xqfnbool | - | - | - | - | Rejected | - |
+| function.sys_xqfncmp | - | - | - | - | Rejected | - |
+| function.sys_xqfndatim | - | - | - | - | Rejected | - |
+| function.sys_xqfnlname | - | - | - | - | Rejected | - |
+| function.sys_xqfnnm | - | - | - | - | Rejected | - |
+| function.sys_xqfnnsuri | - | - | - | - | Rejected | - |
+| function.sys_xqfnpredtruth | - | - | - | - | Rejected | - |
+| function.sys_xqfnqnm | - | - | - | - | Rejected | - |
+| function.sys_xqfnroot | - | - | - | - | Rejected | - |
+| function.sys_xqformatnum | - | - | - | - | Rejected | - |
+| function.sys_xqftcontain | - | - | - | - | Rejected | - |
+| function.sys_xqfuncr | - | - | - | - | Rejected | - |
+| function.sys_xqgetcontent | - | - | - | - | Rejected | - |
+| function.sys_xqindxof | - | - | - | - | Rejected | - |
+| function.sys_xqinsert | - | - | - | - | Rejected | - |
+| function.sys_xqinspfx | - | - | - | - | Rejected | - |
+| function.sys_xqiri2uri | - | - | - | - | Rejected | - |
+| function.sys_xqlang | - | - | - | - | Rejected | - |
+| function.sys_xqllnmfrmqnm | - | - | - | - | Rejected | - |
+| function.sys_xqmknoderef | - | - | - | - | Rejected | - |
+| function.sys_xqnilled | - | - | - | - | Rejected | - |
+| function.sys_xqnodename | - | - | - | - | Rejected | - |
+| function.sys_xqnormspace | - | - | - | - | Rejected | - |
+| function.sys_xqnormucode | - | - | - | - | Rejected | - |
+| function.sys_xqnsp4pfx | - | - | - | - | Rejected | - |
+| function.sys_xqnspfrmqnm | - | - | - | - | Rejected | - |
+| function.sys_xqpfxfrmqnm | - | - | - | - | Rejected | - |
+| function.sys_xqpolyabs | - | - | - | - | Rejected | - |
+| function.sys_xqpolyadd | - | - | - | - | Rejected | - |
+| function.sys_xqpolycel | - | - | - | - | Rejected | - |
+| function.sys_xqpolycst | - | - | - | - | Rejected | - |
+| function.sys_xqpolycstbl | - | - | - | - | Rejected | - |
+| function.sys_xqpolydiv | - | - | - | - | Rejected | - |
+| function.sys_xqpolyflr | - | - | - | - | Rejected | - |
+| function.sys_xqpolymod | - | - | - | - | Rejected | - |
+| function.sys_xqpolymul | - | - | - | - | Rejected | - |
+| function.sys_xqpolyrnd | - | - | - | - | Rejected | - |
+| function.sys_xqpolysqrt | - | - | - | - | Rejected | - |
+| function.sys_xqpolysub | - | - | - | - | Rejected | - |
+| function.sys_xqpolyumus | - | - | - | - | Rejected | - |
+| function.sys_xqpolyupls | - | - | - | - | Rejected | - |
+| function.sys_xqpolyveq | - | - | - | - | Rejected | - |
+| function.sys_xqpolyvge | - | - | - | - | Rejected | - |
+| function.sys_xqpolyvgt | - | - | - | - | Rejected | - |
+| function.sys_xqpolyvle | - | - | - | - | Rejected | - |
+| function.sys_xqpolyvlt | - | - | - | - | Rejected | - |
+| function.sys_xqpolyvne | - | - | - | - | Rejected | - |
+| function.sys_xqref2val | - | - | - | - | Rejected | - |
+| function.sys_xqrename | - | - | - | - | Rejected | - |
+| function.sys_xqreplace | - | - | - | - | Rejected | - |
+| function.sys_xqresvuri | - | - | - | - | Rejected | - |
+| function.sys_xqrndhalf2evn | - | - | - | - | Rejected | - |
+| function.sys_xqrslvqnm | - | - | - | - | Rejected | - |
+| function.sys_xqryenvpget | - | - | - | - | Rejected | - |
+| function.sys_xqryvarget | - | - | - | - | Rejected | - |
+| function.sys_xqrywrp | - | - | - | - | Rejected | - |
+| function.sys_xqseq2con | - | - | - | - | Rejected | - |
+| function.sys_xqseq2con4xc | - | - | - | - | Rejected | - |
+| function.sys_xqseqdeepeq | - | - | - | - | Rejected | - |
+| function.sys_xqseqinsb | - | - | - | - | Rejected | - |
+| function.sys_xqseqrm | - | - | - | - | Rejected | - |
+| function.sys_xqseqrvs | - | - | - | - | Rejected | - |
+| function.sys_xqseqsub | - | - | - | - | Rejected | - |
+| function.sys_xqseqtypmatch | - | - | - | - | Rejected | - |
+| function.sys_xqstartswith | - | - | - | - | Rejected | - |
+| function.sys_xqstatburi | - | - | - | - | Rejected | - |
+| function.sys_xqstr2codep | - | - | - | - | Rejected | - |
+| function.sys_xqstrjoin | - | - | - | - | Rejected | - |
+| function.sys_xqsubstraft | - | - | - | - | Rejected | - |
+| function.sys_xqsubstrbef | - | - | - | - | Rejected | - |
+| function.sys_xqtokenize | - | - | - | - | Rejected | - |
+| function.sys_xqtreatas | - | - | - | - | Rejected | - |
+| function.sys_xqxform | - | - | - | - | Rejected | - |
+| function.sys_xsid_to_raw | - | - | - | - | Rejected | - |
 | function.sysdate | - | - | Supported | - | - | - |
 | function.system_user | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.tan | Rejected | Supported | Supported | Supported | Supported | Supported |
 | function.tand | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.tanh | Rejected | Supported | Rejected | Rejected | Supported | Supported |
+| function.tbl$or$idx$part$num | - | - | - | - | Rejected | - |
 | function.text | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.text_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.text_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.textlen | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.tidlarger | - | Rejected | - | - | - | - |
+| function.tidsmaller | - | Rejected | - | - | - | - |
 | function.time | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.time_bucket | - | - | - | - | Rejected | - |
 | function.time_format | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.time_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.time_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -1004,12 +1774,17 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.timestamp | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.timestamp_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.timestamp_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.timestamp_to_number | - | - | - | - | Rejected | - |
 | function.timestamptz | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.timestamptz_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.timestamptz_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.timetz | - | Rejected | - | - | - | - |
 | function.timetz_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.timetz_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.timezone | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.to_aclid | - | - | - | - | Rejected | - |
+| function.to_approx_count_distinct | - | - | - | - | Rejected | - |
+| function.to_approx_percentile | - | - | - | - | Rejected | - |
 | function.to_ascii | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.to_base64 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.to_bin | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
@@ -1022,8 +1797,10 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.to_days | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.to_dsinterval | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.to_hex | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.to_iso_string | - | - | - | - | Rejected | - |
 | function.to_json | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.to_jsonb | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.to_lob | - | - | - | - | Rejected | - |
 | function.to_multi_byte | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.to_nchar | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.to_nclob | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
@@ -1041,6 +1818,8 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.to_regtypemod | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.to_seconds | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.to_single_byte | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.to_time | - | - | - | - | Rejected | - |
+| function.to_time_tz | - | - | - | - | Rejected | - |
 | function.to_timestamp | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.to_timestamp_tz | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.to_tsquery | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -1056,10 +1835,16 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.trim_array | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.trim_scale | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.trunc | Rejected | Supported | Rejected | Rejected | Supported | Supported |
+| function.ts_debug | - | Rejected | - | - | - | - |
 | function.ts_delete | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.ts_filter | - | Rejected | - | - | - | - |
 | function.ts_headline | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.ts_lexize | - | Rejected | - | - | - | - |
+| function.ts_parse | - | Rejected | - | - | - | - |
 | function.ts_rank | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.ts_rank_cd | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.ts_rewrite | - | Rejected | - | - | - | - |
+| function.ts_token_type | - | Rejected | - | - | - | - |
 | function.tsmultirange | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.tsquery_phrase | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.tsrange | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -1068,10 +1853,13 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.tstzrange | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.tstzrange_subdiff | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.tsvector_to_array | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.txid_current | - | Rejected | - | - | - | - |
 | function.txid_current_if_assigned | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.txid_current_snapshot | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.txid_snapshot_xip | - | Rejected | - | - | - | - |
 | function.txid_snapshot_xmax | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.txid_snapshot_xmin | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.txid_status | - | Rejected | - | - | - | - |
 | function.txid_visible_in_snapshot | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.typeof | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.tz_offset | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
@@ -1088,7 +1876,9 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.unistr_quote | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.unix_timestamp | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.unixepoch | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.unknown | Rejected | - | - | - | - | - |
 | function.unlikely | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.unnest | - | Rejected | - | - | - | - |
 | function.updatexml | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.upper | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.upper_inc | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -1101,18 +1891,28 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.uuid_to_bin | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.uuid_to_char | Rejected | Rejected | Rejected | Rejected | Rejected | Supported |
 | function.uuid_to_raw | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.validate_conversion | - | - | - | - | Rejected | - |
 | function.validate_password_strength | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.var | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.var_pop | Rejected | Supported | Supported | Rejected | Supported | Supported |
 | function.var_samp | Rejected | Supported | Supported | Rejected | Supported | Supported |
+| function.varbit | - | Rejected | - | - | - | - |
+| function.varchar | - | Rejected | - | - | - | - |
 | function.variance | Rejected | Supported | Supported | Rejected | Supported | Rejected |
 | function.varp | Rejected | Rejected | Rejected | Supported | Rejected | Rejected |
 | function.vector | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.vector_dimension_count | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.vector_dimension_format | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.vector_distance | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.vector_embedding | - | - | - | - | Rejected | - |
+| function.vector_encode | - | - | - | - | Rejected | - |
 | function.vector_norm | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.vector_origin | - | - | - | - | Rejected | - |
+| function.vector_random | - | - | - | - | Rejected | - |
+| function.vector_random_per_row | - | - | - | - | Rejected | - |
 | function.vector_serialize | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.vector_sparse_dimension_count | - | - | - | - | Rejected | - |
+| function.vector_sparse_max_dimension_position | - | - | - | - | Rejected | - |
 | function.version | Rejected | Supported | Supported | Rejected | Rejected | Rejected |
 | function.vsize | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.websearch_to_tsquery | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
@@ -1120,20 +1920,36 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.weekofyear | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.width | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.width_bucket | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
+| function.with_expression | - | - | - | - | Rejected | - |
 | function.xid | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xid8_larger | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xid8_smaller | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xml | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.xml2object | - | - | - | - | Rejected | - |
 | function.xml_is_well_formed | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xml_is_well_formed_content | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xml_is_well_formed_document | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xmlagg | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.xmlcast | - | - | - | - | Rejected | - |
 | function.xmlcdata | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
 | function.xmlcomment | Rejected | Supported | Rejected | Rejected | Supported | Rejected |
 | function.xmlconcat | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
+| function.xmldiff | - | - | - | - | Rejected | - |
+| function.xmlexists | - | Rejected | - | - | - | - |
+| function.xmlexists2 | - | - | - | - | Rejected | - |
+| function.xmlisnode | - | - | - | - | Rejected | - |
+| function.xmlisvalid | - | - | - | - | Rejected | - |
+| function.xmlpatch | - | - | - | - | Rejected | - |
+| function.xmlquery | - | - | - | - | Rejected | - |
+| function.xmlqueryval | - | - | - | - | Rejected | - |
 | function.xmltext | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.xmltojson | - | - | - | - | Rejected | - |
+| function.xmltransform | - | - | - | - | Rejected | - |
+| function.xmltransformblob | - | - | - | - | Rejected | - |
+| function.xmlvalidate | - | Rejected | - | - | - | - |
 | function.xpath | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xpath_exists | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.xs_sys_context | - | - | - | - | Rejected | - |
 | function.yearweek | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.zeroblob | Supported | Rejected | Rejected | Rejected | Rejected | Rejected |
 | join.full | Rejected | Translated | Rejected | Translated | Translated | Translated |
@@ -1207,13 +2023,13 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L831](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L831)
-- `function.date_format` [ExpressionRules.fs L707](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L707)
-- `function.date_parse` [ExpressionRules.fs L711](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L711)
-- `function.json_extract` [ExpressionRules.fs L788](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L788)
-- `function.json_set` [ExpressionRules.fs L790](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L790)
-- `function.regex_match` [ExpressionRules.fs L684](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L684), [ExpressionRules.fs L690](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L690), [ExpressionRules.fs L691](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L691)
-- `json.path.property_chain` [Renderer.fs L1101](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L1101), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
+- `function.current_time` [ExpressionRules.fs L998](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L998)
+- `function.date_format` [ExpressionRules.fs L874](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L874)
+- `function.date_parse` [ExpressionRules.fs L878](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L878)
+- `function.json_extract` [ExpressionRules.fs L955](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L955)
+- `function.json_set` [ExpressionRules.fs L957](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L957)
+- `function.regex_match` [ExpressionRules.fs L851](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L851), [ExpressionRules.fs L857](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L857), [ExpressionRules.fs L858](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L858)
+- `json.path.property_chain` [Renderer.fs L1106](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L1106), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L645](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L645)
 - `mysql.with_delete.using` [AggregateValidation.fs L640](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L640)
@@ -1228,8 +2044,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L627](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L627)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L80](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L80)
 - `sqlserver.with_update.from` [AggregateValidation.fs L554](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L554)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L936](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L936), [ExpressionRules.fs L939](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L939)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L646](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L646), [ExpressionRules.fs L651](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L651)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L1103](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1103), [ExpressionRules.fs L1106](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1106)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L813](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L813), [ExpressionRules.fs L818](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L818)
 - `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
 
 ## Firebird
@@ -1323,7 +2139,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bin_not` (Supported) Native-only BIN_NOT accepts 1 argument(s). Types and semantics follow the server.
 - `function.bin_or` (Supported) Native-only BIN_OR accepts at least 2 argument(s). Types and semantics follow the server.
 - `function.bin_shl` (Supported) Native-only BIN_SHL accepts 2 argument(s). Types and semantics follow the server.
+- `function.bin_shl_rot` (Rejected) Native BIN_SHL_ROT requires NATIVE_BIN_SHL_ROT=1 on the corresponding target profile.
 - `function.bin_shr` (Supported) Native-only BIN_SHR accepts 2 argument(s). Types and semantics follow the server.
+- `function.bin_shr_rot` (Rejected) Native BIN_SHR_ROT requires NATIVE_BIN_SHR_ROT=1 on the corresponding target profile.
 - `function.bin_to_num` (Rejected) SQL capability 'function.bin_to_num' is unavailable for Firebird.
 - `function.bin_to_uuid` (Rejected) SQL capability 'function.bin_to_uuid' is unavailable for Firebird.
 - `function.bin_xor` (Supported) Native-only BIN_XOR accepts at least 2 argument(s). Types and semantics follow the server.
@@ -1425,6 +2243,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.dayofyear` (Rejected) SQL capability 'function.dayofyear' is unavailable for Firebird.
 - `function.decode` (Rejected) SQL capability 'function.decode' is unavailable for Firebird.
 - `function.decompose` (Rejected) SQL capability 'function.decompose' is unavailable for Firebird.
+- `function.decrypt` (Rejected) Native DECRYPT requires NATIVE_DECRYPT=1 on the corresponding target profile.
 - `function.degrees` (Rejected) SQL capability 'function.degrees' is unavailable for Firebird.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.dexp` (Rejected) SQL capability 'function.dexp' is unavailable for Firebird.
@@ -1441,6 +2260,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.empty_blob` (Rejected) SQL capability 'function.empty_blob' is unavailable for Firebird.
 - `function.empty_clob` (Rejected) SQL capability 'function.empty_clob' is unavailable for Firebird.
 - `function.encode` (Rejected) SQL capability 'function.encode' is unavailable for Firebird.
+- `function.encrypt` (Rejected) Native ENCRYPT requires NATIVE_ENCRYPT=1 on the corresponding target profile.
 - `function.erf` (Rejected) SQL capability 'function.erf' is unavailable for Firebird.
 - `function.erfc` (Rejected) SQL capability 'function.erfc' is unavailable for Firebird.
 - `function.every` (Rejected) SQL capability 'function.every' is unavailable for Firebird.
@@ -2019,7 +2839,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.raw_to_uuid` (Rejected) SQL capability 'function.raw_to_uuid' is unavailable for Firebird.
 - `function.rawtohex` (Rejected) SQL capability 'function.rawtohex' is unavailable for Firebird.
 - `function.rawtonhex` (Rejected) SQL capability 'function.rawtonhex' is unavailable for Firebird.
+- `function.rdb$get_transaction_cn` (Rejected) Native RDB$GET_TRANSACTION_CN requires NATIVE_RDB$GET_TRANSACTION_CN=1 on the corresponding target profile.
 - `function.rdb$role_in_use` (Supported) Native-only RDB$ROLE_IN_USE accepts 1 argument(s). Types and semantics follow the server.
+- `function.rdb$system_privilege` (Rejected) Native RDB$SYSTEM_PRIVILEGE requires NATIVE_RDB$SYSTEM_PRIVILEGE=1 on the corresponding target profile.
 - `function.regexp_count` (Rejected) SQL capability 'function.regexp_count' is unavailable for Firebird.
 - `function.regexp_instr` (Rejected) SQL capability 'function.regexp_instr' is unavailable for Firebird.
 - `function.regexp_match` (Rejected) SQL capability 'function.regexp_match' is unavailable for Firebird.
@@ -2049,6 +2871,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.rowidtochar` (Rejected) SQL capability 'function.rowidtochar' is unavailable for Firebird.
 - `function.rowidtonchar` (Rejected) SQL capability 'function.rowidtonchar' is unavailable for Firebird.
 - `function.rpad` (Supported) Native-only RPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.rsa_decrypt` (Rejected) Native RSA_DECRYPT requires NATIVE_RSA_DECRYPT=1 on the corresponding target profile.
+- `function.rsa_encrypt` (Rejected) Native RSA_ENCRYPT requires NATIVE_RSA_ENCRYPT=1 on the corresponding target profile.
+- `function.rsa_private` (Rejected) Native RSA_PRIVATE requires NATIVE_RSA_PRIVATE=1 on the corresponding target profile.
+- `function.rsa_public` (Rejected) Native RSA_PUBLIC requires NATIVE_RSA_PUBLIC=1 on the corresponding target profile.
+- `function.rsa_sign_hash` (Rejected) Native RSA_SIGN_HASH requires NATIVE_RSA_SIGN_HASH=1 on the corresponding target profile.
+- `function.rsa_verify_hash` (Rejected) Native RSA_VERIFY_HASH requires NATIVE_RSA_VERIFY_HASH=1 on the corresponding target profile.
 - `function.rtrim` (Translated) Firebird uses TRIM with LEADING or TRAILING for a single unqualified argument.
 - `function.scale` (Rejected) SQL capability 'function.scale' is unavailable for Firebird.
 - `function.sec_to_time` (Rejected) SQL capability 'function.sec_to_time' is unavailable for Firebird.
@@ -4861,34 +5689,65 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.add_months` (Supported) Native-only ADD_MONTHS accepts 2 argument(s). Types and semantics follow the server.
 - `function.adddate` (Rejected) SQL capability 'function.adddate' is unavailable for Oracle.
 - `function.addtime` (Rejected) SQL capability 'function.addtime' is unavailable for Oracle.
+- `function.adj_date` (Rejected) Native ADJ_DATE requires NATIVE_ADJ_DATE=1 on the corresponding target profile.
 - `function.aes_decrypt` (Rejected) SQL capability 'function.aes_decrypt' is unavailable for Oracle.
 - `function.aes_encrypt` (Rejected) SQL capability 'function.aes_encrypt' is unavailable for Oracle.
 - `function.age` (Rejected) SQL capability 'function.age' is unavailable for Oracle.
 - `function.any_value` (Supported) Native-only ANY_VALUE accepts 1 expression(s) without DISTINCT, FILTER or OVER.
+- `function.appendchildxml` (Rejected) Native APPENDCHILDXML requires NATIVE_APPENDCHILDXML=1 on the corresponding target profile.
+- `function.approx_count` (Rejected) Native APPROX_COUNT requires NATIVE_APPROX_COUNT=1 on the corresponding target profile.
 - `function.approx_count_distinct` (Supported) Native-only APPROX_COUNT_DISTINCT accepts 1 expression(s) without DISTINCT, FILTER or OVER.
+- `function.approx_count_distinct_agg` (Rejected) Native APPROX_COUNT_DISTINCT_AGG requires NATIVE_APPROX_COUNT_DISTINCT_AGG=1 on the corresponding target profile.
+- `function.approx_count_distinct_detail` (Rejected) Native APPROX_COUNT_DISTINCT_DETAIL requires NATIVE_APPROX_COUNT_DISTINCT_DETAIL=1 on the corresponding target profile.
 - `function.approx_median` (Supported) Native-only APPROX_MEDIAN accepts 1 expression(s) without DISTINCT, FILTER or OVER.
+- `function.approx_percentile` (Rejected) Native APPROX_PERCENTILE requires NATIVE_APPROX_PERCENTILE=1 on the corresponding target profile.
+- `function.approx_percentile_agg` (Rejected) Native APPROX_PERCENTILE_AGG requires NATIVE_APPROX_PERCENTILE_AGG=1 on the corresponding target profile.
+- `function.approx_percentile_detail` (Rejected) Native APPROX_PERCENTILE_DETAIL requires NATIVE_APPROX_PERCENTILE_DETAIL=1 on the corresponding target profile.
+- `function.approx_rank` (Rejected) Native APPROX_RANK requires NATIVE_APPROX_RANK=1 on the corresponding target profile.
+- `function.approx_sum` (Rejected) Native APPROX_SUM requires NATIVE_APPROX_SUM=1 on the corresponding target profile.
 - `function.area` (Rejected) SQL capability 'function.area' is unavailable for Oracle.
-- `function.array_agg` (Rejected) SQL capability 'function.array_agg' is unavailable for Oracle.
-- `function.array_append` (Rejected) SQL capability 'function.array_append' is unavailable for Oracle.
-- `function.array_cat` (Rejected) SQL capability 'function.array_cat' is unavailable for Oracle.
+- `function.array_agg` (Rejected) Native ARRAY_AGG requires NATIVE_ARRAY_AGG=1 on the corresponding target profile.
+- `function.array_append` (Rejected) Native ARRAY_APPEND requires NATIVE_ARRAY_APPEND=1 on the corresponding target profile.
+- `function.array_cat` (Rejected) Native ARRAY_CAT requires NATIVE_ARRAY_CAT=1 on the corresponding target profile.
+- `function.array_compact` (Rejected) Native ARRAY_COMPACT requires NATIVE_ARRAY_COMPACT=1 on the corresponding target profile.
+- `function.array_compare` (Rejected) Native ARRAY_COMPARE requires NATIVE_ARRAY_COMPARE=1 on the corresponding target profile.
+- `function.array_construct` (Rejected) Native ARRAY_CONSTRUCT requires NATIVE_ARRAY_CONSTRUCT=1 on the corresponding target profile.
+- `function.array_construct_compact` (Rejected) Native ARRAY_CONSTRUCT_COMPACT requires NATIVE_ARRAY_CONSTRUCT_COMPACT=1 on the corresponding target profile.
+- `function.array_contains` (Rejected) Native ARRAY_CONTAINS requires NATIVE_ARRAY_CONTAINS=1 on the corresponding target profile.
 - `function.array_dims` (Rejected) SQL capability 'function.array_dims' is unavailable for Oracle.
+- `function.array_distinct` (Rejected) Native ARRAY_DISTINCT requires NATIVE_ARRAY_DISTINCT=1 on the corresponding target profile.
+- `function.array_except` (Rejected) Native ARRAY_EXCEPT requires NATIVE_ARRAY_EXCEPT=1 on the corresponding target profile.
 - `function.array_fill` (Rejected) SQL capability 'function.array_fill' is unavailable for Oracle.
+- `function.array_flatten` (Rejected) Native ARRAY_FLATTEN requires NATIVE_ARRAY_FLATTEN=1 on the corresponding target profile.
+- `function.array_generate_range` (Rejected) Native ARRAY_GENERATE_RANGE requires NATIVE_ARRAY_GENERATE_RANGE=1 on the corresponding target profile.
+- `function.array_insert` (Rejected) Native ARRAY_INSERT requires NATIVE_ARRAY_INSERT=1 on the corresponding target profile.
+- `function.array_intersect` (Rejected) Native ARRAY_INTERSECT requires NATIVE_ARRAY_INTERSECT=1 on the corresponding target profile.
 - `function.array_larger` (Rejected) SQL capability 'function.array_larger' is unavailable for Oracle.
 - `function.array_length` (Rejected) SQL capability 'function.array_length' is unavailable for Oracle.
 - `function.array_lower` (Rejected) SQL capability 'function.array_lower' is unavailable for Oracle.
+- `function.array_max` (Rejected) Native ARRAY_MAX requires NATIVE_ARRAY_MAX=1 on the corresponding target profile.
+- `function.array_min` (Rejected) Native ARRAY_MIN requires NATIVE_ARRAY_MIN=1 on the corresponding target profile.
 - `function.array_ndims` (Rejected) SQL capability 'function.array_ndims' is unavailable for Oracle.
-- `function.array_position` (Rejected) SQL capability 'function.array_position' is unavailable for Oracle.
+- `function.array_overlap` (Rejected) Native ARRAY_OVERLAP requires NATIVE_ARRAY_OVERLAP=1 on the corresponding target profile.
+- `function.array_position` (Rejected) Native ARRAY_POSITION requires NATIVE_ARRAY_POSITION=1 on the corresponding target profile.
 - `function.array_positions` (Rejected) SQL capability 'function.array_positions' is unavailable for Oracle.
-- `function.array_prepend` (Rejected) SQL capability 'function.array_prepend' is unavailable for Oracle.
-- `function.array_remove` (Rejected) SQL capability 'function.array_remove' is unavailable for Oracle.
+- `function.array_prepend` (Rejected) Native ARRAY_PREPEND requires NATIVE_ARRAY_PREPEND=1 on the corresponding target profile.
+- `function.array_remove` (Rejected) Native ARRAY_REMOVE requires NATIVE_ARRAY_REMOVE=1 on the corresponding target profile.
+- `function.array_remove_at` (Rejected) Native ARRAY_REMOVE_AT requires NATIVE_ARRAY_REMOVE_AT=1 on the corresponding target profile.
 - `function.array_replace` (Rejected) SQL capability 'function.array_replace' is unavailable for Oracle.
 - `function.array_sample` (Rejected) SQL capability 'function.array_sample' is unavailable for Oracle.
 - `function.array_shuffle` (Rejected) SQL capability 'function.array_shuffle' is unavailable for Oracle.
+- `function.array_size` (Rejected) Native ARRAY_SIZE requires NATIVE_ARRAY_SIZE=1 on the corresponding target profile.
+- `function.array_slice` (Rejected) Native ARRAY_SLICE requires NATIVE_ARRAY_SLICE=1 on the corresponding target profile.
 - `function.array_smaller` (Rejected) SQL capability 'function.array_smaller' is unavailable for Oracle.
+- `function.array_sort` (Rejected) Native ARRAY_SORT requires NATIVE_ARRAY_SORT=1 on the corresponding target profile.
 - `function.array_to_json` (Rejected) SQL capability 'function.array_to_json' is unavailable for Oracle.
-- `function.array_to_string` (Rejected) SQL capability 'function.array_to_string' is unavailable for Oracle.
+- `function.array_to_object` (Rejected) Native ARRAY_TO_OBJECT requires NATIVE_ARRAY_TO_OBJECT=1 on the corresponding target profile.
+- `function.array_to_string` (Rejected) Native ARRAY_TO_STRING requires NATIVE_ARRAY_TO_STRING=1 on the corresponding target profile.
 - `function.array_to_tsvector` (Rejected) SQL capability 'function.array_to_tsvector' is unavailable for Oracle.
+- `function.array_union` (Rejected) Native ARRAY_UNION requires NATIVE_ARRAY_UNION=1 on the corresponding target profile.
 - `function.array_upper` (Rejected) SQL capability 'function.array_upper' is unavailable for Oracle.
+- `function.as_json` (Rejected) Native AS_JSON requires NATIVE_AS_JSON=1 on the corresponding target profile.
 - `function.ascii` (Supported) Native-only ASCII accepts 1 argument(s). Types and semantics follow the server.
 - `function.ascii_char` (Rejected) SQL capability 'function.ascii_char' is unavailable for Oracle.
 - `function.ascii_val` (Rejected) SQL capability 'function.ascii_val' is unavailable for Oracle.
@@ -4902,9 +5761,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.atand` (Rejected) SQL capability 'function.atand' is unavailable for Oracle.
 - `function.atanh` (Rejected) SQL capability 'function.atanh' is unavailable for Oracle.
 - `function.atn2` (Rejected) SQL capability 'function.atn2' is unavailable for Oracle.
+- `function.audit_data_share` (Rejected) Native AUDIT_DATA_SHARE requires NATIVE_AUDIT_DATA_SHARE=1 on the corresponding target profile.
+- `function.av_aggregate` (Rejected) Native AV_AGGREGATE requires NATIVE_AV_AGGREGATE=1 on the corresponding target profile.
+- `function.average_rank` (Rejected) Native AVERAGE_RANK requires NATIVE_AVERAGE_RANK=1 on the corresponding target profile.
 - `function.avg` (Supported) Core models AVG as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.base64_decode` (Rejected) SQL capability 'function.base64_decode' is unavailable for Oracle.
 - `function.base64_encode` (Rejected) SQL capability 'function.base64_encode' is unavailable for Oracle.
+- `function.bfilename` (Rejected) Native BFILENAME requires NATIVE_BFILENAME=1 on the corresponding target profile.
 - `function.bin` (Rejected) SQL capability 'function.bin' is unavailable for Oracle.
 - `function.bin_and` (Rejected) SQL capability 'function.bin_and' is unavailable for Oracle.
 - `function.bin_not` (Rejected) SQL capability 'function.bin_not' is unavailable for Oracle.
@@ -4914,6 +5777,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bin_to_num` (Supported) Native-only BIN_TO_NUM accepts 1 to 63 argument(s). Types and semantics follow the server.
 - `function.bin_to_uuid` (Rejected) SQL capability 'function.bin_to_uuid' is unavailable for Oracle.
 - `function.bin_xor` (Rejected) SQL capability 'function.bin_xor' is unavailable for Oracle.
+- `function.binding_count` (Rejected) Native BINDING_COUNT requires NATIVE_BINDING_COUNT=1 on the corresponding target profile.
 - `function.bit` (Rejected) SQL capability 'function.bit' is unavailable for Oracle.
 - `function.bit_and` (Rejected) SQL capability 'function.bit_and' is unavailable for Oracle.
 - `function.bit_and_agg` (Supported) Native-only BIT_AND_AGG accepts 1 expression(s) without DISTINCT, FILTER or OVER.
@@ -4926,19 +5790,52 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bitand` (Supported) Native-only BITAND accepts 2 argument(s). Types and semantics follow the server.
 - `function.bitmap_bit_position` (Supported) Native-only BITMAP_BIT_POSITION accepts 1 argument(s). Types and semantics follow the server.
 - `function.bitmap_bucket_number` (Supported) Native-only BITMAP_BUCKET_NUMBER accepts 1 argument(s). Types and semantics follow the server.
+- `function.bitmap_construct_agg` (Rejected) Native BITMAP_CONSTRUCT_AGG requires NATIVE_BITMAP_CONSTRUCT_AGG=1 on the corresponding target profile.
+- `function.bitmap_count` (Rejected) Native BITMAP_COUNT requires NATIVE_BITMAP_COUNT=1 on the corresponding target profile.
+- `function.bitmap_or_agg` (Rejected) Native BITMAP_OR_AGG requires NATIVE_BITMAP_OR_AGG=1 on the corresponding target profile.
 - `function.bitor` (Supported) Native-only BITOR accepts 2 argument(s). Types and semantics follow the server.
 - `function.bitxor` (Supported) Native-only BITXOR accepts 2 argument(s). Types and semantics follow the server.
 - `function.blob_append` (Rejected) SQL capability 'function.blob_append' is unavailable for Oracle.
 - `function.bool` (Rejected) SQL capability 'function.bool' is unavailable for Oracle.
 - `function.bool_and` (Rejected) SQL capability 'function.bool_and' is unavailable for Oracle.
 - `function.bool_or` (Rejected) SQL capability 'function.bool_or' is unavailable for Oracle.
+- `function.boolean_and_agg` (Rejected) Native BOOLEAN_AND_AGG requires NATIVE_BOOLEAN_AND_AGG=1 on the corresponding target profile.
+- `function.boolean_or_agg` (Rejected) Native BOOLEAN_OR_AGG requires NATIVE_BOOLEAN_OR_AGG=1 on the corresponding target profile.
 - `function.bound_box` (Rejected) SQL capability 'function.bound_box' is unavailable for Oracle.
 - `function.box` (Rejected) SQL capability 'function.box' is unavailable for Oracle.
 - `function.bpchar_larger` (Rejected) SQL capability 'function.bpchar_larger' is unavailable for Oracle.
 - `function.bpchar_smaller` (Rejected) SQL capability 'function.bpchar_smaller' is unavailable for Oracle.
 - `function.broadcast` (Rejected) SQL capability 'function.broadcast' is unavailable for Oracle.
 - `function.btrim` (Rejected) SQL capability 'function.btrim' is unavailable for Oracle.
-- `function.cardinality` (Rejected) SQL capability 'function.cardinality' is unavailable for Oracle.
+- `function.calendar_add_days` (Rejected) Native CALENDAR_ADD_DAYS requires NATIVE_CALENDAR_ADD_DAYS=1 on the corresponding target profile.
+- `function.calendar_add_months` (Rejected) Native CALENDAR_ADD_MONTHS requires NATIVE_CALENDAR_ADD_MONTHS=1 on the corresponding target profile.
+- `function.calendar_add_quarters` (Rejected) Native CALENDAR_ADD_QUARTERS requires NATIVE_CALENDAR_ADD_QUARTERS=1 on the corresponding target profile.
+- `function.calendar_add_weeks` (Rejected) Native CALENDAR_ADD_WEEKS requires NATIVE_CALENDAR_ADD_WEEKS=1 on the corresponding target profile.
+- `function.calendar_add_years` (Rejected) Native CALENDAR_ADD_YEARS requires NATIVE_CALENDAR_ADD_YEARS=1 on the corresponding target profile.
+- `function.calendar_day` (Rejected) Native CALENDAR_DAY requires NATIVE_CALENDAR_DAY=1 on the corresponding target profile.
+- `function.calendar_day_of_month` (Rejected) Native CALENDAR_DAY_OF_MONTH requires NATIVE_CALENDAR_DAY_OF_MONTH=1 on the corresponding target profile.
+- `function.calendar_day_of_quarter` (Rejected) Native CALENDAR_DAY_OF_QUARTER requires NATIVE_CALENDAR_DAY_OF_QUARTER=1 on the corresponding target profile.
+- `function.calendar_day_of_week` (Rejected) Native CALENDAR_DAY_OF_WEEK requires NATIVE_CALENDAR_DAY_OF_WEEK=1 on the corresponding target profile.
+- `function.calendar_day_of_year` (Rejected) Native CALENDAR_DAY_OF_YEAR requires NATIVE_CALENDAR_DAY_OF_YEAR=1 on the corresponding target profile.
+- `function.calendar_month` (Rejected) Native CALENDAR_MONTH requires NATIVE_CALENDAR_MONTH=1 on the corresponding target profile.
+- `function.calendar_month_end_date` (Rejected) Native CALENDAR_MONTH_END_DATE requires NATIVE_CALENDAR_MONTH_END_DATE=1 on the corresponding target profile.
+- `function.calendar_month_of_quarter` (Rejected) Native CALENDAR_MONTH_OF_QUARTER requires NATIVE_CALENDAR_MONTH_OF_QUARTER=1 on the corresponding target profile.
+- `function.calendar_month_of_year` (Rejected) Native CALENDAR_MONTH_OF_YEAR requires NATIVE_CALENDAR_MONTH_OF_YEAR=1 on the corresponding target profile.
+- `function.calendar_month_start_date` (Rejected) Native CALENDAR_MONTH_START_DATE requires NATIVE_CALENDAR_MONTH_START_DATE=1 on the corresponding target profile.
+- `function.calendar_quarter` (Rejected) Native CALENDAR_QUARTER requires NATIVE_CALENDAR_QUARTER=1 on the corresponding target profile.
+- `function.calendar_quarter_end_date` (Rejected) Native CALENDAR_QUARTER_END_DATE requires NATIVE_CALENDAR_QUARTER_END_DATE=1 on the corresponding target profile.
+- `function.calendar_quarter_of_year` (Rejected) Native CALENDAR_QUARTER_OF_YEAR requires NATIVE_CALENDAR_QUARTER_OF_YEAR=1 on the corresponding target profile.
+- `function.calendar_quarter_start_date` (Rejected) Native CALENDAR_QUARTER_START_DATE requires NATIVE_CALENDAR_QUARTER_START_DATE=1 on the corresponding target profile.
+- `function.calendar_since` (Rejected) Native CALENDAR_SINCE requires NATIVE_CALENDAR_SINCE=1 on the corresponding target profile.
+- `function.calendar_week` (Rejected) Native CALENDAR_WEEK requires NATIVE_CALENDAR_WEEK=1 on the corresponding target profile.
+- `function.calendar_week_end_date` (Rejected) Native CALENDAR_WEEK_END_DATE requires NATIVE_CALENDAR_WEEK_END_DATE=1 on the corresponding target profile.
+- `function.calendar_week_of_year` (Rejected) Native CALENDAR_WEEK_OF_YEAR requires NATIVE_CALENDAR_WEEK_OF_YEAR=1 on the corresponding target profile.
+- `function.calendar_week_start_date` (Rejected) Native CALENDAR_WEEK_START_DATE requires NATIVE_CALENDAR_WEEK_START_DATE=1 on the corresponding target profile.
+- `function.calendar_year` (Rejected) Native CALENDAR_YEAR requires NATIVE_CALENDAR_YEAR=1 on the corresponding target profile.
+- `function.calendar_year_end_date` (Rejected) Native CALENDAR_YEAR_END_DATE requires NATIVE_CALENDAR_YEAR_END_DATE=1 on the corresponding target profile.
+- `function.calendar_year_number` (Rejected) Native CALENDAR_YEAR_NUMBER requires NATIVE_CALENDAR_YEAR_NUMBER=1 on the corresponding target profile.
+- `function.calendar_year_start_date` (Rejected) Native CALENDAR_YEAR_START_DATE requires NATIVE_CALENDAR_YEAR_START_DATE=1 on the corresponding target profile.
+- `function.cardinality` (Rejected) Native CARDINALITY requires NATIVE_CARDINALITY=1 on the corresponding target profile.
 - `function.cashlarger` (Rejected) SQL capability 'function.cashlarger' is unavailable for Oracle.
 - `function.cashsmaller` (Rejected) SQL capability 'function.cashsmaller' is unavailable for Oracle.
 - `function.cbrt` (Rejected) SQL capability 'function.cbrt' is unavailable for Oracle.
@@ -4947,14 +5844,24 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.char` (Rejected) SQL capability 'function.char' is unavailable for Oracle.
 - `function.char_to_uuid` (Rejected) SQL capability 'function.char_to_uuid' is unavailable for Oracle.
 - `function.chartorowid` (Supported) Native-only CHARTOROWID accepts 1 argument(s). Types and semantics follow the server.
+- `function.checksum` (Rejected) Native CHECKSUM requires NATIVE_CHECKSUM=1 on the corresponding target profile.
 - `function.chr` (Supported) Native-only CHR accepts 1 argument(s). Types and semantics follow the server.
 - `function.cidr` (Rejected) SQL capability 'function.cidr' is unavailable for Oracle.
 - `function.circle` (Rejected) SQL capability 'function.circle' is unavailable for Oracle.
+- `function.classifier` (Rejected) Native CLASSIFIER requires NATIVE_CLASSIFIER=1 on the corresponding target profile.
 - `function.clock_timestamp` (Rejected) SQL capability 'function.clock_timestamp' is unavailable for Oracle.
+- `function.cluster_details` (Rejected) Native CLUSTER_DETAILS requires NATIVE_CLUSTER_DETAILS=1 on the corresponding target profile.
+- `function.cluster_distance` (Rejected) Native CLUSTER_DISTANCE requires NATIVE_CLUSTER_DISTANCE=1 on the corresponding target profile.
+- `function.cluster_id` (Rejected) Native CLUSTER_ID requires NATIVE_CLUSTER_ID=1 on the corresponding target profile.
+- `function.cluster_probability` (Rejected) Native CLUSTER_PROBABILITY requires NATIVE_CLUSTER_PROBABILITY=1 on the corresponding target profile.
+- `function.cluster_set` (Rejected) Native CLUSTER_SET requires NATIVE_CLUSTER_SET=1 on the corresponding target profile.
+- `function.co_auth_ind` (Rejected) Native CO_AUTH_IND requires NATIVE_CO_AUTH_IND=1 on the corresponding target profile.
 - `function.coalesce` (Supported) Core models COALESCE with at least two arguments. Type coercion follows the target.
 - `function.coercibility` (Rejected) SQL capability 'function.coercibility' is unavailable for Oracle.
 - `function.col_description` (Rejected) SQL capability 'function.col_description' is unavailable for Oracle.
+- `function.collate` (Rejected) Native COLLATE requires NATIVE_COLLATE=1 on the corresponding target profile.
 - `function.collation` (Supported) Native-only COLLATION accepts 1 argument(s). Types and semantics follow the server.
+- `function.columns` (Rejected) Native COLUMNS requires NATIVE_COLUMNS=1 on the corresponding target profile.
 - `function.compare_decfloat` (Rejected) SQL capability 'function.compare_decfloat' is unavailable for Oracle.
 - `function.compose` (Supported) Native-only COMPOSE accepts 1 argument(s). Types and semantics follow the server.
 - `function.compress` (Rejected) SQL capability 'function.compress' is unavailable for Oracle.
@@ -4975,6 +5882,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.convert_to` (Rejected) SQL capability 'function.convert_to' is unavailable for Oracle.
 - `function.convert_tz` (Rejected) SQL capability 'function.convert_tz' is unavailable for Oracle.
 - `function.corr` (Supported) Native-only CORR accepts 2 expression(s) without DISTINCT, FILTER or OVER.
+- `function.corr_k` (Rejected) Native CORR_K requires NATIVE_CORR_K=1 on the corresponding target profile.
+- `function.corr_s` (Rejected) Native CORR_S requires NATIVE_CORR_S=1 on the corresponding target profile.
 - `function.cos` (Supported) Core models COS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.cosd` (Rejected) SQL capability 'function.cosd' is unavailable for Oracle.
 - `function.cosh` (Supported) Native-only COSH accepts 1 argument(s). Types and semantics follow the server.
@@ -4986,6 +5895,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.covar_samp` (Supported) Native-only COVAR_SAMP accepts 2 expression(s) without DISTINCT, FILTER or OVER.
 - `function.crc32` (Rejected) SQL capability 'function.crc32' is unavailable for Oracle.
 - `function.crypt_hash` (Rejected) SQL capability 'function.crypt_hash' is unavailable for Oracle.
+- `function.csconvert` (Rejected) Native CSCONVERT requires NATIVE_CSCONVERT=1 on the corresponding target profile.
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.curdate` (Rejected) SQL capability 'function.curdate' is unavailable for Oracle.
 - `function.current_database` (Rejected) SQL capability 'function.current_database' is unavailable for Oracle.
@@ -4993,14 +5903,20 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.current_schema` (Rejected) SQL capability 'function.current_schema' is unavailable for Oracle.
 - `function.current_schemas` (Rejected) SQL capability 'function.current_schemas' is unavailable for Oracle.
 - `function.current_user` (Rejected) SQL capability 'function.current_user' is unavailable for Oracle.
+- `function.currentv` (Rejected) Native CURRENTV requires NATIVE_CURRENTV=1 on the corresponding target profile.
 - `function.curtime` (Rejected) SQL capability 'function.curtime' is unavailable for Oracle.
+- `function.cv` (Rejected) Native CV requires NATIVE_CV=1 on the corresponding target profile.
 - `function.datalength` (Rejected) SQL capability 'function.datalength' is unavailable for Oracle.
+- `function.dataobj_to_mat_partition` (Rejected) Native DATAOBJ_TO_MAT_PARTITION requires NATIVE_DATAOBJ_TO_MAT_PARTITION=1 on the corresponding target profile.
+- `function.dataobj_to_partition` (Rejected) Native DATAOBJ_TO_PARTITION requires NATIVE_DATAOBJ_TO_PARTITION=1 on the corresponding target profile.
 - `function.date_add` (Rejected) SQL capability 'function.date_add' is unavailable for Oracle.
 - `function.date_bin` (Rejected) SQL capability 'function.date_bin' is unavailable for Oracle.
 - `function.date_larger` (Rejected) SQL capability 'function.date_larger' is unavailable for Oracle.
 - `function.date_smaller` (Rejected) SQL capability 'function.date_smaller' is unavailable for Oracle.
 - `function.date_subtract` (Rejected) SQL capability 'function.date_subtract' is unavailable for Oracle.
 - `function.date_trunc` (Rejected) SQL capability 'function.date_trunc' is unavailable for Oracle.
+- `function.dateadd` (Rejected) Native DATEADD requires NATIVE_DATEADD=1 on the corresponding target profile.
+- `function.datediff` (Rejected) Native DATEDIFF requires NATIVE_DATEDIFF=1 on the corresponding target profile.
 - `function.datemultirange` (Rejected) SQL capability 'function.datemultirange' is unavailable for Oracle.
 - `function.daterange` (Rejected) SQL capability 'function.daterange' is unavailable for Oracle.
 - `function.daterange_canonical` (Rejected) SQL capability 'function.daterange_canonical' is unavailable for Oracle.
@@ -5010,10 +5926,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.dayofmonth` (Rejected) SQL capability 'function.dayofmonth' is unavailable for Oracle.
 - `function.dayofweek` (Rejected) SQL capability 'function.dayofweek' is unavailable for Oracle.
 - `function.dayofyear` (Rejected) SQL capability 'function.dayofyear' is unavailable for Oracle.
+- `function.dbstr2utf8` (Rejected) Native DBSTR2UTF8 requires NATIVE_DBSTR2UTF8=1 on the corresponding target profile.
 - `function.decode` (Supported) Native-only DECODE accepts 3 to 255 argument(s). Types and semantics follow the server.
 - `function.decompose` (Supported) Native-only DECOMPOSE accepts 1 argument(s). Types and semantics follow the server.
 - `function.degrees` (Rejected) SQL capability 'function.degrees' is unavailable for Oracle.
+- `function.deletexml` (Rejected) Native DELETEXML requires NATIVE_DELETEXML=1 on the corresponding target profile.
 - `function.dense_rank` (Supported) Core models DENSE_RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.deref` (Rejected) Native DEREF requires NATIVE_DEREF=1 on the corresponding target profile.
 - `function.dexp` (Rejected) SQL capability 'function.dexp' is unavailable for Oracle.
 - `function.diagonal` (Rejected) SQL capability 'function.diagonal' is unavailable for Oracle.
 - `function.diameter` (Rejected) SQL capability 'function.diameter' is unavailable for Oracle.
@@ -5021,6 +5940,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.div` (Rejected) SQL capability 'function.div' is unavailable for Oracle.
 - `function.dlog1` (Rejected) SQL capability 'function.dlog1' is unavailable for Oracle.
 - `function.dlog10` (Rejected) SQL capability 'function.dlog10' is unavailable for Oracle.
+- `function.domain_check` (Rejected) Native DOMAIN_CHECK requires NATIVE_DOMAIN_CHECK=1 on the corresponding target profile.
+- `function.domain_check_type` (Rejected) Native DOMAIN_CHECK_TYPE requires NATIVE_DOMAIN_CHECK_TYPE=1 on the corresponding target profile.
+- `function.domain_display` (Rejected) Native DOMAIN_DISPLAY requires NATIVE_DOMAIN_DISPLAY=1 on the corresponding target profile.
+- `function.domain_name` (Rejected) Native DOMAIN_NAME requires NATIVE_DOMAIN_NAME=1 on the corresponding target profile.
+- `function.domain_order` (Rejected) Native DOMAIN_ORDER requires NATIVE_DOMAIN_ORDER=1 on the corresponding target profile.
 - `function.dround` (Rejected) SQL capability 'function.dround' is unavailable for Oracle.
 - `function.dtrunc` (Rejected) SQL capability 'function.dtrunc' is unavailable for Oracle.
 - `function.dump` (Supported) Native-only DUMP accepts 1 to 4 argument(s). Types and semantics follow the server.
@@ -5030,16 +5954,52 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.encode` (Rejected) SQL capability 'function.encode' is unavailable for Oracle.
 - `function.erf` (Rejected) SQL capability 'function.erf' is unavailable for Oracle.
 - `function.erfc` (Rejected) SQL capability 'function.erfc' is unavailable for Oracle.
+- `function.etag_matches` (Rejected) Native ETAG_MATCHES requires NATIVE_ETAG_MATCHES=1 on the corresponding target profile.
 - `function.every` (Rejected) SQL capability 'function.every' is unavailable for Oracle.
+- `function.existsnode` (Rejected) Native EXISTSNODE requires NATIVE_EXISTSNODE=1 on the corresponding target profile.
 - `function.exp` (Supported) Core models EXP as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.export_set` (Rejected) SQL capability 'function.export_set' is unavailable for Oracle.
-- `function.extractvalue` (Rejected) SQL capability 'function.extractvalue' is unavailable for Oracle.
+- `function.extractclobxml` (Rejected) Native EXTRACTCLOBXML requires NATIVE_EXTRACTCLOBXML=1 on the corresponding target profile.
+- `function.extractvalue` (Rejected) Native EXTRACTVALUE requires NATIVE_EXTRACTVALUE=1 on the corresponding target profile.
 - `function.factorial` (Rejected) SQL capability 'function.factorial' is unavailable for Oracle.
 - `function.family` (Rejected) SQL capability 'function.family' is unavailable for Oracle.
+- `function.feature_compare` (Rejected) Native FEATURE_COMPARE requires NATIVE_FEATURE_COMPARE=1 on the corresponding target profile.
+- `function.feature_details` (Rejected) Native FEATURE_DETAILS requires NATIVE_FEATURE_DETAILS=1 on the corresponding target profile.
+- `function.feature_id` (Rejected) Native FEATURE_ID requires NATIVE_FEATURE_ID=1 on the corresponding target profile.
+- `function.feature_set` (Rejected) Native FEATURE_SET requires NATIVE_FEATURE_SET=1 on the corresponding target profile.
+- `function.feature_value` (Rejected) Native FEATURE_VALUE requires NATIVE_FEATURE_VALUE=1 on the corresponding target profile.
 - `function.field` (Rejected) SQL capability 'function.field' is unavailable for Oracle.
 - `function.find_in_set` (Rejected) SQL capability 'function.find_in_set' is unavailable for Oracle.
+- `function.first` (Rejected) Native FIRST requires NATIVE_FIRST=1 on the corresponding target profile.
 - `function.first_day` (Rejected) SQL capability 'function.first_day' is unavailable for Oracle.
 - `function.first_value` (Supported) Core models FIRST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.fiscal_add_days` (Rejected) Native FISCAL_ADD_DAYS requires NATIVE_FISCAL_ADD_DAYS=1 on the corresponding target profile.
+- `function.fiscal_add_months` (Rejected) Native FISCAL_ADD_MONTHS requires NATIVE_FISCAL_ADD_MONTHS=1 on the corresponding target profile.
+- `function.fiscal_add_quarters` (Rejected) Native FISCAL_ADD_QUARTERS requires NATIVE_FISCAL_ADD_QUARTERS=1 on the corresponding target profile.
+- `function.fiscal_add_weeks` (Rejected) Native FISCAL_ADD_WEEKS requires NATIVE_FISCAL_ADD_WEEKS=1 on the corresponding target profile.
+- `function.fiscal_add_years` (Rejected) Native FISCAL_ADD_YEARS requires NATIVE_FISCAL_ADD_YEARS=1 on the corresponding target profile.
+- `function.fiscal_day` (Rejected) Native FISCAL_DAY requires NATIVE_FISCAL_DAY=1 on the corresponding target profile.
+- `function.fiscal_day_of_month` (Rejected) Native FISCAL_DAY_OF_MONTH requires NATIVE_FISCAL_DAY_OF_MONTH=1 on the corresponding target profile.
+- `function.fiscal_day_of_quarter` (Rejected) Native FISCAL_DAY_OF_QUARTER requires NATIVE_FISCAL_DAY_OF_QUARTER=1 on the corresponding target profile.
+- `function.fiscal_day_of_week` (Rejected) Native FISCAL_DAY_OF_WEEK requires NATIVE_FISCAL_DAY_OF_WEEK=1 on the corresponding target profile.
+- `function.fiscal_day_of_year` (Rejected) Native FISCAL_DAY_OF_YEAR requires NATIVE_FISCAL_DAY_OF_YEAR=1 on the corresponding target profile.
+- `function.fiscal_month` (Rejected) Native FISCAL_MONTH requires NATIVE_FISCAL_MONTH=1 on the corresponding target profile.
+- `function.fiscal_month_end_date` (Rejected) Native FISCAL_MONTH_END_DATE requires NATIVE_FISCAL_MONTH_END_DATE=1 on the corresponding target profile.
+- `function.fiscal_month_of_quarter` (Rejected) Native FISCAL_MONTH_OF_QUARTER requires NATIVE_FISCAL_MONTH_OF_QUARTER=1 on the corresponding target profile.
+- `function.fiscal_month_of_year` (Rejected) Native FISCAL_MONTH_OF_YEAR requires NATIVE_FISCAL_MONTH_OF_YEAR=1 on the corresponding target profile.
+- `function.fiscal_month_start_date` (Rejected) Native FISCAL_MONTH_START_DATE requires NATIVE_FISCAL_MONTH_START_DATE=1 on the corresponding target profile.
+- `function.fiscal_quarter` (Rejected) Native FISCAL_QUARTER requires NATIVE_FISCAL_QUARTER=1 on the corresponding target profile.
+- `function.fiscal_quarter_end_date` (Rejected) Native FISCAL_QUARTER_END_DATE requires NATIVE_FISCAL_QUARTER_END_DATE=1 on the corresponding target profile.
+- `function.fiscal_quarter_of_year` (Rejected) Native FISCAL_QUARTER_OF_YEAR requires NATIVE_FISCAL_QUARTER_OF_YEAR=1 on the corresponding target profile.
+- `function.fiscal_quarter_start_date` (Rejected) Native FISCAL_QUARTER_START_DATE requires NATIVE_FISCAL_QUARTER_START_DATE=1 on the corresponding target profile.
+- `function.fiscal_week` (Rejected) Native FISCAL_WEEK requires NATIVE_FISCAL_WEEK=1 on the corresponding target profile.
+- `function.fiscal_week_end_date` (Rejected) Native FISCAL_WEEK_END_DATE requires NATIVE_FISCAL_WEEK_END_DATE=1 on the corresponding target profile.
+- `function.fiscal_week_of_year` (Rejected) Native FISCAL_WEEK_OF_YEAR requires NATIVE_FISCAL_WEEK_OF_YEAR=1 on the corresponding target profile.
+- `function.fiscal_week_start_date` (Rejected) Native FISCAL_WEEK_START_DATE requires NATIVE_FISCAL_WEEK_START_DATE=1 on the corresponding target profile.
+- `function.fiscal_year` (Rejected) Native FISCAL_YEAR requires NATIVE_FISCAL_YEAR=1 on the corresponding target profile.
+- `function.fiscal_year_end_date` (Rejected) Native FISCAL_YEAR_END_DATE requires NATIVE_FISCAL_YEAR_END_DATE=1 on the corresponding target profile.
+- `function.fiscal_year_number` (Rejected) Native FISCAL_YEAR_NUMBER requires NATIVE_FISCAL_YEAR_NUMBER=1 on the corresponding target profile.
+- `function.fiscal_year_start_date` (Rejected) Native FISCAL_YEAR_START_DATE requires NATIVE_FISCAL_YEAR_START_DATE=1 on the corresponding target profile.
 - `function.float4` (Rejected) SQL capability 'function.float4' is unavailable for Oracle.
 - `function.float4larger` (Rejected) SQL capability 'function.float4larger' is unavailable for Oracle.
 - `function.float4smaller` (Rejected) SQL capability 'function.float4smaller' is unavailable for Oracle.
@@ -5056,12 +6016,15 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.from_tz` (Supported) Native-only FROM_TZ accepts 2 argument(s). Types and semantics follow the server.
 - `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for Oracle.
 - `function.fts5_source_id` (Rejected) SQL capability 'function.fts5_source_id' is unavailable for Oracle.
+- `function.fuzzy_match` (Rejected) Native FUZZY_MATCH requires NATIVE_FUZZY_MATCH=1 on the corresponding target profile.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for Oracle.
 - `function.gen_random_uuid` (Rejected) SQL capability 'function.gen_random_uuid' is unavailable for Oracle.
 - `function.gen_uuid` (Rejected) SQL capability 'function.gen_uuid' is unavailable for Oracle.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' is unavailable for Oracle.
 - `function.get_byte` (Rejected) SQL capability 'function.get_byte' is unavailable for Oracle.
 - `function.get_current_ts_config` (Rejected) SQL capability 'function.get_current_ts_config' is unavailable for Oracle.
+- `function.get_mvispec` (Rejected) Native GET_MVISPEC requires NATIVE_GET_MVISPEC=1 on the corresponding target profile.
+- `function.get_mvispecs` (Rejected) Native GET_MVISPECS requires NATIVE_GET_MVISPECS=1 on the corresponding target profile.
 - `function.getdatabaseencoding` (Rejected) SQL capability 'function.getdatabaseencoding' is unavailable for Oracle.
 - `function.glob` (Rejected) SQL capability 'function.glob' is unavailable for Oracle.
 - `function.greatest` (Supported) Native-only GREATEST accepts at least 1 argument(s). Types and semantics follow the server.
@@ -5070,6 +6033,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.grouping_id` (Supported) Native-only GROUPING_ID accepts 1 to 63 argument(s). Types and semantics follow the server.
 - `function.gtid_subset` (Rejected) SQL capability 'function.gtid_subset' is unavailable for Oracle.
 - `function.gtid_subtract` (Rejected) SQL capability 'function.gtid_subtract' is unavailable for Oracle.
+- `function.hamming_distance` (Rejected) Native HAMMING_DISTANCE requires NATIVE_HAMMING_DISTANCE=1 on the corresponding target profile.
 - `function.has_any_column_privilege` (Rejected) SQL capability 'function.has_any_column_privilege' is unavailable for Oracle.
 - `function.has_column_privilege` (Rejected) SQL capability 'function.has_column_privilege' is unavailable for Oracle.
 - `function.has_database_privilege` (Rejected) SQL capability 'function.has_database_privilege' is unavailable for Oracle.
@@ -5089,6 +6053,20 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.hex_decode` (Rejected) SQL capability 'function.hex_decode' is unavailable for Oracle.
 - `function.hex_encode` (Rejected) SQL capability 'function.hex_encode' is unavailable for Oracle.
 - `function.hextoraw` (Supported) Native-only HEXTORAW accepts 1 argument(s). Types and semantics follow the server.
+- `function.hextoref` (Rejected) Native HEXTOREF requires NATIVE_HEXTOREF=1 on the corresponding target profile.
+- `function.hier_caption` (Rejected) Native HIER_CAPTION requires NATIVE_HIER_CAPTION=1 on the corresponding target profile.
+- `function.hier_child_count` (Rejected) Native HIER_CHILD_COUNT requires NATIVE_HIER_CHILD_COUNT=1 on the corresponding target profile.
+- `function.hier_column` (Rejected) Native HIER_COLUMN requires NATIVE_HIER_COLUMN=1 on the corresponding target profile.
+- `function.hier_count` (Rejected) Native HIER_COUNT requires NATIVE_HIER_COUNT=1 on the corresponding target profile.
+- `function.hier_depth` (Rejected) Native HIER_DEPTH requires NATIVE_HIER_DEPTH=1 on the corresponding target profile.
+- `function.hier_description` (Rejected) Native HIER_DESCRIPTION requires NATIVE_HIER_DESCRIPTION=1 on the corresponding target profile.
+- `function.hier_has_children` (Rejected) Native HIER_HAS_CHILDREN requires NATIVE_HIER_HAS_CHILDREN=1 on the corresponding target profile.
+- `function.hier_level` (Rejected) Native HIER_LEVEL requires NATIVE_HIER_LEVEL=1 on the corresponding target profile.
+- `function.hier_listagg` (Rejected) Native HIER_LISTAGG requires NATIVE_HIER_LISTAGG=1 on the corresponding target profile.
+- `function.hier_member_name` (Rejected) Native HIER_MEMBER_NAME requires NATIVE_HIER_MEMBER_NAME=1 on the corresponding target profile.
+- `function.hier_member_unique_name` (Rejected) Native HIER_MEMBER_UNIQUE_NAME requires NATIVE_HIER_MEMBER_UNIQUE_NAME=1 on the corresponding target profile.
+- `function.hier_order` (Rejected) Native HIER_ORDER requires NATIVE_HIER_ORDER=1 on the corresponding target profile.
+- `function.hier_position` (Rejected) Native HIER_POSITION requires NATIVE_HIER_POSITION=1 on the corresponding target profile.
 - `function.host` (Rejected) SQL capability 'function.host' is unavailable for Oracle.
 - `function.hostmask` (Rejected) SQL capability 'function.hostmask' is unavailable for Oracle.
 - `function.icu_version` (Rejected) SQL capability 'function.icu_version' is unavailable for Oracle.
@@ -5102,6 +6080,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.inet_same_family` (Rejected) SQL capability 'function.inet_same_family' is unavailable for Oracle.
 - `function.initcap` (Supported) Native-only INITCAP accepts 1 argument(s). Types and semantics follow the server.
 - `function.inner_product` (Rejected) SQL capability 'function.inner_product' requires the tested Oracle 23.26+ profile.
+- `function.insertchildxml` (Rejected) Native INSERTCHILDXML requires NATIVE_INSERTCHILDXML=1 on the corresponding target profile.
+- `function.insertchildxmlafter` (Rejected) Native INSERTCHILDXMLAFTER requires NATIVE_INSERTCHILDXMLAFTER=1 on the corresponding target profile.
+- `function.insertchildxmlbefore` (Rejected) Native INSERTCHILDXMLBEFORE requires NATIVE_INSERTCHILDXMLBEFORE=1 on the corresponding target profile.
+- `function.insertxmlafter` (Rejected) Native INSERTXMLAFTER requires NATIVE_INSERTXMLAFTER=1 on the corresponding target profile.
+- `function.insertxmlbefore` (Rejected) Native INSERTXMLBEFORE requires NATIVE_INSERTXMLBEFORE=1 on the corresponding target profile.
 - `function.instr2` (Supported) Native-only INSTR2 accepts 2 to 4 argument(s). Types and semantics follow the server.
 - `function.instr4` (Supported) Native-only INSTR4 accepts 2 to 4 argument(s). Types and semantics follow the server.
 - `function.instrb` (Supported) Native-only INSTRB accepts 2 to 4 argument(s). Types and semantics follow the server.
@@ -5149,6 +6132,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.isparallel` (Rejected) SQL capability 'function.isparallel' is unavailable for Oracle.
 - `function.isperp` (Rejected) SQL capability 'function.isperp' is unavailable for Oracle.
 - `function.isvertical` (Rejected) SQL capability 'function.isvertical' is unavailable for Oracle.
+- `function.jaccard_distance` (Rejected) Native JACCARD_DISTANCE requires NATIVE_JACCARD_DISTANCE=1 on the corresponding target profile.
 - `function.json` (Rejected) SQL capability 'function.json' requires the tested Oracle 23.26+ profile.
 - `function.json_agg` (Rejected) SQL capability 'function.json_agg' is unavailable for Oracle.
 - `function.json_agg_strict` (Rejected) SQL capability 'function.json_agg_strict' is unavailable for Oracle.
@@ -5159,15 +6143,24 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_arrayagg` (Supported) Native-only JSON_ARRAYAGG accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.json_build_array` (Rejected) SQL capability 'function.json_build_array' is unavailable for Oracle.
 - `function.json_build_object` (Rejected) SQL capability 'function.json_build_object' is unavailable for Oracle.
+- `function.json_cast` (Rejected) Native JSON_CAST requires NATIVE_JSON_CAST=1 on the corresponding target profile.
+- `function.json_check` (Rejected) Native JSON_CHECK requires NATIVE_JSON_CHECK=1 on the corresponding target profile.
+- `function.json_command` (Rejected) Native JSON_COMMAND requires NATIVE_JSON_COMMAND=1 on the corresponding target profile.
+- `function.json_compare` (Rejected) Native JSON_COMPARE requires NATIVE_JSON_COMPARE=1 on the corresponding target profile.
 - `function.json_contains` (Rejected) SQL capability 'function.json_contains' is unavailable for Oracle.
 - `function.json_contains_path` (Rejected) SQL capability 'function.json_contains_path' is unavailable for Oracle.
 - `function.json_depth` (Rejected) SQL capability 'function.json_depth' is unavailable for Oracle.
+- `function.json_diff` (Rejected) Native JSON_DIFF requires NATIVE_JSON_DIFF=1 on the corresponding target profile.
 - `function.json_equal` (Supported) Native-only JSON_EQUAL accepts 2 argument(s). Types and semantics follow the server.
 - `function.json_error_position` (Rejected) SQL capability 'function.json_error_position' is unavailable for Oracle.
+- `function.json_execute` (Rejected) Native JSON_EXECUTE requires NATIVE_JSON_EXECUTE=1 on the corresponding target profile.
+- `function.json_exists` (Rejected) Native JSON_EXISTS requires NATIVE_JSON_EXISTS=1 on the corresponding target profile.
 - `function.json_extract_path` (Rejected) SQL capability 'function.json_extract_path' is unavailable for Oracle.
 - `function.json_extract_path_text` (Rejected) SQL capability 'function.json_extract_path_text' is unavailable for Oracle.
 - `function.json_group_array` (Rejected) SQL capability 'function.json_group_array' is unavailable for Oracle.
 - `function.json_group_object` (Rejected) SQL capability 'function.json_group_object' is unavailable for Oracle.
+- `function.json_hash` (Rejected) Native JSON_HASH requires NATIVE_JSON_HASH=1 on the corresponding target profile.
+- `function.json_id` (Rejected) Native JSON_ID requires NATIVE_JSON_ID=1 on the corresponding target profile.
 - `function.json_insert` (Rejected) SQL capability 'function.json_insert' is unavailable for Oracle.
 - `function.json_keys` (Rejected) SQL capability 'function.json_keys' is unavailable for Oracle.
 - `function.json_length` (Rejected) SQL capability 'function.json_length' is unavailable for Oracle.
@@ -5175,17 +6168,19 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_merge_patch` (Rejected) SQL capability 'function.json_merge_patch' is unavailable for Oracle.
 - `function.json_merge_preserve` (Rejected) SQL capability 'function.json_merge_preserve' is unavailable for Oracle.
 - `function.json_mergepatch` (Supported) Native-only JSON_MERGEPATCH accepts 2 argument(s). Types and semantics follow the server.
+- `function.json_mkmvi` (Rejected) Native JSON_MKMVI requires NATIVE_JSON_MKMVI=1 on the corresponding target profile.
 - `function.json_modify` (Rejected) SQL capability 'function.json_modify' is unavailable for Oracle.
-- `function.json_object` (Rejected) SQL capability 'function.json_object' is unavailable for Oracle.
+- `function.json_object` (Rejected) Native JSON_OBJECT requires NATIVE_JSON_OBJECT=1 on the corresponding target profile.
 - `function.json_object_agg` (Rejected) SQL capability 'function.json_object_agg' is unavailable for Oracle.
 - `function.json_object_agg_strict` (Rejected) SQL capability 'function.json_object_agg_strict' is unavailable for Oracle.
 - `function.json_object_agg_unique` (Rejected) SQL capability 'function.json_object_agg_unique' is unavailable for Oracle.
 - `function.json_object_agg_unique_strict` (Rejected) SQL capability 'function.json_object_agg_unique_strict' is unavailable for Oracle.
-- `function.json_objectagg` (Rejected) SQL capability 'function.json_objectagg' is unavailable for Oracle.
+- `function.json_objectagg` (Rejected) Native JSON_OBJECTAGG requires NATIVE_JSON_OBJECTAGG=1 on the corresponding target profile.
 - `function.json_overlaps` (Rejected) SQL capability 'function.json_overlaps' is unavailable for Oracle.
-- `function.json_patch` (Rejected) SQL capability 'function.json_patch' is unavailable for Oracle.
+- `function.json_patch` (Rejected) Native JSON_PATCH requires NATIVE_JSON_PATCH=1 on the corresponding target profile.
 - `function.json_pretty` (Rejected) SQL capability 'function.json_pretty' is unavailable for Oracle.
-- `function.json_query` (Rejected) SQL capability 'function.json_query' is unavailable for Oracle.
+- `function.json_projectpaths` (Rejected) Native JSON_PROJECTPATHS requires NATIVE_JSON_PROJECTPATHS=1 on the corresponding target profile.
+- `function.json_query` (Rejected) Native JSON_QUERY requires NATIVE_JSON_QUERY=1 on the corresponding target profile.
 - `function.json_quote` (Rejected) SQL capability 'function.json_quote' is unavailable for Oracle.
 - `function.json_remove` (Rejected) SQL capability 'function.json_remove' is unavailable for Oracle.
 - `function.json_replace` (Rejected) SQL capability 'function.json_replace' is unavailable for Oracle.
@@ -5197,12 +6192,14 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_storage_free` (Rejected) SQL capability 'function.json_storage_free' is unavailable for Oracle.
 - `function.json_storage_size` (Rejected) SQL capability 'function.json_storage_size' is unavailable for Oracle.
 - `function.json_strip_nulls` (Rejected) SQL capability 'function.json_strip_nulls' is unavailable for Oracle.
+- `function.json_textcontains2` (Rejected) Native JSON_TEXTCONTAINS2 requires NATIVE_JSON_TEXTCONTAINS2=1 on the corresponding target profile.
 - `function.json_to_tsvector` (Rejected) SQL capability 'function.json_to_tsvector' is unavailable for Oracle.
+- `function.json_transform` (Rejected) Native JSON_TRANSFORM requires NATIVE_JSON_TRANSFORM=1 on the corresponding target profile.
 - `function.json_type` (Rejected) SQL capability 'function.json_type' is unavailable for Oracle.
 - `function.json_typeof` (Rejected) SQL capability 'function.json_typeof' is unavailable for Oracle.
 - `function.json_unquote` (Rejected) SQL capability 'function.json_unquote' is unavailable for Oracle.
 - `function.json_valid` (Rejected) SQL capability 'function.json_valid' is unavailable for Oracle.
-- `function.json_value` (Rejected) SQL capability 'function.json_value' is unavailable for Oracle.
+- `function.json_value` (Rejected) Native JSON_VALUE requires NATIVE_JSON_VALUE=1 on the corresponding target profile.
 - `function.jsonb` (Rejected) SQL capability 'function.jsonb' is unavailable for Oracle.
 - `function.jsonb_agg` (Rejected) SQL capability 'function.jsonb_agg' is unavailable for Oracle.
 - `function.jsonb_agg_strict` (Rejected) SQL capability 'function.jsonb_agg_strict' is unavailable for Oracle.
@@ -5240,6 +6237,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.jsonb_strip_nulls` (Rejected) SQL capability 'function.jsonb_strip_nulls' is unavailable for Oracle.
 - `function.jsonb_to_tsvector` (Rejected) SQL capability 'function.jsonb_to_tsvector' is unavailable for Oracle.
 - `function.jsonb_typeof` (Rejected) SQL capability 'function.jsonb_typeof' is unavailable for Oracle.
+- `function.jsontoxml` (Rejected) Native JSONTOXML requires NATIVE_JSONTOXML=1 on the corresponding target profile.
 - `function.julianday` (Rejected) SQL capability 'function.julianday' is unavailable for Oracle.
 - `function.justify_days` (Rejected) SQL capability 'function.justify_days' is unavailable for Oracle.
 - `function.justify_hours` (Rejected) SQL capability 'function.justify_hours' is unavailable for Oracle.
@@ -5250,6 +6248,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.l2_distance` (Rejected) SQL capability 'function.l2_distance' requires the tested Oracle 23.26+ profile.
 - `function.lag` (Supported) Core models LAG as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
 - `function.lag.negative_offset` (Supported) Core permits a negative literal offset for LAG. Server execution is not verified.
+- `function.lag_diff` (Rejected) Native LAG_DIFF requires NATIVE_LAG_DIFF=1 on the corresponding target profile.
+- `function.lag_diff_percent` (Rejected) Native LAG_DIFF_PERCENT requires NATIVE_LAG_DIFF_PERCENT=1 on the corresponding target profile.
+- `function.last` (Rejected) Native LAST requires NATIVE_LAST=1 on the corresponding target profile.
 - `function.last_day` (Supported) Native-only LAST_DAY accepts 1 argument(s). Types and semantics follow the server.
 - `function.last_insert_id` (Rejected) SQL capability 'function.last_insert_id' is unavailable for Oracle.
 - `function.last_insert_rowid` (Rejected) SQL capability 'function.last_insert_rowid' is unavailable for Oracle.
@@ -5258,6 +6259,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.lcm` (Rejected) SQL capability 'function.lcm' is unavailable for Oracle.
 - `function.lead` (Supported) Core models LEAD as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
 - `function.lead.negative_offset` (Supported) Core permits a negative literal offset for LEAD. Server execution is not verified.
+- `function.lead_diff` (Rejected) Native LEAD_DIFF requires NATIVE_LEAD_DIFF=1 on the corresponding target profile.
+- `function.lead_diff_percent` (Rejected) Native LEAD_DIFF_PERCENT requires NATIVE_LEAD_DIFF_PERCENT=1 on the corresponding target profile.
 - `function.least` (Supported) Native-only LEAST accepts at least 1 argument(s). Types and semantics follow the server.
 - `function.left` (Rejected) SQL capability 'function.left' is unavailable for Oracle.
 - `function.left_shift` (Rejected) SQL capability 'function.left_shift' is unavailable for Oracle.
@@ -5272,6 +6275,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.line` (Rejected) SQL capability 'function.line' is unavailable for Oracle.
 - `function.ln` (Supported) Native-only LN accepts 1 argument(s). Types and semantics follow the server.
 - `function.lnnvl` (Supported) Native-only LNNVL accepts 1 argument(s). Types and semantics follow the server.
+- `function.lob_value` (Rejected) Native LOB_VALUE requires NATIVE_LOB_VALUE=1 on the corresponding target profile.
+- `function.lobnvl` (Rejected) Native LOBNVL requires NATIVE_LOBNVL=1 on the corresponding target profile.
 - `function.log` (Supported) Native-only LOG accepts 2 argument(s). Base and argument order follow the server.
 - `function.log10` (Rejected) SQL capability 'function.log10' is unavailable for Oracle.
 - `function.log2` (Rejected) SQL capability 'function.log2' is unavailable for Oracle.
@@ -5287,6 +6292,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.make_date` (Rejected) SQL capability 'function.make_date' is unavailable for Oracle.
 - `function.make_dbkey` (Rejected) SQL capability 'function.make_dbkey' is unavailable for Oracle.
 - `function.make_interval` (Rejected) SQL capability 'function.make_interval' is unavailable for Oracle.
+- `function.make_ref` (Rejected) Native MAKE_REF requires NATIVE_MAKE_REF=1 on the corresponding target profile.
 - `function.make_set` (Rejected) SQL capability 'function.make_set' is unavailable for Oracle.
 - `function.make_time` (Rejected) SQL capability 'function.make_time' is unavailable for Oracle.
 - `function.make_timestamp` (Rejected) SQL capability 'function.make_timestamp' is unavailable for Oracle.
@@ -5294,6 +6300,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.makedate` (Rejected) SQL capability 'function.makedate' is unavailable for Oracle.
 - `function.maketime` (Rejected) SQL capability 'function.maketime' is unavailable for Oracle.
 - `function.masklen` (Rejected) SQL capability 'function.masklen' is unavailable for Oracle.
+- `function.match_number` (Rejected) Native MATCH_NUMBER requires NATIVE_MATCH_NUMBER=1 on the corresponding target profile.
 - `function.max` (Supported) Core models MAX as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.maxvalue` (Rejected) SQL capability 'function.maxvalue' is unavailable for Oracle.
 - `function.mbrcontains` (Rejected) SQL capability 'function.mbrcontains' is unavailable for Oracle.
@@ -5307,6 +6314,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.mbrwithin` (Rejected) SQL capability 'function.mbrwithin' is unavailable for Oracle.
 - `function.md5` (Rejected) SQL capability 'function.md5' is unavailable for Oracle.
 - `function.median` (Supported) Native-only MEDIAN accepts 1 expression(s) without DISTINCT, FILTER or OVER.
+- `function.merge$actions` (Rejected) Native MERGE$ACTIONS requires NATIVE_MERGE$ACTIONS=1 on the corresponding target profile.
 - `function.mid` (Rejected) SQL capability 'function.mid' is unavailable for Oracle.
 - `function.min` (Supported) Core models MIN as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.min_scale` (Rejected) SQL capability 'function.min_scale' is unavailable for Oracle.
@@ -5327,6 +6335,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.network_larger` (Rejected) SQL capability 'function.network_larger' is unavailable for Oracle.
 - `function.network_smaller` (Rejected) SQL capability 'function.network_smaller' is unavailable for Oracle.
 - `function.new_time` (Supported) Native-only NEW_TIME accepts 3 argument(s). Types and semantics follow the server.
+- `function.next` (Rejected) Native NEXT requires NATIVE_NEXT=1 on the corresponding target profile.
 - `function.next_day` (Supported) Native-only NEXT_DAY accepts 2 argument(s). Types and semantics follow the server.
 - `function.nls_charset_decl_len` (Supported) Native-only NLS_CHARSET_DECL_LEN accepts 2 argument(s). Types and semantics follow the server.
 - `function.nls_charset_id` (Supported) Native-only NLS_CHARSET_ID accepts 1 argument(s). Types and semantics follow the server.
@@ -5363,17 +6372,49 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.numtoyminterval` (Supported) Native-only NUMTOYMINTERVAL accepts 2 argument(s). Types and semantics follow the server.
 - `function.nvl2` (Supported) Native-only NVL2 accepts 3 argument(s). Types and semantics follow the server.
 - `function.obj_description` (Rejected) SQL capability 'function.obj_description' is unavailable for Oracle.
+- `function.obj_id` (Rejected) Native OBJ_ID requires NATIVE_OBJ_ID=1 on the corresponding target profile.
+- `function.object2xml` (Rejected) Native OBJECT2XML requires NATIVE_OBJECT2XML=1 on the corresponding target profile.
 - `function.oct` (Rejected) SQL capability 'function.oct' is unavailable for Oracle.
 - `function.octet_length` (Rejected) SQL capability 'function.octet_length' is unavailable for Oracle.
 - `function.oid` (Rejected) SQL capability 'function.oid' is unavailable for Oracle.
 - `function.oidlarger` (Rejected) SQL capability 'function.oidlarger' is unavailable for Oracle.
 - `function.oidsmaller` (Rejected) SQL capability 'function.oidsmaller' is unavailable for Oracle.
+- `function.optcnvtlab` (Rejected) Native OPTCNVTLAB requires NATIVE_OPTCNVTLAB=1 on the corresponding target profile.
+- `function.optterr` (Rejected) Native OPTTERR requires NATIVE_OPTTERR=1 on the corresponding target profile.
+- `function.ora_check_acl` (Rejected) Native ORA_CHECK_ACL requires NATIVE_ORA_CHECK_ACL=1 on the corresponding target profile.
+- `function.ora_check_data_grants` (Rejected) Native ORA_CHECK_DATA_GRANTS requires NATIVE_ORA_CHECK_DATA_GRANTS=1 on the corresponding target profile.
+- `function.ora_check_data_privilege` (Rejected) Native ORA_CHECK_DATA_PRIVILEGE requires NATIVE_ORA_CHECK_DATA_PRIVILEGE=1 on the corresponding target profile.
+- `function.ora_check_fine_grain_privilege` (Rejected) Native ORA_CHECK_FINE_GRAIN_PRIVILEGE requires NATIVE_ORA_CHECK_FINE_GRAIN_PRIVILEGE=1 on the corresponding target profile.
+- `function.ora_check_privilege` (Rejected) Native ORA_CHECK_PRIVILEGE requires NATIVE_ORA_CHECK_PRIVILEGE=1 on the corresponding target profile.
+- `function.ora_check_sys_privilege` (Rejected) Native ORA_CHECK_SYS_PRIVILEGE requires NATIVE_ORA_CHECK_SYS_PRIVILEGE=1 on the corresponding target profile.
+- `function.ora_concat_rwkey` (Rejected) Native ORA_CONCAT_RWKEY requires NATIVE_ORA_CONCAT_RWKEY=1 on the corresponding target profile.
+- `function.ora_dm_partition_name` (Rejected) Native ORA_DM_PARTITION_NAME requires NATIVE_ORA_DM_PARTITION_NAME=1 on the corresponding target profile.
+- `function.ora_dst_affected` (Rejected) Native ORA_DST_AFFECTED requires NATIVE_ORA_DST_AFFECTED=1 on the corresponding target profile.
+- `function.ora_dst_convert` (Rejected) Native ORA_DST_CONVERT requires NATIVE_ORA_DST_CONVERT=1 on the corresponding target profile.
+- `function.ora_dst_error` (Rejected) Native ORA_DST_ERROR requires NATIVE_ORA_DST_ERROR=1 on the corresponding target profile.
+- `function.ora_end_user_context` (Rejected) Native ORA_END_USER_CONTEXT requires NATIVE_ORA_END_USER_CONTEXT=1 on the corresponding target profile.
+- `function.ora_epoch_day` (Rejected) Native ORA_EPOCH_DAY requires NATIVE_ORA_EPOCH_DAY=1 on the corresponding target profile.
+- `function.ora_epoch_hour` (Rejected) Native ORA_EPOCH_HOUR requires NATIVE_ORA_EPOCH_HOUR=1 on the corresponding target profile.
+- `function.ora_epoch_microsecond` (Rejected) Native ORA_EPOCH_MICROSECOND requires NATIVE_ORA_EPOCH_MICROSECOND=1 on the corresponding target profile.
+- `function.ora_epoch_millisecond` (Rejected) Native ORA_EPOCH_MILLISECOND requires NATIVE_ORA_EPOCH_MILLISECOND=1 on the corresponding target profile.
+- `function.ora_epoch_month` (Rejected) Native ORA_EPOCH_MONTH requires NATIVE_ORA_EPOCH_MONTH=1 on the corresponding target profile.
+- `function.ora_epoch_nanosecond` (Rejected) Native ORA_EPOCH_NANOSECOND requires NATIVE_ORA_EPOCH_NANOSECOND=1 on the corresponding target profile.
+- `function.ora_epoch_second` (Rejected) Native ORA_EPOCH_SECOND requires NATIVE_ORA_EPOCH_SECOND=1 on the corresponding target profile.
+- `function.ora_epoch_year` (Rejected) Native ORA_EPOCH_YEAR requires NATIVE_ORA_EPOCH_YEAR=1 on the corresponding target profile.
 - `function.ora_hash` (Supported) Native-only ORA_HASH accepts 1 to 3 argument(s). Types and semantics follow the server.
+- `function.ora_ibg_bucket` (Rejected) Native ORA_IBG_BUCKET requires NATIVE_ORA_IBG_BUCKET=1 on the corresponding target profile.
+- `function.ora_is_column_authorized` (Rejected) Native ORA_IS_COLUMN_AUTHORIZED requires NATIVE_ORA_IS_COLUMN_AUTHORIZED=1 on the corresponding target profile.
+- `function.ora_normalize` (Rejected) Native ORA_NORMALIZE requires NATIVE_ORA_NORMALIZE=1 on the corresponding target profile.
+- `function.ora_partition_validation` (Rejected) Native ORA_PARTITION_VALIDATION requires NATIVE_ORA_PARTITION_VALIDATION=1 on the corresponding target profile.
+- `function.ora_rawcompare` (Rejected) Native ORA_RAWCOMPARE requires NATIVE_ORA_RAWCOMPARE=1 on the corresponding target profile.
+- `function.ora_search_rwkey` (Rejected) Native ORA_SEARCH_RWKEY requires NATIVE_ORA_SEARCH_RWKEY=1 on the corresponding target profile.
 - `function.oracle_sysdate` (Supported) Oracle bare SYSDATE is represented as a dedicated server-clock DATE semantic and emitted natively without parentheses.
 - `function.ord` (Rejected) SQL capability 'function.ord' is unavailable for Oracle.
+- `function.oson` (Rejected) Native OSON requires NATIVE_OSON=1 on the corresponding target profile.
 - `function.overlaps` (Rejected) SQL capability 'function.overlaps' is unavailable for Oracle.
 - `function.overlay` (Rejected) SQL capability 'function.overlay' is unavailable for Oracle.
 - `function.parse_ident` (Rejected) SQL capability 'function.parse_ident' is unavailable for Oracle.
+- `function.part$num$inst` (Rejected) Native PART$NUM$INST requires NATIVE_PART$NUM$INST=1 on the corresponding target profile.
 - `function.path` (Rejected) SQL capability 'function.path' is unavailable for Oracle.
 - `function.patindex` (Rejected) SQL capability 'function.patindex' is unavailable for Oracle.
 - `function.pclose` (Rejected) SQL capability 'function.pclose' is unavailable for Oracle.
@@ -5573,6 +6614,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_wal_lsn_diff` (Rejected) SQL capability 'function.pg_wal_lsn_diff' is unavailable for Oracle.
 - `function.pg_walfile_name` (Rejected) SQL capability 'function.pg_walfile_name' is unavailable for Oracle.
 - `function.pg_walfile_name_offset` (Rejected) SQL capability 'function.pg_walfile_name_offset' is unavailable for Oracle.
+- `function.phonic_encode` (Rejected) Native PHONIC_ENCODE requires NATIVE_PHONIC_ENCODE=1 on the corresponding target profile.
 - `function.phraseto_tsquery` (Rejected) SQL capability 'function.phraseto_tsquery' is unavailable for Oracle.
 - `function.pi` (Rejected) SQL capability 'function.pi' is unavailable for Oracle.
 - `function.plainto_tsquery` (Rejected) SQL capability 'function.plainto_tsquery' is unavailable for Oracle.
@@ -5582,10 +6624,23 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.position` (Rejected) POSITION source syntax is unavailable for this provider. Canonical two-argument searches use its native equivalent.
 - `function.pow` (Rejected) SQL capability 'function.pow' is unavailable for Oracle.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
+- `function.powermultiset` (Rejected) Native POWERMULTISET requires NATIVE_POWERMULTISET=1 on the corresponding target profile.
+- `function.powermultiset_by_cardinality` (Rejected) Native POWERMULTISET_BY_CARDINALITY requires NATIVE_POWERMULTISET_BY_CARDINALITY=1 on the corresponding target profile.
+- `function.prediction` (Rejected) Native PREDICTION requires NATIVE_PREDICTION=1 on the corresponding target profile.
+- `function.prediction_bounds` (Rejected) Native PREDICTION_BOUNDS requires NATIVE_PREDICTION_BOUNDS=1 on the corresponding target profile.
+- `function.prediction_cost` (Rejected) Native PREDICTION_COST requires NATIVE_PREDICTION_COST=1 on the corresponding target profile.
+- `function.prediction_details` (Rejected) Native PREDICTION_DETAILS requires NATIVE_PREDICTION_DETAILS=1 on the corresponding target profile.
+- `function.prediction_probability` (Rejected) Native PREDICTION_PROBABILITY requires NATIVE_PREDICTION_PROBABILITY=1 on the corresponding target profile.
+- `function.prediction_set` (Rejected) Native PREDICTION_SET requires NATIVE_PREDICTION_SET=1 on the corresponding target profile.
+- `function.presentnnv` (Rejected) Native PRESENTNNV requires NATIVE_PRESENTNNV=1 on the corresponding target profile.
+- `function.presentv` (Rejected) Native PRESENTV requires NATIVE_PRESENTV=1 on the corresponding target profile.
+- `function.prev` (Rejected) Native PREV requires NATIVE_PREV=1 on the corresponding target profile.
+- `function.previous` (Rejected) Native PREVIOUS requires NATIVE_PREVIOUS=1 on the corresponding target profile.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for Oracle.
 - `function.ps_current_thread_id` (Rejected) SQL capability 'function.ps_current_thread_id' is unavailable for Oracle.
 - `function.ps_thread_id` (Rejected) SQL capability 'function.ps_thread_id' is unavailable for Oracle.
 - `function.qualified` (Supported) Provider-native qualified function identifiers preserve database/schema/package qualification for same-provider compilation. Cross-provider namespace identity remains fail-closed rather than being silently reinterpreted.
+- `function.qualify` (Rejected) Native QUALIFY requires NATIVE_QUALIFY=1 on the corresponding target profile.
 - `function.quantize` (Rejected) SQL capability 'function.quantize' is unavailable for Oracle.
 - `function.querytree` (Rejected) SQL capability 'function.querytree' is unavailable for Oracle.
 - `function.quote` (Rejected) SQL capability 'function.quote' is unavailable for Oracle.
@@ -5602,10 +6657,14 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.range_intersect_agg` (Rejected) SQL capability 'function.range_intersect_agg' is unavailable for Oracle.
 - `function.range_merge` (Rejected) SQL capability 'function.range_merge' is unavailable for Oracle.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
+- `function.ratio_to_report` (Rejected) Native RATIO_TO_REPORT requires NATIVE_RATIO_TO_REPORT=1 on the corresponding target profile.
 - `function.raw_to_uuid` (Rejected) SQL capability 'function.raw_to_uuid' requires the tested Oracle 23.26+ profile.
 - `function.rawtohex` (Supported) Native-only RAWTOHEX accepts 1 argument(s). Types and semantics follow the server.
 - `function.rawtonhex` (Supported) Native-only RAWTONHEX accepts 1 argument(s). Types and semantics follow the server.
+- `function.rawtoref` (Rejected) Native RAWTOREF requires NATIVE_RAWTOREF=1 on the corresponding target profile.
 - `function.rdb$role_in_use` (Rejected) SQL capability 'function.rdb$role_in_use' is unavailable for Oracle.
+- `function.reftohex` (Rejected) Native REFTOHEX requires NATIVE_REFTOHEX=1 on the corresponding target profile.
+- `function.reftoraw` (Rejected) Native REFTORAW requires NATIVE_REFTORAW=1 on the corresponding target profile.
 - `function.regexp_count` (Supported) Native-only REGEXP_COUNT accepts 2 to 4 argument(s). Types and semantics follow the server.
 - `function.regexp_instr` (Supported) Native-only REGEXP_INSTR accepts 2 to 7 argument(s). Types and semantics follow the server.
 - `function.regexp_match` (Rejected) SQL capability 'function.regexp_match' is unavailable for Oracle.
@@ -5623,6 +6682,36 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.regr_syy` (Supported) Native-only REGR_SYY accepts 2 expression(s) without DISTINCT, FILTER or OVER.
 - `function.remainder` (Supported) Native-only REMAINDER accepts 2 argument(s). Types and semantics follow the server.
 - `function.replace` (Supported) Native-only REPLACE accepts three arguments. Oracle also accepts two. Cross-provider collation, NULL and truncation semantics are not guaranteed.
+- `function.retail_add_days` (Rejected) Native RETAIL_ADD_DAYS requires NATIVE_RETAIL_ADD_DAYS=1 on the corresponding target profile.
+- `function.retail_add_months` (Rejected) Native RETAIL_ADD_MONTHS requires NATIVE_RETAIL_ADD_MONTHS=1 on the corresponding target profile.
+- `function.retail_add_quarters` (Rejected) Native RETAIL_ADD_QUARTERS requires NATIVE_RETAIL_ADD_QUARTERS=1 on the corresponding target profile.
+- `function.retail_add_weeks` (Rejected) Native RETAIL_ADD_WEEKS requires NATIVE_RETAIL_ADD_WEEKS=1 on the corresponding target profile.
+- `function.retail_add_years` (Rejected) Native RETAIL_ADD_YEARS requires NATIVE_RETAIL_ADD_YEARS=1 on the corresponding target profile.
+- `function.retail_day` (Rejected) Native RETAIL_DAY requires NATIVE_RETAIL_DAY=1 on the corresponding target profile.
+- `function.retail_day_exists` (Rejected) Native RETAIL_DAY_EXISTS requires NATIVE_RETAIL_DAY_EXISTS=1 on the corresponding target profile.
+- `function.retail_day_of_month` (Rejected) Native RETAIL_DAY_OF_MONTH requires NATIVE_RETAIL_DAY_OF_MONTH=1 on the corresponding target profile.
+- `function.retail_day_of_quarter` (Rejected) Native RETAIL_DAY_OF_QUARTER requires NATIVE_RETAIL_DAY_OF_QUARTER=1 on the corresponding target profile.
+- `function.retail_day_of_week` (Rejected) Native RETAIL_DAY_OF_WEEK requires NATIVE_RETAIL_DAY_OF_WEEK=1 on the corresponding target profile.
+- `function.retail_day_of_year` (Rejected) Native RETAIL_DAY_OF_YEAR requires NATIVE_RETAIL_DAY_OF_YEAR=1 on the corresponding target profile.
+- `function.retail_month` (Rejected) Native RETAIL_MONTH requires NATIVE_RETAIL_MONTH=1 on the corresponding target profile.
+- `function.retail_month_end_date` (Rejected) Native RETAIL_MONTH_END_DATE requires NATIVE_RETAIL_MONTH_END_DATE=1 on the corresponding target profile.
+- `function.retail_month_of_quarter` (Rejected) Native RETAIL_MONTH_OF_QUARTER requires NATIVE_RETAIL_MONTH_OF_QUARTER=1 on the corresponding target profile.
+- `function.retail_month_of_year` (Rejected) Native RETAIL_MONTH_OF_YEAR requires NATIVE_RETAIL_MONTH_OF_YEAR=1 on the corresponding target profile.
+- `function.retail_month_start_date` (Rejected) Native RETAIL_MONTH_START_DATE requires NATIVE_RETAIL_MONTH_START_DATE=1 on the corresponding target profile.
+- `function.retail_quarter` (Rejected) Native RETAIL_QUARTER requires NATIVE_RETAIL_QUARTER=1 on the corresponding target profile.
+- `function.retail_quarter_end_date` (Rejected) Native RETAIL_QUARTER_END_DATE requires NATIVE_RETAIL_QUARTER_END_DATE=1 on the corresponding target profile.
+- `function.retail_quarter_of_year` (Rejected) Native RETAIL_QUARTER_OF_YEAR requires NATIVE_RETAIL_QUARTER_OF_YEAR=1 on the corresponding target profile.
+- `function.retail_quarter_start_date` (Rejected) Native RETAIL_QUARTER_START_DATE requires NATIVE_RETAIL_QUARTER_START_DATE=1 on the corresponding target profile.
+- `function.retail_week` (Rejected) Native RETAIL_WEEK requires NATIVE_RETAIL_WEEK=1 on the corresponding target profile.
+- `function.retail_week_end_date` (Rejected) Native RETAIL_WEEK_END_DATE requires NATIVE_RETAIL_WEEK_END_DATE=1 on the corresponding target profile.
+- `function.retail_week_of_month` (Rejected) Native RETAIL_WEEK_OF_MONTH requires NATIVE_RETAIL_WEEK_OF_MONTH=1 on the corresponding target profile.
+- `function.retail_week_of_quarter` (Rejected) Native RETAIL_WEEK_OF_QUARTER requires NATIVE_RETAIL_WEEK_OF_QUARTER=1 on the corresponding target profile.
+- `function.retail_week_of_year` (Rejected) Native RETAIL_WEEK_OF_YEAR requires NATIVE_RETAIL_WEEK_OF_YEAR=1 on the corresponding target profile.
+- `function.retail_week_start_date` (Rejected) Native RETAIL_WEEK_START_DATE requires NATIVE_RETAIL_WEEK_START_DATE=1 on the corresponding target profile.
+- `function.retail_year` (Rejected) Native RETAIL_YEAR requires NATIVE_RETAIL_YEAR=1 on the corresponding target profile.
+- `function.retail_year_end_date` (Rejected) Native RETAIL_YEAR_END_DATE requires NATIVE_RETAIL_YEAR_END_DATE=1 on the corresponding target profile.
+- `function.retail_year_number` (Rejected) Native RETAIL_YEAR_NUMBER requires NATIVE_RETAIL_YEAR_NUMBER=1 on the corresponding target profile.
+- `function.retail_year_start_date` (Rejected) Native RETAIL_YEAR_START_DATE requires NATIVE_RETAIL_YEAR_START_DATE=1 on the corresponding target profile.
 - `function.reverse` (Supported) Native-only REVERSE accepts 1 argument(s). Types and semantics follow the server.
 - `function.right` (Rejected) SQL capability 'function.right' is unavailable for Oracle.
 - `function.right_shift` (Rejected) SQL capability 'function.right_shift' is unavailable for Oracle.
@@ -5637,9 +6726,20 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.rpad` (Supported) Native-only RPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.scale` (Rejected) SQL capability 'function.scale' is unavailable for Oracle.
+- `function.sdo_geom_key` (Rejected) Native SDO_GEOM_KEY requires NATIVE_SDO_GEOM_KEY=1 on the corresponding target profile.
+- `function.sdo_geom_max_x` (Rejected) Native SDO_GEOM_MAX_X requires NATIVE_SDO_GEOM_MAX_X=1 on the corresponding target profile.
+- `function.sdo_geom_max_y` (Rejected) Native SDO_GEOM_MAX_Y requires NATIVE_SDO_GEOM_MAX_Y=1 on the corresponding target profile.
+- `function.sdo_geom_max_z` (Rejected) Native SDO_GEOM_MAX_Z requires NATIVE_SDO_GEOM_MAX_Z=1 on the corresponding target profile.
+- `function.sdo_geom_mbb` (Rejected) Native SDO_GEOM_MBB requires NATIVE_SDO_GEOM_MBB=1 on the corresponding target profile.
+- `function.sdo_geom_mbr` (Rejected) Native SDO_GEOM_MBR requires NATIVE_SDO_GEOM_MBR=1 on the corresponding target profile.
+- `function.sdo_geom_min_x` (Rejected) Native SDO_GEOM_MIN_X requires NATIVE_SDO_GEOM_MIN_X=1 on the corresponding target profile.
+- `function.sdo_geom_min_y` (Rejected) Native SDO_GEOM_MIN_Y requires NATIVE_SDO_GEOM_MIN_Y=1 on the corresponding target profile.
+- `function.sdo_geom_min_z` (Rejected) Native SDO_GEOM_MIN_Z requires NATIVE_SDO_GEOM_MIN_Z=1 on the corresponding target profile.
+- `function.sdo_tolerance` (Rejected) Native SDO_TOLERANCE requires NATIVE_SDO_TOLERANCE=1 on the corresponding target profile.
 - `function.sec_to_time` (Rejected) SQL capability 'function.sec_to_time' is unavailable for Oracle.
 - `function.session_user` (Rejected) SQL capability 'function.session_user' is unavailable for Oracle.
 - `function.sessiontimezone` (Supported) Native bare SESSIONTIMEZONE without parentheses.
+- `function.set` (Rejected) Native SET requires NATIVE_SET=1 on the corresponding target profile.
 - `function.set_bit` (Rejected) SQL capability 'function.set_bit' is unavailable for Oracle.
 - `function.set_byte` (Rejected) SQL capability 'function.set_byte' is unavailable for Oracle.
 - `function.set_masklen` (Rejected) SQL capability 'function.set_masklen' is unavailable for Oracle.
@@ -5651,6 +6751,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sha256` (Rejected) SQL capability 'function.sha256' is unavailable for Oracle.
 - `function.sha384` (Rejected) SQL capability 'function.sha384' is unavailable for Oracle.
 - `function.sha512` (Rejected) SQL capability 'function.sha512' is unavailable for Oracle.
+- `function.shard_chunk_id` (Rejected) Native SHARD_CHUNK_ID requires NATIVE_SHARD_CHUNK_ID=1 on the corresponding target profile.
+- `function.shard_chunk_id_all_ru` (Rejected) Native SHARD_CHUNK_ID_ALL_RU requires NATIVE_SHARD_CHUNK_ID_ALL_RU=1 on the corresponding target profile.
+- `function.share_of` (Rejected) Native SHARE_OF requires NATIVE_SHARE_OF=1 on the corresponding target profile.
+- `function.shd$col$map` (Rejected) Native SHD$COL$MAP requires NATIVE_SHD$COL$MAP=1 on the corresponding target profile.
 - `function.shobj_description` (Rejected) SQL capability 'function.shobj_description' is unavailable for Oracle.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
 - `function.similar_to_escape` (Rejected) SQL capability 'function.similar_to_escape' is unavailable for Oracle.
@@ -5768,7 +6872,18 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.statement_digest` (Rejected) SQL capability 'function.statement_digest' is unavailable for Oracle.
 - `function.statement_digest_text` (Rejected) SQL capability 'function.statement_digest_text' is unavailable for Oracle.
 - `function.statement_timestamp` (Rejected) SQL capability 'function.statement_timestamp' is unavailable for Oracle.
+- `function.stats_binomial_test` (Rejected) Native STATS_BINOMIAL_TEST requires NATIVE_STATS_BINOMIAL_TEST=1 on the corresponding target profile.
+- `function.stats_crosstab` (Rejected) Native STATS_CROSSTAB requires NATIVE_STATS_CROSSTAB=1 on the corresponding target profile.
+- `function.stats_f_test` (Rejected) Native STATS_F_TEST requires NATIVE_STATS_F_TEST=1 on the corresponding target profile.
+- `function.stats_ks_test` (Rejected) Native STATS_KS_TEST requires NATIVE_STATS_KS_TEST=1 on the corresponding target profile.
 - `function.stats_mode` (Supported) Native-only STATS_MODE accepts 1 expression(s) without DISTINCT, FILTER or OVER.
+- `function.stats_mw_test` (Rejected) Native STATS_MW_TEST requires NATIVE_STATS_MW_TEST=1 on the corresponding target profile.
+- `function.stats_one_way_anova` (Rejected) Native STATS_ONE_WAY_ANOVA requires NATIVE_STATS_ONE_WAY_ANOVA=1 on the corresponding target profile.
+- `function.stats_t_test_indep` (Rejected) Native STATS_T_TEST_INDEP requires NATIVE_STATS_T_TEST_INDEP=1 on the corresponding target profile.
+- `function.stats_t_test_indepu` (Rejected) Native STATS_T_TEST_INDEPU requires NATIVE_STATS_T_TEST_INDEPU=1 on the corresponding target profile.
+- `function.stats_t_test_one` (Rejected) Native STATS_T_TEST_ONE requires NATIVE_STATS_T_TEST_ONE=1 on the corresponding target profile.
+- `function.stats_t_test_paired` (Rejected) Native STATS_T_TEST_PAIRED requires NATIVE_STATS_T_TEST_PAIRED=1 on the corresponding target profile.
+- `function.stats_wsr_test` (Rejected) Native STATS_WSR_TEST requires NATIVE_STATS_WSR_TEST=1 on the corresponding target profile.
 - `function.std` (Rejected) SQL capability 'function.std' is unavailable for Oracle.
 - `function.stddev` (Supported) Native-only STDDEV accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.stddev_pop` (Supported) Native-only STDDEV_POP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
@@ -5783,6 +6898,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.strip` (Rejected) SQL capability 'function.strip' is unavailable for Oracle.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for Oracle.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for Oracle.
+- `function.submultiset` (Rejected) Native SUBMULTISET requires NATIVE_SUBMULTISET=1 on the corresponding target profile.
 - `function.substr` (Supported) Native-only SUBSTR accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substr2` (Supported) Native-only SUBSTR2 accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.substr4` (Supported) Native-only SUBSTR4 accepts 2 to 3 argument(s). Types and semantics follow the server.
@@ -5793,18 +6909,268 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.subtime` (Rejected) SQL capability 'function.subtime' is unavailable for Oracle.
 - `function.subtype` (Rejected) SQL capability 'function.subtype' is unavailable for Oracle.
 - `function.sum` (Supported) Core models SUM as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.sys_agg_etags` (Rejected) Native SYS_AGG_ETAGS requires NATIVE_SYS_AGG_ETAGS=1 on the corresponding target profile.
+- `function.sys_check_privilege` (Rejected) Native SYS_CHECK_PRIVILEGE requires NATIVE_SYS_CHECK_PRIVILEGE=1 on the corresponding target profile.
+- `function.sys_checkacl` (Rejected) Native SYS_CHECKACL requires NATIVE_SYS_CHECKACL=1 on the corresponding target profile.
+- `function.sys_connect_by_path` (Rejected) Native SYS_CONNECT_BY_PATH requires NATIVE_SYS_CONNECT_BY_PATH=1 on the corresponding target profile.
+- `function.sys_cons_any_scalar` (Rejected) Native SYS_CONS_ANY_SCALAR requires NATIVE_SYS_CONS_ANY_SCALAR=1 on the corresponding target profile.
 - `function.sys_context` (Supported) Native-only SYS_CONTEXT accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.sys_ctx_contains2` (Rejected) Native SYS_CTX_CONTAINS2 requires NATIVE_SYS_CTX_CONTAINS2=1 on the corresponding target profile.
+- `function.sys_ctx_mkividx` (Rejected) Native SYS_CTX_MKIVIDX requires NATIVE_SYS_CTX_MKIVIDX=1 on the corresponding target profile.
+- `function.sys_ctxinfopk` (Rejected) Native SYS_CTXINFOPK requires NATIVE_SYS_CTXINFOPK=1 on the corresponding target profile.
+- `function.sys_dburigen` (Rejected) Native SYS_DBURIGEN requires NATIVE_SYS_DBURIGEN=1 on the corresponding target profile.
+- `function.sys_dir_shard_key2cid` (Rejected) Native SYS_DIR_SHARD_KEY2CID requires NATIVE_SYS_DIR_SHARD_KEY2CID=1 on the corresponding target profile.
+- `function.sys_dm_rxform_chr` (Rejected) Native SYS_DM_RXFORM_CHR requires NATIVE_SYS_DM_RXFORM_CHR=1 on the corresponding target profile.
+- `function.sys_dm_rxform_lab` (Rejected) Native SYS_DM_RXFORM_LAB requires NATIVE_SYS_DM_RXFORM_LAB=1 on the corresponding target profile.
+- `function.sys_dm_rxform_num` (Rejected) Native SYS_DM_RXFORM_NUM requires NATIVE_SYS_DM_RXFORM_NUM=1 on the corresponding target profile.
+- `function.sys_dom_compare` (Rejected) Native SYS_DOM_COMPARE requires NATIVE_SYS_DOM_COMPARE=1 on the corresponding target profile.
+- `function.sys_et_bfile_to_raw` (Rejected) Native SYS_ET_BFILE_TO_RAW requires NATIVE_SYS_ET_BFILE_TO_RAW=1 on the corresponding target profile.
+- `function.sys_et_blob_to_image` (Rejected) Native SYS_ET_BLOB_TO_IMAGE requires NATIVE_SYS_ET_BLOB_TO_IMAGE=1 on the corresponding target profile.
+- `function.sys_et_image_to_blob` (Rejected) Native SYS_ET_IMAGE_TO_BLOB requires NATIVE_SYS_ET_IMAGE_TO_BLOB=1 on the corresponding target profile.
+- `function.sys_et_raw_to_bfile` (Rejected) Native SYS_ET_RAW_TO_BFILE requires NATIVE_SYS_ET_RAW_TO_BFILE=1 on the corresponding target profile.
+- `function.sys_extpdtxt` (Rejected) Native SYS_EXTPDTXT requires NATIVE_SYS_EXTPDTXT=1 on the corresponding target profile.
+- `function.sys_extract_binxml` (Rejected) Native SYS_EXTRACT_BINXML requires NATIVE_SYS_EXTRACT_BINXML=1 on the corresponding target profile.
+- `function.sys_extract_pk_col_from_oid` (Rejected) Native SYS_EXTRACT_PK_COL_FROM_OID requires NATIVE_SYS_EXTRACT_PK_COL_FROM_OID=1 on the corresponding target profile.
 - `function.sys_extract_utc` (Supported) Native-only SYS_EXTRACT_UTC accepts 1 argument(s). Types and semantics follow the server.
+- `function.sys_filter_acls` (Rejected) Native SYS_FILTER_ACLS requires NATIVE_SYS_FILTER_ACLS=1 on the corresponding target profile.
+- `function.sys_fnmatches` (Rejected) Native SYS_FNMATCHES requires NATIVE_SYS_FNMATCHES=1 on the corresponding target profile.
+- `function.sys_fnreplace` (Rejected) Native SYS_FNREPLACE requires NATIVE_SYS_FNREPLACE=1 on the corresponding target profile.
+- `function.sys_get_aclids` (Rejected) Native SYS_GET_ACLIDS requires NATIVE_SYS_GET_ACLIDS=1 on the corresponding target profile.
+- `function.sys_get_any_scalar` (Rejected) Native SYS_GET_ANY_SCALAR requires NATIVE_SYS_GET_ANY_SCALAR=1 on the corresponding target profile.
+- `function.sys_get_col_aclids` (Rejected) Native SYS_GET_COL_ACLIDS requires NATIVE_SYS_GET_COL_ACLIDS=1 on the corresponding target profile.
+- `function.sys_get_hash_from_etag` (Rejected) Native SYS_GET_HASH_FROM_ETAG requires NATIVE_SYS_GET_HASH_FROM_ETAG=1 on the corresponding target profile.
+- `function.sys_get_privileges` (Rejected) Native SYS_GET_PRIVILEGES requires NATIVE_SYS_GET_PRIVILEGES=1 on the corresponding target profile.
+- `function.sys_get_scn_from_etag` (Rejected) Native SYS_GET_SCN_FROM_ETAG requires NATIVE_SYS_GET_SCN_FROM_ETAG=1 on the corresponding target profile.
+- `function.sys_gettokenid` (Rejected) Native SYS_GETTOKENID requires NATIVE_SYS_GETTOKENID=1 on the corresponding target profile.
+- `function.sys_getxtival` (Rejected) Native SYS_GETXTIVAL requires NATIVE_SYS_GETXTIVAL=1 on the corresponding target profile.
 - `function.sys_guid` (Supported) Native-only SYS_GUID accepts 0 argument(s). Types and semantics follow the server.
+- `function.sys_jsonconvscalar` (Rejected) Native SYS_JSONCONVSCALAR requires NATIVE_SYS_JSONCONVSCALAR=1 on the corresponding target profile.
+- `function.sys_make_oid_from_pk` (Rejected) Native SYS_MAKE_OID_FROM_PK requires NATIVE_SYS_MAKE_OID_FROM_PK=1 on the corresponding target profile.
+- `function.sys_make_xmlnodeid` (Rejected) Native SYS_MAKE_XMLNODEID requires NATIVE_SYS_MAKE_XMLNODEID=1 on the corresponding target profile.
+- `function.sys_makexml` (Rejected) Native SYS_MAKEXML requires NATIVE_SYS_MAKEXML=1 on the corresponding target profile.
+- `function.sys_mk_full_etag` (Rejected) Native SYS_MK_FULL_ETAG requires NATIVE_SYS_MK_FULL_ETAG=1 on the corresponding target profile.
+- `function.sys_mkxmlattr` (Rejected) Native SYS_MKXMLATTR requires NATIVE_SYS_MKXMLATTR=1 on the corresponding target profile.
+- `function.sys_mkxti` (Rejected) Native SYS_MKXTI requires NATIVE_SYS_MKXTI=1 on the corresponding target profile.
+- `function.sys_obj_etag` (Rejected) Native SYS_OBJ_ETAG requires NATIVE_SYS_OBJ_ETAG=1 on the corresponding target profile.
+- `function.sys_op_adt2bin` (Rejected) Native SYS_OP_ADT2BIN requires NATIVE_SYS_OP_ADT2BIN=1 on the corresponding target profile.
+- `function.sys_op_bl2r` (Rejected) Native SYS_OP_BL2R requires NATIVE_SYS_OP_BL2R=1 on the corresponding target profile.
+- `function.sys_op_c2c` (Rejected) Native SYS_OP_C2C requires NATIVE_SYS_OP_C2C=1 on the corresponding target profile.
+- `function.sys_op_ceg` (Rejected) Native SYS_OP_CEG requires NATIVE_SYS_OP_CEG=1 on the corresponding target profile.
+- `function.sys_op_cl2c` (Rejected) Native SYS_OP_CL2C requires NATIVE_SYS_OP_CL2C=1 on the corresponding target profile.
+- `function.sys_op_combined_hash` (Rejected) Native SYS_OP_COMBINED_HASH requires NATIVE_SYS_OP_COMBINED_HASH=1 on the corresponding target profile.
+- `function.sys_op_convert` (Rejected) Native SYS_OP_CONVERT requires NATIVE_SYS_OP_CONVERT=1 on the corresponding target profile.
+- `function.sys_op_countchg` (Rejected) Native SYS_OP_COUNTCHG requires NATIVE_SYS_OP_COUNTCHG=1 on the corresponding target profile.
+- `function.sys_op_csconv` (Rejected) Native SYS_OP_CSCONV requires NATIVE_SYS_OP_CSCONV=1 on the corresponding target profile.
+- `function.sys_op_csconvtest` (Rejected) Native SYS_OP_CSCONVTEST requires NATIVE_SYS_OP_CSCONVTEST=1 on the corresponding target profile.
+- `function.sys_op_csx_patch` (Rejected) Native SYS_OP_CSX_PATCH requires NATIVE_SYS_OP_CSX_PATCH=1 on the corresponding target profile.
+- `function.sys_op_cume_distm` (Rejected) Native SYS_OP_CUME_DISTM requires NATIVE_SYS_OP_CUME_DISTM=1 on the corresponding target profile.
+- `function.sys_op_cycled_seq` (Rejected) Native SYS_OP_CYCLED_SEQ requires NATIVE_SYS_OP_CYCLED_SEQ=1 on the corresponding target profile.
+- `function.sys_op_dbupgrade_check` (Rejected) Native SYS_OP_DBUPGRADE_CHECK requires NATIVE_SYS_OP_DBUPGRADE_CHECK=1 on the corresponding target profile.
+- `function.sys_op_dense_rankm` (Rejected) Native SYS_OP_DENSE_RANKM requires NATIVE_SYS_OP_DENSE_RANKM=1 on the corresponding target profile.
+- `function.sys_op_descend` (Rejected) Native SYS_OP_DESCEND requires NATIVE_SYS_OP_DESCEND=1 on the corresponding target profile.
+- `function.sys_op_distinct` (Rejected) Native SYS_OP_DISTINCT requires NATIVE_SYS_OP_DISTINCT=1 on the corresponding target profile.
+- `function.sys_op_dsb_deserialize` (Rejected) Native SYS_OP_DSB_DESERIALIZE requires NATIVE_SYS_OP_DSB_DESERIALIZE=1 on the corresponding target profile.
+- `function.sys_op_dsb_serialize` (Rejected) Native SYS_OP_DSB_SERIALIZE requires NATIVE_SYS_OP_DSB_SERIALIZE=1 on the corresponding target profile.
+- `function.sys_op_dump` (Rejected) Native SYS_OP_DUMP requires NATIVE_SYS_OP_DUMP=1 on the corresponding target profile.
+- `function.sys_op_dv_check` (Rejected) Native SYS_OP_DV_CHECK requires NATIVE_SYS_OP_DV_CHECK=1 on the corresponding target profile.
+- `function.sys_op_firstm` (Rejected) Native SYS_OP_FIRSTM requires NATIVE_SYS_OP_FIRSTM=1 on the corresponding target profile.
+- `function.sys_op_grouping` (Rejected) Native SYS_OP_GROUPING requires NATIVE_SYS_OP_GROUPING=1 on the corresponding target profile.
+- `function.sys_op_guid` (Rejected) Native SYS_OP_GUID requires NATIVE_SYS_OP_GUID=1 on the corresponding target profile.
+- `function.sys_op_iix` (Rejected) Native SYS_OP_IIX requires NATIVE_SYS_OP_IIX=1 on the corresponding target profile.
+- `function.sys_op_interval_high_bound` (Rejected) Native SYS_OP_INTERVAL_HIGH_BOUND requires NATIVE_SYS_OP_INTERVAL_HIGH_BOUND=1 on the corresponding target profile.
+- `function.sys_op_itr` (Rejected) Native SYS_OP_ITR requires NATIVE_SYS_OP_ITR=1 on the corresponding target profile.
+- `function.sys_op_key_vector_create` (Rejected) Native SYS_OP_KEY_VECTOR_CREATE requires NATIVE_SYS_OP_KEY_VECTOR_CREATE=1 on the corresponding target profile.
+- `function.sys_op_key_vector_payload` (Rejected) Native SYS_OP_KEY_VECTOR_PAYLOAD requires NATIVE_SYS_OP_KEY_VECTOR_PAYLOAD=1 on the corresponding target profile.
+- `function.sys_op_key_vector_succeeded` (Rejected) Native SYS_OP_KEY_VECTOR_SUCCEEDED requires NATIVE_SYS_OP_KEY_VECTOR_SUCCEEDED=1 on the corresponding target profile.
+- `function.sys_op_key_vector_use` (Rejected) Native SYS_OP_KEY_VECTOR_USE requires NATIVE_SYS_OP_KEY_VECTOR_USE=1 on the corresponding target profile.
+- `function.sys_op_lbid` (Rejected) Native SYS_OP_LBID requires NATIVE_SYS_OP_LBID=1 on the corresponding target profile.
+- `function.sys_op_lvl` (Rejected) Native SYS_OP_LVL requires NATIVE_SYS_OP_LVL=1 on the corresponding target profile.
+- `function.sys_op_makeoid` (Rejected) Native SYS_OP_MAKEOID requires NATIVE_SYS_OP_MAKEOID=1 on the corresponding target profile.
+- `function.sys_op_map_nonnull` (Rejected) Native SYS_OP_MAP_NONNULL requires NATIVE_SYS_OP_MAP_NONNULL=1 on the corresponding target profile.
+- `function.sys_op_nii` (Rejected) Native SYS_OP_NII requires NATIVE_SYS_OP_NII=1 on the corresponding target profile.
+- `function.sys_op_numtoraw` (Rejected) Native SYS_OP_NUMTORAW requires NATIVE_SYS_OP_NUMTORAW=1 on the corresponding target profile.
+- `function.sys_op_obj_upd_in_txn` (Rejected) Native SYS_OP_OBJ_UPD_IN_TXN requires NATIVE_SYS_OP_OBJ_UPD_IN_TXN=1 on the corresponding target profile.
+- `function.sys_op_oidvalue` (Rejected) Native SYS_OP_OIDVALUE requires NATIVE_SYS_OP_OIDVALUE=1 on the corresponding target profile.
+- `function.sys_op_opnsize` (Rejected) Native SYS_OP_OPNSIZE requires NATIVE_SYS_OP_OPNSIZE=1 on the corresponding target profile.
+- `function.sys_op_par` (Rejected) Native SYS_OP_PAR requires NATIVE_SYS_OP_PAR=1 on the corresponding target profile.
+- `function.sys_op_pargid` (Rejected) Native SYS_OP_PARGID requires NATIVE_SYS_OP_PARGID=1 on the corresponding target profile.
+- `function.sys_op_part_id` (Rejected) Native SYS_OP_PART_ID requires NATIVE_SYS_OP_PART_ID=1 on the corresponding target profile.
+- `function.sys_op_percent_rankm` (Rejected) Native SYS_OP_PERCENT_RANKM requires NATIVE_SYS_OP_PERCENT_RANKM=1 on the corresponding target profile.
+- `function.sys_op_pivot` (Rejected) Native SYS_OP_PIVOT requires NATIVE_SYS_OP_PIVOT=1 on the corresponding target profile.
+- `function.sys_op_pmarker` (Rejected) Native SYS_OP_PMARKER requires NATIVE_SYS_OP_PMARKER=1 on the corresponding target profile.
+- `function.sys_op_r2o` (Rejected) Native SYS_OP_R2O requires NATIVE_SYS_OP_R2O=1 on the corresponding target profile.
+- `function.sys_op_rankm` (Rejected) Native SYS_OP_RANKM requires NATIVE_SYS_OP_RANKM=1 on the corresponding target profile.
+- `function.sys_op_rawtonum` (Rejected) Native SYS_OP_RAWTONUM requires NATIVE_SYS_OP_RAWTONUM=1 on the corresponding target profile.
+- `function.sys_op_rowidtoobj` (Rejected) Native SYS_OP_ROWIDTOOBJ requires NATIVE_SYS_OP_ROWIDTOOBJ=1 on the corresponding target profile.
+- `function.sys_op_rpb` (Rejected) Native SYS_OP_RPB requires NATIVE_SYS_OP_RPB=1 on the corresponding target profile.
+- `function.sys_op_tosetid` (Rejected) Native SYS_OP_TOSETID requires NATIVE_SYS_OP_TOSETID=1 on the corresponding target profile.
+- `function.sys_op_trtb` (Rejected) Native SYS_OP_TRTB requires NATIVE_SYS_OP_TRTB=1 on the corresponding target profile.
+- `function.sys_op_undescend` (Rejected) Native SYS_OP_UNDESCEND requires NATIVE_SYS_OP_UNDESCEND=1 on the corresponding target profile.
+- `function.sys_op_user_ctx_jtrans` (Rejected) Native SYS_OP_USER_CTX_JTRANS requires NATIVE_SYS_OP_USER_CTX_JTRANS=1 on the corresponding target profile.
+- `function.sys_op_vecand` (Rejected) Native SYS_OP_VECAND requires NATIVE_SYS_OP_VECAND=1 on the corresponding target profile.
+- `function.sys_op_vecbit` (Rejected) Native SYS_OP_VECBIT requires NATIVE_SYS_OP_VECBIT=1 on the corresponding target profile.
+- `function.sys_op_vecor` (Rejected) Native SYS_OP_VECOR requires NATIVE_SYS_OP_VECOR=1 on the corresponding target profile.
+- `function.sys_op_vector_pos_get` (Rejected) Native SYS_OP_VECTOR_POS_GET requires NATIVE_SYS_OP_VECTOR_POS_GET=1 on the corresponding target profile.
+- `function.sys_op_vecxor` (Rejected) Native SYS_OP_VECXOR requires NATIVE_SYS_OP_VECXOR=1 on the corresponding target profile.
+- `function.sys_op_version` (Rejected) Native SYS_OP_VERSION requires NATIVE_SYS_OP_VERSION=1 on the corresponding target profile.
+- `function.sys_op_xpthatg` (Rejected) Native SYS_OP_XPTHATG requires NATIVE_SYS_OP_XPTHATG=1 on the corresponding target profile.
+- `function.sys_op_xpthidx` (Rejected) Native SYS_OP_XPTHIDX requires NATIVE_SYS_OP_XPTHIDX=1 on the corresponding target profile.
+- `function.sys_op_xpthop` (Rejected) Native SYS_OP_XPTHOP requires NATIVE_SYS_OP_XPTHOP=1 on the corresponding target profile.
+- `function.sys_op_xtrowidtoobj` (Rejected) Native SYS_OP_XTROWIDTOOBJ requires NATIVE_SYS_OP_XTROWIDTOOBJ=1 on the corresponding target profile.
+- `function.sys_op_xtxt2sqlt` (Rejected) Native SYS_OP_XTXT2SQLT requires NATIVE_SYS_OP_XTXT2SQLT=1 on the corresponding target profile.
+- `function.sys_op_zone_id` (Rejected) Native SYS_OP_ZONE_ID requires NATIVE_SYS_OP_ZONE_ID=1 on the corresponding target profile.
+- `function.sys_optxicmp` (Rejected) Native SYS_OPTXICMP requires NATIVE_SYS_OPTXICMP=1 on the corresponding target profile.
+- `function.sys_optxqcastasnq` (Rejected) Native SYS_OPTXQCASTASNQ requires NATIVE_SYS_OPTXQCASTASNQ=1 on the corresponding target profile.
+- `function.sys_orderkey_depth` (Rejected) Native SYS_ORDERKEY_DEPTH requires NATIVE_SYS_ORDERKEY_DEPTH=1 on the corresponding target profile.
+- `function.sys_orderkey_maxchild` (Rejected) Native SYS_ORDERKEY_MAXCHILD requires NATIVE_SYS_ORDERKEY_MAXCHILD=1 on the corresponding target profile.
+- `function.sys_orderkey_parent` (Rejected) Native SYS_ORDERKEY_PARENT requires NATIVE_SYS_ORDERKEY_PARENT=1 on the corresponding target profile.
+- `function.sys_path_reverse` (Rejected) Native SYS_PATH_REVERSE requires NATIVE_SYS_PATH_REVERSE=1 on the corresponding target profile.
+- `function.sys_pathid_is_attr` (Rejected) Native SYS_PATHID_IS_ATTR requires NATIVE_SYS_PATHID_IS_ATTR=1 on the corresponding target profile.
+- `function.sys_pathid_is_nmspc` (Rejected) Native SYS_PATHID_IS_NMSPC requires NATIVE_SYS_PATHID_IS_NMSPC=1 on the corresponding target profile.
+- `function.sys_pathid_lastname` (Rejected) Native SYS_PATHID_LASTNAME requires NATIVE_SYS_PATHID_LASTNAME=1 on the corresponding target profile.
+- `function.sys_pathid_lastnmspc` (Rejected) Native SYS_PATHID_LASTNMSPC requires NATIVE_SYS_PATHID_LASTNMSPC=1 on the corresponding target profile.
+- `function.sys_plsql_count` (Rejected) Native SYS_PLSQL_COUNT requires NATIVE_SYS_PLSQL_COUNT=1 on the corresponding target profile.
+- `function.sys_plsql_cpu` (Rejected) Native SYS_PLSQL_CPU requires NATIVE_SYS_PLSQL_CPU=1 on the corresponding target profile.
+- `function.sys_plsql_io` (Rejected) Native SYS_PLSQL_IO requires NATIVE_SYS_PLSQL_IO=1 on the corresponding target profile.
+- `function.sys_pxqextract` (Rejected) Native SYS_PXQEXTRACT requires NATIVE_SYS_PXQEXTRACT=1 on the corresponding target profile.
+- `function.sys_raw_to_xsid` (Rejected) Native SYS_RAW_TO_XSID requires NATIVE_SYS_RAW_TO_XSID=1 on the corresponding target profile.
+- `function.sys_remap_xmltype` (Rejected) Native SYS_REMAP_XMLTYPE requires NATIVE_SYS_REMAP_XMLTYPE=1 on the corresponding target profile.
+- `function.sys_row_delta` (Rejected) Native SYS_ROW_DELTA requires NATIVE_SYS_ROW_DELTA=1 on the corresponding target profile.
+- `function.sys_row_etag` (Rejected) Native SYS_ROW_ETAG requires NATIVE_SYS_ROW_ETAG=1 on the corresponding target profile.
+- `function.sys_sc_2_xmlt` (Rejected) Native SYS_SC_2_XMLT requires NATIVE_SYS_SC_2_XMLT=1 on the corresponding target profile.
+- `function.sys_typeid` (Rejected) Native SYS_TYPEID requires NATIVE_SYS_TYPEID=1 on the corresponding target profile.
+- `function.sys_xmlanalyze` (Rejected) Native SYS_XMLANALYZE requires NATIVE_SYS_XMLANALYZE=1 on the corresponding target profile.
+- `function.sys_xmlcontains` (Rejected) Native SYS_XMLCONTAINS requires NATIVE_SYS_XMLCONTAINS=1 on the corresponding target profile.
+- `function.sys_xmlconv` (Rejected) Native SYS_XMLCONV requires NATIVE_SYS_XMLCONV=1 on the corresponding target profile.
+- `function.sys_xmlexnsuri` (Rejected) Native SYS_XMLEXNSURI requires NATIVE_SYS_XMLEXNSURI=1 on the corresponding target profile.
+- `function.sys_xmlgen` (Rejected) Native SYS_XMLGEN requires NATIVE_SYS_XMLGEN=1 on the corresponding target profile.
+- `function.sys_xmli_loc_isnode` (Rejected) Native SYS_XMLI_LOC_ISNODE requires NATIVE_SYS_XMLI_LOC_ISNODE=1 on the corresponding target profile.
+- `function.sys_xmli_loc_istext` (Rejected) Native SYS_XMLI_LOC_ISTEXT requires NATIVE_SYS_XMLI_LOC_ISTEXT=1 on the corresponding target profile.
+- `function.sys_xmlinstr` (Rejected) Native SYS_XMLINSTR requires NATIVE_SYS_XMLINSTR=1 on the corresponding target profile.
+- `function.sys_xmllocator_getsval` (Rejected) Native SYS_XMLLOCATOR_GETSVAL requires NATIVE_SYS_XMLLOCATOR_GETSVAL=1 on the corresponding target profile.
+- `function.sys_xmlnodeid_getlocator` (Rejected) Native SYS_XMLNODEID_GETLOCATOR requires NATIVE_SYS_XMLNODEID_GETLOCATOR=1 on the corresponding target profile.
+- `function.sys_xmlnodeid_getokey` (Rejected) Native SYS_XMLNODEID_GETOKEY requires NATIVE_SYS_XMLNODEID_GETOKEY=1 on the corresponding target profile.
+- `function.sys_xmlnodeid_getpathid` (Rejected) Native SYS_XMLNODEID_GETPATHID requires NATIVE_SYS_XMLNODEID_GETPATHID=1 on the corresponding target profile.
+- `function.sys_xmlnodeid_getptrid` (Rejected) Native SYS_XMLNODEID_GETPTRID requires NATIVE_SYS_XMLNODEID_GETPTRID=1 on the corresponding target profile.
+- `function.sys_xmlnodeid_getrid` (Rejected) Native SYS_XMLNODEID_GETRID requires NATIVE_SYS_XMLNODEID_GETRID=1 on the corresponding target profile.
+- `function.sys_xmlnodeid_getsval` (Rejected) Native SYS_XMLNODEID_GETSVAL requires NATIVE_SYS_XMLNODEID_GETSVAL=1 on the corresponding target profile.
+- `function.sys_xmlt_2_sc` (Rejected) Native SYS_XMLT_2_SC requires NATIVE_SYS_XMLT_2_SC=1 on the corresponding target profile.
+- `function.sys_xmlt_2_tbx` (Rejected) Native SYS_XMLT_2_TBX requires NATIVE_SYS_XMLT_2_TBX=1 on the corresponding target profile.
+- `function.sys_xmltranslate` (Rejected) Native SYS_XMLTRANSLATE requires NATIVE_SYS_XMLTRANSLATE=1 on the corresponding target profile.
+- `function.sys_xmltype2sql` (Rejected) Native SYS_XMLTYPE2SQL requires NATIVE_SYS_XMLTYPE2SQL=1 on the corresponding target profile.
+- `function.sys_xor_etags` (Rejected) Native SYS_XOR_ETAGS requires NATIVE_SYS_XOR_ETAGS=1 on the corresponding target profile.
+- `function.sys_xq_asqlcnv` (Rejected) Native SYS_XQ_ASQLCNV requires NATIVE_SYS_XQ_ASQLCNV=1 on the corresponding target profile.
+- `function.sys_xq_atomcnvchk` (Rejected) Native SYS_XQ_ATOMCNVCHK requires NATIVE_SYS_XQ_ATOMCNVCHK=1 on the corresponding target profile.
+- `function.sys_xq_nrng` (Rejected) Native SYS_XQ_NRNG requires NATIVE_SYS_XQ_NRNG=1 on the corresponding target profile.
+- `function.sys_xq_pksql2xml` (Rejected) Native SYS_XQ_PKSQL2XML requires NATIVE_SYS_XQ_PKSQL2XML=1 on the corresponding target profile.
+- `function.sys_xq_upkxml2sql` (Rejected) Native SYS_XQ_UPKXML2SQL requires NATIVE_SYS_XQ_UPKXML2SQL=1 on the corresponding target profile.
+- `function.sys_xqbaseuri` (Rejected) Native SYS_XQBASEURI requires NATIVE_SYS_XQBASEURI=1 on the corresponding target profile.
+- `function.sys_xqcastableerrh` (Rejected) Native SYS_XQCASTABLEERRH requires NATIVE_SYS_XQCASTABLEERRH=1 on the corresponding target profile.
+- `function.sys_xqcodep2str` (Rejected) Native SYS_XQCODEP2STR requires NATIVE_SYS_XQCODEP2STR=1 on the corresponding target profile.
+- `function.sys_xqcodepeq` (Rejected) Native SYS_XQCODEPEQ requires NATIVE_SYS_XQCODEPEQ=1 on the corresponding target profile.
+- `function.sys_xqcon2seq` (Rejected) Native SYS_XQCON2SEQ requires NATIVE_SYS_XQCON2SEQ=1 on the corresponding target profile.
+- `function.sys_xqconcat` (Rejected) Native SYS_XQCONCAT requires NATIVE_SYS_XQCONCAT=1 on the corresponding target profile.
+- `function.sys_xqdelete` (Rejected) Native SYS_XQDELETE requires NATIVE_SYS_XQDELETE=1 on the corresponding target profile.
+- `function.sys_xqdfltcolation` (Rejected) Native SYS_XQDFLTCOLATION requires NATIVE_SYS_XQDFLTCOLATION=1 on the corresponding target profile.
+- `function.sys_xqdoc` (Rejected) Native SYS_XQDOC requires NATIVE_SYS_XQDOC=1 on the corresponding target profile.
+- `function.sys_xqdocuri` (Rejected) Native SYS_XQDOCURI requires NATIVE_SYS_XQDOCURI=1 on the corresponding target profile.
+- `function.sys_xqdurdiv` (Rejected) Native SYS_XQDURDIV requires NATIVE_SYS_XQDURDIV=1 on the corresponding target profile.
+- `function.sys_xqed4uri` (Rejected) Native SYS_XQED4URI requires NATIVE_SYS_XQED4URI=1 on the corresponding target profile.
+- `function.sys_xqendswith` (Rejected) Native SYS_XQENDSWITH requires NATIVE_SYS_XQENDSWITH=1 on the corresponding target profile.
+- `function.sys_xqerr` (Rejected) Native SYS_XQERR requires NATIVE_SYS_XQERR=1 on the corresponding target profile.
+- `function.sys_xqerrh` (Rejected) Native SYS_XQERRH requires NATIVE_SYS_XQERRH=1 on the corresponding target profile.
+- `function.sys_xqeshtmluri` (Rejected) Native SYS_XQESHTMLURI requires NATIVE_SYS_XQESHTMLURI=1 on the corresponding target profile.
+- `function.sys_xqexlobval` (Rejected) Native SYS_XQEXLOBVAL requires NATIVE_SYS_XQEXLOBVAL=1 on the corresponding target profile.
+- `function.sys_xqexstwrp` (Rejected) Native SYS_XQEXSTWRP requires NATIVE_SYS_XQEXSTWRP=1 on the corresponding target profile.
+- `function.sys_xqextract` (Rejected) Native SYS_XQEXTRACT requires NATIVE_SYS_XQEXTRACT=1 on the corresponding target profile.
+- `function.sys_xqextrref` (Rejected) Native SYS_XQEXTRREF requires NATIVE_SYS_XQEXTRREF=1 on the corresponding target profile.
+- `function.sys_xqexval` (Rejected) Native SYS_XQEXVAL requires NATIVE_SYS_XQEXVAL=1 on the corresponding target profile.
+- `function.sys_xqfb2str` (Rejected) Native SYS_XQFB2STR requires NATIVE_SYS_XQFB2STR=1 on the corresponding target profile.
+- `function.sys_xqfnbool` (Rejected) Native SYS_XQFNBOOL requires NATIVE_SYS_XQFNBOOL=1 on the corresponding target profile.
+- `function.sys_xqfncmp` (Rejected) Native SYS_XQFNCMP requires NATIVE_SYS_XQFNCMP=1 on the corresponding target profile.
+- `function.sys_xqfndatim` (Rejected) Native SYS_XQFNDATIM requires NATIVE_SYS_XQFNDATIM=1 on the corresponding target profile.
+- `function.sys_xqfnlname` (Rejected) Native SYS_XQFNLNAME requires NATIVE_SYS_XQFNLNAME=1 on the corresponding target profile.
+- `function.sys_xqfnnm` (Rejected) Native SYS_XQFNNM requires NATIVE_SYS_XQFNNM=1 on the corresponding target profile.
+- `function.sys_xqfnnsuri` (Rejected) Native SYS_XQFNNSURI requires NATIVE_SYS_XQFNNSURI=1 on the corresponding target profile.
+- `function.sys_xqfnpredtruth` (Rejected) Native SYS_XQFNPREDTRUTH requires NATIVE_SYS_XQFNPREDTRUTH=1 on the corresponding target profile.
+- `function.sys_xqfnqnm` (Rejected) Native SYS_XQFNQNM requires NATIVE_SYS_XQFNQNM=1 on the corresponding target profile.
+- `function.sys_xqfnroot` (Rejected) Native SYS_XQFNROOT requires NATIVE_SYS_XQFNROOT=1 on the corresponding target profile.
+- `function.sys_xqformatnum` (Rejected) Native SYS_XQFORMATNUM requires NATIVE_SYS_XQFORMATNUM=1 on the corresponding target profile.
+- `function.sys_xqftcontain` (Rejected) Native SYS_XQFTCONTAIN requires NATIVE_SYS_XQFTCONTAIN=1 on the corresponding target profile.
+- `function.sys_xqfuncr` (Rejected) Native SYS_XQFUNCR requires NATIVE_SYS_XQFUNCR=1 on the corresponding target profile.
+- `function.sys_xqgetcontent` (Rejected) Native SYS_XQGETCONTENT requires NATIVE_SYS_XQGETCONTENT=1 on the corresponding target profile.
+- `function.sys_xqindxof` (Rejected) Native SYS_XQINDXOF requires NATIVE_SYS_XQINDXOF=1 on the corresponding target profile.
+- `function.sys_xqinsert` (Rejected) Native SYS_XQINSERT requires NATIVE_SYS_XQINSERT=1 on the corresponding target profile.
+- `function.sys_xqinspfx` (Rejected) Native SYS_XQINSPFX requires NATIVE_SYS_XQINSPFX=1 on the corresponding target profile.
+- `function.sys_xqiri2uri` (Rejected) Native SYS_XQIRI2URI requires NATIVE_SYS_XQIRI2URI=1 on the corresponding target profile.
+- `function.sys_xqlang` (Rejected) Native SYS_XQLANG requires NATIVE_SYS_XQLANG=1 on the corresponding target profile.
+- `function.sys_xqllnmfrmqnm` (Rejected) Native SYS_XQLLNMFRMQNM requires NATIVE_SYS_XQLLNMFRMQNM=1 on the corresponding target profile.
+- `function.sys_xqmknoderef` (Rejected) Native SYS_XQMKNODEREF requires NATIVE_SYS_XQMKNODEREF=1 on the corresponding target profile.
+- `function.sys_xqnilled` (Rejected) Native SYS_XQNILLED requires NATIVE_SYS_XQNILLED=1 on the corresponding target profile.
+- `function.sys_xqnodename` (Rejected) Native SYS_XQNODENAME requires NATIVE_SYS_XQNODENAME=1 on the corresponding target profile.
+- `function.sys_xqnormspace` (Rejected) Native SYS_XQNORMSPACE requires NATIVE_SYS_XQNORMSPACE=1 on the corresponding target profile.
+- `function.sys_xqnormucode` (Rejected) Native SYS_XQNORMUCODE requires NATIVE_SYS_XQNORMUCODE=1 on the corresponding target profile.
+- `function.sys_xqnsp4pfx` (Rejected) Native SYS_XQNSP4PFX requires NATIVE_SYS_XQNSP4PFX=1 on the corresponding target profile.
+- `function.sys_xqnspfrmqnm` (Rejected) Native SYS_XQNSPFRMQNM requires NATIVE_SYS_XQNSPFRMQNM=1 on the corresponding target profile.
+- `function.sys_xqpfxfrmqnm` (Rejected) Native SYS_XQPFXFRMQNM requires NATIVE_SYS_XQPFXFRMQNM=1 on the corresponding target profile.
+- `function.sys_xqpolyabs` (Rejected) Native SYS_XQPOLYABS requires NATIVE_SYS_XQPOLYABS=1 on the corresponding target profile.
+- `function.sys_xqpolyadd` (Rejected) Native SYS_XQPOLYADD requires NATIVE_SYS_XQPOLYADD=1 on the corresponding target profile.
+- `function.sys_xqpolycel` (Rejected) Native SYS_XQPOLYCEL requires NATIVE_SYS_XQPOLYCEL=1 on the corresponding target profile.
+- `function.sys_xqpolycst` (Rejected) Native SYS_XQPOLYCST requires NATIVE_SYS_XQPOLYCST=1 on the corresponding target profile.
+- `function.sys_xqpolycstbl` (Rejected) Native SYS_XQPOLYCSTBL requires NATIVE_SYS_XQPOLYCSTBL=1 on the corresponding target profile.
+- `function.sys_xqpolydiv` (Rejected) Native SYS_XQPOLYDIV requires NATIVE_SYS_XQPOLYDIV=1 on the corresponding target profile.
+- `function.sys_xqpolyflr` (Rejected) Native SYS_XQPOLYFLR requires NATIVE_SYS_XQPOLYFLR=1 on the corresponding target profile.
+- `function.sys_xqpolymod` (Rejected) Native SYS_XQPOLYMOD requires NATIVE_SYS_XQPOLYMOD=1 on the corresponding target profile.
+- `function.sys_xqpolymul` (Rejected) Native SYS_XQPOLYMUL requires NATIVE_SYS_XQPOLYMUL=1 on the corresponding target profile.
+- `function.sys_xqpolyrnd` (Rejected) Native SYS_XQPOLYRND requires NATIVE_SYS_XQPOLYRND=1 on the corresponding target profile.
+- `function.sys_xqpolysqrt` (Rejected) Native SYS_XQPOLYSQRT requires NATIVE_SYS_XQPOLYSQRT=1 on the corresponding target profile.
+- `function.sys_xqpolysub` (Rejected) Native SYS_XQPOLYSUB requires NATIVE_SYS_XQPOLYSUB=1 on the corresponding target profile.
+- `function.sys_xqpolyumus` (Rejected) Native SYS_XQPOLYUMUS requires NATIVE_SYS_XQPOLYUMUS=1 on the corresponding target profile.
+- `function.sys_xqpolyupls` (Rejected) Native SYS_XQPOLYUPLS requires NATIVE_SYS_XQPOLYUPLS=1 on the corresponding target profile.
+- `function.sys_xqpolyveq` (Rejected) Native SYS_XQPOLYVEQ requires NATIVE_SYS_XQPOLYVEQ=1 on the corresponding target profile.
+- `function.sys_xqpolyvge` (Rejected) Native SYS_XQPOLYVGE requires NATIVE_SYS_XQPOLYVGE=1 on the corresponding target profile.
+- `function.sys_xqpolyvgt` (Rejected) Native SYS_XQPOLYVGT requires NATIVE_SYS_XQPOLYVGT=1 on the corresponding target profile.
+- `function.sys_xqpolyvle` (Rejected) Native SYS_XQPOLYVLE requires NATIVE_SYS_XQPOLYVLE=1 on the corresponding target profile.
+- `function.sys_xqpolyvlt` (Rejected) Native SYS_XQPOLYVLT requires NATIVE_SYS_XQPOLYVLT=1 on the corresponding target profile.
+- `function.sys_xqpolyvne` (Rejected) Native SYS_XQPOLYVNE requires NATIVE_SYS_XQPOLYVNE=1 on the corresponding target profile.
+- `function.sys_xqref2val` (Rejected) Native SYS_XQREF2VAL requires NATIVE_SYS_XQREF2VAL=1 on the corresponding target profile.
+- `function.sys_xqrename` (Rejected) Native SYS_XQRENAME requires NATIVE_SYS_XQRENAME=1 on the corresponding target profile.
+- `function.sys_xqreplace` (Rejected) Native SYS_XQREPLACE requires NATIVE_SYS_XQREPLACE=1 on the corresponding target profile.
+- `function.sys_xqresvuri` (Rejected) Native SYS_XQRESVURI requires NATIVE_SYS_XQRESVURI=1 on the corresponding target profile.
+- `function.sys_xqrndhalf2evn` (Rejected) Native SYS_XQRNDHALF2EVN requires NATIVE_SYS_XQRNDHALF2EVN=1 on the corresponding target profile.
+- `function.sys_xqrslvqnm` (Rejected) Native SYS_XQRSLVQNM requires NATIVE_SYS_XQRSLVQNM=1 on the corresponding target profile.
+- `function.sys_xqryenvpget` (Rejected) Native SYS_XQRYENVPGET requires NATIVE_SYS_XQRYENVPGET=1 on the corresponding target profile.
+- `function.sys_xqryvarget` (Rejected) Native SYS_XQRYVARGET requires NATIVE_SYS_XQRYVARGET=1 on the corresponding target profile.
+- `function.sys_xqrywrp` (Rejected) Native SYS_XQRYWRP requires NATIVE_SYS_XQRYWRP=1 on the corresponding target profile.
+- `function.sys_xqseq2con` (Rejected) Native SYS_XQSEQ2CON requires NATIVE_SYS_XQSEQ2CON=1 on the corresponding target profile.
+- `function.sys_xqseq2con4xc` (Rejected) Native SYS_XQSEQ2CON4XC requires NATIVE_SYS_XQSEQ2CON4XC=1 on the corresponding target profile.
+- `function.sys_xqseqdeepeq` (Rejected) Native SYS_XQSEQDEEPEQ requires NATIVE_SYS_XQSEQDEEPEQ=1 on the corresponding target profile.
+- `function.sys_xqseqinsb` (Rejected) Native SYS_XQSEQINSB requires NATIVE_SYS_XQSEQINSB=1 on the corresponding target profile.
+- `function.sys_xqseqrm` (Rejected) Native SYS_XQSEQRM requires NATIVE_SYS_XQSEQRM=1 on the corresponding target profile.
+- `function.sys_xqseqrvs` (Rejected) Native SYS_XQSEQRVS requires NATIVE_SYS_XQSEQRVS=1 on the corresponding target profile.
+- `function.sys_xqseqsub` (Rejected) Native SYS_XQSEQSUB requires NATIVE_SYS_XQSEQSUB=1 on the corresponding target profile.
+- `function.sys_xqseqtypmatch` (Rejected) Native SYS_XQSEQTYPMATCH requires NATIVE_SYS_XQSEQTYPMATCH=1 on the corresponding target profile.
+- `function.sys_xqstartswith` (Rejected) Native SYS_XQSTARTSWITH requires NATIVE_SYS_XQSTARTSWITH=1 on the corresponding target profile.
+- `function.sys_xqstatburi` (Rejected) Native SYS_XQSTATBURI requires NATIVE_SYS_XQSTATBURI=1 on the corresponding target profile.
+- `function.sys_xqstr2codep` (Rejected) Native SYS_XQSTR2CODEP requires NATIVE_SYS_XQSTR2CODEP=1 on the corresponding target profile.
+- `function.sys_xqstrjoin` (Rejected) Native SYS_XQSTRJOIN requires NATIVE_SYS_XQSTRJOIN=1 on the corresponding target profile.
+- `function.sys_xqsubstraft` (Rejected) Native SYS_XQSUBSTRAFT requires NATIVE_SYS_XQSUBSTRAFT=1 on the corresponding target profile.
+- `function.sys_xqsubstrbef` (Rejected) Native SYS_XQSUBSTRBEF requires NATIVE_SYS_XQSUBSTRBEF=1 on the corresponding target profile.
+- `function.sys_xqtokenize` (Rejected) Native SYS_XQTOKENIZE requires NATIVE_SYS_XQTOKENIZE=1 on the corresponding target profile.
+- `function.sys_xqtreatas` (Rejected) Native SYS_XQTREATAS requires NATIVE_SYS_XQTREATAS=1 on the corresponding target profile.
+- `function.sys_xqxform` (Rejected) Native SYS_XQXFORM requires NATIVE_SYS_XQXFORM=1 on the corresponding target profile.
+- `function.sys_xsid_to_raw` (Rejected) Native SYS_XSID_TO_RAW requires NATIVE_SYS_XSID_TO_RAW=1 on the corresponding target profile.
 - `function.system_user` (Rejected) SQL capability 'function.system_user' is unavailable for Oracle.
 - `function.tan` (Supported) Core models TAN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.tand` (Rejected) SQL capability 'function.tand' is unavailable for Oracle.
 - `function.tanh` (Supported) Native-only TANH accepts 1 argument(s). Types and semantics follow the server.
+- `function.tbl$or$idx$part$num` (Rejected) Native TBL$OR$IDX$PART$NUM requires NATIVE_TBL$OR$IDX$PART$NUM=1 on the corresponding target profile.
 - `function.text` (Rejected) SQL capability 'function.text' is unavailable for Oracle.
 - `function.text_larger` (Rejected) SQL capability 'function.text_larger' is unavailable for Oracle.
 - `function.text_smaller` (Rejected) SQL capability 'function.text_smaller' is unavailable for Oracle.
 - `function.textlen` (Rejected) SQL capability 'function.textlen' is unavailable for Oracle.
 - `function.time` (Rejected) SQL capability 'function.time' is unavailable for Oracle.
+- `function.time_bucket` (Rejected) Native TIME_BUCKET requires NATIVE_TIME_BUCKET=1 on the corresponding target profile.
 - `function.time_format` (Rejected) SQL capability 'function.time_format' is unavailable for Oracle.
 - `function.time_larger` (Rejected) SQL capability 'function.time_larger' is unavailable for Oracle.
 - `function.time_smaller` (Rejected) SQL capability 'function.time_smaller' is unavailable for Oracle.
@@ -5814,12 +7180,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.timestamp` (Rejected) SQL capability 'function.timestamp' is unavailable for Oracle.
 - `function.timestamp_larger` (Rejected) SQL capability 'function.timestamp_larger' is unavailable for Oracle.
 - `function.timestamp_smaller` (Rejected) SQL capability 'function.timestamp_smaller' is unavailable for Oracle.
+- `function.timestamp_to_number` (Rejected) Native TIMESTAMP_TO_NUMBER requires NATIVE_TIMESTAMP_TO_NUMBER=1 on the corresponding target profile.
 - `function.timestamptz` (Rejected) SQL capability 'function.timestamptz' is unavailable for Oracle.
 - `function.timestamptz_larger` (Rejected) SQL capability 'function.timestamptz_larger' is unavailable for Oracle.
 - `function.timestamptz_smaller` (Rejected) SQL capability 'function.timestamptz_smaller' is unavailable for Oracle.
 - `function.timetz_larger` (Rejected) SQL capability 'function.timetz_larger' is unavailable for Oracle.
 - `function.timetz_smaller` (Rejected) SQL capability 'function.timetz_smaller' is unavailable for Oracle.
 - `function.timezone` (Rejected) SQL capability 'function.timezone' is unavailable for Oracle.
+- `function.to_aclid` (Rejected) Native TO_ACLID requires NATIVE_TO_ACLID=1 on the corresponding target profile.
+- `function.to_approx_count_distinct` (Rejected) Native TO_APPROX_COUNT_DISTINCT requires NATIVE_TO_APPROX_COUNT_DISTINCT=1 on the corresponding target profile.
+- `function.to_approx_percentile` (Rejected) Native TO_APPROX_PERCENTILE requires NATIVE_TO_APPROX_PERCENTILE=1 on the corresponding target profile.
 - `function.to_ascii` (Rejected) SQL capability 'function.to_ascii' is unavailable for Oracle.
 - `function.to_base64` (Rejected) SQL capability 'function.to_base64' is unavailable for Oracle.
 - `function.to_bin` (Rejected) SQL capability 'function.to_bin' is unavailable for Oracle.
@@ -5832,8 +7202,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.to_days` (Rejected) SQL capability 'function.to_days' is unavailable for Oracle.
 - `function.to_dsinterval` (Supported) Native-only TO_DSINTERVAL accepts 1 argument(s). Types and semantics follow the server.
 - `function.to_hex` (Rejected) SQL capability 'function.to_hex' is unavailable for Oracle.
+- `function.to_iso_string` (Rejected) Native TO_ISO_STRING requires NATIVE_TO_ISO_STRING=1 on the corresponding target profile.
 - `function.to_json` (Rejected) SQL capability 'function.to_json' is unavailable for Oracle.
 - `function.to_jsonb` (Rejected) SQL capability 'function.to_jsonb' is unavailable for Oracle.
+- `function.to_lob` (Rejected) Native TO_LOB requires NATIVE_TO_LOB=1 on the corresponding target profile.
 - `function.to_multi_byte` (Supported) Native-only TO_MULTI_BYTE accepts 1 argument(s). Types and semantics follow the server.
 - `function.to_nchar` (Supported) Native-only TO_NCHAR accepts 1 to 3 argument(s). Types and semantics follow the server.
 - `function.to_nclob` (Supported) Native-only TO_NCLOB accepts 1 argument(s). Types and semantics follow the server.
@@ -5851,6 +7223,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.to_regtypemod` (Rejected) SQL capability 'function.to_regtypemod' is unavailable for Oracle.
 - `function.to_seconds` (Rejected) SQL capability 'function.to_seconds' is unavailable for Oracle.
 - `function.to_single_byte` (Supported) Native-only TO_SINGLE_BYTE accepts 1 argument(s). Types and semantics follow the server.
+- `function.to_time` (Rejected) Native TO_TIME requires NATIVE_TO_TIME=1 on the corresponding target profile.
+- `function.to_time_tz` (Rejected) Native TO_TIME_TZ requires NATIVE_TO_TIME_TZ=1 on the corresponding target profile.
 - `function.to_timestamp` (Supported) Native-only TO_TIMESTAMP accepts 1 to 3 argument(s). Types and semantics follow the server.
 - `function.to_timestamp_tz` (Supported) Native-only TO_TIMESTAMP_TZ accepts 1 to 3 argument(s). Types and semantics follow the server.
 - `function.to_tsquery` (Rejected) SQL capability 'function.to_tsquery' is unavailable for Oracle.
@@ -5899,7 +7273,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.unix_timestamp` (Rejected) SQL capability 'function.unix_timestamp' is unavailable for Oracle.
 - `function.unixepoch` (Rejected) SQL capability 'function.unixepoch' is unavailable for Oracle.
 - `function.unlikely` (Rejected) SQL capability 'function.unlikely' is unavailable for Oracle.
-- `function.updatexml` (Rejected) SQL capability 'function.updatexml' is unavailable for Oracle.
+- `function.updatexml` (Rejected) Native UPDATEXML requires NATIVE_UPDATEXML=1 on the corresponding target profile.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper_inc` (Rejected) SQL capability 'function.upper_inc' is unavailable for Oracle.
 - `function.upper_inf` (Rejected) SQL capability 'function.upper_inf' is unavailable for Oracle.
@@ -5911,6 +7285,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.uuid_to_bin` (Rejected) SQL capability 'function.uuid_to_bin' is unavailable for Oracle.
 - `function.uuid_to_char` (Rejected) SQL capability 'function.uuid_to_char' is unavailable for Oracle.
 - `function.uuid_to_raw` (Rejected) SQL capability 'function.uuid_to_raw' requires the tested Oracle 23.26+ profile.
+- `function.validate_conversion` (Rejected) Native VALIDATE_CONVERSION requires NATIVE_VALIDATE_CONVERSION=1 on the corresponding target profile.
 - `function.validate_password_strength` (Rejected) SQL capability 'function.validate_password_strength' is unavailable for Oracle.
 - `function.var` (Rejected) SQL capability 'function.var' is unavailable for Oracle.
 - `function.var_pop` (Supported) Native-only VAR_POP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
@@ -5921,8 +7296,15 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.vector_dimension_count` (Rejected) SQL capability 'function.vector_dimension_count' requires the tested Oracle 23.26+ profile.
 - `function.vector_dimension_format` (Rejected) SQL capability 'function.vector_dimension_format' requires the tested Oracle 23.26+ profile.
 - `function.vector_distance` (Rejected) SQL capability 'function.vector_distance' requires the tested Oracle 23.26+ profile.
+- `function.vector_embedding` (Rejected) Native VECTOR_EMBEDDING requires NATIVE_VECTOR_EMBEDDING=1 on the corresponding target profile.
+- `function.vector_encode` (Rejected) Native VECTOR_ENCODE requires NATIVE_VECTOR_ENCODE=1 on the corresponding target profile.
 - `function.vector_norm` (Rejected) SQL capability 'function.vector_norm' requires the tested Oracle 23.26+ profile.
+- `function.vector_origin` (Rejected) Native VECTOR_ORIGIN requires NATIVE_VECTOR_ORIGIN=1 on the corresponding target profile.
+- `function.vector_random` (Rejected) Native VECTOR_RANDOM requires NATIVE_VECTOR_RANDOM=1 on the corresponding target profile.
+- `function.vector_random_per_row` (Rejected) Native VECTOR_RANDOM_PER_ROW requires NATIVE_VECTOR_RANDOM_PER_ROW=1 on the corresponding target profile.
 - `function.vector_serialize` (Rejected) SQL capability 'function.vector_serialize' requires the tested Oracle 23.26+ profile.
+- `function.vector_sparse_dimension_count` (Rejected) Native VECTOR_SPARSE_DIMENSION_COUNT requires NATIVE_VECTOR_SPARSE_DIMENSION_COUNT=1 on the corresponding target profile.
+- `function.vector_sparse_max_dimension_position` (Rejected) Native VECTOR_SPARSE_MAX_DIMENSION_POSITION requires NATIVE_VECTOR_SPARSE_MAX_DIMENSION_POSITION=1 on the corresponding target profile.
 - `function.version` (Rejected) SQL capability 'function.version' is unavailable for Oracle.
 - `function.vsize` (Supported) Native-only VSIZE accepts 1 argument(s). Types and semantics follow the server.
 - `function.websearch_to_tsquery` (Rejected) SQL capability 'function.websearch_to_tsquery' is unavailable for Oracle.
@@ -5930,20 +7312,34 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.weekofyear` (Rejected) SQL capability 'function.weekofyear' is unavailable for Oracle.
 - `function.width` (Rejected) SQL capability 'function.width' is unavailable for Oracle.
 - `function.width_bucket` (Supported) Native-only WIDTH_BUCKET accepts 4 argument(s). Types and semantics follow the server.
+- `function.with_expression` (Rejected) Native WITH_EXPRESSION requires NATIVE_WITH_EXPRESSION=1 on the corresponding target profile.
 - `function.xid` (Rejected) SQL capability 'function.xid' is unavailable for Oracle.
 - `function.xid8_larger` (Rejected) SQL capability 'function.xid8_larger' is unavailable for Oracle.
 - `function.xid8_smaller` (Rejected) SQL capability 'function.xid8_smaller' is unavailable for Oracle.
 - `function.xml` (Rejected) SQL capability 'function.xml' is unavailable for Oracle.
+- `function.xml2object` (Rejected) Native XML2OBJECT requires NATIVE_XML2OBJECT=1 on the corresponding target profile.
 - `function.xml_is_well_formed` (Rejected) SQL capability 'function.xml_is_well_formed' is unavailable for Oracle.
 - `function.xml_is_well_formed_content` (Rejected) SQL capability 'function.xml_is_well_formed_content' is unavailable for Oracle.
 - `function.xml_is_well_formed_document` (Rejected) SQL capability 'function.xml_is_well_formed_document' is unavailable for Oracle.
 - `function.xmlagg` (Rejected) SQL capability 'function.xmlagg' is unavailable for Oracle.
+- `function.xmlcast` (Rejected) Native XMLCAST requires NATIVE_XMLCAST=1 on the corresponding target profile.
 - `function.xmlcdata` (Supported) Native-only XMLCDATA accepts 1 argument(s). Types and semantics follow the server.
 - `function.xmlcomment` (Supported) Native-only XMLCOMMENT accepts 1 argument(s). Types and semantics follow the server.
 - `function.xmlconcat` (Supported) Native-only XMLCONCAT accepts at least 1 argument(s). Types and semantics follow the server.
+- `function.xmldiff` (Rejected) Native XMLDIFF requires NATIVE_XMLDIFF=1 on the corresponding target profile.
+- `function.xmlexists2` (Rejected) Native XMLEXISTS2 requires NATIVE_XMLEXISTS2=1 on the corresponding target profile.
+- `function.xmlisnode` (Rejected) Native XMLISNODE requires NATIVE_XMLISNODE=1 on the corresponding target profile.
+- `function.xmlisvalid` (Rejected) Native XMLISVALID requires NATIVE_XMLISVALID=1 on the corresponding target profile.
+- `function.xmlpatch` (Rejected) Native XMLPATCH requires NATIVE_XMLPATCH=1 on the corresponding target profile.
+- `function.xmlquery` (Rejected) Native XMLQUERY requires NATIVE_XMLQUERY=1 on the corresponding target profile.
+- `function.xmlqueryval` (Rejected) Native XMLQUERYVAL requires NATIVE_XMLQUERYVAL=1 on the corresponding target profile.
 - `function.xmltext` (Rejected) SQL capability 'function.xmltext' is unavailable for Oracle.
+- `function.xmltojson` (Rejected) Native XMLTOJSON requires NATIVE_XMLTOJSON=1 on the corresponding target profile.
+- `function.xmltransform` (Rejected) Native XMLTRANSFORM requires NATIVE_XMLTRANSFORM=1 on the corresponding target profile.
+- `function.xmltransformblob` (Rejected) Native XMLTRANSFORMBLOB requires NATIVE_XMLTRANSFORMBLOB=1 on the corresponding target profile.
 - `function.xpath` (Rejected) SQL capability 'function.xpath' is unavailable for Oracle.
 - `function.xpath_exists` (Rejected) SQL capability 'function.xpath_exists' is unavailable for Oracle.
+- `function.xs_sys_context` (Rejected) Native XS_SYS_CONTEXT requires NATIVE_XS_SYS_CONTEXT=1 on the corresponding target profile.
 - `function.yearweek` (Rejected) SQL capability 'function.yearweek' is unavailable for Oracle.
 - `function.zeroblob` (Rejected) SQL capability 'function.zeroblob' is unavailable for Oracle.
 - `join.full` (Translated) FULL JOIN follows provider capability rules.
@@ -6049,6 +7445,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `expression.unary_numeric` (Translated) Unary numeric +expr and -expr are represented structurally for non-literal operands across all providers; signed numeric literals preserve their existing literal representation. Unary plus is normalized as an identity operation and unary minus is emitted natively.
 - `function.abbrev` (Supported) Native-only ABBREV accepts 1 argument(s). Types and semantics follow the server.
 - `function.abs` (Supported) Core models ABS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.aclcontains` (Rejected) Native ACLCONTAINS requires NATIVE_ACLCONTAINS=1 on the corresponding target profile.
+- `function.acldefault` (Rejected) Native ACLDEFAULT requires NATIVE_ACLDEFAULT=1 on the corresponding target profile.
+- `function.aclexplode` (Rejected) Native ACLEXPLODE requires NATIVE_ACLEXPLODE=1 on the corresponding target profile.
+- `function.aclinsert` (Rejected) Native ACLINSERT requires NATIVE_ACLINSERT=1 on the corresponding target profile.
+- `function.aclremove` (Rejected) Native ACLREMOVE requires NATIVE_ACLREMOVE=1 on the corresponding target profile.
 - `function.acos` (Supported) Core models ACOS as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.acosd` (Supported) Native-only ACOSD accepts 1 argument(s). Types and semantics follow the server.
 - `function.acosh` (Supported) Native-only ACOSH accepts 1 argument(s). Types and semantics follow the server.
@@ -6058,6 +7459,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.aes_decrypt` (Rejected) SQL capability 'function.aes_decrypt' is unavailable for Postgres.
 - `function.aes_encrypt` (Rejected) SQL capability 'function.aes_encrypt' is unavailable for Postgres.
 - `function.age` (Supported) Native-only AGE accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.amvalidate` (Rejected) Native AMVALIDATE requires NATIVE_AMVALIDATE=1 on the corresponding target profile.
 - `function.any_value` (Rejected) SQL capability 'function.any_value' requires PostgreSQL 16.0+.
 - `function.approx_count_distinct` (Rejected) SQL capability 'function.approx_count_distinct' is unavailable for Postgres.
 - `function.approx_median` (Rejected) SQL capability 'function.approx_median' is unavailable for Postgres.
@@ -6128,11 +7530,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bool_or` (Supported) Native-only BOOL_OR accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.bound_box` (Supported) Native-only BOUND_BOX accepts 2 argument(s). Types and semantics follow the server.
 - `function.box` (Supported) Native-only BOX accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.bpchar` (Rejected) Native BPCHAR requires NATIVE_BPCHAR=1 on the corresponding target profile.
 - `function.bpchar_larger` (Supported) Native-only BPCHAR_LARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.bpchar_smaller` (Supported) Native-only BPCHAR_SMALLER accepts 2 argument(s). Types and semantics follow the server.
 - `function.broadcast` (Supported) Native-only BROADCAST accepts 1 argument(s). Types and semantics follow the server.
+- `function.btequalimage` (Rejected) Native BTEQUALIMAGE requires NATIVE_BTEQUALIMAGE=1 on the corresponding target profile.
+- `function.btrecordimagecmp` (Rejected) Native BTRECORDIMAGECMP requires NATIVE_BTRECORDIMAGECMP=1 on the corresponding target profile.
 - `function.btrim` (Supported) Native-only BTRIM accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.btvarstrequalimage` (Rejected) Native BTVARSTREQUALIMAGE requires NATIVE_BTVARSTREQUALIMAGE=1 on the corresponding target profile.
 - `function.cardinality` (Supported) Native-only CARDINALITY accepts 1 argument(s). Types and semantics follow the server.
+- `function.cash_words` (Rejected) Native CASH_WORDS requires NATIVE_CASH_WORDS=1 on the corresponding target profile.
 - `function.cashlarger` (Supported) Native-only CASHLARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.cashsmaller` (Supported) Native-only CASHSMALLER accepts 2 argument(s). Types and semantics follow the server.
 - `function.cbrt` (Supported) Native-only CBRT accepts 1 argument(s). Types and semantics follow the server.
@@ -6183,12 +7590,17 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.cume_dist` (Supported) Core models CUME_DIST as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.curdate` (Rejected) SQL capability 'function.curdate' is unavailable for Postgres.
 - `function.current_database` (Supported) Native-only CURRENT_DATABASE accepts 0 argument(s). Types and semantics follow the server.
+- `function.current_query` (Rejected) Native CURRENT_QUERY requires NATIVE_CURRENT_QUERY=1 on the corresponding target profile.
 - `function.current_role` (Rejected) SQL capability 'function.current_role' is unavailable for Postgres.
 - `function.current_schema` (Supported) Native-only CURRENT_SCHEMA accepts 0 argument(s). Types and semantics follow the server.
 - `function.current_schemas` (Supported) Native-only CURRENT_SCHEMAS accepts 1 argument(s). Types and semantics follow the server.
+- `function.current_setting` (Rejected) Native CURRENT_SETTING requires NATIVE_CURRENT_SETTING=1 on the corresponding target profile.
 - `function.current_user` (Supported) Native bare CURRENT_USER without parentheses.
+- `function.currtid2` (Rejected) Native CURRTID2 requires NATIVE_CURRTID2=1 on the corresponding target profile.
+- `function.currval` (Rejected) Native CURRVAL requires NATIVE_CURRVAL=1 on the corresponding target profile.
 - `function.curtime` (Rejected) SQL capability 'function.curtime' is unavailable for Postgres.
 - `function.datalength` (Rejected) SQL capability 'function.datalength' is unavailable for Postgres.
+- `function.date` (Rejected) Native DATE requires NATIVE_DATE=1 on the corresponding target profile.
 - `function.date_add` (Rejected) SQL capability 'function.date_add' requires PostgreSQL 16.0+.
 - `function.date_bin` (Rejected) SQL capability 'function.date_bin' requires PostgreSQL 14.0+.
 - `function.date_larger` (Supported) Native-only DATE_LARGER accepts 2 argument(s). Types and semantics follow the server.
@@ -6216,12 +7628,22 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.dlog1` (Supported) Native-only DLOG1 accepts 1 argument(s). Types and semantics follow the server.
 - `function.dlog10` (Supported) Native-only DLOG10 accepts 1 argument(s). Types and semantics follow the server.
 - `function.dround` (Supported) Native-only DROUND accepts 1 argument(s). Types and semantics follow the server.
+- `function.dsnowball_init` (Rejected) Native DSNOWBALL_INIT requires NATIVE_DSNOWBALL_INIT=1 on the corresponding target profile.
+- `function.dsnowball_lexize` (Rejected) Native DSNOWBALL_LEXIZE requires NATIVE_DSNOWBALL_LEXIZE=1 on the corresponding target profile.
 - `function.dtrunc` (Supported) Native-only DTRUNC accepts 1 argument(s). Types and semantics follow the server.
 - `function.dump` (Rejected) SQL capability 'function.dump' is unavailable for Postgres.
 - `function.elt` (Rejected) SQL capability 'function.elt' is unavailable for Postgres.
 - `function.empty_blob` (Rejected) SQL capability 'function.empty_blob' is unavailable for Postgres.
 - `function.empty_clob` (Rejected) SQL capability 'function.empty_clob' is unavailable for Postgres.
 - `function.encode` (Supported) Native-only ENCODE accepts 2 argument(s). Types and semantics follow the server.
+- `function.enum_first` (Rejected) Native ENUM_FIRST requires NATIVE_ENUM_FIRST=1 on the corresponding target profile.
+- `function.enum_in` (Rejected) Native ENUM_IN requires NATIVE_ENUM_IN=1 on the corresponding target profile.
+- `function.enum_larger` (Rejected) Native ENUM_LARGER requires NATIVE_ENUM_LARGER=1 on the corresponding target profile.
+- `function.enum_last` (Rejected) Native ENUM_LAST requires NATIVE_ENUM_LAST=1 on the corresponding target profile.
+- `function.enum_out` (Rejected) Native ENUM_OUT requires NATIVE_ENUM_OUT=1 on the corresponding target profile.
+- `function.enum_range` (Rejected) Native ENUM_RANGE requires NATIVE_ENUM_RANGE=1 on the corresponding target profile.
+- `function.enum_send` (Rejected) Native ENUM_SEND requires NATIVE_ENUM_SEND=1 on the corresponding target profile.
+- `function.enum_smaller` (Rejected) Native ENUM_SMALLER requires NATIVE_ENUM_SMALLER=1 on the corresponding target profile.
 - `function.erf` (Rejected) SQL capability 'function.erf' requires PostgreSQL 17.0+.
 - `function.erfc` (Rejected) SQL capability 'function.erfc' requires PostgreSQL 17.0+.
 - `function.every` (Supported) Native-only EVERY accepts 1 expression(s) without DISTINCT, FILTER or OVER.
@@ -6241,6 +7663,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.float8larger` (Supported) Native-only FLOAT8LARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.float8smaller` (Supported) Native-only FLOAT8SMALLER accepts 2 argument(s). Types and semantics follow the server.
 - `function.floor` (Supported) Core models FLOOR as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.fmgr_c_validator` (Rejected) Native FMGR_C_VALIDATOR requires NATIVE_FMGR_C_VALIDATOR=1 on the corresponding target profile.
+- `function.fmgr_internal_validator` (Rejected) Native FMGR_INTERNAL_VALIDATOR requires NATIVE_FMGR_INTERNAL_VALIDATOR=1 on the corresponding target profile.
+- `function.fmgr_sql_validator` (Rejected) Native FMGR_SQL_VALIDATOR requires NATIVE_FMGR_SQL_VALIDATOR=1 on the corresponding target profile.
 - `function.format` (Supported) Native scalar FORMAT with a format string and optional arguments.
 - `function.format_bytes` (Rejected) SQL capability 'function.format_bytes' is unavailable for Postgres.
 - `function.format_pico_time` (Rejected) SQL capability 'function.format_pico_time' is unavailable for Postgres.
@@ -6254,10 +7679,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.gcd` (Supported) Native-only GCD accepts 2 argument(s). Types and semantics follow the server.
 - `function.gen_random_uuid` (Rejected) SQL capability 'function.gen_random_uuid' requires PostgreSQL 13.0+.
 - `function.gen_uuid` (Rejected) SQL capability 'function.gen_uuid' is unavailable for Postgres.
+- `function.generate_series` (Rejected) Native GENERATE_SERIES requires NATIVE_GENERATE_SERIES=1 on the corresponding target profile.
+- `function.generate_subscripts` (Rejected) Native GENERATE_SUBSCRIPTS requires NATIVE_GENERATE_SUBSCRIPTS=1 on the corresponding target profile.
 - `function.get_bit` (Supported) Native-only GET_BIT accepts 2 argument(s). Types and semantics follow the server.
 - `function.get_byte` (Supported) Native-only GET_BYTE accepts 2 argument(s). Types and semantics follow the server.
 - `function.get_current_ts_config` (Supported) Native-only GET_CURRENT_TS_CONFIG accepts 0 argument(s). Types and semantics follow the server.
 - `function.getdatabaseencoding` (Supported) Native-only GETDATABASEENCODING accepts 0 argument(s). Types and semantics follow the server.
+- `function.getpgusername` (Rejected) Native GETPGUSERNAME requires NATIVE_GETPGUSERNAME=1 on the corresponding target profile.
 - `function.glob` (Rejected) SQL capability 'function.glob' is unavailable for Postgres.
 - `function.greatest` (Supported) Native-only GREATEST accepts 1 to 100 argument(s). Types and semantics follow the server.
 - `function.group_id` (Rejected) SQL capability 'function.group_id' is unavailable for Postgres.
@@ -6279,6 +7707,10 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.has_tablespace_privilege` (Supported) Native-only HAS_TABLESPACE_PRIVILEGE accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.has_type_privilege` (Supported) Native-only HAS_TYPE_PRIVILEGE accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.hash` (Rejected) SQL capability 'function.hash' is unavailable for Postgres.
+- `function.hash_multirange` (Rejected) Native HASH_MULTIRANGE requires NATIVE_HASH_MULTIRANGE=1 on the corresponding target profile.
+- `function.hash_multirange_extended` (Rejected) Native HASH_MULTIRANGE_EXTENDED requires NATIVE_HASH_MULTIRANGE_EXTENDED=1 on the corresponding target profile.
+- `function.hash_range` (Rejected) Native HASH_RANGE requires NATIVE_HASH_RANGE=1 on the corresponding target profile.
+- `function.hash_range_extended` (Rejected) Native HASH_RANGE_EXTENDED requires NATIVE_HASH_RANGE_EXTENDED=1 on the corresponding target profile.
 - `function.height` (Supported) Native-only HEIGHT accepts 1 argument(s). Types and semantics follow the server.
 - `function.hex` (Rejected) SQL capability 'function.hex' is unavailable for Postgres.
 - `function.hex_decode` (Rejected) SQL capability 'function.hex_decode' is unavailable for Postgres.
@@ -6286,15 +7718,21 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.hextoraw` (Rejected) SQL capability 'function.hextoraw' is unavailable for Postgres.
 - `function.host` (Supported) Native-only HOST accepts 1 argument(s). Types and semantics follow the server.
 - `function.hostmask` (Supported) Native-only HOSTMASK accepts 1 argument(s). Types and semantics follow the server.
+- `function.icu_unicode_version` (Rejected) Native ICU_UNICODE_VERSION requires NATIVE_ICU_UNICODE_VERSION=1 on the corresponding target profile.
 - `function.icu_version` (Rejected) SQL capability 'function.icu_version' is unavailable for Postgres.
 - `function.if` (Rejected) SQL capability 'function.if' is unavailable for Postgres.
 - `function.iif` (Rejected) SQL capability 'function.iif' is unavailable for Postgres.
+- `function.in_range` (Rejected) Native IN_RANGE requires NATIVE_IN_RANGE=1 on the corresponding target profile.
 - `function.inet6_aton` (Rejected) SQL capability 'function.inet6_aton' is unavailable for Postgres.
 - `function.inet6_ntoa` (Rejected) SQL capability 'function.inet6_ntoa' is unavailable for Postgres.
 - `function.inet_aton` (Rejected) SQL capability 'function.inet_aton' is unavailable for Postgres.
+- `function.inet_client_addr` (Rejected) Native INET_CLIENT_ADDR requires NATIVE_INET_CLIENT_ADDR=1 on the corresponding target profile.
+- `function.inet_client_port` (Rejected) Native INET_CLIENT_PORT requires NATIVE_INET_CLIENT_PORT=1 on the corresponding target profile.
 - `function.inet_merge` (Supported) Native-only INET_MERGE accepts 2 argument(s). Types and semantics follow the server.
 - `function.inet_ntoa` (Rejected) SQL capability 'function.inet_ntoa' is unavailable for Postgres.
 - `function.inet_same_family` (Supported) Native-only INET_SAME_FAMILY accepts 2 argument(s). Types and semantics follow the server.
+- `function.inet_server_addr` (Rejected) Native INET_SERVER_ADDR requires NATIVE_INET_SERVER_ADDR=1 on the corresponding target profile.
+- `function.inet_server_port` (Rejected) Native INET_SERVER_PORT requires NATIVE_INET_SERVER_PORT=1 on the corresponding target profile.
 - `function.initcap` (Supported) Native-only INITCAP accepts 1 argument(s). Types and semantics follow the server.
 - `function.inner_product` (Rejected) SQL capability 'function.inner_product' is unavailable for Postgres.
 - `function.instr2` (Rejected) SQL capability 'function.instr2' is unavailable for Postgres.
@@ -6313,8 +7751,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.int4range_subdiff` (Supported) Native-only INT4RANGE_SUBDIFF accepts 2 argument(s). Types and semantics follow the server.
 - `function.int4smaller` (Supported) Native-only INT4SMALLER accepts 2 argument(s). Types and semantics follow the server.
 - `function.int8` (Supported) Native-only INT8 accepts 1 argument(s). Types and semantics follow the server.
+- `function.int8_sum` (Rejected) Native INT8_SUM requires NATIVE_INT8_SUM=1 on the corresponding target profile.
 - `function.int8dec` (Supported) Native-only INT8DEC accepts 1 argument(s). Types and semantics follow the server.
+- `function.int8dec_any` (Rejected) Native INT8DEC_ANY requires NATIVE_INT8DEC_ANY=1 on the corresponding target profile.
 - `function.int8inc` (Supported) Native-only INT8INC accepts 1 argument(s). Types and semantics follow the server.
+- `function.int8inc_any` (Rejected) Native INT8INC_ANY requires NATIVE_INT8INC_ANY=1 on the corresponding target profile.
 - `function.int8larger` (Supported) Native-only INT8LARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.int8multirange` (Rejected) SQL capability 'function.int8multirange' requires PostgreSQL 14.0+.
 - `function.int8range` (Supported) Native-only INT8RANGE accepts 2 to 3 argument(s). Types and semantics follow the server.
@@ -6349,6 +7790,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_agg_strict` (Rejected) SQL capability 'function.json_agg_strict' requires PostgreSQL 16.0+.
 - `function.json_array` (Rejected) SQL capability 'function.json_array' is unavailable for Postgres.
 - `function.json_array_append` (Rejected) SQL capability 'function.json_array_append' is unavailable for Postgres.
+- `function.json_array_elements` (Rejected) Native JSON_ARRAY_ELEMENTS requires NATIVE_JSON_ARRAY_ELEMENTS=1 on the corresponding target profile.
+- `function.json_array_elements_text` (Rejected) Native JSON_ARRAY_ELEMENTS_TEXT requires NATIVE_JSON_ARRAY_ELEMENTS_TEXT=1 on the corresponding target profile.
 - `function.json_array_insert` (Rejected) SQL capability 'function.json_array_insert' is unavailable for Postgres.
 - `function.json_array_length` (Supported) Native-only JSON_ARRAY_LENGTH accepts 1 argument(s). Types and semantics follow the server.
 - `function.json_arrayagg` (Rejected) SQL capability 'function.json_arrayagg' is unavailable for Postgres.
@@ -6357,6 +7800,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_contains` (Rejected) SQL capability 'function.json_contains' is unavailable for Postgres.
 - `function.json_contains_path` (Rejected) SQL capability 'function.json_contains_path' is unavailable for Postgres.
 - `function.json_depth` (Rejected) SQL capability 'function.json_depth' is unavailable for Postgres.
+- `function.json_each` (Rejected) Native JSON_EACH requires NATIVE_JSON_EACH=1 on the corresponding target profile.
+- `function.json_each_text` (Rejected) Native JSON_EACH_TEXT requires NATIVE_JSON_EACH_TEXT=1 on the corresponding target profile.
 - `function.json_equal` (Rejected) SQL capability 'function.json_equal' is unavailable for Postgres.
 - `function.json_error_position` (Rejected) SQL capability 'function.json_error_position' is unavailable for Postgres.
 - `function.json_extract_path` (Supported) Native-only JSON_EXTRACT_PATH accepts 2 to 100 argument(s). Types and semantics follow the server.
@@ -6376,9 +7821,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_object_agg_strict` (Rejected) SQL capability 'function.json_object_agg_strict' requires PostgreSQL 16.0+.
 - `function.json_object_agg_unique` (Rejected) SQL capability 'function.json_object_agg_unique' requires PostgreSQL 16.0+.
 - `function.json_object_agg_unique_strict` (Rejected) SQL capability 'function.json_object_agg_unique_strict' requires PostgreSQL 16.0+.
+- `function.json_object_keys` (Rejected) Native JSON_OBJECT_KEYS requires NATIVE_JSON_OBJECT_KEYS=1 on the corresponding target profile.
 - `function.json_objectagg` (Rejected) SQL capability 'function.json_objectagg' is unavailable for Postgres.
 - `function.json_overlaps` (Rejected) SQL capability 'function.json_overlaps' is unavailable for Postgres.
 - `function.json_patch` (Rejected) SQL capability 'function.json_patch' is unavailable for Postgres.
+- `function.json_populate_record` (Rejected) Native JSON_POPULATE_RECORD requires NATIVE_JSON_POPULATE_RECORD=1 on the corresponding target profile.
+- `function.json_populate_recordset` (Rejected) Native JSON_POPULATE_RECORDSET requires NATIVE_JSON_POPULATE_RECORDSET=1 on the corresponding target profile.
 - `function.json_pretty` (Rejected) SQL capability 'function.json_pretty' is unavailable for Postgres.
 - `function.json_query` (Rejected) SQL capability 'function.json_query' is unavailable for Postgres.
 - `function.json_quote` (Rejected) SQL capability 'function.json_quote' is unavailable for Postgres.
@@ -6392,6 +7840,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_storage_free` (Rejected) SQL capability 'function.json_storage_free' is unavailable for Postgres.
 - `function.json_storage_size` (Rejected) SQL capability 'function.json_storage_size' is unavailable for Postgres.
 - `function.json_strip_nulls` (Supported) Native-only JSON_STRIP_NULLS accepts 1 argument(s). Types and semantics follow the server.
+- `function.json_to_record` (Rejected) Native JSON_TO_RECORD requires NATIVE_JSON_TO_RECORD=1 on the corresponding target profile.
+- `function.json_to_recordset` (Rejected) Native JSON_TO_RECORDSET requires NATIVE_JSON_TO_RECORDSET=1 on the corresponding target profile.
 - `function.json_to_tsvector` (Supported) Native-only JSON_TO_TSVECTOR accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.json_type` (Rejected) SQL capability 'function.json_type' is unavailable for Postgres.
 - `function.json_typeof` (Supported) Native-only JSON_TYPEOF accepts 1 argument(s). Types and semantics follow the server.
@@ -6402,9 +7852,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.jsonb_agg` (Supported) Native-only JSONB_AGG accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.jsonb_agg_strict` (Rejected) SQL capability 'function.jsonb_agg_strict' requires PostgreSQL 16.0+.
 - `function.jsonb_array` (Rejected) SQL capability 'function.jsonb_array' is unavailable for Postgres.
+- `function.jsonb_array_elements` (Rejected) Native JSONB_ARRAY_ELEMENTS requires NATIVE_JSONB_ARRAY_ELEMENTS=1 on the corresponding target profile.
+- `function.jsonb_array_elements_text` (Rejected) Native JSONB_ARRAY_ELEMENTS_TEXT requires NATIVE_JSONB_ARRAY_ELEMENTS_TEXT=1 on the corresponding target profile.
 - `function.jsonb_array_length` (Supported) Native-only JSONB_ARRAY_LENGTH accepts 1 argument(s). Types and semantics follow the server.
 - `function.jsonb_build_array` (Supported) Native-only JSONB_BUILD_ARRAY accepts 0 to 100 argument(s). Types and semantics follow the server.
 - `function.jsonb_build_object` (Supported) Native-only JSONB_BUILD_OBJECT accepts 0 to 100 arguments with complete key/value or path/value pairs.
+- `function.jsonb_each` (Rejected) Native JSONB_EACH requires NATIVE_JSONB_EACH=1 on the corresponding target profile.
+- `function.jsonb_each_text` (Rejected) Native JSONB_EACH_TEXT requires NATIVE_JSONB_EACH_TEXT=1 on the corresponding target profile.
 - `function.jsonb_extract` (Rejected) SQL capability 'function.jsonb_extract' is unavailable for Postgres.
 - `function.jsonb_extract_path` (Supported) Native-only JSONB_EXTRACT_PATH accepts 2 to 100 argument(s). Types and semantics follow the server.
 - `function.jsonb_extract_path_text` (Supported) Native-only JSONB_EXTRACT_PATH_TEXT accepts 2 to 100 argument(s). Types and semantics follow the server.
@@ -6416,6 +7870,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.jsonb_object_agg_strict` (Rejected) SQL capability 'function.jsonb_object_agg_strict' requires PostgreSQL 16.0+.
 - `function.jsonb_object_agg_unique` (Rejected) SQL capability 'function.jsonb_object_agg_unique' requires PostgreSQL 16.0+.
 - `function.jsonb_object_agg_unique_strict` (Rejected) SQL capability 'function.jsonb_object_agg_unique_strict' requires PostgreSQL 16.0+.
+- `function.jsonb_object_keys` (Rejected) Native JSONB_OBJECT_KEYS requires NATIVE_JSONB_OBJECT_KEYS=1 on the corresponding target profile.
 - `function.jsonb_patch` (Rejected) SQL capability 'function.jsonb_patch' is unavailable for Postgres.
 - `function.jsonb_path_exists` (Rejected) SQL capability 'function.jsonb_path_exists' requires PostgreSQL 12.0+.
 - `function.jsonb_path_exists_opr` (Rejected) SQL capability 'function.jsonb_path_exists_opr' requires PostgreSQL 12.0+.
@@ -6423,16 +7878,23 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.jsonb_path_match` (Rejected) SQL capability 'function.jsonb_path_match' requires PostgreSQL 12.0+.
 - `function.jsonb_path_match_opr` (Rejected) SQL capability 'function.jsonb_path_match_opr' requires PostgreSQL 12.0+.
 - `function.jsonb_path_match_tz` (Rejected) SQL capability 'function.jsonb_path_match_tz' requires PostgreSQL 13.0+.
+- `function.jsonb_path_query` (Rejected) Native JSONB_PATH_QUERY requires NATIVE_JSONB_PATH_QUERY=1 on the corresponding target profile.
 - `function.jsonb_path_query_array` (Rejected) SQL capability 'function.jsonb_path_query_array' requires PostgreSQL 12.0+.
 - `function.jsonb_path_query_array_tz` (Rejected) SQL capability 'function.jsonb_path_query_array_tz' requires PostgreSQL 13.0+.
 - `function.jsonb_path_query_first` (Rejected) SQL capability 'function.jsonb_path_query_first' requires PostgreSQL 12.0+.
 - `function.jsonb_path_query_first_tz` (Rejected) SQL capability 'function.jsonb_path_query_first_tz' requires PostgreSQL 13.0+.
+- `function.jsonb_path_query_tz` (Rejected) Native JSONB_PATH_QUERY_TZ requires NATIVE_JSONB_PATH_QUERY_TZ=1 on the corresponding target profile.
+- `function.jsonb_populate_record` (Rejected) Native JSONB_POPULATE_RECORD requires NATIVE_JSONB_POPULATE_RECORD=1 on the corresponding target profile.
+- `function.jsonb_populate_record_valid` (Rejected) Native JSONB_POPULATE_RECORD_VALID requires NATIVE_JSONB_POPULATE_RECORD_VALID=1 on the corresponding target profile.
+- `function.jsonb_populate_recordset` (Rejected) Native JSONB_POPULATE_RECORDSET requires NATIVE_JSONB_POPULATE_RECORDSET=1 on the corresponding target profile.
 - `function.jsonb_pretty` (Supported) Native-only JSONB_PRETTY accepts 1 argument(s). Types and semantics follow the server.
 - `function.jsonb_remove` (Rejected) SQL capability 'function.jsonb_remove' is unavailable for Postgres.
 - `function.jsonb_replace` (Rejected) SQL capability 'function.jsonb_replace' is unavailable for Postgres.
 - `function.jsonb_set` (Supported) Native-only JSONB_SET accepts 3 to 4 argument(s). Types and semantics follow the server.
 - `function.jsonb_set_lax` (Supported) Native-only JSONB_SET_LAX accepts 3 to 5 argument(s). Types and semantics follow the server.
 - `function.jsonb_strip_nulls` (Supported) Native-only JSONB_STRIP_NULLS accepts 1 argument(s). Types and semantics follow the server.
+- `function.jsonb_to_record` (Rejected) Native JSONB_TO_RECORD requires NATIVE_JSONB_TO_RECORD=1 on the corresponding target profile.
+- `function.jsonb_to_recordset` (Rejected) Native JSONB_TO_RECORDSET requires NATIVE_JSONB_TO_RECORDSET=1 on the corresponding target profile.
 - `function.jsonb_to_tsvector` (Supported) Native-only JSONB_TO_TSVECTOR accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.jsonb_typeof` (Supported) Native-only JSONB_TYPEOF accepts 1 argument(s). Types and semantics follow the server.
 - `function.julianday` (Rejected) SQL capability 'function.julianday' is unavailable for Postgres.
@@ -6449,6 +7911,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.last_insert_id` (Rejected) SQL capability 'function.last_insert_id' is unavailable for Postgres.
 - `function.last_insert_rowid` (Rejected) SQL capability 'function.last_insert_rowid' is unavailable for Postgres.
 - `function.last_value` (Supported) Core models LAST_VALUE as a Window function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.lastval` (Rejected) Native LASTVAL requires NATIVE_LASTVAL=1 on the corresponding target profile.
 - `function.lcase` (Rejected) SQL capability 'function.lcase' is unavailable for Postgres.
 - `function.lcm` (Supported) Native-only LCM accepts 2 argument(s). Types and semantics follow the server.
 - `function.lead` (Supported) Core models LEAD as a Window function with 1 to 3 arguments. Argument, window and provider restrictions still apply.
@@ -6460,16 +7923,24 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.length4` (Rejected) SQL capability 'function.length4' is unavailable for Postgres.
 - `function.lengthb` (Rejected) SQL capability 'function.lengthb' is unavailable for Postgres.
 - `function.lengthc` (Rejected) SQL capability 'function.lengthc' is unavailable for Postgres.
-- `function.like` (Rejected) SQL capability 'function.like' is unavailable for Postgres.
+- `function.like` (Rejected) Native LIKE requires NATIVE_LIKE=1 on the corresponding target profile.
 - `function.like_escape` (Supported) Native-only LIKE_ESCAPE accepts 2 argument(s). Types and semantics follow the server.
 - `function.likelihood` (Rejected) SQL capability 'function.likelihood' is unavailable for Postgres.
 - `function.likely` (Rejected) SQL capability 'function.likely' is unavailable for Postgres.
 - `function.line` (Supported) Native-only LINE accepts 2 argument(s). Types and semantics follow the server.
 - `function.ln` (Supported) Native-only LN accepts 1 argument(s). Types and semantics follow the server.
 - `function.lnnvl` (Rejected) SQL capability 'function.lnnvl' is unavailable for Postgres.
+- `function.lo_close` (Rejected) Native LO_CLOSE requires NATIVE_LO_CLOSE=1 on the corresponding target profile.
+- `function.lo_get` (Rejected) Native LO_GET requires NATIVE_LO_GET=1 on the corresponding target profile.
+- `function.lo_lseek` (Rejected) Native LO_LSEEK requires NATIVE_LO_LSEEK=1 on the corresponding target profile.
+- `function.lo_lseek64` (Rejected) Native LO_LSEEK64 requires NATIVE_LO_LSEEK64=1 on the corresponding target profile.
+- `function.lo_open` (Rejected) Native LO_OPEN requires NATIVE_LO_OPEN=1 on the corresponding target profile.
+- `function.lo_tell` (Rejected) Native LO_TELL requires NATIVE_LO_TELL=1 on the corresponding target profile.
+- `function.lo_tell64` (Rejected) Native LO_TELL64 requires NATIVE_LO_TELL64=1 on the corresponding target profile.
 - `function.log` (Supported) Native-only LOG accepts 1 to 2 argument(s). Base and argument order follow the server.
 - `function.log10` (Supported) Native-only LOG10 accepts 1 argument(s). Types and semantics follow the server.
 - `function.log2` (Rejected) SQL capability 'function.log2' is unavailable for Postgres.
+- `function.loread` (Rejected) Native LOREAD requires NATIVE_LOREAD=1 on the corresponding target profile.
 - `function.lower` (Supported) Core models LOWER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.lower_inc` (Supported) Native-only LOWER_INC accepts 1 argument(s). Types and semantics follow the server.
 - `function.lower_inf` (Supported) Native-only LOWER_INF accepts 1 argument(s). Types and semantics follow the server.
@@ -6486,6 +7957,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.make_time` (Supported) Native-only MAKE_TIME accepts 3 argument(s). Types and semantics follow the server.
 - `function.make_timestamp` (Supported) Native-only MAKE_TIMESTAMP accepts 6 argument(s). Types and semantics follow the server.
 - `function.make_timestamptz` (Supported) Native-only MAKE_TIMESTAMPTZ accepts 6 to 7 argument(s). Types and semantics follow the server.
+- `function.makeaclitem` (Rejected) Native MAKEACLITEM requires NATIVE_MAKEACLITEM=1 on the corresponding target profile.
 - `function.makedate` (Rejected) SQL capability 'function.makedate' is unavailable for Postgres.
 - `function.maketime` (Rejected) SQL capability 'function.maketime' is unavailable for Postgres.
 - `function.masklen` (Supported) Native-only MASKLEN accepts 1 argument(s). Types and semantics follow the server.
@@ -6512,8 +7984,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.monthname` (Rejected) SQL capability 'function.monthname' is unavailable for Postgres.
 - `function.months_between` (Rejected) SQL capability 'function.months_between' is unavailable for Postgres.
 - `function.multirange` (Rejected) SQL capability 'function.multirange' requires PostgreSQL 14.0+.
+- `function.multirange_intersect_agg_transfn` (Rejected) Native MULTIRANGE_INTERSECT_AGG_TRANSFN requires NATIVE_MULTIRANGE_INTERSECT_AGG_TRANSFN=1 on the corresponding target profile.
+- `function.mxid_age` (Rejected) Native MXID_AGE requires NATIVE_MXID_AGE=1 on the corresponding target profile.
 - `function.name` (Supported) Native-only NAME accepts 1 argument(s). Types and semantics follow the server.
 - `function.name_const` (Rejected) SQL capability 'function.name_const' is unavailable for Postgres.
+- `function.nameconcatoid` (Rejected) Native NAMECONCATOID requires NATIVE_NAMECONCATOID=1 on the corresponding target profile.
 - `function.nanvl` (Rejected) SQL capability 'function.nanvl' is unavailable for Postgres.
 - `function.nchar` (Rejected) SQL capability 'function.nchar' is unavailable for Postgres.
 - `function.nchr` (Rejected) SQL capability 'function.nchr' is unavailable for Postgres.
@@ -6563,6 +8038,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.oid` (Supported) Native-only OID accepts 1 argument(s). Types and semantics follow the server.
 - `function.oidlarger` (Supported) Native-only OIDLARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.oidsmaller` (Supported) Native-only OIDSMALLER accepts 2 argument(s). Types and semantics follow the server.
+- `function.oidvectortypes` (Rejected) Native OIDVECTORTYPES requires NATIVE_OIDVECTORTYPES=1 on the corresponding target profile.
 - `function.ora_hash` (Rejected) SQL capability 'function.ora_hash' is unavailable for Postgres.
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.ord` (Rejected) SQL capability 'function.ord' is unavailable for Postgres.
@@ -6577,6 +8053,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.percentile_disc` (Supported) Native-only PERCENTILE_DISC accepts 1 argument(s) and requires WITHIN GROUP with one ordering expression.
 - `function.period_add` (Rejected) SQL capability 'function.period_add' is unavailable for Postgres.
 - `function.period_diff` (Rejected) SQL capability 'function.period_diff' is unavailable for Postgres.
+- `function.pg_available_extension_versions` (Rejected) Native PG_AVAILABLE_EXTENSION_VERSIONS requires NATIVE_PG_AVAILABLE_EXTENSION_VERSIONS=1 on the corresponding target profile.
+- `function.pg_available_extensions` (Rejected) Native PG_AVAILABLE_EXTENSIONS requires NATIVE_PG_AVAILABLE_EXTENSIONS=1 on the corresponding target profile.
+- `function.pg_available_wal_summaries` (Rejected) Native PG_AVAILABLE_WAL_SUMMARIES requires NATIVE_PG_AVAILABLE_WAL_SUMMARIES=1 on the corresponding target profile.
 - `function.pg_backend_pid` (Supported) Native-only PG_BACKEND_PID accepts 0 argument(s). Types and semantics follow the server.
 - `function.pg_basetype` (Rejected) SQL capability 'function.pg_basetype' requires PostgreSQL 17.0+.
 - `function.pg_blocking_pids` (Supported) Native-only PG_BLOCKING_PIDS accepts 1 argument(s). Types and semantics follow the server.
@@ -6590,19 +8069,35 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_column_size` (Supported) Native-only PG_COLUMN_SIZE accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_column_toast_chunk_id` (Rejected) SQL capability 'function.pg_column_toast_chunk_id' requires PostgreSQL 17.0+.
 - `function.pg_conf_load_time` (Supported) Native-only PG_CONF_LOAD_TIME accepts 0 argument(s). Types and semantics follow the server.
+- `function.pg_config` (Rejected) Native PG_CONFIG requires NATIVE_PG_CONFIG=1 on the corresponding target profile.
+- `function.pg_control_checkpoint` (Rejected) Native PG_CONTROL_CHECKPOINT requires NATIVE_PG_CONTROL_CHECKPOINT=1 on the corresponding target profile.
+- `function.pg_control_init` (Rejected) Native PG_CONTROL_INIT requires NATIVE_PG_CONTROL_INIT=1 on the corresponding target profile.
+- `function.pg_control_recovery` (Rejected) Native PG_CONTROL_RECOVERY requires NATIVE_PG_CONTROL_RECOVERY=1 on the corresponding target profile.
+- `function.pg_control_system` (Rejected) Native PG_CONTROL_SYSTEM requires NATIVE_PG_CONTROL_SYSTEM=1 on the corresponding target profile.
 - `function.pg_conversion_is_visible` (Supported) Native-only PG_CONVERSION_IS_VISIBLE accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_current_logfile` (Rejected) Native PG_CURRENT_LOGFILE requires NATIVE_PG_CURRENT_LOGFILE=1 on the corresponding target profile.
 - `function.pg_current_snapshot` (Rejected) SQL capability 'function.pg_current_snapshot' requires PostgreSQL 13.0+.
 - `function.pg_current_wal_flush_lsn` (Supported) Native-only PG_CURRENT_WAL_FLUSH_LSN accepts 0 argument(s). Types and semantics follow the server.
 - `function.pg_current_wal_insert_lsn` (Supported) Native-only PG_CURRENT_WAL_INSERT_LSN accepts 0 argument(s). Types and semantics follow the server.
 - `function.pg_current_wal_lsn` (Supported) Native-only PG_CURRENT_WAL_LSN accepts 0 argument(s). Types and semantics follow the server.
+- `function.pg_current_xact_id` (Rejected) Native PG_CURRENT_XACT_ID requires NATIVE_PG_CURRENT_XACT_ID=1 on the corresponding target profile.
 - `function.pg_current_xact_id_if_assigned` (Rejected) SQL capability 'function.pg_current_xact_id_if_assigned' requires PostgreSQL 13.0+.
+- `function.pg_cursor` (Rejected) Native PG_CURSOR requires NATIVE_PG_CURSOR=1 on the corresponding target profile.
 - `function.pg_database_collation_actual_version` (Rejected) SQL capability 'function.pg_database_collation_actual_version' requires PostgreSQL 15.0+.
 - `function.pg_database_size` (Supported) Native-only PG_DATABASE_SIZE accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_describe_object` (Supported) Native-only PG_DESCRIBE_OBJECT accepts 3 argument(s). Types and semantics follow the server.
 - `function.pg_encoding_max_length` (Supported) Native-only PG_ENCODING_MAX_LENGTH accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_encoding_to_char` (Supported) Native-only PG_ENCODING_TO_CHAR accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_event_trigger_ddl_commands` (Rejected) Native PG_EVENT_TRIGGER_DDL_COMMANDS requires NATIVE_PG_EVENT_TRIGGER_DDL_COMMANDS=1 on the corresponding target profile.
+- `function.pg_event_trigger_dropped_objects` (Rejected) Native PG_EVENT_TRIGGER_DROPPED_OBJECTS requires NATIVE_PG_EVENT_TRIGGER_DROPPED_OBJECTS=1 on the corresponding target profile.
+- `function.pg_event_trigger_table_rewrite_oid` (Rejected) Native PG_EVENT_TRIGGER_TABLE_REWRITE_OID requires NATIVE_PG_EVENT_TRIGGER_TABLE_REWRITE_OID=1 on the corresponding target profile.
+- `function.pg_event_trigger_table_rewrite_reason` (Rejected) Native PG_EVENT_TRIGGER_TABLE_REWRITE_REASON requires NATIVE_PG_EVENT_TRIGGER_TABLE_REWRITE_REASON=1 on the corresponding target profile.
+- `function.pg_export_snapshot` (Rejected) Native PG_EXPORT_SNAPSHOT requires NATIVE_PG_EXPORT_SNAPSHOT=1 on the corresponding target profile.
+- `function.pg_extension_update_paths` (Rejected) Native PG_EXTENSION_UPDATE_PATHS requires NATIVE_PG_EXTENSION_UPDATE_PATHS=1 on the corresponding target profile.
 - `function.pg_filenode_relation` (Supported) Native-only PG_FILENODE_RELATION accepts 2 argument(s). Types and semantics follow the server.
 - `function.pg_function_is_visible` (Supported) Native-only PG_FUNCTION_IS_VISIBLE accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_get_backend_memory_contexts` (Rejected) Native PG_GET_BACKEND_MEMORY_CONTEXTS requires NATIVE_PG_GET_BACKEND_MEMORY_CONTEXTS=1 on the corresponding target profile.
+- `function.pg_get_catalog_foreign_keys` (Rejected) Native PG_GET_CATALOG_FOREIGN_KEYS requires NATIVE_PG_GET_CATALOG_FOREIGN_KEYS=1 on the corresponding target profile.
 - `function.pg_get_constraintdef` (Supported) Native-only PG_GET_CONSTRAINTDEF accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.pg_get_expr` (Supported) Native-only PG_GET_EXPR accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.pg_get_function_arg_default` (Supported) Native-only PG_GET_FUNCTION_ARG_DEFAULT accepts 2 argument(s). Types and semantics follow the server.
@@ -6612,18 +8107,32 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_get_function_sqlbody` (Rejected) SQL capability 'function.pg_get_function_sqlbody' requires PostgreSQL 14.0+.
 - `function.pg_get_functiondef` (Supported) Native-only PG_GET_FUNCTIONDEF accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_get_indexdef` (Supported) Native-only PG_GET_INDEXDEF accepts one or three arguments.
+- `function.pg_get_keywords` (Rejected) Native PG_GET_KEYWORDS requires NATIVE_PG_GET_KEYWORDS=1 on the corresponding target profile.
+- `function.pg_get_multixact_members` (Rejected) Native PG_GET_MULTIXACT_MEMBERS requires NATIVE_PG_GET_MULTIXACT_MEMBERS=1 on the corresponding target profile.
+- `function.pg_get_object_address` (Rejected) Native PG_GET_OBJECT_ADDRESS requires NATIVE_PG_GET_OBJECT_ADDRESS=1 on the corresponding target profile.
 - `function.pg_get_partition_constraintdef` (Supported) Native-only PG_GET_PARTITION_CONSTRAINTDEF accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_get_partkeydef` (Supported) Native-only PG_GET_PARTKEYDEF accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_get_publication_tables` (Rejected) Native PG_GET_PUBLICATION_TABLES requires NATIVE_PG_GET_PUBLICATION_TABLES=1 on the corresponding target profile.
 - `function.pg_get_replica_identity_index` (Rejected) SQL capability 'function.pg_get_replica_identity_index' requires PostgreSQL 17.0+.
+- `function.pg_get_replication_slots` (Rejected) Native PG_GET_REPLICATION_SLOTS requires NATIVE_PG_GET_REPLICATION_SLOTS=1 on the corresponding target profile.
 - `function.pg_get_ruledef` (Supported) Native-only PG_GET_RULEDEF accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.pg_get_serial_sequence` (Supported) Native-only PG_GET_SERIAL_SEQUENCE accepts 2 argument(s). Types and semantics follow the server.
+- `function.pg_get_shmem_allocations` (Rejected) Native PG_GET_SHMEM_ALLOCATIONS requires NATIVE_PG_GET_SHMEM_ALLOCATIONS=1 on the corresponding target profile.
 - `function.pg_get_statisticsobjdef` (Supported) Native-only PG_GET_STATISTICSOBJDEF accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_get_statisticsobjdef_columns` (Rejected) SQL capability 'function.pg_get_statisticsobjdef_columns' requires PostgreSQL 14.0+.
 - `function.pg_get_statisticsobjdef_expressions` (Rejected) SQL capability 'function.pg_get_statisticsobjdef_expressions' requires PostgreSQL 14.0+.
 - `function.pg_get_triggerdef` (Supported) Native-only PG_GET_TRIGGERDEF accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.pg_get_userbyid` (Supported) Native-only PG_GET_USERBYID accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_get_viewdef` (Supported) Native-only PG_GET_VIEWDEF accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.pg_get_wait_events` (Rejected) Native PG_GET_WAIT_EVENTS requires NATIVE_PG_GET_WAIT_EVENTS=1 on the corresponding target profile.
+- `function.pg_get_wal_replay_pause_state` (Rejected) Native PG_GET_WAL_REPLAY_PAUSE_STATE requires NATIVE_PG_GET_WAL_REPLAY_PAUSE_STATE=1 on the corresponding target profile.
+- `function.pg_get_wal_resource_managers` (Rejected) Native PG_GET_WAL_RESOURCE_MANAGERS requires NATIVE_PG_GET_WAL_RESOURCE_MANAGERS=1 on the corresponding target profile.
+- `function.pg_get_wal_summarizer_state` (Rejected) Native PG_GET_WAL_SUMMARIZER_STATE requires NATIVE_PG_GET_WAL_SUMMARIZER_STATE=1 on the corresponding target profile.
 - `function.pg_has_role` (Supported) Native-only PG_HAS_ROLE accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.pg_hba_file_rules` (Rejected) Native PG_HBA_FILE_RULES requires NATIVE_PG_HBA_FILE_RULES=1 on the corresponding target profile.
+- `function.pg_ident_file_mappings` (Rejected) Native PG_IDENT_FILE_MAPPINGS requires NATIVE_PG_IDENT_FILE_MAPPINGS=1 on the corresponding target profile.
+- `function.pg_identify_object` (Rejected) Native PG_IDENTIFY_OBJECT requires NATIVE_PG_IDENTIFY_OBJECT=1 on the corresponding target profile.
+- `function.pg_identify_object_as_address` (Rejected) Native PG_IDENTIFY_OBJECT_AS_ADDRESS requires NATIVE_PG_IDENTIFY_OBJECT_AS_ADDRESS=1 on the corresponding target profile.
 - `function.pg_index_column_has_property` (Supported) Native-only PG_INDEX_COLUMN_HAS_PROPERTY accepts 3 argument(s). Types and semantics follow the server.
 - `function.pg_index_has_property` (Supported) Native-only PG_INDEX_HAS_PROPERTY accepts 2 argument(s). Types and semantics follow the server.
 - `function.pg_indexam_has_property` (Supported) Native-only PG_INDEXAM_HAS_PROPERTY accepts 2 argument(s). Types and semantics follow the server.
@@ -6633,39 +8142,70 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_input_is_valid` (Rejected) SQL capability 'function.pg_input_is_valid' requires PostgreSQL 16.0+.
 - `function.pg_is_in_recovery` (Supported) Native-only PG_IS_IN_RECOVERY accepts 0 argument(s). Types and semantics follow the server.
 - `function.pg_is_other_temp_schema` (Supported) Native-only PG_IS_OTHER_TEMP_SCHEMA accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_is_wal_replay_paused` (Rejected) Native PG_IS_WAL_REPLAY_PAUSED requires NATIVE_PG_IS_WAL_REPLAY_PAUSED=1 on the corresponding target profile.
+- `function.pg_isolation_test_session_is_blocked` (Rejected) Native PG_ISOLATION_TEST_SESSION_IS_BLOCKED requires NATIVE_PG_ISOLATION_TEST_SESSION_IS_BLOCKED=1 on the corresponding target profile.
 - `function.pg_jit_available` (Supported) Native-only PG_JIT_AVAILABLE accepts 0 argument(s). Types and semantics follow the server.
+- `function.pg_last_committed_xact` (Rejected) Native PG_LAST_COMMITTED_XACT requires NATIVE_PG_LAST_COMMITTED_XACT=1 on the corresponding target profile.
 - `function.pg_last_wal_receive_lsn` (Supported) Native-only PG_LAST_WAL_RECEIVE_LSN accepts 0 argument(s). Types and semantics follow the server.
 - `function.pg_last_wal_replay_lsn` (Supported) Native-only PG_LAST_WAL_REPLAY_LSN accepts 0 argument(s). Types and semantics follow the server.
 - `function.pg_last_xact_replay_timestamp` (Supported) Native-only PG_LAST_XACT_REPLAY_TIMESTAMP accepts 0 argument(s). Types and semantics follow the server.
+- `function.pg_listening_channels` (Rejected) Native PG_LISTENING_CHANNELS requires NATIVE_PG_LISTENING_CHANNELS=1 on the corresponding target profile.
+- `function.pg_lock_status` (Rejected) Native PG_LOCK_STATUS requires NATIVE_PG_LOCK_STATUS=1 on the corresponding target profile.
+- `function.pg_logical_slot_peek_binary_changes` (Rejected) Native PG_LOGICAL_SLOT_PEEK_BINARY_CHANGES requires NATIVE_PG_LOGICAL_SLOT_PEEK_BINARY_CHANGES=1 on the corresponding target profile.
+- `function.pg_logical_slot_peek_changes` (Rejected) Native PG_LOGICAL_SLOT_PEEK_CHANGES requires NATIVE_PG_LOGICAL_SLOT_PEEK_CHANGES=1 on the corresponding target profile.
 - `function.pg_lsn` (Supported) Native-only PG_LSN accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_lsn_larger` (Supported) Native-only PG_LSN_LARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.pg_lsn_smaller` (Supported) Native-only PG_LSN_SMALLER accepts 2 argument(s). Types and semantics follow the server.
+- `function.pg_mcv_list_items` (Rejected) Native PG_MCV_LIST_ITEMS requires NATIVE_PG_MCV_LIST_ITEMS=1 on the corresponding target profile.
 - `function.pg_my_temp_schema` (Supported) Native-only PG_MY_TEMP_SCHEMA accepts 0 argument(s). Types and semantics follow the server.
+- `function.pg_nextoid` (Rejected) Native PG_NEXTOID requires NATIVE_PG_NEXTOID=1 on the corresponding target profile.
 - `function.pg_notification_queue_usage` (Supported) Native-only PG_NOTIFICATION_QUEUE_USAGE accepts 0 argument(s). Types and semantics follow the server.
 - `function.pg_opclass_is_visible` (Supported) Native-only PG_OPCLASS_IS_VISIBLE accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_operator_is_visible` (Supported) Native-only PG_OPERATOR_IS_VISIBLE accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_opfamily_is_visible` (Supported) Native-only PG_OPFAMILY_IS_VISIBLE accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_options_to_table` (Rejected) Native PG_OPTIONS_TO_TABLE requires NATIVE_PG_OPTIONS_TO_TABLE=1 on the corresponding target profile.
+- `function.pg_partition_ancestors` (Rejected) Native PG_PARTITION_ANCESTORS requires NATIVE_PG_PARTITION_ANCESTORS=1 on the corresponding target profile.
 - `function.pg_partition_root` (Supported) Native-only PG_PARTITION_ROOT accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_partition_tree` (Rejected) Native PG_PARTITION_TREE requires NATIVE_PG_PARTITION_TREE=1 on the corresponding target profile.
 - `function.pg_postmaster_start_time` (Supported) Native-only PG_POSTMASTER_START_TIME accepts 0 argument(s). Types and semantics follow the server.
+- `function.pg_prepared_statement` (Rejected) Native PG_PREPARED_STATEMENT requires NATIVE_PG_PREPARED_STATEMENT=1 on the corresponding target profile.
+- `function.pg_prepared_xact` (Rejected) Native PG_PREPARED_XACT requires NATIVE_PG_PREPARED_XACT=1 on the corresponding target profile.
 - `function.pg_relation_filenode` (Supported) Native-only PG_RELATION_FILENODE accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_relation_filepath` (Supported) Native-only PG_RELATION_FILEPATH accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_relation_is_publishable` (Supported) Native-only PG_RELATION_IS_PUBLISHABLE accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_relation_is_updatable` (Supported) Native-only PG_RELATION_IS_UPDATABLE accepts 2 argument(s). Types and semantics follow the server.
 - `function.pg_relation_size` (Supported) Native-only PG_RELATION_SIZE accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.pg_replication_origin_oid` (Rejected) Native PG_REPLICATION_ORIGIN_OID requires NATIVE_PG_REPLICATION_ORIGIN_OID=1 on the corresponding target profile.
+- `function.pg_replication_origin_progress` (Rejected) Native PG_REPLICATION_ORIGIN_PROGRESS requires NATIVE_PG_REPLICATION_ORIGIN_PROGRESS=1 on the corresponding target profile.
+- `function.pg_replication_origin_session_is_setup` (Rejected) Native PG_REPLICATION_ORIGIN_SESSION_IS_SETUP requires NATIVE_PG_REPLICATION_ORIGIN_SESSION_IS_SETUP=1 on the corresponding target profile.
+- `function.pg_replication_origin_session_progress` (Rejected) Native PG_REPLICATION_ORIGIN_SESSION_PROGRESS requires NATIVE_PG_REPLICATION_ORIGIN_SESSION_PROGRESS=1 on the corresponding target profile.
 - `function.pg_safe_snapshot_blocking_pids` (Supported) Native-only PG_SAFE_SNAPSHOT_BLOCKING_PIDS accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_sequence_last_value` (Rejected) Native PG_SEQUENCE_LAST_VALUE requires NATIVE_PG_SEQUENCE_LAST_VALUE=1 on the corresponding target profile.
+- `function.pg_sequence_parameters` (Rejected) Native PG_SEQUENCE_PARAMETERS requires NATIVE_PG_SEQUENCE_PARAMETERS=1 on the corresponding target profile.
 - `function.pg_settings_get_flags` (Supported) Native-only PG_SETTINGS_GET_FLAGS accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_show_all_file_settings` (Rejected) Native PG_SHOW_ALL_FILE_SETTINGS requires NATIVE_PG_SHOW_ALL_FILE_SETTINGS=1 on the corresponding target profile.
+- `function.pg_show_all_settings` (Rejected) Native PG_SHOW_ALL_SETTINGS requires NATIVE_PG_SHOW_ALL_SETTINGS=1 on the corresponding target profile.
+- `function.pg_show_replication_origin_status` (Rejected) Native PG_SHOW_REPLICATION_ORIGIN_STATUS requires NATIVE_PG_SHOW_REPLICATION_ORIGIN_STATUS=1 on the corresponding target profile.
 - `function.pg_size_bytes` (Supported) Native-only PG_SIZE_BYTES accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_size_pretty` (Supported) Native-only PG_SIZE_PRETTY accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_snapshot_xip` (Rejected) Native PG_SNAPSHOT_XIP requires NATIVE_PG_SNAPSHOT_XIP=1 on the corresponding target profile.
 - `function.pg_snapshot_xmax` (Rejected) SQL capability 'function.pg_snapshot_xmax' requires PostgreSQL 13.0+.
 - `function.pg_snapshot_xmin` (Rejected) SQL capability 'function.pg_snapshot_xmin' requires PostgreSQL 13.0+.
+- `function.pg_split_walfile_name` (Rejected) Native PG_SPLIT_WALFILE_NAME requires NATIVE_PG_SPLIT_WALFILE_NAME=1 on the corresponding target profile.
+- `function.pg_stat_get_activity` (Rejected) Native PG_STAT_GET_ACTIVITY requires NATIVE_PG_STAT_GET_ACTIVITY=1 on the corresponding target profile.
 - `function.pg_stat_get_analyze_count` (Rejected) SQL capability 'function.pg_stat_get_analyze_count' requires PostgreSQL 17.0+.
+- `function.pg_stat_get_archiver` (Rejected) Native PG_STAT_GET_ARCHIVER requires NATIVE_PG_STAT_GET_ARCHIVER=1 on the corresponding target profile.
 - `function.pg_stat_get_autoanalyze_count` (Rejected) SQL capability 'function.pg_stat_get_autoanalyze_count' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_autovacuum_count` (Rejected) SQL capability 'function.pg_stat_get_autovacuum_count' requires PostgreSQL 17.0+.
+- `function.pg_stat_get_backend_activity` (Rejected) Native PG_STAT_GET_BACKEND_ACTIVITY requires NATIVE_PG_STAT_GET_BACKEND_ACTIVITY=1 on the corresponding target profile.
 - `function.pg_stat_get_backend_activity_start` (Rejected) SQL capability 'function.pg_stat_get_backend_activity_start' requires PostgreSQL 17.0+.
+- `function.pg_stat_get_backend_client_addr` (Rejected) Native PG_STAT_GET_BACKEND_CLIENT_ADDR requires NATIVE_PG_STAT_GET_BACKEND_CLIENT_ADDR=1 on the corresponding target profile.
 - `function.pg_stat_get_backend_client_port` (Rejected) SQL capability 'function.pg_stat_get_backend_client_port' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_backend_dbid` (Rejected) SQL capability 'function.pg_stat_get_backend_dbid' requires PostgreSQL 17.0+.
+- `function.pg_stat_get_backend_idset` (Rejected) Native PG_STAT_GET_BACKEND_IDSET requires NATIVE_PG_STAT_GET_BACKEND_IDSET=1 on the corresponding target profile.
 - `function.pg_stat_get_backend_pid` (Rejected) SQL capability 'function.pg_stat_get_backend_pid' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_backend_start` (Rejected) SQL capability 'function.pg_stat_get_backend_start' requires PostgreSQL 17.0+.
+- `function.pg_stat_get_backend_subxact` (Rejected) Native PG_STAT_GET_BACKEND_SUBXACT requires NATIVE_PG_STAT_GET_BACKEND_SUBXACT=1 on the corresponding target profile.
 - `function.pg_stat_get_backend_userid` (Rejected) SQL capability 'function.pg_stat_get_backend_userid' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_backend_wait_event` (Rejected) SQL capability 'function.pg_stat_get_backend_wait_event' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_backend_wait_event_type` (Rejected) SQL capability 'function.pg_stat_get_backend_wait_event_type' requires PostgreSQL 17.0+.
@@ -6722,6 +8262,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_stat_get_function_self_time` (Rejected) SQL capability 'function.pg_stat_get_function_self_time' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_function_total_time` (Rejected) SQL capability 'function.pg_stat_get_function_total_time' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_ins_since_vacuum` (Rejected) SQL capability 'function.pg_stat_get_ins_since_vacuum' requires PostgreSQL 17.0+.
+- `function.pg_stat_get_io` (Rejected) Native PG_STAT_GET_IO requires NATIVE_PG_STAT_GET_IO=1 on the corresponding target profile.
 - `function.pg_stat_get_last_analyze_time` (Rejected) SQL capability 'function.pg_stat_get_last_analyze_time' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_last_autoanalyze_time` (Rejected) SQL capability 'function.pg_stat_get_last_autoanalyze_time' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_last_autovacuum_time` (Rejected) SQL capability 'function.pg_stat_get_last_autovacuum_time' requires PostgreSQL 17.0+.
@@ -6730,7 +8271,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_stat_get_live_tuples` (Rejected) SQL capability 'function.pg_stat_get_live_tuples' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_mod_since_analyze` (Rejected) SQL capability 'function.pg_stat_get_mod_since_analyze' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_numscans` (Rejected) SQL capability 'function.pg_stat_get_numscans' requires PostgreSQL 17.0+.
+- `function.pg_stat_get_progress_info` (Rejected) Native PG_STAT_GET_PROGRESS_INFO requires NATIVE_PG_STAT_GET_PROGRESS_INFO=1 on the corresponding target profile.
+- `function.pg_stat_get_recovery_prefetch` (Rejected) Native PG_STAT_GET_RECOVERY_PREFETCH requires NATIVE_PG_STAT_GET_RECOVERY_PREFETCH=1 on the corresponding target profile.
+- `function.pg_stat_get_replication_slot` (Rejected) Native PG_STAT_GET_REPLICATION_SLOT requires NATIVE_PG_STAT_GET_REPLICATION_SLOT=1 on the corresponding target profile.
+- `function.pg_stat_get_slru` (Rejected) Native PG_STAT_GET_SLRU requires NATIVE_PG_STAT_GET_SLRU=1 on the corresponding target profile.
 - `function.pg_stat_get_snapshot_timestamp` (Rejected) SQL capability 'function.pg_stat_get_snapshot_timestamp' requires PostgreSQL 17.0+.
+- `function.pg_stat_get_subscription` (Rejected) Native PG_STAT_GET_SUBSCRIPTION requires NATIVE_PG_STAT_GET_SUBSCRIPTION=1 on the corresponding target profile.
+- `function.pg_stat_get_subscription_stats` (Rejected) Native PG_STAT_GET_SUBSCRIPTION_STATS requires NATIVE_PG_STAT_GET_SUBSCRIPTION_STATS=1 on the corresponding target profile.
 - `function.pg_stat_get_tuples_deleted` (Rejected) SQL capability 'function.pg_stat_get_tuples_deleted' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_tuples_fetched` (Rejected) SQL capability 'function.pg_stat_get_tuples_fetched' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_tuples_hot_updated` (Rejected) SQL capability 'function.pg_stat_get_tuples_hot_updated' requires PostgreSQL 17.0+.
@@ -6739,6 +8286,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_stat_get_tuples_returned` (Rejected) SQL capability 'function.pg_stat_get_tuples_returned' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_tuples_updated` (Rejected) SQL capability 'function.pg_stat_get_tuples_updated' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_vacuum_count` (Rejected) SQL capability 'function.pg_stat_get_vacuum_count' requires PostgreSQL 17.0+.
+- `function.pg_stat_get_wal` (Rejected) Native PG_STAT_GET_WAL requires NATIVE_PG_STAT_GET_WAL=1 on the corresponding target profile.
+- `function.pg_stat_get_wal_receiver` (Rejected) Native PG_STAT_GET_WAL_RECEIVER requires NATIVE_PG_STAT_GET_WAL_RECEIVER=1 on the corresponding target profile.
+- `function.pg_stat_get_wal_senders` (Rejected) Native PG_STAT_GET_WAL_SENDERS requires NATIVE_PG_STAT_GET_WAL_SENDERS=1 on the corresponding target profile.
 - `function.pg_stat_get_xact_blocks_fetched` (Rejected) SQL capability 'function.pg_stat_get_xact_blocks_fetched' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_xact_blocks_hit` (Rejected) SQL capability 'function.pg_stat_get_xact_blocks_hit' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_xact_function_calls` (Rejected) SQL capability 'function.pg_stat_get_xact_function_calls' requires PostgreSQL 17.0+.
@@ -6752,10 +8302,15 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_stat_get_xact_tuples_newpage_updated` (Rejected) SQL capability 'function.pg_stat_get_xact_tuples_newpage_updated' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_xact_tuples_returned` (Rejected) SQL capability 'function.pg_stat_get_xact_tuples_returned' requires PostgreSQL 17.0+.
 - `function.pg_stat_get_xact_tuples_updated` (Rejected) SQL capability 'function.pg_stat_get_xact_tuples_updated' requires PostgreSQL 17.0+.
+- `function.pg_stat_have_stats` (Rejected) Native PG_STAT_HAVE_STATS requires NATIVE_PG_STAT_HAVE_STATS=1 on the corresponding target profile.
 - `function.pg_statistics_obj_is_visible` (Supported) Native-only PG_STATISTICS_OBJ_IS_VISIBLE accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_table_is_visible` (Supported) Native-only PG_TABLE_IS_VISIBLE accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_table_size` (Supported) Native-only PG_TABLE_SIZE accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_tablespace_databases` (Rejected) Native PG_TABLESPACE_DATABASES requires NATIVE_PG_TABLESPACE_DATABASES=1 on the corresponding target profile.
+- `function.pg_tablespace_location` (Rejected) Native PG_TABLESPACE_LOCATION requires NATIVE_PG_TABLESPACE_LOCATION=1 on the corresponding target profile.
 - `function.pg_tablespace_size` (Supported) Native-only PG_TABLESPACE_SIZE accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_timezone_abbrevs` (Rejected) Native PG_TIMEZONE_ABBREVS requires NATIVE_PG_TIMEZONE_ABBREVS=1 on the corresponding target profile.
+- `function.pg_timezone_names` (Rejected) Native PG_TIMEZONE_NAMES requires NATIVE_PG_TIMEZONE_NAMES=1 on the corresponding target profile.
 - `function.pg_total_relation_size` (Supported) Native-only PG_TOTAL_RELATION_SIZE accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_trigger_depth` (Supported) Native-only PG_TRIGGER_DEPTH accepts 0 argument(s). Types and semantics follow the server.
 - `function.pg_ts_config_is_visible` (Supported) Native-only PG_TS_CONFIG_IS_VISIBLE accepts 1 argument(s). Types and semantics follow the server.
@@ -6766,15 +8321,23 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.pg_typeof` (Supported) Native-only PG_TYPEOF accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_visible_in_snapshot` (Rejected) SQL capability 'function.pg_visible_in_snapshot' requires PostgreSQL 13.0+.
 - `function.pg_wal_lsn_diff` (Supported) Native-only PG_WAL_LSN_DIFF accepts 2 argument(s). Types and semantics follow the server.
+- `function.pg_wal_summary_contents` (Rejected) Native PG_WAL_SUMMARY_CONTENTS requires NATIVE_PG_WAL_SUMMARY_CONTENTS=1 on the corresponding target profile.
 - `function.pg_walfile_name` (Supported) Native-only PG_WALFILE_NAME accepts 1 argument(s). Types and semantics follow the server.
 - `function.pg_walfile_name_offset` (Supported) Native-only PG_WALFILE_NAME_OFFSET accepts 1 argument(s). Types and semantics follow the server.
+- `function.pg_xact_commit_timestamp` (Rejected) Native PG_XACT_COMMIT_TIMESTAMP requires NATIVE_PG_XACT_COMMIT_TIMESTAMP=1 on the corresponding target profile.
+- `function.pg_xact_commit_timestamp_origin` (Rejected) Native PG_XACT_COMMIT_TIMESTAMP_ORIGIN requires NATIVE_PG_XACT_COMMIT_TIMESTAMP_ORIGIN=1 on the corresponding target profile.
+- `function.pg_xact_status` (Rejected) Native PG_XACT_STATUS requires NATIVE_PG_XACT_STATUS=1 on the corresponding target profile.
 - `function.phraseto_tsquery` (Supported) Native-only PHRASETO_TSQUERY accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.pi` (Supported) Native-only PI accepts 0 argument(s). Types and semantics follow the server.
 - `function.plainto_tsquery` (Supported) Native-only PLAINTO_TSQUERY accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.plpgsql_call_handler` (Rejected) Native PLPGSQL_CALL_HANDLER requires NATIVE_PLPGSQL_CALL_HANDLER=1 on the corresponding target profile.
+- `function.plpgsql_inline_handler` (Rejected) Native PLPGSQL_INLINE_HANDLER requires NATIVE_PLPGSQL_INLINE_HANDLER=1 on the corresponding target profile.
+- `function.plpgsql_validator` (Rejected) Native PLPGSQL_VALIDATOR requires NATIVE_PLPGSQL_VALIDATOR=1 on the corresponding target profile.
 - `function.point` (Supported) Native-only POINT accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.polygon` (Supported) Native-only POLYGON accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.popen` (Supported) Native-only POPEN accepts 1 argument(s). Types and semantics follow the server.
 - `function.position` (Supported) POSITION(needle IN haystack) uses the canonical string-search operation. Firebird also accepts comma syntax and a native-only optional start position.
+- `function.postgresql_fdw_validator` (Rejected) Native POSTGRESQL_FDW_VALIDATOR requires NATIVE_POSTGRESQL_FDW_VALIDATOR=1 on the corresponding target profile.
 - `function.pow` (Supported) Native-only POW accepts 2 argument(s). Types and semantics follow the server.
 - `function.power` (Supported) Native-only POWER accepts 2 argument(s). Types and semantics follow the server.
 - `function.printf` (Rejected) SQL capability 'function.printf' is unavailable for Postgres.
@@ -6793,20 +8356,26 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.radius` (Supported) Native-only RADIUS accepts 1 argument(s). Types and semantics follow the server.
 - `function.random` (Supported) Native RANDOM() with no arguments.
 - `function.random_bytes` (Rejected) SQL capability 'function.random_bytes' is unavailable for Postgres.
+- `function.random_normal` (Rejected) Native RANDOM_NORMAL requires NATIVE_RANDOM_NORMAL=1 on the corresponding target profile.
 - `function.randomblob` (Rejected) SQL capability 'function.randomblob' is unavailable for Postgres.
 - `function.range_agg` (Rejected) SQL capability 'function.range_agg' requires PostgreSQL 14.0+.
 - `function.range_intersect_agg` (Rejected) SQL capability 'function.range_intersect_agg' requires PostgreSQL 14.0+.
+- `function.range_intersect_agg_transfn` (Rejected) Native RANGE_INTERSECT_AGG_TRANSFN requires NATIVE_RANGE_INTERSECT_AGG_TRANSFN=1 on the corresponding target profile.
 - `function.range_merge` (Supported) Native-only RANGE_MERGE accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.rank` (Supported) Core models RANK as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.raw_to_uuid` (Rejected) SQL capability 'function.raw_to_uuid' is unavailable for Postgres.
 - `function.rawtohex` (Rejected) SQL capability 'function.rawtohex' is unavailable for Postgres.
 - `function.rawtonhex` (Rejected) SQL capability 'function.rawtonhex' is unavailable for Postgres.
 - `function.rdb$role_in_use` (Rejected) SQL capability 'function.rdb$role_in_use' is unavailable for Postgres.
+- `function.regclass` (Rejected) Native REGCLASS requires NATIVE_REGCLASS=1 on the corresponding target profile.
 - `function.regexp_count` (Supported) Native-only REGEXP_COUNT accepts 2 to 4 argument(s). Types and semantics follow the server.
 - `function.regexp_instr` (Supported) Native-only REGEXP_INSTR accepts 2 to 7 argument(s). Types and semantics follow the server.
+- `function.regexp_like` (Rejected) Native REGEXP_LIKE requires NATIVE_REGEXP_LIKE=1 on the corresponding target profile.
 - `function.regexp_match` (Supported) Native-only REGEXP_MATCH accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.regexp_matches` (Rejected) Native REGEXP_MATCHES requires NATIVE_REGEXP_MATCHES=1 on the corresponding target profile.
 - `function.regexp_replace` (Supported) Native-only REGEXP_REPLACE accepts 3 to 6 argument(s). Types and semantics follow the server.
 - `function.regexp_split_to_array` (Supported) Native-only REGEXP_SPLIT_TO_ARRAY accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.regexp_split_to_table` (Rejected) Native REGEXP_SPLIT_TO_TABLE requires NATIVE_REGEXP_SPLIT_TO_TABLE=1 on the corresponding target profile.
 - `function.regexp_substr` (Supported) Native-only REGEXP_SUBSTR accepts 2 to 6 argument(s). Types and semantics follow the server.
 - `function.regr_avgx` (Supported) Native-only REGR_AVGX accepts 2 expression(s) without DISTINCT, FILTER or OVER.
 - `function.regr_avgy` (Supported) Native-only REGR_AVGY accepts 2 expression(s) without DISTINCT, FILTER or OVER.
@@ -6828,10 +8397,12 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.round_ties_to_even` (Rejected) SQL capability 'function.round_ties_to_even' is unavailable for Postgres.
 - `function.row_number` (Supported) Core models ROW_NUMBER as a Window function with 0 to 0 arguments. Argument, window and provider restrictions still apply.
 - `function.row_security_active` (Supported) Native-only ROW_SECURITY_ACTIVE accepts 1 argument(s). Types and semantics follow the server.
+- `function.row_to_json` (Rejected) Native ROW_TO_JSON requires NATIVE_ROW_TO_JSON=1 on the corresponding target profile.
 - `function.rowidtochar` (Rejected) SQL capability 'function.rowidtochar' is unavailable for Postgres.
 - `function.rowidtonchar` (Rejected) SQL capability 'function.rowidtonchar' is unavailable for Postgres.
 - `function.rpad` (Supported) Native-only RPAD accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
+- `function.satisfies_hash_partition` (Rejected) Native SATISFIES_HASH_PARTITION requires NATIVE_SATISFIES_HASH_PARTITION=1 on the corresponding target profile.
 - `function.scale` (Supported) Native-only SCALE accepts 1 argument(s). Types and semantics follow the server.
 - `function.sec_to_time` (Rejected) SQL capability 'function.sec_to_time' is unavailable for Postgres.
 - `function.session_user` (Supported) Native bare SESSION_USER without parentheses.
@@ -6847,8 +8418,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.sha256` (Rejected) SQL capability 'function.sha256' requires PostgreSQL 11.0+.
 - `function.sha384` (Rejected) SQL capability 'function.sha384' requires PostgreSQL 11.0+.
 - `function.sha512` (Rejected) SQL capability 'function.sha512' requires PostgreSQL 11.0+.
+- `function.shell_in` (Rejected) Native SHELL_IN requires NATIVE_SHELL_IN=1 on the corresponding target profile.
+- `function.shell_out` (Rejected) Native SHELL_OUT requires NATIVE_SHELL_OUT=1 on the corresponding target profile.
 - `function.shobj_description` (Supported) Native-only SHOBJ_DESCRIPTION accepts 2 argument(s). Types and semantics follow the server.
 - `function.sign` (Supported) Native-only SIGN accepts 1 argument(s). Types and semantics follow the server.
+- `function.similar_escape` (Rejected) Native SIMILAR_ESCAPE requires NATIVE_SIMILAR_ESCAPE=1 on the corresponding target profile.
 - `function.similar_to_escape` (Supported) Native-only SIMILAR_TO_ESCAPE accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.sin` (Supported) Core models SIN as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.sind` (Supported) Native-only SIND accepts 1 argument(s). Types and semantics follow the server.
@@ -6858,6 +8432,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.slope` (Supported) Native-only SLOPE accepts 2 argument(s). Types and semantics follow the server.
 - `function.soundex` (Rejected) SQL capability 'function.soundex' is unavailable for Postgres.
 - `function.space` (Rejected) SQL capability 'function.space' is unavailable for Postgres.
+- `function.spg_poly_quad_compress` (Rejected) Native SPG_POLY_QUAD_COMPRESS requires NATIVE_SPG_POLY_QUAD_COMPRESS=1 on the corresponding target profile.
 - `function.split_part` (Supported) Native-only SPLIT_PART accepts 3 argument(s). Types and semantics follow the server.
 - `function.sqlite_compileoption_get` (Rejected) SQL capability 'function.sqlite_compileoption_get' is unavailable for Postgres.
 - `function.sqlite_compileoption_used` (Rejected) SQL capability 'function.sqlite_compileoption_used' is unavailable for Postgres.
@@ -6976,6 +8551,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.strftime` (Rejected) SQL capability 'function.strftime' is unavailable for Postgres.
 - `function.string_escape` (Rejected) SQL capability 'function.string_escape' is unavailable for Postgres.
 - `function.string_to_array` (Supported) Native-only STRING_TO_ARRAY accepts 2 to 3 argument(s). Types and semantics follow the server.
+- `function.string_to_table` (Rejected) Native STRING_TO_TABLE requires NATIVE_STRING_TO_TABLE=1 on the corresponding target profile.
 - `function.strip` (Supported) Native-only STRIP accepts 1 argument(s). Types and semantics follow the server.
 - `function.stuff` (Rejected) SQL capability 'function.stuff' is unavailable for Postgres.
 - `function.subdate` (Rejected) SQL capability 'function.subdate' is unavailable for Postgres.
@@ -7000,7 +8576,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.text_larger` (Supported) Native-only TEXT_LARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.text_smaller` (Supported) Native-only TEXT_SMALLER accepts 2 argument(s). Types and semantics follow the server.
 - `function.textlen` (Supported) Native-only TEXTLEN accepts 1 argument(s). Types and semantics follow the server.
-- `function.time` (Rejected) SQL capability 'function.time' is unavailable for Postgres.
+- `function.tidlarger` (Rejected) Native TIDLARGER requires NATIVE_TIDLARGER=1 on the corresponding target profile.
+- `function.tidsmaller` (Rejected) Native TIDSMALLER requires NATIVE_TIDSMALLER=1 on the corresponding target profile.
+- `function.time` (Rejected) Native TIME requires NATIVE_TIME=1 on the corresponding target profile.
 - `function.time_format` (Rejected) SQL capability 'function.time_format' is unavailable for Postgres.
 - `function.time_larger` (Supported) Native-only TIME_LARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.time_smaller` (Supported) Native-only TIME_SMALLER accepts 2 argument(s). Types and semantics follow the server.
@@ -7013,6 +8591,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.timestamptz` (Supported) Native-only TIMESTAMPTZ accepts 1 to 2 argument(s). Types and semantics follow the server.
 - `function.timestamptz_larger` (Supported) Native-only TIMESTAMPTZ_LARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.timestamptz_smaller` (Supported) Native-only TIMESTAMPTZ_SMALLER accepts 2 argument(s). Types and semantics follow the server.
+- `function.timetz` (Rejected) Native TIMETZ requires NATIVE_TIMETZ=1 on the corresponding target profile.
 - `function.timetz_larger` (Supported) Native-only TIMETZ_LARGER accepts 2 argument(s). Types and semantics follow the server.
 - `function.timetz_smaller` (Supported) Native-only TIMETZ_SMALLER accepts 2 argument(s). Types and semantics follow the server.
 - `function.timezone` (Supported) Native-only TIMEZONE accepts 2 argument(s). Types and semantics follow the server.
@@ -7062,10 +8641,16 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.trim_array` (Supported) Native-only TRIM_ARRAY accepts 2 argument(s). Types and semantics follow the server.
 - `function.trim_scale` (Supported) Native-only TRIM_SCALE accepts 1 argument(s). Types and semantics follow the server.
 - `function.trunc` (Supported) Native-only TRUNC accepts 1 to 2 argument(s). Types and semantics follow the server.
+- `function.ts_debug` (Rejected) Native TS_DEBUG requires NATIVE_TS_DEBUG=1 on the corresponding target profile.
 - `function.ts_delete` (Supported) Native-only TS_DELETE accepts 2 argument(s). Types and semantics follow the server.
+- `function.ts_filter` (Rejected) Native TS_FILTER requires NATIVE_TS_FILTER=1 on the corresponding target profile.
 - `function.ts_headline` (Supported) Native-only TS_HEADLINE accepts 2 to 4 argument(s). Types and semantics follow the server.
+- `function.ts_lexize` (Rejected) Native TS_LEXIZE requires NATIVE_TS_LEXIZE=1 on the corresponding target profile.
+- `function.ts_parse` (Rejected) Native TS_PARSE requires NATIVE_TS_PARSE=1 on the corresponding target profile.
 - `function.ts_rank` (Supported) Native-only TS_RANK accepts 2 to 4 argument(s). Types and semantics follow the server.
 - `function.ts_rank_cd` (Supported) Native-only TS_RANK_CD accepts 2 to 4 argument(s). Types and semantics follow the server.
+- `function.ts_rewrite` (Rejected) Native TS_REWRITE requires NATIVE_TS_REWRITE=1 on the corresponding target profile.
+- `function.ts_token_type` (Rejected) Native TS_TOKEN_TYPE requires NATIVE_TS_TOKEN_TYPE=1 on the corresponding target profile.
 - `function.tsmultirange` (Rejected) SQL capability 'function.tsmultirange' requires PostgreSQL 14.0+.
 - `function.tsquery_phrase` (Supported) Native-only TSQUERY_PHRASE accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.tsrange` (Supported) Native-only TSRANGE accepts 2 to 3 argument(s). Types and semantics follow the server.
@@ -7074,10 +8659,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.tstzrange` (Supported) Native-only TSTZRANGE accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.tstzrange_subdiff` (Supported) Native-only TSTZRANGE_SUBDIFF accepts 2 argument(s). Types and semantics follow the server.
 - `function.tsvector_to_array` (Supported) Native-only TSVECTOR_TO_ARRAY accepts 1 argument(s). Types and semantics follow the server.
+- `function.txid_current` (Rejected) Native TXID_CURRENT requires NATIVE_TXID_CURRENT=1 on the corresponding target profile.
 - `function.txid_current_if_assigned` (Supported) Native-only TXID_CURRENT_IF_ASSIGNED accepts 0 argument(s). Types and semantics follow the server.
 - `function.txid_current_snapshot` (Supported) Native-only TXID_CURRENT_SNAPSHOT accepts 0 argument(s). Types and semantics follow the server.
+- `function.txid_snapshot_xip` (Rejected) Native TXID_SNAPSHOT_XIP requires NATIVE_TXID_SNAPSHOT_XIP=1 on the corresponding target profile.
 - `function.txid_snapshot_xmax` (Supported) Native-only TXID_SNAPSHOT_XMAX accepts 1 argument(s). Types and semantics follow the server.
 - `function.txid_snapshot_xmin` (Supported) Native-only TXID_SNAPSHOT_XMIN accepts 1 argument(s). Types and semantics follow the server.
+- `function.txid_status` (Rejected) Native TXID_STATUS requires NATIVE_TXID_STATUS=1 on the corresponding target profile.
 - `function.txid_visible_in_snapshot` (Supported) Native-only TXID_VISIBLE_IN_SNAPSHOT accepts 2 argument(s). Types and semantics follow the server.
 - `function.typeof` (Rejected) SQL capability 'function.typeof' is unavailable for Postgres.
 - `function.tz_offset` (Rejected) SQL capability 'function.tz_offset' is unavailable for Postgres.
@@ -7095,6 +8683,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.unix_timestamp` (Rejected) SQL capability 'function.unix_timestamp' is unavailable for Postgres.
 - `function.unixepoch` (Rejected) SQL capability 'function.unixepoch' is unavailable for Postgres.
 - `function.unlikely` (Rejected) SQL capability 'function.unlikely' is unavailable for Postgres.
+- `function.unnest` (Rejected) Native UNNEST requires NATIVE_UNNEST=1 on the corresponding target profile.
 - `function.updatexml` (Rejected) SQL capability 'function.updatexml' is unavailable for Postgres.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.upper_inc` (Supported) Native-only UPPER_INC accepts 1 argument(s). Types and semantics follow the server.
@@ -7111,6 +8700,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.var` (Rejected) SQL capability 'function.var' is unavailable for Postgres.
 - `function.var_pop` (Supported) Native-only VAR_POP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.var_samp` (Supported) Native-only VAR_SAMP accepts 1 expression(s) without DISTINCT, FILTER or OVER.
+- `function.varbit` (Rejected) Native VARBIT requires NATIVE_VARBIT=1 on the corresponding target profile.
+- `function.varchar` (Rejected) Native VARCHAR requires NATIVE_VARCHAR=1 on the corresponding target profile.
 - `function.variance` (Supported) Native-only VARIANCE accepts 1 expression(s) without DISTINCT, FILTER or OVER.
 - `function.varp` (Rejected) SQL capability 'function.varp' is unavailable for Postgres.
 - `function.vector` (Rejected) SQL capability 'function.vector' is unavailable for Postgres.
@@ -7137,7 +8728,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlcdata` (Rejected) SQL capability 'function.xmlcdata' is unavailable for Postgres.
 - `function.xmlcomment` (Supported) Native-only XMLCOMMENT accepts 1 argument(s). Types and semantics follow the server.
 - `function.xmlconcat` (Rejected) SQL capability 'function.xmlconcat' is unavailable for Postgres.
+- `function.xmlexists` (Rejected) Native XMLEXISTS requires NATIVE_XMLEXISTS=1 on the corresponding target profile.
 - `function.xmltext` (Supported) Native-only XMLTEXT accepts 1 argument(s). Types and semantics follow the server.
+- `function.xmlvalidate` (Rejected) Native XMLVALIDATE requires NATIVE_XMLVALIDATE=1 on the corresponding target profile.
 - `function.xpath` (Supported) Native-only XPATH accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.xpath_exists` (Supported) Native-only XPATH_EXISTS accepts 2 to 3 argument(s). Types and semantics follow the server.
 - `function.yearweek` (Rejected) SQL capability 'function.yearweek' is unavailable for Postgres.
@@ -7253,6 +8846,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.addtime` (Rejected) SQL capability 'function.addtime' is unavailable for Sqlite.
 - `function.aes_decrypt` (Rejected) SQL capability 'function.aes_decrypt' is unavailable for Sqlite.
 - `function.aes_encrypt` (Rejected) SQL capability 'function.aes_encrypt' is unavailable for Sqlite.
+- `function.affinity` (Rejected) Native AFFINITY requires NATIVE_AFFINITY=1 on the corresponding target profile.
 - `function.age` (Rejected) SQL capability 'function.age' is unavailable for Sqlite.
 - `function.any_value` (Rejected) SQL capability 'function.any_value' is unavailable for Sqlite.
 - `function.approx_count_distinct` (Rejected) SQL capability 'function.approx_count_distinct' is unavailable for Sqlite.
@@ -7319,6 +8913,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.bitor` (Rejected) SQL capability 'function.bitor' is unavailable for Sqlite.
 - `function.bitxor` (Rejected) SQL capability 'function.bitxor' is unavailable for Sqlite.
 - `function.blob_append` (Rejected) SQL capability 'function.blob_append' is unavailable for Sqlite.
+- `function.bm25` (Rejected) Native BM25 requires NATIVE_BM25=1 on the corresponding target profile.
 - `function.bool` (Rejected) SQL capability 'function.bool' is unavailable for Sqlite.
 - `function.bool_and` (Rejected) SQL capability 'function.bool_and' is unavailable for Sqlite.
 - `function.bool_or` (Rejected) SQL capability 'function.bool_or' is unavailable for Sqlite.
@@ -7391,6 +8986,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.date_smaller` (Rejected) SQL capability 'function.date_smaller' is unavailable for Sqlite.
 - `function.date_subtract` (Rejected) SQL capability 'function.date_subtract' is unavailable for Sqlite.
 - `function.date_trunc` (Rejected) SQL capability 'function.date_trunc' is unavailable for Sqlite.
+- `function.datedebug` (Rejected) Native DATEDEBUG requires NATIVE_DATEDEBUG=1 on the corresponding target profile.
 - `function.datemultirange` (Rejected) SQL capability 'function.datemultirange' is unavailable for Sqlite.
 - `function.daterange` (Rejected) SQL capability 'function.daterange' is unavailable for Sqlite.
 - `function.daterange_canonical` (Rejected) SQL capability 'function.daterange_canonical' is unavailable for Sqlite.
@@ -7423,6 +9019,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.every` (Rejected) SQL capability 'function.every' is unavailable for Sqlite.
 - `function.exp` (Rejected) SQL capability 'function.exp' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
 - `function.export_set` (Rejected) SQL capability 'function.export_set' is unavailable for Sqlite.
+- `function.expr_compare` (Rejected) Native EXPR_COMPARE requires NATIVE_EXPR_COMPARE=1 on the corresponding target profile.
+- `function.expr_implies_expr` (Rejected) Native EXPR_IMPLIES_EXPR requires NATIVE_EXPR_IMPLIES_EXPR=1 on the corresponding target profile.
 - `function.extractvalue` (Rejected) SQL capability 'function.extractvalue' is unavailable for Sqlite.
 - `function.factorial` (Rejected) SQL capability 'function.factorial' is unavailable for Sqlite.
 - `function.family` (Rejected) SQL capability 'function.family' is unavailable for Sqlite.
@@ -7442,14 +9040,33 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.format_pico_time` (Rejected) SQL capability 'function.format_pico_time' is unavailable for Sqlite.
 - `function.format_type` (Rejected) SQL capability 'function.format_type' is unavailable for Sqlite.
 - `function.found_rows` (Rejected) SQL capability 'function.found_rows' is unavailable for Sqlite.
+- `function.fpdecode` (Rejected) Native FPDECODE requires NATIVE_FPDECODE=1 on the corresponding target profile.
 - `function.from_base64` (Rejected) SQL capability 'function.from_base64' is unavailable for Sqlite.
 - `function.from_days` (Rejected) SQL capability 'function.from_days' is unavailable for Sqlite.
 - `function.from_tz` (Rejected) SQL capability 'function.from_tz' is unavailable for Sqlite.
 - `function.from_unixtime` (Rejected) SQL capability 'function.from_unixtime' is unavailable for Sqlite.
+- `function.fts3_tokenizer` (Rejected) Native FTS3_TOKENIZER requires NATIVE_FTS3_TOKENIZER=1 on the corresponding target profile.
+- `function.fts5` (Rejected) Native FTS5 requires NATIVE_FTS5=1 on the corresponding target profile.
+- `function.fts5_get_locale` (Rejected) Native FTS5_GET_LOCALE requires NATIVE_FTS5_GET_LOCALE=1 on the corresponding target profile.
+- `function.fts5_insttoken` (Rejected) Native FTS5_INSTTOKEN requires NATIVE_FTS5_INSTTOKEN=1 on the corresponding target profile.
+- `function.fts5_locale` (Rejected) Native FTS5_LOCALE requires NATIVE_FTS5_LOCALE=1 on the corresponding target profile.
 - `function.fts5_source_id` (Rejected) SQL capability 'function.fts5_source_id' requires SQLite 3.9+ with SQLITE_ENABLE_FTS5=1.
 - `function.gcd` (Rejected) SQL capability 'function.gcd' is unavailable for Sqlite.
 - `function.gen_random_uuid` (Rejected) SQL capability 'function.gen_random_uuid' is unavailable for Sqlite.
 - `function.gen_uuid` (Rejected) SQL capability 'function.gen_uuid' is unavailable for Sqlite.
+- `function.geopoly_area` (Rejected) Native GEOPOLY_AREA requires NATIVE_GEOPOLY_AREA=1 on the corresponding target profile.
+- `function.geopoly_bbox` (Rejected) Native GEOPOLY_BBOX requires NATIVE_GEOPOLY_BBOX=1 on the corresponding target profile.
+- `function.geopoly_blob` (Rejected) Native GEOPOLY_BLOB requires NATIVE_GEOPOLY_BLOB=1 on the corresponding target profile.
+- `function.geopoly_ccw` (Rejected) Native GEOPOLY_CCW requires NATIVE_GEOPOLY_CCW=1 on the corresponding target profile.
+- `function.geopoly_contains_point` (Rejected) Native GEOPOLY_CONTAINS_POINT requires NATIVE_GEOPOLY_CONTAINS_POINT=1 on the corresponding target profile.
+- `function.geopoly_debug` (Rejected) Native GEOPOLY_DEBUG requires NATIVE_GEOPOLY_DEBUG=1 on the corresponding target profile.
+- `function.geopoly_group_bbox` (Rejected) Native GEOPOLY_GROUP_BBOX requires NATIVE_GEOPOLY_GROUP_BBOX=1 on the corresponding target profile.
+- `function.geopoly_json` (Rejected) Native GEOPOLY_JSON requires NATIVE_GEOPOLY_JSON=1 on the corresponding target profile.
+- `function.geopoly_overlap` (Rejected) Native GEOPOLY_OVERLAP requires NATIVE_GEOPOLY_OVERLAP=1 on the corresponding target profile.
+- `function.geopoly_regular` (Rejected) Native GEOPOLY_REGULAR requires NATIVE_GEOPOLY_REGULAR=1 on the corresponding target profile.
+- `function.geopoly_svg` (Rejected) Native GEOPOLY_SVG requires NATIVE_GEOPOLY_SVG=1 on the corresponding target profile.
+- `function.geopoly_within` (Rejected) Native GEOPOLY_WITHIN requires NATIVE_GEOPOLY_WITHIN=1 on the corresponding target profile.
+- `function.geopoly_xform` (Rejected) Native GEOPOLY_XFORM requires NATIVE_GEOPOLY_XFORM=1 on the corresponding target profile.
 - `function.get_bit` (Rejected) SQL capability 'function.get_bit' is unavailable for Sqlite.
 - `function.get_byte` (Rejected) SQL capability 'function.get_byte' is unavailable for Sqlite.
 - `function.get_current_ts_config` (Rejected) SQL capability 'function.get_current_ts_config' is unavailable for Sqlite.
@@ -7480,11 +9097,13 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.hex_decode` (Rejected) SQL capability 'function.hex_decode' is unavailable for Sqlite.
 - `function.hex_encode` (Rejected) SQL capability 'function.hex_encode' is unavailable for Sqlite.
 - `function.hextoraw` (Rejected) SQL capability 'function.hextoraw' is unavailable for Sqlite.
+- `function.highlight` (Rejected) Native HIGHLIGHT requires NATIVE_HIGHLIGHT=1 on the corresponding target profile.
 - `function.host` (Rejected) SQL capability 'function.host' is unavailable for Sqlite.
 - `function.hostmask` (Rejected) SQL capability 'function.hostmask' is unavailable for Sqlite.
 - `function.icu_version` (Rejected) SQL capability 'function.icu_version' is unavailable for Sqlite.
 - `function.if` (Rejected) SQL capability 'function.if' requires SQLite 3.48+.
 - `function.iif` (Rejected) SQL capability 'function.iif' requires SQLite 3.32+.
+- `function.implies_nonnull_row` (Rejected) Native IMPLIES_NONNULL_ROW requires NATIVE_IMPLIES_NONNULL_ROW=1 on the corresponding target profile.
 - `function.inet6_aton` (Rejected) SQL capability 'function.inet6_aton' is unavailable for Sqlite.
 - `function.inet6_ntoa` (Rejected) SQL capability 'function.inet6_ntoa' is unavailable for Sqlite.
 - `function.inet_aton` (Rejected) SQL capability 'function.inet_aton' is unavailable for Sqlite.
@@ -7574,6 +9193,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_object_agg_unique_strict` (Rejected) SQL capability 'function.json_object_agg_unique_strict' is unavailable for Sqlite.
 - `function.json_objectagg` (Rejected) SQL capability 'function.json_objectagg' is unavailable for Sqlite.
 - `function.json_overlaps` (Rejected) SQL capability 'function.json_overlaps' is unavailable for Sqlite.
+- `function.json_parse` (Rejected) Native JSON_PARSE requires NATIVE_JSON_PARSE=1 on the corresponding target profile.
 - `function.json_patch` (Rejected) SQL capability 'function.json_patch' requires SQLite 3.38+.
 - `function.json_pretty` (Rejected) SQL capability 'function.json_pretty' requires SQLite 3.46+.
 - `function.json_query` (Rejected) SQL capability 'function.json_query' is unavailable for Sqlite.
@@ -7685,6 +9305,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.makedate` (Rejected) SQL capability 'function.makedate' is unavailable for Sqlite.
 - `function.maketime` (Rejected) SQL capability 'function.maketime' is unavailable for Sqlite.
 - `function.masklen` (Rejected) SQL capability 'function.masklen' is unavailable for Sqlite.
+- `function.match` (Rejected) Native MATCH requires NATIVE_MATCH=1 on the corresponding target profile.
+- `function.matchinfo` (Rejected) Native MATCHINFO requires NATIVE_MATCHINFO=1 on the corresponding target profile.
 - `function.max` (Supported) Core models MAX as a Aggregate function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.maxvalue` (Rejected) SQL capability 'function.maxvalue' is unavailable for Sqlite.
 - `function.mbrcontains` (Rejected) SQL capability 'function.mbrcontains' is unavailable for Sqlite.
@@ -7756,9 +9378,11 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.obj_description` (Rejected) SQL capability 'function.obj_description' is unavailable for Sqlite.
 - `function.oct` (Rejected) SQL capability 'function.oct' is unavailable for Sqlite.
 - `function.octet_length` (Rejected) SQL capability 'function.octet_length' requires SQLite 3.43+.
+- `function.offsets` (Rejected) Native OFFSETS requires NATIVE_OFFSETS=1 on the corresponding target profile.
 - `function.oid` (Rejected) SQL capability 'function.oid' is unavailable for Sqlite.
 - `function.oidlarger` (Rejected) SQL capability 'function.oidlarger' is unavailable for Sqlite.
 - `function.oidsmaller` (Rejected) SQL capability 'function.oidsmaller' is unavailable for Sqlite.
+- `function.optimize` (Rejected) Native OPTIMIZE requires NATIVE_OPTIMIZE=1 on the corresponding target profile.
 - `function.ora_hash` (Rejected) SQL capability 'function.ora_hash' is unavailable for Sqlite.
 - `function.oracle_sysdate` (Rejected) Oracle SYSDATE is native-only because its server-clock DATE semantics are not interchangeable with provider current-timestamp functions.
 - `function.ord` (Rejected) SQL capability 'function.ord' is unavailable for Sqlite.
@@ -8027,6 +9651,9 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.rowidtochar` (Rejected) SQL capability 'function.rowidtochar' is unavailable for Sqlite.
 - `function.rowidtonchar` (Rejected) SQL capability 'function.rowidtonchar' is unavailable for Sqlite.
 - `function.rpad` (Rejected) SQL capability 'function.rpad' is unavailable for Sqlite.
+- `function.rtreecheck` (Rejected) Native RTREECHECK requires NATIVE_RTREECHECK=1 on the corresponding target profile.
+- `function.rtreedepth` (Rejected) Native RTREEDEPTH requires NATIVE_RTREEDEPTH=1 on the corresponding target profile.
+- `function.rtreenode` (Rejected) Native RTREENODE requires NATIVE_RTREENODE=1 on the corresponding target profile.
 - `function.rtrim` (Supported) Core models RTRIM as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
 - `function.scale` (Rejected) SQL capability 'function.scale' is unavailable for Sqlite.
 - `function.sec_to_time` (Rejected) SQL capability 'function.sec_to_time' is unavailable for Sqlite.
@@ -8052,11 +9679,15 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.skewness_pop` (Rejected) SQL capability 'function.skewness_pop' is unavailable for Sqlite.
 - `function.skewness_samp` (Rejected) SQL capability 'function.skewness_samp' is unavailable for Sqlite.
 - `function.slope` (Rejected) SQL capability 'function.slope' is unavailable for Sqlite.
-- `function.soundex` (Rejected) SQL capability 'function.soundex' is unavailable for Sqlite.
+- `function.snippet` (Rejected) Native SNIPPET requires NATIVE_SNIPPET=1 on the corresponding target profile.
+- `function.soundex` (Rejected) Native SOUNDEX requires NATIVE_SOUNDEX=1 on the corresponding target profile.
 - `function.space` (Rejected) SQL capability 'function.space' is unavailable for Sqlite.
 - `function.split_part` (Rejected) SQL capability 'function.split_part' is unavailable for Sqlite.
 - `function.sqlite_compileoption_get` (Supported) Native-only SQLITE_COMPILEOPTION_GET accepts 1 argument(s). Types and semantics follow the server.
 - `function.sqlite_compileoption_used` (Supported) Native-only SQLITE_COMPILEOPTION_USED accepts 1 argument(s). Types and semantics follow the server.
+- `function.sqlite_crypt` (Rejected) Native SQLITE_CRYPT requires NATIVE_SQLITE_CRYPT=1 on the corresponding target profile.
+- `function.sqlite_log` (Rejected) Native SQLITE_LOG requires NATIVE_SQLITE_LOG=1 on the corresponding target profile.
+- `function.sqlite_offset` (Rejected) Native SQLITE_OFFSET requires NATIVE_SQLITE_OFFSET=1 on the corresponding target profile.
 - `function.sqlite_source_id` (Supported) Native-only SQLITE_SOURCE_ID accepts 0 argument(s). Types and semantics follow the server.
 - `function.sqlite_version` (Supported) Native-only SQLITE_VERSION accepts 0 argument(s). Types and semantics follow the server.
 - `function.sqrt` (Rejected) SQL capability 'function.sqrt' requires SQLite 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS=1 in the target profile.
@@ -8291,6 +9922,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.unistr_quote` (Rejected) SQL capability 'function.unistr_quote' requires SQLite 3.50+.
 - `function.unix_timestamp` (Rejected) SQL capability 'function.unix_timestamp' is unavailable for Sqlite.
 - `function.unixepoch` (Rejected) SQL capability 'function.unixepoch' requires SQLite 3.38+.
+- `function.unknown` (Rejected) Native UNKNOWN requires NATIVE_UNKNOWN=1 on the corresponding target profile.
 - `function.unlikely` (Supported) Native-only UNLIKELY accepts 1 argument(s). Types and semantics follow the server.
 - `function.updatexml` (Rejected) SQL capability 'function.updatexml' is unavailable for Sqlite.
 - `function.upper` (Supported) Core models UPPER as a Scalar function with 1 to 1 arguments. Argument, window and provider restrictions still apply.
