@@ -132,12 +132,12 @@ internal static class NativeReplay
             }
             await OracleFixture("CREATE TYPE replay_item AS OBJECT (item_id NUMBER)");
             await OracleFixture("""
-                CREATE VIEW replay_xquery AS SELECT replay_item(7) itemval,
+                CREATE VIEW replay_xquery AS SELECT replay_item(7) itemval, XMLQUERY('","' RETURNING CONTENT) delimiter_val,
                   XMLQUERY('7' RETURNING CONTENT) seven, XMLQUERY('"hello"' RETURNING CONTENT) wordval,
                   XMLTYPE('<r>hello</r>').extract('/r') elem FROM dual
                 """);
             await OracleFixture("""
-                CREATE VIEW replay_codes AS SELECT SYS_XQSTR2CODEP('A') aval,
+                CREATE VIEW replay_codes AS SELECT XMLQUERY('0' RETURNING CONTENT) zeroval, SYS_XQSTR2CODEP('A') aval,
                   SYS_XQSTR2CODEP('B') bval, SYS_XQSTR2CODEP('Q') squareval,
                   SYS_XQSTR2CODEP(' ') spaceval, SYS_XQSTR2CODEP('@') sixtyfour FROM dual
                 """);
@@ -266,6 +266,8 @@ internal static class NativeReplay
                             pg.AllResultTypesAreUnknown = true;
                         command.CommandTimeout = 10;
                         command.CommandText = sql;
+                        if (provider == "Oracle" && fixture.Sql.EndsWith(" AS numeric_result FROM replay_codes", StringComparison.Ordinal))
+                            command.CommandText = $"SELECT XMLCAST(numeric_result AS NUMBER) FROM ({sql})";
                         if (provider == "Oracle" && name == "xmlpatch")
                             command.CommandText = $"SELECT XMLCAST(XMLQUERY('/r/text()' PASSING patched RETURNING CONTENT) AS VARCHAR2(32)) FROM ({sql})";
                         foreach (var binding in compiled.Parameters)
