@@ -139,6 +139,9 @@ module internal SqlCanonicalFunctionRegistry =
                 add (SqlCanonicalFunctionContract(name,lo,hi,SqlCanonicalFunctionKind.Aggregate,false,false,false,false,false))
             else add (scalar name lo hi false)
 
+        for KeyValue(name, (_, _, counts)) in InventoryCalls.byCanonical do
+            add (scalar name (List.min counts) (List.max counts) false)
+
         d["COUNT"].PlanShapeRules <-
             ImmutableArray.Create(
                 SqlCanonicalPlanShapeRule(

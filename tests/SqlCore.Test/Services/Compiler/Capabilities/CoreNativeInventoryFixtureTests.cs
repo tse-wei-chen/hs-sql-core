@@ -179,6 +179,40 @@ public sealed class CoreNativeInventoryFixtureTests
         Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery("SELECT " + name + "()", provider));
     }
 
+    public static IEnumerable<object[]> InventoryProbes()
+    {
+        using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly
+            .GetManifestResourceStream("SqlCore.Test.NativeInventory.assessments.jsonl")!;
+        using var reader = new StreamReader(stream);
+        while (reader.ReadLine() is { } line)
+        {
+            using var row = JsonDocument.Parse(line);
+            var root = row.RootElement;
+            var provider = Enum.Parse<SqlAgentToolType>(root.GetProperty("provider").GetString()!);
+            var name = root.GetProperty("id").GetString()!["function.".Length..].ToUpperInvariant();
+            foreach (var probe in root.GetProperty("probes").EnumerateArray())
+                yield return new object[] { provider, name, probe.GetProperty("sql").GetString()! };
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(InventoryProbes))]
+    public void InventoryProbeRequiresExplicitTargetSupport(SqlAgentToolType provider, string name, string sql)
+    {
+        var document = SqlDocument.ParseQuery(sql, provider);
+        CompiledSqlCommand CompileWith(SqlAgentToolType target, string setting) =>
+            SqlCoreFacade.CompileQuery(document, target, new SqlPlanValidationContext("inventory"),
+                new SqlExecutionPlanPolicy(), new SqlProviderCapabilityProfile(target, new Version(26, 0),
+                    null, null, new Dictionary<string, string> { [setting] = "1" }));
+
+        var key = "NATIVE_" + name;
+        Assert.Throws<SqlCompilationException>(() => CompileWith(provider, "NATIVE_UNRELATED"));
+        Assert.Throws<SqlCompilationException>(() => CompileWith(SqlAgentToolType.MsSqlServer, key));
+        var command = CompileWith(provider, key);
+        Assert.Contains(name + "(", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("CORE_INVENTORY_", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
     public static IEnumerable<object[]> TranslatedForms()
     {
         using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly

@@ -216,6 +216,7 @@ module internal RewriteSourceValidation =
             | null -> ()
             | message -> compilationError message
             match SqlSourceFunctionRegistry.Find(name) |> Option.ofObj with
+            | Some _ when InventoryCalls.contains source name -> ()
             | Some contract ->
                 match contract.ValidationError(source, call.Arguments.Length) with
                 | null -> ()

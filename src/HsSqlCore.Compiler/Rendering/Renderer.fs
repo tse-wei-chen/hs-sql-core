@@ -995,6 +995,11 @@ module internal RewriteRenderer =
             ordinaryName + "(" + (if call.IsDistinct then "DISTINCT " else "") + ordinaryArgs + ")"
 
         match dispatchName with
+        | key when InventoryCalls.byCanonical.ContainsKey key ->
+            let owner, original, counts = InventoryCalls.byCanonical[key]
+            if owner <> tool || call.IsDistinct || not (List.contains call.Arguments.Length counts) then
+                fail "Invalid native inventory call."
+            original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map (renderExpr ctx)) + ")"
         | "LTRIM" | "RTRIM" when ctx.Provider = Firebird && call.Arguments.Length = 1
                                 && not (FunctionName.requiresNativeIdentifierSemantics call.Name) ->
             let prefix = if dispatchName = "LTRIM" then "TRIM(LEADING FROM " else "TRIM(TRAILING FROM "

@@ -850,7 +850,7 @@ module internal RewriteParser =
         elif named "POSITION" || named "SUBSTRING" || named "SUBSTR" || named "OVERLAY" then
             parseStringFunction modeledName (simpleName.ToUpperInvariant()) opening cursor
         else
-            parseOrdinaryFunction modeledName (named "REGEXP_LIKE") cursor
+            parseOrdinaryFunction modeledName (named "REGEXP_LIKE" && cursor.Dialect <> SourceDialect.PostgreSql) cursor
 
     and private parseStringFunction modeledName (name: string) opening (cursor: Cursor) =
         let word expected =
@@ -1119,6 +1119,8 @@ module internal RewriteParser =
         | Keyword "CASE" -> parseCase cursor
         | Keyword "CAST" -> parseCast cursor
         | Keyword "EXTRACT" -> parseExtract cursor
+        | Keyword ("FIRST" | "LAST" | "SET") when cursor.Dialect = SourceDialect.Oracle && isSymbol '(' (cursor.Peek 1) ->
+            parseKeywordFunctionExpression cursor
         | Keyword "LIKE" when isSymbol '(' (cursor.Peek 1) -> parseKeywordFunctionExpression cursor
         | Keyword "LEFT" when isSymbol '(' (cursor.Peek 1) -> parseKeywordFunctionExpression cursor
         | Keyword "RIGHT" when isSymbol '(' (cursor.Peek 1) -> parseKeywordFunctionExpression cursor

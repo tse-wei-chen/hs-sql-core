@@ -194,6 +194,13 @@ module internal RewriteStages =
                 if not arguments.IsEmpty then
                     compilationError (sourceName + " does not accept arguments.")
                 canonicalCall call canonical []
+            | None when InventoryCalls.contains sourceTool sourceName ->
+                if sourceTool <> targetTool then compilationError (sourceName + " is native-only.")
+                if not (InventoryCalls.accepts sourceTool sourceName arguments.Length) then
+                    compilationError (sourceName + " has no inventory contract for this argument count.")
+                if call.IsDistinct || not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then
+                    compilationError (sourceName + " does not support aggregate modifiers.")
+                canonicalCall call (InventoryCalls.canonical sourceTool sourceName) arguments
             | None when sourceName = "WEEK" ->
                 compilationError "WEEK(...) has no proven ISO week source contract; MySQL WEEK depends on default_week_format unless a mode is explicit and proven."
             | None when SqlDatePartCapabilityRules.IsRepresentedPart(sourceName)

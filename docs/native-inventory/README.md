@@ -27,6 +27,24 @@ Matrix `2026-12-26.5` covers all 15 non-function provider/ID pairs from the orig
 
 Table clauses are query-only and require matching source and target dialects. The [matrix](../compiler-matrix.md) also covers 23 previously pending function pairs, including POSITION, SUBSTR, SUBSTRING and OVERLAY. Compiler coverage and live database verification are tracked separately.
 
+## Opt-in compiler coverage (2026-12-26.6)
+
+The 834 provider/name pairs below have an experimental native call path.
+For example, a PostgreSQL target profile with session setting
+`NATIVE_CURRENT_SETTING=1` enables `SELECT current_setting('server_version')`.
+Enable individual names only after confirming the exact overload, privileges,
+side effects and installed extensions on that server. No wildcard is supported.
+These settings are compiler attestations and do not install server features.
+
+The allowlist covers the ordinary argument lists sampled in assessments.jsonl.
+Run `dotnet test tests/SqlCore.Test --filter FullyQualifiedName~InventoryProbeRequiresExplicitTargetSupport`
+to check same-provider rendering, rejection without the setting, and rejection
+on SQL Server. The probes do not establish operand types, aggregate or window
+semantics, special keyword syntax, or successful execution. Some sampled
+arities are guesses. Do not execute generated probes against a live database.
+The following queue and assessment counts describe the pre-change CI snapshot
+and remain pending for live verification.
+
 ## Current review queue
 
 The [remaining queue](review.jsonl) contains 834 provider/ID pairs. Each pair has an [offline assessment](assessments.jsonl). A zero count means the inventory has no unmatched candidates for the provider. For example, SQL Server system objects do not enumerate every scalar built-in.
