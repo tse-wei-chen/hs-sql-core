@@ -170,10 +170,11 @@ internal static class NativeReplay
                 catch (Exception e)
                 {
                     status = sql == null ? "CompileFailed" : "ExecutionFailed";
-                    problem = e.Message.Replace("\r", "").Replace("\n", " ").Split('\n')[0];
+                    problem = e.Message.Replace("\r", "").Replace("\n", " ");
                 }
             }
             else if (provider == "Sqlite" && !available.Contains(name)) status = "NotInPragma";
+            if (db.State != System.Data.ConnectionState.Open) throw new InvalidOperationException($"Replay lost the {provider} session at {name}: {problem}");
             results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,problem}));
             Console.WriteLine($"REPLAY {name} {status} {rows} {problem}");
         }
