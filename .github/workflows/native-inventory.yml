@@ -108,6 +108,7 @@ jobs:
         include:
           - provider: Postgres
             image: postgres:17
+            command: -c track_commit_timestamp=on
             port: 5432
             options: -e POSTGRES_PASSWORD=Inventory_123!
             connection: Host=127.0.0.1;Username=postgres;Password=Inventory_123!;Database=postgres;Pooling=false
@@ -127,7 +128,7 @@ jobs:
             options: -e FIREBIRD_ROOT_PASSWORD=Inventory_123! -e FIREBIRD_DATABASE=inventory.fdb
             connection: DataSource=127.0.0.1;Database=/var/lib/firebird/data/inventory.fdb;User=SYSDBA;Password=Inventory_123!;Charset=UTF8;Pooling=false
           - provider: Oracle
-            image: gvenzl/oracle-free:23.26.3-slim-faststart
+            image: gvenzl/oracle-free:23.26.3-faststart
             port: 1521
             options: -e ORACLE_PASSWORD=Inventory_123!
             connection: User Id=system;Password=Inventory_123!;Data Source=127.0.0.1:1521/FREEPDB1;Pooling=false;Connection Timeout=5
@@ -143,7 +144,7 @@ jobs:
           name: native-live-build
           path: tools/native-inventory/live/bin/Debug/net10.0
       - if: matrix.provider != 'Sqlite'
-        run: docker run -d --name inventory -p 127.0.0.1:${{ matrix.port }}:${{ matrix.port }} ${{ matrix.options }} ${{ matrix.image }}
+        run: docker run -d --name inventory -p 127.0.0.1:${{ matrix.port }}:${{ matrix.port }} ${{ matrix.options }} ${{ matrix.image }} ${{ matrix.command }}
       - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll ${{ matrix.provider }}
         env:
           INVENTORY_CONNECTION: ${{ matrix.connection }}

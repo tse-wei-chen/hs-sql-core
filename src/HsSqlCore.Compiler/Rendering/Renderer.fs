@@ -1007,6 +1007,23 @@ module internal RewriteRenderer =
                 original + "(" + render digest + " SIGNATURE " + render signature + " KEY " + render keyExpr + ")"
             | Firebird, ("ENCRYPT" | "DECRYPT"), [data; keyExpr; iv] ->
                 original + "(" + render data + " USING AES MODE CBC KEY " + render keyExpr + " IV " + render iv + ")"
+            | PostgreSql, ("TIME" | "VARCHAR"), _ ->
+                "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
+            | Oracle, ("DATEADD" | "DATEDIFF"), [unitExpr; a; b] ->
+                let unitSql =
+                    match Expr.unspan unitExpr with
+                    | Column id | BoundColumn(id, _) ->
+                        match Identifier.parts id with
+                        | [part] when not part.WasQuoted ->
+                            match part.Value.ToUpperInvariant() with
+                            | ("YEAR" | "QUARTER" | "MONTH" | "WEEK" | "DAY" | "HOUR" | "MINUTE"
+                              | "SECOND" | "MILLISECOND" | "MICROSECOND" | "NANOSECOND") as keyword -> keyword
+                            | _ -> render unitExpr
+                        | _ -> render unitExpr
+                    | _ -> render unitExpr
+                original + "(" + unitSql + ", " + render a + ", " + render b + ")"
+            | Oracle, ("JSON_OBJECT" | "JSON_OBJECTAGG"), [keyExpr; value] ->
+                original + "(KEY " + render keyExpr + " VALUE " + render value + ")"
             | Oracle, ("JSON_VALUE" | "JSON_QUERY" | "JSON_EXISTS"), [data; path] ->
                 match Expr.unspan path with
                 | Literal(ScalarValue.Text _) ->

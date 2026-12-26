@@ -322,7 +322,7 @@
     },
     "nameconcatoid": {
       "Sql": "SELECT NAMECONCATOID(nm,oidval) FROM replay",
-      "Expected": "x1259"
+      "Expected": "x_1259"
     },
     "oidvectortypes": {
       "Sql": "SELECT OIDVECTORTYPES(types) FROM replay",
@@ -1120,35 +1120,35 @@
       "Expected": null
     },
     "sdo_geom_min_x": {
-      "Sql": "SELECT SDO_GEOM_MIN_X(geom) FROM replay_objects",
+      "Sql": "SELECT SDO_GEOM_MIN_X(geom) FROM replay_spatial",
       "Expected": null
     },
     "sdo_geom_min_y": {
-      "Sql": "SELECT SDO_GEOM_MIN_Y(geom) FROM replay_objects",
+      "Sql": "SELECT SDO_GEOM_MIN_Y(geom) FROM replay_spatial",
       "Expected": null
     },
     "sdo_geom_min_z": {
-      "Sql": "SELECT SDO_GEOM_MIN_Z(geom) FROM replay_objects",
+      "Sql": "SELECT SDO_GEOM_MIN_Z(geom) FROM replay_spatial",
       "Expected": null
     },
     "sdo_geom_max_x": {
-      "Sql": "SELECT SDO_GEOM_MAX_X(geom) FROM replay_objects",
+      "Sql": "SELECT SDO_GEOM_MAX_X(geom) FROM replay_spatial",
       "Expected": null
     },
     "sdo_geom_max_y": {
-      "Sql": "SELECT SDO_GEOM_MAX_Y(geom) FROM replay_objects",
+      "Sql": "SELECT SDO_GEOM_MAX_Y(geom) FROM replay_spatial",
       "Expected": null
     },
     "sdo_geom_max_z": {
-      "Sql": "SELECT SDO_GEOM_MAX_Z(geom) FROM replay_objects",
+      "Sql": "SELECT SDO_GEOM_MAX_Z(geom) FROM replay_spatial",
       "Expected": null
     },
     "sdo_geom_mbb": {
-      "Sql": "SELECT SDO_GEOM_MBB(geom) FROM replay_objects",
+      "Sql": "SELECT SDO_GEOM_MBB(geom) FROM replay_spatial",
       "Expected": null
     },
     "sdo_geom_mbr": {
-      "Sql": "SELECT SDO_GEOM_MBR(geom) FROM replay_objects",
+      "Sql": "SELECT SDO_GEOM_MBR(geom) FROM replay_spatial",
       "Expected": null
     },
     "hamming_distance": {
@@ -1274,6 +1274,142 @@
     "array_agg": {
       "Sql": "SELECT ARRAY_AGG(oneval,opts) FROM replay_objects",
       "Expected": null
+    },
+    "dateadd": {
+      "Sql": "SELECT DATEADD(DAY, 2, dt) FROM replay_objects",
+      "Expected": null
+    },
+    "datediff": {
+      "Sql": "SELECT DATEDIFF(DAY, dt, dt) FROM replay_objects",
+      "Expected": "0"
+    },
+    "json_object": {
+      "Sql": "SELECT JSON_OBJECT('k',1) FROM replay_objects",
+      "Expected": null
+    },
+    "json_objectagg": {
+      "Sql": "SELECT JSON_OBJECTAGG('k',1) FROM replay_objects",
+      "Expected": null
+    },
+    "json_diff": {
+      "Sql": "SELECT JSON_DIFF(arr,arr2) FROM replay_objects",
+      "Expected": null
+    },
+    "json_compare": {
+      "Sql": "SELECT JSON_COMPARE(arr,arr2) FROM replay_objects",
+      "Expected": null
+    },
+    "json_patch": {
+      "Sql": "SELECT JSON_PATCH(arr,arr2) FROM replay_objects",
+      "Expected": null
+    },
+    "approx_count_distinct_agg": {
+      "Sql": "SELECT APPROX_COUNT_DISTINCT_AGG(approxval) FROM replay_objects",
+      "Expected": null
+    },
+    "powermultiset": {
+      "Sql": "SELECT POWERMULTISET(collectionval) FROM replay_objects",
+      "Expected": null
+    },
+    "powermultiset_by_cardinality": {
+      "Sql": "SELECT POWERMULTISET_BY_CARDINALITY(collectionval,2) FROM replay_objects",
+      "Expected": null
+    },
+    "vector_sparse_dimension_count": {
+      "Sql": "SELECT VECTOR_SPARSE_DIMENSION_COUNT(sparseval) FROM replay_sparse",
+      "Expected": null
+    },
+    "vector_sparse_max_dimension_position": {
+      "Sql": "SELECT VECTOR_SPARSE_MAX_DIMENSION_POSITION(sparseval) FROM replay_sparse",
+      "Expected": null
+    },
+    "ora_dst_affected": {
+      "Sql": "SELECT ORA_DST_AFFECTED(tsval) FROM replay_objects",
+      "Expected": null
+    },
+    "ora_dst_error": {
+      "Sql": "SELECT ORA_DST_ERROR(tsval) FROM replay_objects",
+      "Expected": null
+    },
+    "ora_dst_convert": {
+      "Sql": "SELECT ORA_DST_CONVERT(tsval) FROM replay_objects",
+      "Expected": null
+    },
+    "ora_epoch_day": {
+      "Sql": "SELECT ORA_EPOCH_DAY(tsval) FROM replay_objects",
+      "Expected": null
+    },
+    "ora_epoch_hour": {
+      "Sql": "SELECT ORA_EPOCH_HOUR(tsval) FROM replay_objects",
+      "Expected": null
+    },
+    "ora_epoch_microsecond": {
+      "Sql": "SELECT ORA_EPOCH_MICROSECOND(tsval) FROM replay_objects",
+      "Expected": null
+    },
+    "ora_epoch_millisecond": {
+      "Sql": "SELECT ORA_EPOCH_MILLISECOND(tsval) FROM replay_objects",
+      "Expected": null
+    },
+    "ora_epoch_month": {
+      "Sql": "SELECT ORA_EPOCH_MONTH(tsval) FROM replay_objects",
+      "Expected": null
+    },
+    "ora_epoch_nanosecond": {
+      "Sql": "SELECT ORA_EPOCH_NANOSECOND(tsval) FROM replay_objects",
+      "Expected": null
+    },
+    "ora_epoch_second": {
+      "Sql": "SELECT ORA_EPOCH_SECOND(tsval) FROM replay_objects",
+      "Expected": null
+    },
+    "ora_epoch_year": {
+      "Sql": "SELECT ORA_EPOCH_YEAR(tsval) FROM replay_objects",
+      "Expected": null
+    },
+    "to_time": {
+      "Sql": "SELECT TO_TIME('12:34:56','HH24:MI:SS') FROM replay_objects",
+      "Expected": null
+    },
+    "to_time_tz": {
+      "Sql": "SELECT TO_TIME_TZ('12:34:56 +00:00','HH24:MI:SS TZH:TZM') FROM replay_objects",
+      "Expected": null
+    },
+    "to_lob": {
+      "Sql": "SELECT TO_LOB('abc') FROM replay_objects",
+      "Expected": null
+    },
+    "ora_rawcompare": {
+      "Sql": "SELECT ORA_RAWCOMPARE(rawval,rawval) FROM replay_objects",
+      "Expected": null
+    },
+    "xmldiff": {
+      "Sql": "SELECT XMLDIFF(doc,nodeval) FROM replay_objects",
+      "Expected": null
+    },
+    "dbstr2utf8": {
+      "Sql": "SELECT DBSTR2UTF8('abc') FROM replay_objects",
+      "Expected": null
+    },
+    "bfilename": {
+      "Sql": "SELECT BFILENAME('DATA_PUMP_DIR','fixture.txt') FROM replay_objects",
+      "Expected": null
+    },
+    "json_id": {
+      "Sql": "SELECT JSON_ID(oneval) FROM replay_objects",
+      "Expected": null
+    },
+    "domain_order": {
+      "Sql": "SELECT DOMAIN_ORDER(dt) FROM replay_objects",
+      "Expected": null
+    },
+    "domain_display": {
+      "Sql": "SELECT DOMAIN_DISPLAY(dt) FROM replay_objects",
+      "Expected": null
+    },
+    "domain_name": {
+      "Sql": "SELECT DOMAIN_NAME(dt) FROM replay_objects",
+      "Expected": null
     }
   },
   "Sqlite": {
@@ -1354,7 +1490,7 @@
       "Expected": null
     },
     "geopoly_contains_point": {
-      "Sql": "SELECT GEOPOLY_CONTAINS_POINT('[[0,0],[4,0],[4,4],[0,4],[0,0]]',2,2)",
+      "Sql": "SELECT CASE WHEN GEOPOLY_CONTAINS_POINT('[[0,0],[4,0],[4,4],[0,4],[0,0]]',2,2) <> 0 THEN 1 ELSE 0 END",
       "Expected": "1"
     },
     "geopoly_overlap": {

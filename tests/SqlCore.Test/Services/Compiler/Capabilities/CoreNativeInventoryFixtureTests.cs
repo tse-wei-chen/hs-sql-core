@@ -179,6 +179,50 @@ public sealed class CoreNativeInventoryFixtureTests
         Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery("SELECT " + name + "()", provider));
     }
 
+    [Theory]
+    [InlineData("RSA_ENCRYPT", "v KEY k", " KEY ")]
+    [InlineData("RSA_DECRYPT", "v KEY k", " KEY ")]
+    [InlineData("RSA_SIGN_HASH", "v KEY k", " KEY ")]
+    [InlineData("RSA_VERIFY_HASH", "v SIGNATURE sig KEY k", " SIGNATURE ")]
+    [InlineData("ENCRYPT", "v USING AES MODE CBC KEY k IV nonce", " USING AES MODE CBC KEY ")]
+    [InlineData("DECRYPT", "v USING AES MODE CBC KEY k IV nonce", " IV ")]
+    public void FirebirdNativeKeywordArguments(string name, string args, string clause)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Firebird;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(5, 0), null, null,
+            new Dictionary<string, string> { ["NATIVE_" + name] = "1" });
+        var document = SqlDocument.ParseQuery($"SELECT {name}({args}) FROM samples", provider);
+        var result = SqlCoreFacade.CompileQuery(document, provider,
+            new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile);
+        Assert.Contains(clause, result.Sql);
+        Assert.Contains(" KEY ", result.Sql);
+    }
+
+    [Theory]
+    [InlineData("RSA_ENCRYPT(v USING k)")]
+    [InlineData("RSA_VERIFY_HASH(v KEY k)")]
+    [InlineData("ENCRYPT(v USING AES MODE CBC KEY k)")]
+    [InlineData("DECRYPT(v USING bogus MODE CBC KEY k IV nonce)")]
+    public void FirebirdRejectsMalformedNativeClauses(string expression) =>
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery($"SELECT {expression} FROM samples", SqlAgentToolType.Firebird));
+
+    [Theory]
+    [InlineData("JSON_VALUE")]
+    [InlineData("JSON_QUERY")]
+    [InlineData("JSON_EXISTS")]
+    public void OracleBindsDocumentAndKeepsLiteralPath(string name)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(23, 0), null, null,
+            new Dictionary<string, string> { ["NATIVE_" + name] = "1" });
+        var document = SqlDocument.ParseQuery($"SELECT {name}('[]', '$[0]') FROM dual", provider);
+        var result = SqlCoreFacade.CompileQuery(document, provider,
+            new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile);
+        Assert.Contains("'$[0]'", result.Sql);
+        Assert.DoesNotContain("'[]'", result.Sql);
+        Assert.Single(result.Parameters);
+    }
+
     public static IEnumerable<object[]> InventoryProbes()
     {
         using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly

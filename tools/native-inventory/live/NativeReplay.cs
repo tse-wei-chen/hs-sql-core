@@ -33,6 +33,7 @@ internal static class NativeReplay
         if (provider == "Postgres")
         {
             await Setup("""
+                CREATE PUBLICATION inventory_pub;
                 CREATE TYPE pg_temp.mood AS ENUM ('low','high');
                 CREATE TYPE pg_temp.item AS (x integer);
                 CREATE TEMP SEQUENCE replay_seq;
@@ -70,11 +71,18 @@ internal static class NativeReplay
         }
         if (provider == "Oracle")
         {
-            await Setup("""
+            async Task OracleFixture(string sql)
+            {
+                try { await Setup(sql); }
+                catch (OracleException ex) { Console.WriteLine($"Fixture unavailable: {ex.Message.Split('\n')[0]}"); }
+            }
+            await OracleFixture("CREATE VIEW replay_spatial AS SELECT MDSYS.SDO_GEOMETRY(3001,NULL,MDSYS.SDO_POINT_TYPE(1,2,3),NULL,NULL) geom FROM dual");
+            await OracleFixture("CREATE VIEW replay_sparse AS SELECT TO_VECTOR('[5,[1,3],[2,4]]',5,FLOAT32,SPARSE) sparseval FROM dual");
+            await OracleFixture("""
                 CREATE VIEW replay_objects AS SELECT XMLTYPE('<r><a>7</a></r>') doc, XMLTYPE('<b>8</b>') nodeval,
+                  DATE '2024-01-03' dt, SYSTIMESTAMP tsval, HEXTORAW('FF') rawval,
                   JSON('[1,2]') arr, JSON('[2,3]') arr2, JSON('1') oneval, JSON('2') twoval,
                   JSON('{}') opts, JSON('","') sep, TRUE flagval,
-                  MDSYS.SDO_GEOMETRY(3001,NULL,MDSYS.SDO_POINT_TYPE(1,2,3),NULL,NULL) geom,
                   TO_VECTOR('[1,0,1]') va, TO_VECTOR('[0,1,1]') vb,
                   SYS.ODCINUMBERLIST(1,2,2) collectionval,
                   (SELECT APPROX_COUNT_DISTINCT_DETAIL(1) FROM dual) approxval,
@@ -134,7 +142,7 @@ internal static class NativeReplay
                         throw new InvalidDataException("Native name missing");
                     await using var command = db.CreateCommand();
                     // aclitem lacks a binary send function. Read the native text representation.
-                    if (command is NpgsqlCommand pg && (name.StartsWith("acl") || name == "makeaclitem"))
+                    if (command is NpgsqlCommand pg && (name.StartsWith("acl") || name == "makeaclitem" || name.StartsWith("enum_")))
                         pg.AllResultTypesAreUnknown = true;
                     command.CommandTimeout = 10;
                     command.CommandText = sql;
@@ -162,7 +170,7 @@ internal static class NativeReplay
                 catch (Exception e)
                 {
                     status = sql == null ? "CompileFailed" : "ExecutionFailed";
-                    problem = e.Message.Split('\n')[0];
+                    problem = e.Message.Replace("\r", "").Replace("\n", " ").Split('\n')[0];
                 }
             }
             else if (provider == "Sqlite" && !available.Contains(name)) status = "NotInPragma";
