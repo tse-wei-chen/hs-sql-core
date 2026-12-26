@@ -35,13 +35,15 @@ internal static class GrammarReplay
             cmd.CommandText = sql;
             await cmd.ExecuteNonQueryAsync();
         }
-        async Task CheckCount(int count, DbTransaction? tx = null)
+        async Task CheckCount(int count, DbTransaction? tx = null, int? sum = null)
         {
             await using var cmd = db.CreateCommand();
             cmd.Transaction = tx;
-            cmd.CommandText = $"SELECT COUNT(*) FROM {qualified}";
-            if (Convert.ToInt32(await cmd.ExecuteScalarAsync()) != count)
-                throw new InvalidDataException($"Incorrect row count for {qualified}, expected {count}");
+            cmd.CommandText = $"SELECT COUNT(*), SUM(v) FROM {qualified}";
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync() || Convert.ToInt32(reader.GetValue(0)) != count ||
+                (sum.HasValue && Convert.ToInt32(reader.GetValue(1)) != sum.Value))
+                throw new InvalidDataException($"Unexpected contents of {qualified}, expected count={count}, sum={sum}");
         }
         async Task Query(string id, string input, int[] expected)
         {
@@ -98,14 +100,16 @@ internal static class GrammarReplay
                 || !ops.Contains(SqlTransactionControlOperation.RollbackToSavepoint))
                 throw new InvalidDataException(script);
             await using var tx = await db.BeginTransactionAsync();
+            await Exec($"INSERT INTO {qualified} VALUES (6)",tx);
             await Exec(save,tx);
             await Exec($"INSERT INTO {qualified} VALUES (8)",tx);
-            await CheckCount(2,tx);
+            await CheckCount(3,tx,21);
             await Exec(rollback,tx);
-            await CheckCount(1,tx);
+            await CheckCount(2,tx,13);
+            await Exec($"DELETE FROM {qualified} WHERE v = 6",tx);
             await tx.CommitAsync();
-            await CheckCount(1);
-            Record("transaction.savepoint",script,save+"; "+rollback,"rows=1,2,1,1");
+            await CheckCount(1,sum:7);
+            Record("transaction.savepoint",script,save+"; "+rollback,"rows=1,3,2,1 sums=7,21,13,7");
         }
         if (provider == "MySQL")
         {
@@ -127,7 +131,7 @@ internal static class GrammarReplay
                     while (await reader.ReadAsync()) { }
                     Record("select.tablesample",input,input,"raw SQL accepted, HeatWave not attested","EnvironmentBlocked");
                 }
-                catch (MySql.Data.MySqlClient.MySqlException engine)
+                catch (MySql.Data.MySqlClient.MySqlException engine) when (engine.Number == 3889)
                 {
                     Record("select.tablesample",input,input,$"InnoDB error {engine.Number}: {engine.Message}","EnvironmentBlocked");
                 }

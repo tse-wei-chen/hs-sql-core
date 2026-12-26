@@ -169,6 +169,7 @@ writeFileSync(out+'summary.json',JSON.stringify(summary,null,2)+'\n')
 // Keep opt-in probes separate from the original reviewed translation fixtures.
 // A successful read, checked cardinality and checked scalar are distinct proofs.
 const baseline = JSON.parse(readFileSync('docs/native-inventory/live-replay.json','utf8'))
+const sqliteReplay = JSON.parse(readFileSync(new URL('./replay.json',import.meta.url))).Sqlite
 for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   const rows = read('artifacts/ci-live/live-'+provider+'/'+provider+'.replay.jsonl')
   const byName = new Map(rows.map(row=>[row.name,row]))
@@ -177,6 +178,15 @@ for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   assert.equal(names.length,byName.size,provider+' replay inventory changed')
   assert.deepEqual([...byName.keys()].sort(),names.sort())
   for (const row of rows) assert.equal(row.provider,provider)
+  if (provider === 'Sqlite') {
+    for (const [name,fixture] of Object.entries(sqliteReplay)) {
+      // The pinned SQLite build omits SOUNDEX.
+      if (name === 'soundex') continue
+      const row = byName.get(name)
+      assert.equal(row.input,fixture.Sql,'Sqlite.'+name+' stale fixture')
+      assert.equal(row.status,'Verified','Sqlite.'+name+' '+(row.problem ?? row.status))
+    }
+  }
   for (const status of ['Verified','RowCountChecked','Executed']) {
     for (const name of snapshot.results[status] ?? []) {
       const row = byName.get(name)

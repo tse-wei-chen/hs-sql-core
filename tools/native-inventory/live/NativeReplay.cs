@@ -155,6 +155,8 @@ internal static class NativeReplay
                     var settings = new Dictionary<string,string> { ["NATIVE_" + name.ToUpperInvariant()] = "1" };
                     if (provider == "Sqlite" && fixture.Sql.Contains("WHERE MATCH("))
                         settings["NATIVE_MATCH"] = "1";
+                    if (provider == "Sqlite" && fixture.Sql.Contains("GEOPOLY_AREA(", StringComparison.Ordinal))
+                        settings["NATIVE_GEOPOLY_AREA"] = "1";
                     if (provider == "Oracle" && name is ("powermultiset" or "powermultiset_by_cardinality"))
                         settings["NATIVE_CARDINALITY"] = "1";
                     var profile = new SqlProviderCapabilityProfile(dialect, Version.Parse(
@@ -190,6 +192,8 @@ internal static class NativeReplay
                         (rows == count ? "RowCountChecked" : "Mismatch") :
                         fixture.Expected == null ? "Executed" :
                         rows == 1 && scalar == fixture.Expected ? "Verified" : "Mismatch";
+                    if (status == "Mismatch" && provider == "Sqlite")
+                        problem = $"Expected {fixture.Expected}, observed {scalar ?? "NULL"} in {rows} row(s)";
                 }
                 catch (Exception e)
                 {

@@ -1603,7 +1603,7 @@
     },
     "rtreenode": {
       "Sql": "SELECT RTREENODE(1,data) FROM boxes_node",
-      "Expected": null
+      "Expected": "{1 1 2}"
     },
     "fts5_locale": {
       "Sql": "SELECT LENGTH(FTS5_LOCALE('en_US','hello')) > 5",
@@ -1611,7 +1611,7 @@
     },
     "fts5_insttoken": {
       "Sql": "SELECT FTS5_INSTTOKEN('hello')",
-      "Expected": null
+      "Expected": "hello"
     },
     "highlight": {
       "Sql": "SELECT HIGHLIGHT(docsfts5,0,'[',']') FROM docsfts5 WHERE MATCH('hello',docsfts5)",
@@ -1623,15 +1623,15 @@
     },
     "bm25": {
       "Sql": "SELECT BM25(docsfts5) FROM docsfts5 WHERE MATCH('hello',docsfts5)",
-      "Expected": null
+      "Expected": "-1E-06"
     },
     "fts5_get_locale": {
-      "Sql": "SELECT FTS5_GET_LOCALE(docsfts5,0) FROM docsfts5 WHERE MATCH('hello',docsfts5)",
-      "Expected": null
+      "Sql": "SELECT CASE WHEN FTS5_GET_LOCALE(docsfts5,0) IS NULL THEN 1 ELSE 0 END FROM docsfts5 WHERE MATCH('hello',docsfts5)",
+      "Expected": "1"
     },
     "matchinfo": {
-      "Sql": "SELECT MATCHINFO(docsfts4) FROM docsfts4 WHERE MATCH('hello',docsfts4)",
-      "Expected": null
+      "Sql": "SELECT LENGTH(MATCHINFO(docsfts4)) FROM docsfts4 WHERE MATCH('hello',docsfts4)",
+      "Expected": "20"
     },
     "offsets": {
       "Sql": "SELECT OFFSETS(docsfts4) FROM docsfts4 WHERE MATCH('hello',docsfts4)",
@@ -1642,28 +1642,28 @@
       "Expected": "16"
     },
     "geopoly_bbox": {
-      "Sql": "SELECT GEOPOLY_BBOX('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
-      "Expected": null
+      "Sql": "SELECT GEOPOLY_AREA(GEOPOLY_BBOX('[[0,0],[4,0],[4,4],[0,4],[0,0]]'))",
+      "Expected": "16"
     },
     "geopoly_blob": {
-      "Sql": "SELECT GEOPOLY_BLOB('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
-      "Expected": null
+      "Sql": "SELECT GEOPOLY_AREA(GEOPOLY_BLOB('[[0,0],[4,0],[4,4],[0,4],[0,0]]'))",
+      "Expected": "16"
     },
     "geopoly_ccw": {
-      "Sql": "SELECT GEOPOLY_CCW('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
-      "Expected": null
+      "Sql": "SELECT GEOPOLY_AREA(GEOPOLY_CCW('[[0,0],[0,4],[4,4],[4,0],[0,0]]'))",
+      "Expected": "16"
     },
     "geopoly_group_bbox": {
-      "Sql": "SELECT GEOPOLY_GROUP_BBOX('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
-      "Expected": null
+      "Sql": "SELECT GEOPOLY_AREA(GEOPOLY_GROUP_BBOX('[[0,0],[4,0],[4,4],[0,4],[0,0]]'))",
+      "Expected": "16"
     },
     "geopoly_json": {
       "Sql": "SELECT GEOPOLY_JSON('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
-      "Expected": null
+      "Expected": "[[0.0,0.0],[4.0,0.0],[4.0,4.0],[0.0,4.0],[0.0,0.0]]"
     },
     "geopoly_svg": {
       "Sql": "SELECT GEOPOLY_SVG('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
-      "Expected": null
+      "Expected": "<polyline points='0,0 4,0 4,4 0,4 0,0'></polyline>"
     },
     "geopoly_contains_point": {
       "Sql": "SELECT CASE WHEN GEOPOLY_CONTAINS_POINT('[[0,0],[4,0],[4,4],[0,4],[0,0]]',2,2) <> 0 THEN 1 ELSE 0 END",
@@ -1671,27 +1671,27 @@
     },
     "geopoly_overlap": {
       "Sql": "SELECT GEOPOLY_OVERLAP('[[0,0],[4,0],[4,4],[0,4],[0,0]]','[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
-      "Expected": null
+      "Expected": "4"
     },
     "geopoly_within": {
       "Sql": "SELECT GEOPOLY_WITHIN('[[0,0],[4,0],[4,4],[0,4],[0,0]]','[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
-      "Expected": null
+      "Expected": "2"
     },
     "geopoly_regular": {
-      "Sql": "SELECT GEOPOLY_REGULAR(0,0,2,4)",
-      "Expected": null
+      "Sql": "SELECT ROUND(GEOPOLY_AREA(GEOPOLY_REGULAR(0,0,2,4)), 2)",
+      "Expected": "8"
     },
     "geopoly_xform": {
-      "Sql": "SELECT GEOPOLY_XFORM('[[0,0],[4,0],[4,4],[0,4],[0,0]]',1,0,0,1,2,3)",
-      "Expected": null
+      "Sql": "SELECT GEOPOLY_AREA(GEOPOLY_XFORM('[[0,0],[4,0],[4,4],[0,4],[0,0]]',2,0,0,1,2,3))",
+      "Expected": "32"
     },
     "match": {
       "Sql": "SELECT body FROM docsfts5 WHERE MATCH('hello',docsfts5)",
       "Expected": "hello world"
     },
     "fts5": {
-      "Sql": "SELECT FTS5(NULL)",
-      "Expected": null
+      "Sql": "SELECT CASE WHEN FTS5(NULL) IS NULL THEN 1 ELSE 0 END",
+      "Expected": "1"
     }
   },
   "Firebird": {
