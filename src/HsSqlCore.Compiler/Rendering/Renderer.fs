@@ -1017,7 +1017,7 @@ module internal RewriteRenderer =
                         | [part] when not part.WasQuoted ->
                             match part.Value.ToUpperInvariant() with
                             | ("YEAR" | "QUARTER" | "MONTH" | "WEEK" | "DAY" | "HOUR" | "MINUTE"
-                              | "SECOND" | "MILLISECOND" | "MICROSECOND" | "NANOSECOND") as keyword -> keyword
+                              | "SECOND" | "MILLISECOND" | "MICROSECOND" | "NANOSECOND") as keyword -> doc ctx keyword
                             | _ -> render unitExpr
                         | _ -> render unitExpr
                     | _ -> render unitExpr
