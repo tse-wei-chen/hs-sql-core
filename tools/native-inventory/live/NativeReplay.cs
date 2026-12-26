@@ -147,6 +147,7 @@ internal static class NativeReplay
                 CREATE VIEW replay_sequences AS SELECT SYS_XQCON2SEQ(elem) node_seq,
                   SYS_XQTOKENIZE('ab,cd',',',NULL) tokens, delimiter_val FROM replay_xquery
                 """);
+            await OracleFixture("CREATE VIEW replay_nodes AS SELECT SYS_XQMKNODEREF(elem) node_ref FROM replay_xquery");
             await OracleFixture("CREATE TABLE replay_items OF replay_item");
             await OracleFixture("""
                 CREATE VIEW replay_patch AS SELECT XMLTYPE('<r>before</r>') source_doc,
@@ -285,7 +286,6 @@ internal static class NativeReplay
                             command.CommandText = $"SELECT XMLCAST(numeric_result AS NUMBER) FROM ({sql})";
                         if (provider == "Oracle" && name == "xmlpatch")
                             command.CommandText = $"SELECT XMLCAST(XMLQUERY('/r/text()' PASSING patched RETURNING CONTENT) AS VARCHAR2(32)) FROM ({sql})";
-                        executedSql = command.CommandText;
                         foreach (var binding in compiled.Parameters)
                         {
                             var parameter = command.CreateParameter();
@@ -299,10 +299,12 @@ internal static class NativeReplay
                         {
                             // Oracle permits LONG conversion only in a migration statement.
                             command.CommandText = "INSERT INTO replay_migrated(content) " + sql;
+                            executedSql = command.CommandText;
                             if (await command.ExecuteNonQueryAsync() != 1)
                                 throw new InvalidDataException("Expected one migrated LONG");
                             command.CommandText = "SELECT DBMS_LOB.SUBSTR(content, 100, 1) FROM replay_migrated";
                         }
+                        executedSql ??= command.CommandText;
                         await using var reader = await command.ExecuteReaderAsync();
                         string? scalar = null;
                         while (await reader.ReadAsync())

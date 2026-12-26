@@ -2103,7 +2103,7 @@
       "Expected": "hello"
     },
     "sys_xqfnroot": {
-      "Sql": "SELECT SYS_XQFNROOT(node_seq) FROM replay_sequences",
+      "Sql": "SELECT SYS_XQFNROOT(node_ref) FROM replay_nodes",
       "Expected": null,
       "ExpectedRows": 1
     },
@@ -2128,12 +2128,12 @@
       "ExpectedRows": 1
     },
     "sys_xqbaseuri": {
-      "Sql": "SELECT SYS_XQBASEURI(node_seq) FROM replay_sequences",
+      "Sql": "SELECT SYS_XQBASEURI(node_ref) FROM replay_nodes",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqdocuri": {
-      "Sql": "SELECT SYS_XQDOCURI(node_seq) FROM replay_sequences",
+      "Sql": "SELECT SYS_XQDOCURI(node_ref) FROM replay_nodes",
       "Expected": null,
       "ExpectedRows": 1
     },
@@ -2262,6 +2262,18 @@
     },
     "sys_xqcon2seq": {
       "Sql": "SELECT SYS_XQCON2SEQ(elem) FROM replay_xquery",
+      "ExpectedRows": 1
+    },
+    "sys_xqmknoderef": {
+      "Sql": "SELECT SYS_XQMKNODEREF(elem) FROM replay_xquery",
+      "ExpectedRows": 1
+    },
+    "sys_xqseq2con": {
+      "Sql": "SELECT SYS_XQSEQ2CON(node_seq) FROM replay_sequences",
+      "ExpectedRows": 1
+    },
+    "sys_xqseq2con4xc": {
+      "Sql": "SELECT SYS_XQSEQ2CON4XC(node_seq) FROM replay_sequences",
       "ExpectedRows": 1
     }
   },
