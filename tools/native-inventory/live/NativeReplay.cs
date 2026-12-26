@@ -143,6 +143,10 @@ internal static class NativeReplay
                   SYS_XQSTR2CODEP('B') bval, SYS_XQSTR2CODEP('Q') squareval,
                   SYS_XQSTR2CODEP(' ') spaceval, SYS_XQSTR2CODEP('@') sixtyfour FROM dual
                 """);
+            await OracleFixture("""
+                CREATE VIEW replay_sequences AS SELECT SYS_XQCON2SEQ(elem) node_seq,
+                  SYS_XQTOKENIZE('ab,cd',',',NULL) tokens, delimiter_val FROM replay_xquery
+                """);
             await OracleFixture("CREATE TABLE replay_items OF replay_item");
             await OracleFixture("""
                 CREATE VIEW replay_patch AS SELECT XMLTYPE('<r>before</r>') source_doc,
@@ -218,7 +222,7 @@ internal static class NativeReplay
         if (fixtures.Keys.Except(names).Any()) throw new InvalidDataException("Unknown replay fixture");
         foreach (var name in names.Order())
         {
-            string? sql = null, problem = null;
+            string? sql = null, problem = null, executedSql = null;
             var status = "Pending";
             int rows = 0;
             if (fixtures.TryGetValue(name, out var fixture))
@@ -268,10 +272,20 @@ internal static class NativeReplay
                             pg.AllResultTypesAreUnknown = true;
                         command.CommandTimeout = 10;
                         command.CommandText = sql;
+                        // PostgreSQL anonymous records require a column definition list in FROM.
+                        // Embed just the compiled call in a fixed lateral test harness.
+                        if (provider == "Postgres" && name is ("json_to_record" or "json_to_recordset" or "jsonb_to_record" or "jsonb_to_recordset"))
+                        {
+                            var start = sql.IndexOf(name + "(", StringComparison.OrdinalIgnoreCase);
+                            var end = sql.IndexOf(')', start);
+                            var call = sql[start..(end + 1)];
+                            command.CommandText = $"SELECT item.x FROM replay CROSS JOIN LATERAL {call} AS item(x integer)";
+                        }
                         if (provider == "Oracle" && fixture.Sql.EndsWith(" AS numeric_result FROM replay_codes", StringComparison.Ordinal))
                             command.CommandText = $"SELECT XMLCAST(numeric_result AS NUMBER) FROM ({sql})";
                         if (provider == "Oracle" && name == "xmlpatch")
                             command.CommandText = $"SELECT XMLCAST(XMLQUERY('/r/text()' PASSING patched RETURNING CONTENT) AS VARCHAR2(32)) FROM ({sql})";
+                        executedSql = command.CommandText;
                         foreach (var binding in compiled.Parameters)
                         {
                             var parameter = command.CreateParameter();
@@ -322,7 +336,7 @@ internal static class NativeReplay
             }
             else if (provider == "Sqlite" && !available.Contains(name)) status = "NotInPragma";
             if (db.State != System.Data.ConnectionState.Open) throw new InvalidOperationException($"Replay lost the {provider} session at {name}: {problem}");
-            results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,problem}));
+            results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,executedSql,problem}));
             Console.WriteLine($"REPLAY {name} {status} {rows} {problem}");
         }
         if (provider == "Postgres")

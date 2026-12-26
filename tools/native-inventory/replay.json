@@ -860,6 +860,22 @@
     "pg_event_trigger_table_rewrite_reason": {
       "Sql": "SELECT PG_EVENT_TRIGGER_TABLE_REWRITE_REASON()",
       "Expected": "True"
+    },
+    "json_to_record": {
+      "Sql": "SELECT JSON_TO_RECORD(jo) FROM replay",
+      "Expected": "1"
+    },
+    "json_to_recordset": {
+      "Sql": "SELECT JSON_TO_RECORDSET(jas) FROM replay",
+      "Expected": "1"
+    },
+    "jsonb_to_record": {
+      "Sql": "SELECT JSONB_TO_RECORD(bo) FROM replay",
+      "Expected": "1"
+    },
+    "jsonb_to_recordset": {
+      "Sql": "SELECT JSONB_TO_RECORDSET(jbs) FROM replay",
+      "Expected": "1"
     }
   },
   "Oracle": {
@@ -2087,7 +2103,7 @@
       "Expected": "hello"
     },
     "sys_xqfnroot": {
-      "Sql": "SELECT SYS_XQFNROOT(docnode) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQFNROOT(node_seq) FROM replay_sequences",
       "Expected": null,
       "ExpectedRows": 1
     },
@@ -2112,12 +2128,12 @@
       "ExpectedRows": 1
     },
     "sys_xqbaseuri": {
-      "Sql": "SELECT SYS_XQBASEURI(docnode) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQBASEURI(node_seq) FROM replay_sequences",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqdocuri": {
-      "Sql": "SELECT SYS_XQDOCURI(docnode) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQDOCURI(node_seq) FROM replay_sequences",
       "Expected": null,
       "ExpectedRows": 1
     },
@@ -2236,13 +2252,16 @@
       "ExpectedRows": 1
     },
     "sys_xqstrjoin": {
-      "Sql": "SELECT SYS_XQSTRJOIN(wordsval,delimiter_val) FROM replay_xquery",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT SYS_XQSTRJOIN(tokens,delimiter_val) FROM replay_sequences",
+      "Expected": "ab,cd"
     },
     "sys_xqfnqnm": {
       "Sql": "SELECT SYS_XQFNQNM('urn:test','v') FROM dual",
       "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqcon2seq": {
+      "Sql": "SELECT SYS_XQCON2SEQ(elem) FROM replay_xquery",
       "ExpectedRows": 1
     }
   },
