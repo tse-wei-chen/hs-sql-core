@@ -2023,12 +2023,12 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L1023](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1023)
-- `function.date_format` [ExpressionRules.fs L899](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L899)
-- `function.date_parse` [ExpressionRules.fs L903](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L903)
-- `function.json_extract` [ExpressionRules.fs L980](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L980)
-- `function.json_set` [ExpressionRules.fs L982](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L982)
-- `function.regex_match` [ExpressionRules.fs L876](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L876), [ExpressionRules.fs L882](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L882), [ExpressionRules.fs L883](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L883)
+- `function.current_time` [ExpressionRules.fs L1024](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1024)
+- `function.date_format` [ExpressionRules.fs L900](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L900)
+- `function.date_parse` [ExpressionRules.fs L904](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L904)
+- `function.json_extract` [ExpressionRules.fs L981](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L981)
+- `function.json_set` [ExpressionRules.fs L983](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L983)
+- `function.regex_match` [ExpressionRules.fs L877](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L877), [ExpressionRules.fs L883](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L883), [ExpressionRules.fs L884](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L884)
 - `json.path.property_chain` [Renderer.fs L1176](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L1176), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L645](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L645)
@@ -2044,8 +2044,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L627](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L627)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L80](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L80)
 - `sqlserver.with_update.from` [AggregateValidation.fs L554](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L554)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L1128](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1128), [ExpressionRules.fs L1131](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1131)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L838](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L838), [ExpressionRules.fs L843](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L843)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L1129](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1129), [ExpressionRules.fs L1132](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1132)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L839](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L839), [ExpressionRules.fs L844](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L844)
 - `window.groups.order_by` [SemanticValidation.fs L395](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L395)
 
 ## Firebird

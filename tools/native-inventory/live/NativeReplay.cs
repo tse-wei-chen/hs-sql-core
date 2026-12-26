@@ -67,6 +67,8 @@ internal static class NativeReplay
                 CREATE FUNCTION pg_temp.replay_sql() RETURNS int LANGUAGE sql AS 'SELECT 1';
                 CREATE FUNCTION pg_temp.replay_pl() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END';
                 CREATE TEMP VIEW replay_routines AS SELECT
+                  'pg_catalog.plpgsql_call_handler()'::regprocedure::oid AS handlerid,
+                  ARRAY[]::text[] AS emptyopts, 'pg_foreign_server'::regclass::oid AS serverid,
                   'pg_temp.replay_sql()'::regprocedure::oid AS sqlid,
                   'pg_temp.replay_pl()'::regprocedure::oid AS plid,
                   'pg_catalog.int4abs(integer)'::regprocedure::oid AS internalid,
@@ -112,8 +114,13 @@ internal static class NativeReplay
                   (SELECT oid FROM pg_opclass WHERE opcname='int4_ops' AND opcmethod=403 LIMIT 1) AS opid,
                   'english'::regconfig AS cfg, 'pg_class'::regclass AS cls,
                   '1'::xid8 AS xidval, '1'::xid AS oldxid;
-                SET default_transaction_read_only = on;
                 """);
+            // The temporary slot belongs to this disposable session. Both peek calls
+            // must see the same BEGIN, INSERT and COMMIT without consuming the change.
+            await Setup("CREATE TABLE replay_changes (id int)");
+            await Setup("SELECT pg_create_logical_replication_slot('replay_slot','test_decoding',true)");
+            await Setup("INSERT INTO replay_changes VALUES (7)");
+            await Setup("SET default_transaction_read_only = on");
         }
         if (provider == "Oracle")
         {

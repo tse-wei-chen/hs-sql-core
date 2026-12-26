@@ -100,7 +100,7 @@
     "pg_get_replication_slots": {
       "Sql": "SELECT PG_GET_REPLICATION_SLOTS()",
       "Expected": null,
-      "ExpectedRows": 0
+      "ExpectedRows": 1
     },
     "pg_get_shmem_allocations": {
       "Sql": "SELECT PG_GET_SHMEM_ALLOCATIONS()",
@@ -816,6 +816,26 @@
     "enum_in": {
       "Sql": "SELECT ENUM_IN('low',moodid) FROM replay_routines",
       "Expected": "low"
+    },
+    "pg_logical_slot_peek_binary_changes": {
+      "Sql": "SELECT PG_LOGICAL_SLOT_PEEK_BINARY_CHANGES('replay_slot',NULL,NULL)",
+      "Expected": null,
+      "ExpectedRows": 3
+    },
+    "pg_logical_slot_peek_changes": {
+      "Sql": "SELECT PG_LOGICAL_SLOT_PEEK_CHANGES('replay_slot',NULL,NULL)",
+      "Expected": null,
+      "ExpectedRows": 3
+    },
+    "fmgr_c_validator": {
+      "Sql": "SELECT FMGR_C_VALIDATOR(handlerid) FROM replay_routines",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "postgresql_fdw_validator": {
+      "Sql": "SELECT POSTGRESQL_FDW_VALIDATOR(emptyopts,serverid) FROM replay_routines",
+      "Expected": null,
+      "ExpectedRows": 1
     }
   },
   "Oracle": {
@@ -1945,6 +1965,143 @@
     "ratio_to_report": {
       "Sql": "SELECT RATIO_TO_REPORT(7) OVER () FROM dual",
       "Expected": "1"
+    },
+    "sys_xqpolyabs": {
+      "Sql": "SELECT SYS_XQPOLYABS(-7) FROM dual",
+      "Expected": "7"
+    },
+    "sys_xqpolycel": {
+      "Sql": "SELECT SYS_XQPOLYCEL(1.25) FROM dual",
+      "Expected": "2"
+    },
+    "sys_xqpolyflr": {
+      "Sql": "SELECT SYS_XQPOLYFLR(1.75) FROM dual",
+      "Expected": "1"
+    },
+    "sys_xqpolyrnd": {
+      "Sql": "SELECT SYS_XQPOLYRND(1.75) FROM dual",
+      "Expected": "2"
+    },
+    "sys_xqpolysqrt": {
+      "Sql": "SELECT SYS_XQPOLYSQRT(9) FROM dual",
+      "Expected": "3"
+    },
+    "sys_xqpolyumus": {
+      "Sql": "SELECT SYS_XQPOLYUMUS(7) FROM dual",
+      "Expected": "-7"
+    },
+    "sys_xqpolyupls": {
+      "Sql": "SELECT SYS_XQPOLYUPLS(7) FROM dual",
+      "Expected": "7"
+    },
+    "sys_xqpolyadd": {
+      "Sql": "SELECT SYS_XQPOLYADD(7,2) FROM dual",
+      "Expected": "9"
+    },
+    "sys_xqpolysub": {
+      "Sql": "SELECT SYS_XQPOLYSUB(7,2) FROM dual",
+      "Expected": "5"
+    },
+    "sys_xqpolymul": {
+      "Sql": "SELECT SYS_XQPOLYMUL(7,2) FROM dual",
+      "Expected": "14"
+    },
+    "sys_xqpolydiv": {
+      "Sql": "SELECT SYS_XQPOLYDIV(8,2) FROM dual",
+      "Expected": "4"
+    },
+    "sys_xqpolymod": {
+      "Sql": "SELECT SYS_XQPOLYMOD(7,2) FROM dual",
+      "Expected": "1"
+    },
+    "sys_xqnormspace": {
+      "Sql": "SELECT SYS_XQNORMSPACE('  abc   def  ') FROM dual",
+      "Expected": "abc def"
+    },
+    "sys_xqcodepeq": {
+      "Sql": "SELECT SYS_XQCODEPEQ('a','a') FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqrndhalf2evn": {
+      "Sql": "SELECT SYS_XQRNDHALF2EVN(2.5,0) FROM dual",
+      "Expected": "2"
+    },
+    "sys_xqiri2uri": {
+      "Sql": "SELECT SYS_XQIRI2URI('abc') FROM dual",
+      "Expected": "abc"
+    },
+    "sys_xqeshtmluri": {
+      "Sql": "SELECT SYS_XQESHTMLURI('abc') FROM dual",
+      "Expected": "abc"
+    },
+    "sys_xqed4uri": {
+      "Sql": "SELECT SYS_XQED4URI('abc') FROM dual",
+      "Expected": "abc"
+    },
+    "sys_op_guid": {
+      "Sql": "SELECT SYS_OP_GUID() FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_op_dump": {
+      "Sql": "SELECT SYS_OP_DUMP(7) FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_op_rowidtoobj": {
+      "Sql": "SELECT SYS_OP_ROWIDTOOBJ(ROWID) FROM replay_items",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqconcat": {
+      "Sql": "SELECT SYS_XQCONCAT('hello') FROM dual",
+      "Expected": "hello"
+    },
+    "sys_xqfnroot": {
+      "Sql": "SELECT SYS_XQFNROOT(doc) FROM replay_objects",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqfnlname": {
+      "Sql": "SELECT SYS_XQFNLNAME(doc) FROM replay_objects",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqfnnm": {
+      "Sql": "SELECT SYS_XQFNNM(doc) FROM replay_objects",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqfnnsuri": {
+      "Sql": "SELECT SYS_XQFNNSURI(doc) FROM replay_objects",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqnodename": {
+      "Sql": "SELECT SYS_XQNODENAME(doc) FROM replay_objects",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqbaseuri": {
+      "Sql": "SELECT SYS_XQBASEURI(doc) FROM replay_objects",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqdocuri": {
+      "Sql": "SELECT SYS_XQDOCURI(doc) FROM replay_objects",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqnilled": {
+      "Sql": "SELECT SYS_XQNILLED(doc) FROM replay_objects",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqfnbool": {
+      "Sql": "SELECT SYS_XQFNBOOL(1) FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
     }
   },
   "Sqlite": {
@@ -2051,6 +2208,14 @@
     "fts5": {
       "Sql": "SELECT CASE WHEN FTS5(NULL) IS NULL THEN 1 ELSE 0 END",
       "Expected": "1"
+    },
+    "fts3_tokenizer": {
+      "Sql": "SELECT LENGTH(FTS3_TOKENIZER('simple'))",
+      "Expected": "8"
+    },
+    "optimize": {
+      "Sql": "SELECT OPTIMIZE(docsfts4) FROM docsfts4",
+      "Expected": "Index already optimal"
     }
   },
   "Firebird": {
