@@ -147,7 +147,7 @@ internal static class NativeReplay
                 CREATE VIEW replay_sequences AS SELECT SYS_XQCON2SEQ(elem) node_seq,
                   SYS_XQTOKENIZE('ab,cd',',',NULL) tokens, delimiter_val FROM replay_xquery
                 """);
-            await OracleFixture("CREATE VIEW replay_nodes AS SELECT SYS_XQMKNODEREF(elem) node_ref FROM replay_xquery");
+            await OracleFixture("CREATE VIEW replay_nodes AS SELECT t.node_ref FROM replay_xquery r, XMLTABLE('/r' PASSING r.docnode RETURNING SEQUENCE BY REF COLUMNS node_ref XMLTYPE (SEQUENCE) BY REF PATH '.') t");
             await OracleFixture("CREATE TABLE replay_items OF replay_item");
             await OracleFixture("""
                 CREATE VIEW replay_patch AS SELECT XMLTYPE('<r>before</r>') source_doc,
