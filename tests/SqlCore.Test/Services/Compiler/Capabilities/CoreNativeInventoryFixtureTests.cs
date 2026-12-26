@@ -238,6 +238,8 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData("XMLQUERY", "'1 + 2'", "'1 + 2' RETURNING CONTENT)", 0)]
+    [InlineData("XMLQUERY", "'''abc''' RETURNING CONTENT", "'''abc''' RETURNING CONTENT)", 0)]
     [InlineData("VALIDATE_CONVERSION", "'123' AS NUMBER", " AS NUMBER)", 1)]
     [InlineData("PHONIC_ENCODE", "DOUBLE_METAPHONE, 'smith'", "(DOUBLE_METAPHONE, ", 1)]
     [InlineData("FUZZY_MATCH", "LEVENSHTEIN, 'abc', 'def'", "(LEVENSHTEIN, ", 2)]
@@ -321,6 +323,8 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData(SqlAgentToolType.Oracle, "UPDATEXML", 3)]
     [InlineData(SqlAgentToolType.Oracle, "UPDATEXML", 4)]
     [InlineData(SqlAgentToolType.Oracle, "XMLTRANSFORM", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "XMLTRANSFORMBLOB", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "EXTRACTCLOBXML", 2)]
     [InlineData(SqlAgentToolType.Oracle, "CORR_K", 2)]
     [InlineData(SqlAgentToolType.Oracle, "CORR_S", 2)]
     [InlineData(SqlAgentToolType.Oracle, "STATS_CROSSTAB", 2)]

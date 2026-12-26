@@ -812,6 +812,21 @@ module internal RewriteParser =
                   AggregateOrderBy = []
                   AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
                   AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.Oracle && named "XMLQUERY" then
+            let query = parseExpression cursor
+            if not (isSymbol ')' cursor.Current) then
+                for expected in ["RETURNING"; "CONTENT"] do
+                    match cursor.Take().Kind with
+                    | Identifier(raw, false) | Keyword raw when raw.Equals(expected, StringComparison.OrdinalIgnoreCase) -> ()
+                    | _ -> fail opening ("Expected " + expected + " in XMLQUERY")
+            expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = [query]
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
         elif cursor.Dialect = SourceDialect.PostgreSql && named "XMLEXISTS" then
             let path = parseExpression cursor
             if not (acceptSymbol ',' cursor) then
