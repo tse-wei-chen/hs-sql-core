@@ -51,7 +51,7 @@ string[] expectedAssemblies =
     "HsSqlAgent.Server",
     "HsSqlAgent.Approvals.Abstractions",
     "HsSqlAgent.Approvals.Webhook",
-    "HsSqlAgent.SqlCore",
+    "HsSqlCore.Compiler",
     "FSharp.Core",
     "HsSqlAgent.Provider.Abstractions",
     "HsSqlAgent.Provider.PostgreSql",

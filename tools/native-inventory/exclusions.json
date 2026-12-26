@@ -58,9 +58,142 @@
         "lo_export",
         "lowrite"
       ]
+    },
+    {
+      "reason": "Runs a binary upgrade operation reserved for server migration",
+      "names": [
+        "binary_upgrade_add_sub_rel_state",
+        "binary_upgrade_create_empty_extension",
+        "binary_upgrade_logical_slot_has_caught_up",
+        "binary_upgrade_replorigin_advance",
+        "binary_upgrade_set_missing_value",
+        "binary_upgrade_set_next_array_pg_type_oid",
+        "binary_upgrade_set_next_attribute_versions",
+        "binary_upgrade_set_next_heap_pg_class_oid",
+        "binary_upgrade_set_next_heap_relfilenode",
+        "binary_upgrade_set_next_index_pg_class_oid",
+        "binary_upgrade_set_next_index_relfilenode",
+        "binary_upgrade_set_next_multirange_array_pg_type_oid",
+        "binary_upgrade_set_next_multirange_pg_type_oid",
+        "binary_upgrade_set_next_pg_authid_oid",
+        "binary_upgrade_set_next_pg_enum_oid",
+        "binary_upgrade_set_next_pg_tablespace_oid",
+        "binary_upgrade_set_next_pg_type_oid",
+        "binary_upgrade_set_next_toast_pg_class_oid",
+        "binary_upgrade_set_next_toast_relfilenode",
+        "binary_upgrade_set_record_init_privs"
+      ]
+    },
+    {
+      "reason": "Mutates replication slots, origins, or their session state",
+      "names": [
+        "pg_copy_logical_replication_slot",
+        "pg_copy_physical_replication_slot",
+        "pg_create_logical_replication_slot",
+        "pg_create_physical_replication_slot",
+        "pg_drop_replication_slot",
+        "pg_logical_emit_message",
+        "pg_logical_slot_get_binary_changes",
+        "pg_logical_slot_get_changes",
+        "pg_replication_origin_advance",
+        "pg_replication_origin_create",
+        "pg_replication_origin_drop",
+        "pg_replication_origin_session_reset",
+        "pg_replication_origin_session_setup",
+        "pg_replication_origin_xact_reset",
+        "pg_replication_origin_xact_setup",
+        "pg_replication_slot_advance",
+        "pg_sync_replication_slots"
+      ]
+    },
+    {
+      "reason": "Executes SQL supplied as a string or reads tables outside the bound query",
+      "names": [
+        "cursor_to_xml",
+        "cursor_to_xmlschema",
+        "database_to_xml",
+        "database_to_xml_and_xmlschema",
+        "database_to_xmlschema",
+        "query_to_xml",
+        "query_to_xml_and_xmlschema",
+        "query_to_xmlschema",
+        "schema_to_xml",
+        "schema_to_xml_and_xmlschema",
+        "schema_to_xmlschema",
+        "table_to_xml",
+        "table_to_xml_and_xmlschema",
+        "table_to_xmlschema",
+        "ts_stat"
+      ]
+    },
+    {
+      "reason": "Reads server files or directories outside the bound query",
+      "names": [
+        "pg_ls_archive_statusdir",
+        "pg_ls_dir",
+        "pg_ls_logdir",
+        "pg_ls_logicalmapdir",
+        "pg_ls_logicalsnapdir",
+        "pg_ls_replslotdir",
+        "pg_ls_tmpdir",
+        "pg_ls_waldir",
+        "pg_read_binary_file",
+        "pg_read_file",
+        "pg_stat_file"
+      ]
+    },
+    {
+      "reason": "Pauses the database session",
+      "names": [
+        "pg_sleep",
+        "pg_sleep_for",
+        "pg_sleep_until"
+      ]
+    },
+    {
+      "reason": "Resets or flushes statistics or performs index maintenance",
+      "names": [
+        "brin_desummarize_range",
+        "brin_summarize_new_values",
+        "brin_summarize_range",
+        "gin_clean_pending_list",
+        "pg_stat_clear_snapshot",
+        "pg_stat_force_next_flush",
+        "pg_stat_reset_replication_slot",
+        "pg_stat_reset_single_function_counters",
+        "pg_stat_reset_single_table_counters",
+        "pg_stat_reset_slru",
+        "pg_stat_reset_subscription_stats"
+      ]
+    },
+    {
+      "reason": "Performs database maintenance or writes server diagnostics",
+      "names": [
+        "pg_extension_config_dump",
+        "pg_import_system_collations",
+        "pg_log_backend_memory_contexts",
+        "pg_log_standby_snapshot",
+        "pg_stop_making_pinned_objects"
+      ]
     }
   ],
   "MySQL": [
+    {
+      "reason": "Registered only in debug builds under #ifndef NDEBUG in MySQL 8.4 sql/item_create.cc",
+      "names": ["like_range_min", "like_range_max"]
+    },
+    {
+      "reason": "Reads a file on the database server outside the query's bound table set",
+      "names": ["load_file"]
+    },
+    {
+      "reason": "Deliberately delays the session or repeatedly evaluates an expression outside the query row budget",
+      "names": ["sleep", "benchmark"]
+    },
+    {
+      "reason": "Blocks on server replication progress and depends on external transaction state",
+      "names": ["master_pos_wait", "source_pos_wait", "wait_for_executed_gtid_set"]
+    },
     {
       "reason": "Acquires or releases named locks",
       "names": [

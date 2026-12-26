@@ -1,42 +1,34 @@
 [
   {
     "provider": "Postgres",
-    "candidates": 497,
-    "queries": 555,
+    "candidates": 199,
+    "queries": 218,
     "counts": {
-      "Unregistered": 491,
-      "CompileRejected": 4,
-      "Compiled": 2
+      "Unregistered": 196,
+      "CompileRejected": 3
     }
   },
   {
     "provider": "MySQL",
-    "candidates": 39,
-    "queries": 60,
-    "counts": {
-      "Unregistered": 34,
-      "CompileRejected": 4,
-      "Compiled": 1
-    }
+    "candidates": 0,
+    "queries": 0,
+    "counts": {}
   },
   {
     "provider": "Sqlite",
-    "candidates": 51,
-    "queries": 81,
+    "candidates": 40,
+    "queries": 66,
     "counts": {
-      "Unregistered": 47,
-      "CompileRejected": 3,
-      "Compiled": 1
+      "Unregistered": 39,
+      "CompileRejected": 1
     }
   },
   {
     "provider": "Firebird",
-    "candidates": 21,
-    "queries": 39,
+    "candidates": 12,
+    "queries": 30,
     "counts": {
-      "Unregistered": 19,
-      "CompileRejected": 1,
-      "Compiled": 1
+      "Unregistered": 12
     }
   },
   {
@@ -47,11 +39,11 @@
   },
   {
     "provider": "Oracle",
-    "candidates": 1092,
-    "queries": 1095,
+    "candidates": 583,
+    "queries": 585,
     "counts": {
-      "Unregistered": 1069,
-      "CompileRejected": 20,
+      "Unregistered": 563,
+      "CompileRejected": 17,
       "ParseRejected": 3
     }
   }

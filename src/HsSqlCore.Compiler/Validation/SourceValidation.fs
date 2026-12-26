@@ -204,7 +204,7 @@ module internal RewriteSourceValidation =
         | ProvenCapability -> ()
         | RejectedCapability _ -> verifyRegexDocumentWhenRejected regexProof document
 
-    let private validateRawSourceFunction source expression =
+    let private validateRawSourceFunction source allowNative expression =
         match Expr.unspan expression with
         | FunctionCall call when FunctionName.hasQuotedParts call.Name ->
             // Quoted PostgreSQL function identifiers are native opaque identities. Do not
@@ -216,6 +216,7 @@ module internal RewriteSourceValidation =
             | null -> ()
             | message -> compilationError message
             match SqlSourceFunctionRegistry.Find(name) |> Option.ofObj with
+            | Some _ when allowNative name -> ()
             | Some contract ->
                 match contract.ValidationError(source, call.Arguments.Length) with
                 | null -> ()
@@ -257,9 +258,9 @@ module internal RewriteSourceValidation =
             | null -> ()
             | message -> compilationError message
 
-    let private validateRawWalk source orderingProofs mySqlPipes frame =
+    let private validateRawWalk (source, allowNative) orderingProofs mySqlPipes frame =
         let onExpr expression =
-            validateRawSourceFunction source expression
+            validateRawSourceFunction source allowNative expression
             match expression with
             | Binary(BinaryOperator.Concat, _, _) -> validateRawConcat source mySqlPipes
             | Binary(BinaryOperator.Modulo, _, _) ->

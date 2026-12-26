@@ -6,6 +6,109 @@ namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreNativeInventoryFixtureTests
 {
+    [Theory]
+    [InlineData("DATE_ADD", "DAY")]
+    [InlineData("DATE_SUB", "YEAR_MONTH")]
+    [InlineData("DATE_ADD", "SECOND_MICROSECOND")]
+    public void MySqlDateIntervalKeepsUnitAndBindsOperands(string name, string unit)
+    {
+        const SqlAgentToolType mysql = SqlAgentToolType.MySQL;
+        var expression = $"{name}('2026-01-31', INTERVAL '1' {unit.ToLowerInvariant()})";
+        var command = Compile(expression, mysql, mysql);
+        Assert.Contains(name + "(", command.Sql);
+        Assert.Contains(", INTERVAL ", command.Sql);
+        Assert.Contains(" " + unit + ")", command.Sql);
+        Assert.Equal(2, command.Parameters.Length);
+        Assert.DoesNotContain("2026-01-31", command.Sql);
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, mysql, SqlAgentToolType.Postgres));
+    }
+
+    [Theory]
+    [InlineData("DATE_ADD(v, 1)")]
+    [InlineData("DATE_SUB(v, INTERVAL 1)")]
+    [InlineData("DATE_ADD(v, INTERVAL 1 DD)")]
+    [InlineData("DATE_SUB(v, INTERVAL 1 'DAY')")]
+    [InlineData("DATE_ADD(v, INTERVAL 1 DAY, v)")]
+    public void MySqlIntervalRejectsInvalidSyntax(string expression) =>
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery($"SELECT {expression}", SqlAgentToolType.MySQL));
+
+    [Fact]
+    public void MySqlLengthCountsBytes()
+    {
+        const SqlAgentToolType mysql = SqlAgentToolType.MySQL;
+        Assert.Contains("OCTET_LENGTH(", Compile("LENGTH(v)", mysql, mysql).Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Throws<SqlCompilationException>(() => Compile("LENGTH(v)", mysql, SqlAgentToolType.Postgres));
+    }
+
+    [Theory]
+    [InlineData("AES_ENCRYPT(v, 'fixture')")]
+    [InlineData("AES_DECRYPT(v, 'fixture')")]
+    [InlineData("ANY_VALUE(v)")]
+    [InlineData("ROLES_GRAPHML()")]
+    [InlineData("VALIDATE_PASSWORD_STRENGTH('fixture')")]
+    [InlineData("CONNECTION_ID()")]
+    [InlineData("SYSDATE()")]
+    [InlineData("IS_FREE_LOCK('test')")]
+    [InlineData("IS_USED_LOCK('test')")]
+    [InlineData("RANDOM_BYTES(16)")]
+    [InlineData("CURDATE()")]
+    [InlineData("CURRENT_ROLE()")]
+    [InlineData("FOUND_ROWS()")]
+    [InlineData("ICU_VERSION()")]
+    [InlineData("SESSION_USER()")]
+    [InlineData("SYSTEM_USER()")]
+    [InlineData("UUID()")]
+    [InlineData("UUID_SHORT()")]
+    [InlineData("VERSION()")]
+    [InlineData("CURTIME()")]
+    [InlineData("ISNULL(NULL)")]
+    [InlineData("STATEMENT_DIGEST('SELECT 1')")]
+    [InlineData("STATEMENT_DIGEST_TEXT('SELECT 1')")]
+    [InlineData("LAST_INSERT_ID()")]
+    [InlineData("PS_CURRENT_THREAD_ID()")]
+    [InlineData("PS_THREAD_ID(CONNECTION_ID())")]
+    public void MySqlNativeInformationAndScalarCalls(string expression)
+    {
+        const SqlAgentToolType mysql = SqlAgentToolType.MySQL;
+        Assert.Contains(expression.Split('(')[0] + "(", Compile(expression, mysql, mysql).Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, mysql, SqlAgentToolType.Sqlite));
+    }
+
+    [Theory]
+    [InlineData("AES_ENCRYPT(v)")]
+    [InlineData("AES_DECRYPT(v,v,v,v,v,v,v)")]
+    [InlineData("ANY_VALUE(v,v)")]
+    [InlineData("ANY_VALUE(DISTINCT v)")]
+    [InlineData("ROLES_GRAPHML(v)")]
+    [InlineData("VALIDATE_PASSWORD_STRENGTH()")]
+    [InlineData("LAST_INSERT_ID(1)")]
+    [InlineData("SYSDATE(1)")]
+    [InlineData("PS_THREAD_ID()")]
+    [InlineData("ISNULL(v, v)")]
+    [InlineData("UUID(1)")]
+    public void MySqlRejectsUnmodeledOverloads(string expression) =>
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, SqlAgentToolType.MySQL, SqlAgentToolType.MySQL));
+
+    [Fact]
+    public void MySqlUnquoteRequiresIndependentProfiles()
+    {
+        const SqlAgentToolType mysql = SqlAgentToolType.MySQL;
+        CompiledSqlCommand Run(SqlProviderCapabilityProfile? source, SqlProviderCapabilityProfile? target,
+            string args = "v") =>
+            SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery($"SELECT JSON_UNQUOTE({args}) FROM samples", mysql, source),
+                mysql, new SqlPlanValidationContext("unquote"), new SqlExecutionPlanPolicy(), target);
+        var profile = new SqlProviderCapabilityProfile(mysql, new Version(5, 7, 13));
+        var old = new SqlProviderCapabilityProfile(mysql, new Version(5, 7, 12));
+        Assert.Contains("JSON_UNQUOTE(", Run(profile, profile).Sql);
+        Assert.Single(Run(profile, profile, "'\"abc\"'").Parameters);
+        Assert.Throws<SqlCompilationException>(() => Run(null, profile));
+        Assert.Throws<SqlCompilationException>(() => Run(profile, null));
+        Assert.Throws<SqlCompilationException>(() => Run(old, profile));
+        Assert.Throws<SqlCompilationException>(() => Run(profile, old));
+        Assert.Throws<SqlCompilationException>(() => Run(profile, profile, ""));
+        Assert.Throws<SqlCompilationException>(() => Run(profile, profile, "v,v"));
+    }
+
     private static readonly SqlAgentToolType[] Providers = Enum.GetValues<SqlAgentToolType>();
     private static SqlProviderCapabilityProfile Profile(SqlAgentToolType provider) => new(provider,
         provider switch
@@ -18,8 +121,427 @@ public sealed class CoreNativeInventoryFixtureTests
             SqlAgentToolType.Sqlite => new Version(3, 50, 3),
             _ => throw new ArgumentOutOfRangeException(nameof(provider))
         }, null, null, provider == SqlAgentToolType.Sqlite
-            ? new Dictionary<string, string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"] = "1" }
+            ? new Dictionary<string, string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"] = "1", ["SQLITE_ENABLE_FTS5"] = "1" }
             : null);
+
+    [Fact]
+    public void OraclePrepareTimeSyntaxPreservesOnlyReviewedKeywords()
+    {
+        const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
+        Assert.Contains("USERENV('SESSIONID')", Compile("USERENV('sessionid')", oracle, oracle).Sql);
+        Assert.Throws<SqlCompilationException>(() => Compile("USERENV(v)", oracle, oracle));
+        Assert.Throws<SqlCompilationException>(() => Compile("USERENV('INVALID')", oracle, oracle));
+        var command = Compile("CASE WHEN LNNVL(v = 2) THEN 1 ELSE 0 END", oracle, oracle);
+        Assert.Contains("LNNVL(", command.Sql);
+        Assert.DoesNotContain("LNNVL((", command.Sql);
+        Assert.Equal(3, command.Parameters.Length);
+    }
+
+    [Theory]
+    [InlineData("BIN_SHL_ROT")]
+    [InlineData("BIN_SHR_ROT")]
+    public void FirebirdRejectsRotationsAbsentFromServerGrammar(string name) =>
+        Assert.Throws<SqlCompilationException>(() => Compile($"{name}(v, 1)", SqlAgentToolType.Firebird, SqlAgentToolType.Firebird));
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres)]
+    [InlineData(SqlAgentToolType.Oracle)]
+    public void OrderedSetRequiresOneWithinGroupKey(SqlAgentToolType provider)
+    {
+        var sql = Compile("PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY v DESC)", provider, provider);
+        Assert.Contains("WITHIN GROUP (ORDER BY", sql.Sql);
+        Assert.Contains("DESC", sql.Sql);
+        Assert.Single(sql.Parameters);
+        foreach (var invalid in new[] { "PERCENTILE_CONT(0.5)", "PERCENTILE_DISC(0.5 ORDER BY v)",
+                     "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY v, v)" })
+            Assert.Throws<SqlCompilationException>(() => Compile(invalid, provider, provider));
+    }
+
+    [Fact]
+    public void LikelihoodOnlyEmitsBoundedDecimalProbability()
+    {
+        const SqlAgentToolType sqlite = SqlAgentToolType.Sqlite;
+        var command = Compile("LIKELIHOOD('value', 0.25)", sqlite, sqlite);
+        Assert.Single(command.Parameters);
+        Assert.Contains(", 0.25)", command.Sql);
+        foreach (var invalid in new[] { "v", "1.01", "-0.5", "'0.25'" })
+            Assert.Throws<SqlCompilationException>(() => Compile($"LIKELIHOOD(v, {invalid})", sqlite, sqlite));
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Oracle, "SESSIONTIMEZONE")]
+    [InlineData(SqlAgentToolType.Postgres, "SYSTEM_USER")]
+    [InlineData(SqlAgentToolType.Postgres, "SESSION_USER")]
+    [InlineData(SqlAgentToolType.Postgres, "CURRENT_USER")]
+    public void BareValuesRejectParentheses(SqlAgentToolType provider, string name)
+    {
+        Assert.Contains("SELECT " + name + " FROM", Compile(name, provider, provider).Sql);
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery("SELECT " + name + "()", provider));
+    }
+
+    [Theory]
+    [InlineData("RSA_ENCRYPT", "v KEY k", " KEY ")]
+    [InlineData("RSA_DECRYPT", "v KEY k", " KEY ")]
+    [InlineData("RSA_SIGN_HASH", "v KEY k", " KEY ")]
+    [InlineData("RSA_VERIFY_HASH", "v SIGNATURE sig KEY k", " SIGNATURE ")]
+    [InlineData("ENCRYPT", "v USING AES MODE CBC KEY k IV nonce", " USING AES MODE CBC KEY ")]
+    [InlineData("DECRYPT", "v USING AES MODE CBC KEY k IV nonce", " IV ")]
+    public void FirebirdNativeKeywordArguments(string name, string args, string clause)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Firebird;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(5, 0), null, null,
+            new Dictionary<string, string> { ["NATIVE_" + name] = "1" });
+        var document = SqlDocument.ParseQuery($"SELECT {name}({args}) FROM samples", provider);
+        var result = SqlCoreFacade.CompileQuery(document, provider,
+            new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile);
+        Assert.Contains(clause, result.Sql);
+        Assert.Contains(" KEY ", result.Sql);
+    }
+
+    [Theory]
+    [InlineData("RSA_ENCRYPT(v USING k)")]
+    [InlineData("RSA_VERIFY_HASH(v KEY k)")]
+    [InlineData("ENCRYPT(v USING AES MODE CBC KEY k)")]
+    [InlineData("DECRYPT(v USING bogus MODE CBC KEY k IV nonce)")]
+    public void FirebirdRejectsMalformedNativeClauses(string expression) =>
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery($"SELECT {expression} FROM samples", SqlAgentToolType.Firebird));
+
+    [Theory]
+    [InlineData("JSON_VALUE")]
+    [InlineData("JSON_QUERY")]
+    [InlineData("JSON_EXISTS")]
+    public void OracleBindsDocumentAndKeepsLiteralPath(string name)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(23, 0), null, null,
+            new Dictionary<string, string> { ["NATIVE_" + name] = "1" });
+        var document = SqlDocument.ParseQuery($"SELECT {name}('[]', '$[0]') FROM dual", provider);
+        var result = SqlCoreFacade.CompileQuery(document, provider,
+            new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile);
+        Assert.Contains("'$[0]'", result.Sql);
+        Assert.DoesNotContain("'[]'", result.Sql);
+        Assert.Single(result.Parameters);
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres, "XMLEXISTS", "'/r' PASSING payload", " PASSING ")]
+    [InlineData(SqlAgentToolType.Oracle, "TIME_BUCKET", "dt, bucketwidth, dt, 'START'", ", START)")]
+    [InlineData(SqlAgentToolType.Oracle, "TIME_BUCKET", "dt, bucketwidth, dt, 'END'", ", END)")]
+    public void NativeKeywordRendering(SqlAgentToolType provider, string name, string arguments, string expected)
+    {
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(26, 0), null, null,
+            new Dictionary<string, string> { ["NATIVE_" + name] = "1" });
+        var input = SqlDocument.ParseQuery($"SELECT {name}({arguments}) FROM samples", provider);
+        var result = SqlCoreFacade.CompileQuery(input, provider, new SqlPlanValidationContext("inventory"),
+            new SqlExecutionPlanPolicy(), profile);
+        Assert.Contains(expected, result.Sql);
+    }
+
+    [Theory]
+    [InlineData("XMLQUERY", "'1 + 2'", "'1 + 2' RETURNING CONTENT)", 0)]
+    [InlineData("XMLQUERY", "'''abc''' RETURNING CONTENT", "'''abc''' RETURNING CONTENT)", 0)]
+    [InlineData("VALIDATE_CONVERSION", "'123' AS NUMBER", " AS NUMBER)", 1)]
+    [InlineData("PHONIC_ENCODE", "DOUBLE_METAPHONE, 'smith'", "(DOUBLE_METAPHONE, ", 1)]
+    [InlineData("FUZZY_MATCH", "LEVENSHTEIN, 'abc', 'def'", "(LEVENSHTEIN, ", 2)]
+    public void OracleNativeKeywordsKeepDataBound(string name, string args, string expected, int count)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(23, 0), null, null,
+            new Dictionary<string,string> { ["NATIVE_" + name] = "1" });
+        var input = SqlDocument.ParseQuery($"SELECT {name}({args}) FROM dual", provider);
+        var command = SqlCoreFacade.CompileQuery(input, provider, new SqlPlanValidationContext("inventory"),
+            new SqlExecutionPlanPolicy(), profile);
+        Assert.Contains(expected, command.Sql);
+        Assert.Equal(count, command.Parameters.Length);
+    }
+
+    public static IEnumerable<object[]> InventoryProbes()
+    {
+        using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly
+            .GetManifestResourceStream("SqlCore.Test.NativeInventory.assessments.jsonl")!;
+        using var reader = new StreamReader(stream);
+        while (reader.ReadLine() is { } line)
+        {
+            using var row = JsonDocument.Parse(line);
+            var root = row.RootElement;
+            var provider = Enum.Parse<SqlAgentToolType>(root.GetProperty("provider").GetString()!);
+            var name = root.GetProperty("id").GetString()!["function.".Length..].ToUpperInvariant();
+            foreach (var probe in root.GetProperty("probes").EnumerateArray())
+            {
+                var sql = probe.GetProperty("sql").GetString()!;
+                // Historical scalar probes predate the analytic contract.
+                if (provider == SqlAgentToolType.Oracle && name == "RATIO_TO_REPORT")
+                    sql = "SELECT RATIO_TO_REPORT(v) OVER (PARTITION BY k) FROM samples";
+                yield return new object[] { provider, name, sql };
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(InventoryProbes))]
+    public void InventoryProbeRequiresExplicitTargetSupport(SqlAgentToolType provider, string name, string sql)
+    {
+        var document = SqlDocument.ParseQuery(sql, provider);
+        CompiledSqlCommand CompileWith(SqlAgentToolType target, string setting) =>
+            SqlCoreFacade.CompileQuery(document, target, new SqlPlanValidationContext("inventory"),
+                new SqlExecutionPlanPolicy(), new SqlProviderCapabilityProfile(target, new Version(26, 0),
+                    null, null, target == SqlAgentToolType.Sqlite && name == "SOUNDEX"
+                        ? new Dictionary<string, string> { [setting] = "1", ["SQLITE_SOUNDEX"] = "1" }
+                        : new Dictionary<string, string> { [setting] = "1" }));
+
+        var key = "NATIVE_" + name;
+        Assert.Throws<SqlCompilationException>(() => CompileWith(provider, "NATIVE_UNRELATED"));
+        Assert.Throws<SqlCompilationException>(() => CompileWith(SqlAgentToolType.MsSqlServer, key));
+        var command = CompileWith(provider, key);
+        Assert.Contains(name + "(", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("CORE_INVENTORY_", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Oracle, "VECTOR_ORIGIN(3, FLOAT32)", "VECTOR_ORIGIN", 23, 26)]
+    [InlineData(SqlAgentToolType.Oracle, "AV_AGGREGATE(amt)", "AV_AGGREGATE", 23, 26)]
+    public void OracleReviewedOverloadsKeepGrammarTokens(SqlAgentToolType provider, string expression,
+        string name, int major, int minor)
+    {
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(major,minor), null, null,
+            new Dictionary<string,string> { ["NATIVE_" + name] = "1" });
+        var input = SqlDocument.ParseQuery($"SELECT {expression} FROM samples", provider);
+        var result = SqlCoreFacade.CompileQuery(input, provider, new SqlPlanValidationContext("native"),
+            new SqlExecutionPlanPolicy(), profile);
+        Assert.Contains(expression.ToUpperInvariant(),result.Sql.Replace("\"","").ToUpperInvariant());
+        Assert.Empty(result.Parameters);
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, provider, provider));
+    }
+
+    [Theory]
+    [InlineData("v, FLOAT32")]
+    [InlineData("0, FLOAT32")]
+    [InlineData("65536, FLOAT32")]
+    [InlineData("3, 'FLOAT32'")]
+    [InlineData("3, bogus")]
+    [InlineData("3, s.FLOAT64")]
+    [InlineData("3, \"FLOAT32\"")]
+    public void OracleRejectsInvalidOriginSyntax(string args)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(23,26), null, null,
+            new Dictionary<string,string> { ["NATIVE_VECTOR_ORIGIN"] = "1" });
+        var input = SqlDocument.ParseQuery($"SELECT VECTOR_ORIGIN({args}) FROM samples", provider);
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(input, provider,
+            new SqlPlanValidationContext("native"),new SqlExecutionPlanPolicy(), profile));
+    }
+
+    public static IEnumerable<object[]> RejectedReleaseInputs()
+    {
+        var assembly = typeof(CoreNativeInventoryFixtureTests).Assembly;
+        using var plans = JsonDocument.Parse(assembly.GetManifestResourceStream("SqlCore.Test.NativeInventory.recovery.json")!);
+        using var fixtures = JsonDocument.Parse(assembly.GetManifestResourceStream("SqlCore.Test.NativeInventory.replay.json")!);
+        foreach (var engine in plans.RootElement.EnumerateObject())
+        {
+            var provider = Enum.Parse<SqlAgentToolType>(engine.Name);
+            foreach (var item in engine.Value.EnumerateObject())
+            {
+                if (item.Value.TryGetProperty("Guard",out var guard) && guard.GetBoolean())
+                    yield return [provider,item.Name,fixtures.RootElement.GetProperty(engine.Name)
+                        .GetProperty(item.Name).GetProperty("Sql").GetString()!];
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(RejectedReleaseInputs))]
+    public void ObservedReleaseRejectsInvalidScalarEvenWithOptIn(SqlAgentToolType provider,string name,string sql)
+    {
+        var version = provider == SqlAgentToolType.Oracle ? new Version(23,26,3) : Profile(provider).ServerVersion!;
+        var settings = new Dictionary<string,string> { ["NATIVE_"+name.ToUpperInvariant()]="1" };
+        var profile = new SqlProviderCapabilityProfile(provider,version,null,null,settings);
+        var entry = Assert.Single(SqlCapabilityMatrix.ForProvider(provider,profile).Capabilities,
+            c => c.Id == "function."+name);
+        Assert.Equal(SqlCapabilityStatus.Rejected,entry.Status);
+        Assert.Contains(name,entry.Detail,StringComparison.OrdinalIgnoreCase);
+        var document = SqlDocument.ParseQuery(sql,provider);
+        CompiledSqlCommand Run(SqlProviderCapabilityProfile target) => SqlCoreFacade.CompileQuery(document, provider,
+            new SqlPlanValidationContext("native"), new SqlExecutionPlanPolicy(), target);
+        Assert.Throws<SqlCompilationException>(() => Run(profile));
+        if (name == "soundex" || name.StartsWith("ora_dst_",StringComparison.Ordinal))
+        {
+            settings[name == "soundex" ? "SQLITE_SOUNDEX" : "ORACLE_DST_PREPARE"] = "1";
+            Assert.Contains(name+"(",Run(new SqlProviderCapabilityProfile(provider,version,null,null,settings)).Sql,
+                StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    public static IEnumerable<object[]> ReviewedReplayInputs()
+    {
+        using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly
+            .GetManifestResourceStream("SqlCore.Test.NativeInventory.replay.json")!;
+        using var fixtures = JsonDocument.Parse(stream);
+        foreach (var engine in fixtures.RootElement.EnumerateObject())
+        {
+            var provider = Enum.Parse<SqlAgentToolType>(engine.Name);
+            foreach (var item in engine.Value.EnumerateObject())
+            {
+                if (item.Value.TryGetProperty("Mode", out _) || item.Value.TryGetProperty("ExpectedError", out _) ||
+                    item.Name is "pg_nextoid" or "pg_wal_summary_contents" or "spg_poly_quad_compress" or
+                        "sqlite_log" or "geopoly_debug" or "ora_partition_validation" or "json_id")
+                    yield return [provider, item.Name.ToUpperInvariant(), item.Value.GetProperty("Sql").GetString()!];
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(ReviewedReplayInputs))]
+    public void ReviewedReplayRequiresTheNamedOptIn(SqlAgentToolType provider, string name, string sql) =>
+        InventoryProbeRequiresExplicitTargetSupport(provider, name, sql);
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres, "RANDOM_NORMAL", 0)]
+    [InlineData(SqlAgentToolType.Postgres, "RANDOM_NORMAL", 1)]
+    [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY", 2)]
+    [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY", 3)]
+    [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY_TZ", 2)]
+    [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY_TZ", 3)]
+    [InlineData(SqlAgentToolType.Postgres, "JSON_POPULATE_RECORD", 2)]
+    [InlineData(SqlAgentToolType.Postgres, "JSON_POPULATE_RECORDSET", 2)]
+    [InlineData(SqlAgentToolType.Sqlite, "HIGHLIGHT", 4)]
+    [InlineData(SqlAgentToolType.Sqlite, "SNIPPET", 4)]
+    [InlineData(SqlAgentToolType.Sqlite, "SNIPPET", 5)]
+    [InlineData(SqlAgentToolType.Sqlite, "SNIPPET", 6)]
+    [InlineData(SqlAgentToolType.Oracle, "APPENDCHILDXML", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "APPENDCHILDXML", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "DELETEXML", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "DELETEXML", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "EXISTSNODE", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "EXISTSNODE", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "EXTRACTVALUE", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "EXTRACTVALUE", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXML", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXML", 5)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXMLAFTER", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXMLAFTER", 5)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXMLBEFORE", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTCHILDXMLBEFORE", 5)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTXMLAFTER", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTXMLAFTER", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTXMLBEFORE", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "INSERTXMLBEFORE", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "UPDATEXML", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "UPDATEXML", 4)]
+    [InlineData(SqlAgentToolType.Oracle, "XMLTRANSFORM", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "XMLPATCH", 2)]
+    [InlineData(SqlAgentToolType.Postgres, "PG_LOGICAL_SLOT_PEEK_CHANGES", 3)]
+    [InlineData(SqlAgentToolType.Postgres, "PG_LOGICAL_SLOT_PEEK_BINARY_CHANGES", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "XMLTRANSFORMBLOB", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "EXTRACTCLOBXML", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "CORR_K", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "CORR_S", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_CROSSTAB", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_KS_TEST", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_ONE_WAY_ANOVA", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_ONE", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_PAIRED", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_WSR_TEST", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "XMLISVALID", 1)]
+    [InlineData(SqlAgentToolType.Oracle, "XMLISVALID", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "JSON_EXISTS", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "JSON_QUERY", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "JSON_VALUE", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_BINOMIAL_TEST", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_F_TEST", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_F_TEST", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_MW_TEST", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_MW_TEST", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_INDEP", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_INDEP", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_INDEPU", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "STATS_T_TEST_INDEPU", 3)]
+    public void InventoryAdditionalCallShapes(SqlAgentToolType provider, string name, int count)
+    {
+        var args = string.Join(", ", Enumerable.Repeat("v", count));
+        InventoryProbeRequiresExplicitTargetSupport(provider, name, $"SELECT {name}({args}) FROM samples");
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres, "CURRENT_SETTING", "v, v, v")]
+    [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY", "v")]
+    [InlineData(SqlAgentToolType.Oracle, "JSON_VALUE", "v")]
+    [InlineData(SqlAgentToolType.Sqlite, "HIGHLIGHT", "v, v, v, v, v")]
+    [InlineData(SqlAgentToolType.Firebird, "RSA_PUBLIC", "v, v")]
+    public void InventorySettingDoesNotAuthorizeOtherArities(SqlAgentToolType provider, string name, string args)
+    {
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(26, 0), null, null,
+            new Dictionary<string, string> { ["NATIVE_" + name] = "1" });
+        var document = SqlDocument.ParseQuery($"SELECT {name}({args}) FROM samples", provider);
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(document, provider,
+            new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" OVER (ORDER BY k)")]
+    [InlineData(" OVER (PARTITION BY k ORDER BY v ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)")]
+    public void OracleRatioRequiresPartitionOnlyWindow(string suffix)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(23, 0), null, null,
+            new Dictionary<string, string> { ["NATIVE_RATIO_TO_REPORT"] = "1" });
+        var document = SqlDocument.ParseQuery($"SELECT RATIO_TO_REPORT(v){suffix} FROM samples", provider);
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(document, provider,
+            new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile));
+    }
+
+    public static IEnumerable<object[]> TranslatedForms()
+    {
+        using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly
+            .GetManifestResourceStream("SqlCore.Test.NativeInventory.translated.json")!;
+        using var forms = JsonDocument.Parse(stream);
+        foreach (var provider in forms.RootElement.EnumerateObject())
+            foreach (var entry in provider.Value.EnumerateObject())
+                yield return [Enum.Parse<SqlAgentToolType>(provider.Name), entry.Value[0].GetString()!];
+    }
+
+    [Theory]
+    [MemberData(nameof(TranslatedForms))]
+    public void LiveInventoryInputsCompileOffline(SqlAgentToolType provider, string sql)
+    {
+        var profile = Profile(provider);
+        var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(sql, provider, profile), provider,
+            new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile);
+        Assert.False(string.IsNullOrWhiteSpace(command.Sql));
+    }
+
+    [Theory]
+    [InlineData("FIRST_DAY(OF DAY FROM v)")]
+    [InlineData("LAST_DAY(v)")]
+    [InlineData("HASH(v USING SHA256)")]
+    [InlineData("CRYPT_HASH(v USING CRC32)")]
+    [InlineData("CRYPT_HASH(v USING 'SHA256')")]
+    public void InvalidFirebirdKeywordsAreRejected(string expression) =>
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery($"SELECT {expression} FROM samples", SqlAgentToolType.Firebird));
+
+    [Theory]
+    [InlineData("FORMAT('%s', v)", 38)]
+    [InlineData("STRING_AGG(v, ',')", 44)]
+    public void SqliteVersionedSourceForms(string expression, int minor)
+    {
+        const SqlAgentToolType sqlite = SqlAgentToolType.Sqlite;
+        CompiledSqlCommand Run(int version) => SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery($"SELECT {expression} FROM samples", sqlite,
+                new SqlProviderCapabilityProfile(sqlite, new Version(3, version))),
+            sqlite, new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), Profile(sqlite));
+        Assert.Throws<SqlCompilationException>(() => Run(minor - 1));
+        Assert.Contains(minor == 38 ? "FORMAT(" : "GROUP_CONCAT(", Run(minor).Sql);
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Firebird, "FIRST_DAY(OF MONTH FROM v)")]
+    [InlineData(SqlAgentToolType.Firebird, "CRYPT_HASH(v USING SHA256)")]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_GUID()")]
+    [InlineData(SqlAgentToolType.Postgres, "PG_BACKEND_PID()")]
+    [InlineData(SqlAgentToolType.Postgres, "FORMAT('%s', v)")]
+    [InlineData(SqlAgentToolType.Sqlite, "SQLITE_VERSION()")]
+    public void NativeFormsRejectForeignTargets(SqlAgentToolType provider, string expression) =>
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, provider, SqlAgentToolType.MsSqlServer));
 
     public static IEnumerable<object[]> Fixtures()
     {

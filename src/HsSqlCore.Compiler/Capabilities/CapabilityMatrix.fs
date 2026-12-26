@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-25.1"
+    static member Version = "2026-12-26.7"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -26,23 +26,58 @@ type SqlCapabilityMatrix private () =
                 "POSITION(needle IN haystack) uses the canonical string-search operation. Firebird also accepts comma syntax and a native-only optional start position." null
         | _ ->
             yield entry "function.position" "" "POSITION source syntax is unavailable for this provider. Canonical two-argument searches use its native equivalent."
-        for name in NativeFunctionRules.contracts.Keys do
+        match provider with
+        | SqlAgentToolType.Firebird -> yield entry "function.rand" "Native RAND() with no seed." null
+        | SqlAgentToolType.Postgres | SqlAgentToolType.Sqlite ->
+            yield entry "function.random" "Native RANDOM() with no arguments." null
+            let sqliteMinimum minor : string | null =
+                if provider = SqlAgentToolType.Sqlite && not (CapabilityProfile.profileAtLeast provider profile (Version(3,minor))) then
+                    "Requires SQLite 3." + string minor + "+."
+                else null
+            yield entry "function.format" "Native scalar FORMAT with a format string and optional arguments." (sqliteMinimum 38)
+            if provider = SqlAgentToolType.Sqlite then
+                yield entry "function.string_agg" "SQLite STRING_AGG(value, separator) lowers to GROUP_CONCAT." (sqliteMinimum 44)
+        | _ -> ()
+        if provider = SqlAgentToolType.MySQL then
+            yield entry "function.date_sub" "MySQL DATE_SUB(value, INTERVAL amount unit) preserves native interval semantics." null
+            yield entry "function.sysdate" "MySQL SYSDATE() uses the native clock without a precision argument." null
+            yield entry "function.length" "MySQL LENGTH measures bytes and renders as OCTET_LENGTH." null
+            yield entry "function.rand" "Native RAND() with no seed." null
+        for owner, name, counts in InventoryCalls.entries do
+            if owner = provider then
+                let arities = counts |> List.map string |> String.concat ", "
+                let detail = "Native-only " + name + " with argument counts " + arities + ". Offline shape only."
+                yield entry ("function." + name.ToLowerInvariant()) detail (InventoryCalls.targetError provider name profile)
+        for name in NativeFunctionRules.contracts.Keys |> Seq.filter (InventoryCalls.contains provider >> not) do
             let lo, hi = NativeFunctionRules.arity name provider
             let count =
                 if hi = Int32.MaxValue then "at least " + string lo
                 elif lo = hi then string lo
                 else string lo + " to " + string hi
             let detail =
-                if NativeFunctionRules.isAggregate name then
+                if NativeFunctionRules.isOrderedSet name then
+                    "Native-only " + name + " accepts " + count + " argument(s) and requires WITHIN GROUP with one ordering expression."
+                elif name = "PG_GET_INDEXDEF" then
+                    "Native-only PG_GET_INDEXDEF accepts one or three arguments."
+                elif name = "LIKELIHOOD" then
+                    "SQLite LIKELIHOOD accepts a scalar expression and a decimal probability literal between 0 and 1."
+                elif (provider = SqlAgentToolType.Postgres && (name = "CURRENT_USER" || name = "SESSION_USER" || name = "SYSTEM_USER"))
+                     || name = "SESSIONTIMEZONE" then
+                    "Native bare " + name + " without parentheses."
+                elif NativeFunctionRules.isAggregate name then
                     "Native-only " + name + " accepts " + count + " expression(s) without DISTINCT, FILTER or OVER."
                 elif not (NativeFunctionRules.validPairs name provider (lo + 1)) then
                     "Native-only " + name + " accepts " + count + " arguments with complete key/value or path/value pairs."
                 elif name = "LOG" then
                     "Native-only LOG accepts " + count + " argument(s). Base and argument order follow the server."
                 else "Native-only " + name + " accepts " + count + " argument(s). Types and semantics follow the server."
-            yield entry ("function." + name.ToLowerInvariant())
-                detail
-                (NativeFunctionRules.targetError name provider profile)
+            let id = "function." + name.ToLowerInvariant()
+            match provider, name with
+            | SqlAgentToolType.MySQL, "DATE_ADD" ->
+                yield entry id "MySQL DATE_ADD(value, INTERVAL amount unit) preserves native interval semantics." null
+            | SqlAgentToolType.MySQL, "ANY_VALUE" ->
+                yield entry id "MySQL ANY_VALUE accepts one scalar expression and is not an aggregate." null
+            | _ -> yield entry id detail (NativeFunctionRules.targetError name provider profile)
         for c in SqlCanonicalFunctionRegistry.DirectContracts() do
             let id = "function." + c.Name.ToLowerInvariant()
             let error =

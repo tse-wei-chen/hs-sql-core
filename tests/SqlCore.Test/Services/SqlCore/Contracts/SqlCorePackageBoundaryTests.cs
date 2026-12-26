@@ -13,7 +13,7 @@ public sealed class SqlCorePackageBoundaryTests
         var coreAssembly = typeof(SqlCoreFacade).Assembly;
         var contractsAssembly = typeof(SqlDocument).Assembly;
 
-        Assert.Equal("HsSqlAgent.SqlCore", coreAssembly.GetName().Name);
+        Assert.Equal("HsSqlCore.Compiler", coreAssembly.GetName().Name);
         Assert.Null(coreAssembly.GetType("HsSqlCore.Compiler.Core.Pipeline.CoreSqlCompiler"));
         Assert.Null(coreAssembly.GetType("HsSqlCore.Compiler.Core.Pipeline.CoreDmlCompiler"));
 

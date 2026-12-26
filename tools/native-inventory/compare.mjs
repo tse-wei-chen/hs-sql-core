@@ -1,5 +1,8 @@
+import {checkRecovery} from './check-recovery.mjs'
+import {checkReplay,attachEvidence,summarizeReplay} from './check-replay.mjs'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {reviewOracle} from './review-oracle.mjs'
 import {reviewMySql} from './review-mysql.mjs'
 import {reviewPostgres} from './review-postgres.mjs'
 const read = file => readFileSync(file,'utf8').replace(/^\uFEFF/,'').trim().split(/\r?\n/).map(JSON.parse)
@@ -76,13 +79,13 @@ for (const [provider,[base]] of Object.entries(sources)) {
   if (['Postgres','Oracle','Firebird'].includes(provider))
     add([['corr',1],['covar_pop',2],['covar_samp',4],['regr_avgx',2],['regr_avgy',5],
       ['regr_count',2],['regr_intercept',1],['regr_r2',1],['regr_slope',2],['regr_sxx',2],['regr_sxy',4],['regr_syy',8]])
+  const forms = JSON.parse(readFileSync(new URL('./translated.json',import.meta.url)))[provider] ?? {}
   const cases = fixtures.get(provider)
   for (const name of fixtureNames) {
     const entry = matrix.get('function.' + name.toLowerCase())
     assert(entry, provider+' missing '+name)
-    assert.equal(Object.hasOwn(cases,name), entry.profiledStatus === 'Supported', provider+' fixture coverage '+name)
+    assert.equal(Object.hasOwn(cases,name) || Object.hasOwn(forms,name.toLowerCase()), entry.profiledStatus === 'Supported', provider+' fixture coverage '+name)
   }
-  const forms = JSON.parse(readFileSync(new URL('./translated.json',import.meta.url)))[provider] ?? {}
   for (const [key,[input,value]] of Object.entries(forms)) {
     assert.equal(compiled.get('function.'+key)?.input,input)
     assert(!expected.has(key))
@@ -135,7 +138,8 @@ for (const [provider,[base]] of Object.entries(sources)) {
     const m=matrix.get(id)
     const refs=evidence.get(id) ?? []
     const review = !m && provider === 'Postgres' ? reviewPostgres(refs, source, live)
-      : !m && provider === 'MySQL' ? reviewMySql(refs, source) : undefined
+      : !m && provider === 'MySQL' ? reviewMySql(refs, source)
+      : !m && provider === 'Oracle' ? reviewOracle(refs, live) : undefined
     // An unsupported spelling in one dialect must not disappear just because
     // another dialect added the same matrix ID.
     const rejectedName = id.startsWith('function.') && m?.profiledStatus === 'Rejected' &&
@@ -163,3 +167,99 @@ for (const [provider,[base]] of Object.entries(sources)) {
 }
 console.table(summary.map(({base,...rest})=>rest))
 writeFileSync(out+'summary.json',JSON.stringify(summary,null,2)+'\n')
+
+// Keep opt-in probes separate from the original reviewed translation fixtures.
+// A successful read, checked cardinality and checked scalar are distinct proofs.
+const baseline = JSON.parse(readFileSync('docs/native-inventory/live-replay.json','utf8'))
+const replayFixtures = JSON.parse(readFileSync(new URL('./replay.json',import.meta.url)))
+const replaySummary = {}, recoverySummary = {}
+for (const [provider, snapshot] of Object.entries(baseline.providers)) {
+  const rows = read('artifacts/ci-live/live-'+provider+'/'+provider+'.replay.jsonl')
+  checkReplay(provider,snapshot.results,replayFixtures[provider],rows)
+  const file = {Oracle:'Oracle.context',Postgres:'Postgres.callbacks'}[provider]
+  attachEvidence(provider,rows,file ? read('artifacts/ci-live/live-'+provider+'/'+file+'.jsonl') : [])
+  const coverage = summarizeReplay(provider,rows)
+  replaySummary[provider] = coverage
+  if (provider==='Sqlite') {
+    const alternate = JSON.parse(readFileSync('artifacts/ci-live/live-Sqlite/Sqlite.soundex.json'))
+    const soundex = rows.find(row=>row.name==='soundex')
+    assert.equal(alternate.sql,soundex.sql)
+    assert.deepEqual(alternate.results,[
+      {input:'Robert',value:'R163'}, {input:'Rupert',value:'R163'},
+      {input:'Ashcraft',value:'A226'}, {input:'',value:'?000'}
+    ])
+    soundex.alternateBuild = alternate
+  }
+  const observations = read('artifacts/ci-live/live-'+provider+'/'+provider+'.recovery.jsonl')
+  recoverySummary[provider] = checkRecovery(provider,replayFixtures[provider],rows,observations)
+  console.log(provider,'recovery',recoverySummary[provider])
+  console.log(provider,'replay coverage',coverage)
+  writeFileSync(out+provider+'.replay.jsonl',rows.map(row=>JSON.stringify(row)).join('\n')+'\n')
+}
+
+writeFileSync(out+'recovery-summary.json',JSON.stringify(recoverySummary,null,2)+'\n')
+writeFileSync(out+'replay-summary.json',JSON.stringify(replaySummary,null,2)+'\n')
+
+// The 38 provider/ID pairs removed from review in PR 88.
+const reviewed = [
+  "Postgres:ddl.truncate_table",
+  "MySQL:ddl.truncate_table",
+  "MsSqlServer:ddl.truncate_table",
+  "Oracle:ddl.truncate_table",
+  "Postgres:select.tablesample",
+  "MySQL:select.tablesample",
+  "MsSqlServer:select.tablesample",
+  "Oracle:select.tablesample",
+  "Postgres:function.position",
+  "MySQL:function.position",
+  "Firebird:function.position",
+  "Postgres:function.substr",
+  "MySQL:function.substr",
+  "Oracle:function.substr",
+  "MySQL:transaction.savepoint",
+  "Firebird:transaction.savepoint",
+  "Oracle:transaction.savepoint",
+  "Postgres:function.overlay",
+  "Firebird:function.overlay",
+  "Postgres:function.substring",
+  "MySQL:function.substring",
+  "MsSqlServer:select.pivot",
+  "Oracle:select.pivot",
+  "MsSqlServer:select.unpivot",
+  "Oracle:select.unpivot",
+  "Oracle:function.chartorowid",
+  "Oracle:function.from_tz",
+  "Oracle:function.nls_collation_id",
+  "Oracle:function.nls_collation_name",
+  "Oracle:function.nlssort",
+  "Postgres:function.querytree",
+  "Oracle:function.rowidtochar",
+  "Oracle:function.rowidtonchar",
+  "Postgres:function.sha224",
+  "Postgres:function.sha256",
+  "Postgres:function.sha384",
+  "Postgres:function.sha512",
+  "Postgres:function.xpath"
+]
+const evidence = []
+for (const provider of new Set(reviewed.map(pair=>pair.split(':')[0]))) {
+  const prefix = 'artifacts/ci-live/live-'+provider+'/'+provider
+  const grammar = read(prefix+'.grammar.jsonl')
+  const functions = read(prefix+'.jsonl').filter(row=>row.kind==='compiled')
+  for (const pair of reviewed.filter(pair=>pair.startsWith(provider+':'))) {
+    const id = pair.split(':')[1]
+    const fn = id.startsWith('function.')
+    const rows = (fn ? functions : grammar).filter(row=>row.provider===provider && row.id===id)
+    assert.equal(rows.length,1,pair)
+    const [row] = rows
+    if (pair==='MySQL:select.tablesample') assert.equal(row.status,'EnvironmentBlocked')
+    else {
+      assert(row.sql,pair)
+      if (fn) assert(row.value!=null,pair)
+      else assert.equal(row.status,'Verified',pair)
+    }
+    evidence.push({...row,status:row.status ?? 'Verified'})
+  }
+}
+console.log('PR88 evidence',evidence.length,'verified',evidence.filter(row=>row.status==='Verified').length)
+writeFileSync(out+'pr88.jsonl',evidence.map(row=>JSON.stringify(row)).join('\n')+'\n')

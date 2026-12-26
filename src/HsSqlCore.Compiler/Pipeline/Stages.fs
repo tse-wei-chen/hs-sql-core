@@ -194,9 +194,17 @@ module internal RewriteStages =
                 if not arguments.IsEmpty then
                     compilationError (sourceName + " does not accept arguments.")
                 canonicalCall call canonical []
+            | None when InventoryCalls.contains sourceTool sourceName ->
+                if sourceTool <> targetTool then compilationError (sourceName + " is native-only.")
+                if not (InventoryCalls.accepts sourceTool sourceName arguments.Length) then
+                    compilationError ("SQL capability 'function." + sourceName.ToLowerInvariant() + "' has no inventory contract for this argument count.")
+                if call.IsDistinct || not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then
+                    compilationError (sourceName + " does not support aggregate modifiers.")
+                canonicalCall call (InventoryCalls.canonical sourceTool sourceName) arguments
             | None when sourceName = "WEEK" ->
                 compilationError "WEEK(...) has no proven ISO week source contract; MySQL WEEK depends on default_week_format unless a mode is explicit and proven."
-            | None when SqlDatePartCapabilityRules.IsRepresentedPart(sourceName) ->
+            | None when SqlDatePartCapabilityRules.IsRepresentedPart(sourceName)
+                        && not (sourceTool = SqlAgentToolType.Postgres && sourceName = "TIMEZONE" && arguments.Length = 2) ->
                 if arguments.Length <> 1 then
                     compilationError (sourceName + " requires exactly 1 argument.")
                 canonicalCall call "CORE_DATE_PART" [ Literal(ScalarValue.Text sourceName); arguments.Head ]
@@ -205,6 +213,23 @@ module internal RewriteStages =
                     compilationError "MySQL DATE(expr) requires exactly 1 argument."
                 canonicalCall call "CORE_DATE_ONLY" arguments
 
+            | None when sourceTool = SqlAgentToolType.MySQL
+                        && (sourceName = "DATE_ADD" || sourceName = "DATE_SUB" || sourceName = "ANY_VALUE") ->
+                // ANY_VALUE is a scalar in MySQL, unlike the PostgreSQL and Oracle aggregate.
+                let count = if sourceName = "ANY_VALUE" then 1 else 3
+                if targetTool <> sourceTool || arguments.Length <> count || call.IsDistinct
+                   || not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then
+                    compilationError ("Invalid native MySQL " + sourceName + " call.")
+                canonicalCall call ("CORE_MYSQL_" + sourceName) arguments
+            | None when sourceName = "LENGTH" && sourceTool = SqlAgentToolType.MySQL ->
+                // MySQL LENGTH counts bytes, even for multibyte text.
+                if targetTool <> SqlAgentToolType.MySQL || arguments.Length <> 1 then
+                    compilationError "MySQL byte LENGTH requires one argument and a MySQL target."
+                canonicalCall call "OCTET_LENGTH" arguments
+            | None when sourceName = "SYSDATE" && sourceTool = SqlAgentToolType.MySQL ->
+                if targetTool <> sourceTool || not arguments.IsEmpty then
+                    compilationError "MySQL SYSDATE() requires a MySQL target and no arguments."
+                canonicalCall call "CORE_MYSQL_SYSDATE" []
             | None when sourceName = "JSON_UNQUOTE" ->
                 if sourceTool <> SqlAgentToolType.MySQL || targetTool <> SqlAgentToolType.MySQL
                    || call.IsDistinct || not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then
@@ -218,8 +243,15 @@ module internal RewriteStages =
                     | [ (Column _ | BoundColumn(_, _)); Literal(ScalarValue.Text _) ] ->
                         canonicalCall call "CORE_MYSQL_JSON_TEXT" extraction.Arguments
                     | _ -> compilationError "MySQL JSON text extraction requires a column and a constant JSON path."
-                | _ -> compilationError "JSON_UNQUOTE is only proven for the bounded JSON_EXTRACT(column, path) shape."
+                | [_] -> canonicalCall call "JSON_UNQUOTE" arguments
+                | _ -> compilationError "JSON_UNQUOTE requires exactly one argument."
 
+            | None when sourceName = "FORMAT" && (sourceTool = SqlAgentToolType.Sqlite || sourceTool = SqlAgentToolType.Postgres) ->
+                let limit = if sourceTool = SqlAgentToolType.Sqlite then 127 else 100
+                if targetTool <> sourceTool || arguments.IsEmpty || arguments.Length > limit || call.IsDistinct
+                   || not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then
+                    compilationError "FORMAT requires native scalar arguments and a matching target."
+                canonicalCall call "CORE_NATIVE_FORMAT" arguments
             | None when not (isNull sourceContract) ->
                 match (requireSourceContract ()).CanonicalizationKind with
                 | SqlSourceFunctionCanonicalizationKind.DateAdd ->
@@ -769,7 +801,12 @@ module internal RewriteStages =
                         SqlDiagnosticStage.SourceValidation
                         SqlDiagnosticCategory.Capability
                         document.Span
-                        (fun () -> RewriteSourceValidation.validateRawDocument source sourceOrdering mySqlPipes document)
+                        (fun () ->
+                            // Preserve source dialect errors unless this exact native overload is enabled.
+                            let allowNative name =
+                                source = target && InventoryCalls.contains source name
+                                && isNull (InventoryCalls.targetError target name targetProfile)
+                            RewriteSourceValidation.validateRawDocument (source, allowNative) sourceOrdering mySqlPipes document)
 
                 withCompilationDiagnostic
                     "SQL_NORMALIZATION_REJECTED"

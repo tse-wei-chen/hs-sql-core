@@ -10,8 +10,7 @@
     <Nullable>enable</Nullable>
     <!-- Enforce F# nullness without promoting unrelated SDK/package warnings. -->
     <WarningsAsErrors>$(WarningsAsErrors);3261;3262</WarningsAsErrors>
-    <AssemblyName>HsSqlAgent.SqlCore</AssemblyName>
-    <!-- Keep the source baseline's assembly identity when changing package ID/version. -->
+    <AssemblyName>HsSqlCore.Compiler</AssemblyName>
     <AssemblyVersion>3.2.0.0</AssemblyVersion>
     <RootNamespace>HsSqlCore.Compiler</RootNamespace>
     <IsPackable>true</IsPackable>
@@ -35,7 +34,7 @@
     <RepositoryUrl>https://github.com/tse-wei-chen/hs-sql-core.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>Breaking changes in 0.4.0: use the HsSqlCore.Compiler namespace and SqlCoreFacade. Host contracts, query builder DTOs, QueryDefinitionCoreMapper, instance compilers and public TryResult constructors have been removed. Rebuild all consumers.</PackageReleaseNotes>
+    <PackageReleaseNotes>0.5.0 renames HsSqlAgent.SqlCore.dll to HsSqlCore.Compiler.dll. Update assembly references and rebuild all consumers. For the 0.4.0 namespace and API changes, see the compiler migration guide.</PackageReleaseNotes>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>

@@ -383,6 +383,8 @@ module internal SemanticValidation =
                 raise (SqlCompilationException(
                     "DISTINCT window aggregate '" + name
                     + "' is not a portable Core capability and is rejected before lowering."))
+            if name = "CORE_INVENTORY_ORACLE_RATIO_TO_REPORT" && (not window.OrderBy.IsEmpty || window.Frame.IsSome) then
+                raise (SqlCompilationException("Oracle RATIO_TO_REPORT only accepts an optional PARTITION BY in OVER."))
             match window.Frame with
             | Some frame ->
                 validateWindowFrameShape frame
