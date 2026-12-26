@@ -127,6 +127,7 @@ internal static class NativeReplay
             await OracleFixture("INSERT INTO replay_legacy VALUES ('migration sample')");
             await OracleFixture("CREATE TABLE replay_migrated (content CLOB)");
             await OracleFixture("CREATE VIEW replay_quantiles AS SELECT APPROX_PERCENTILE_DETAIL(7) detailval FROM dual");
+            await OracleFixture("CREATE VIEW replay_ids AS SELECT HEXTORAW('0123456789abcdef01234567') AS rawid FROM dual");
             await OracleFixture("CREATE VIEW replay_lobs AS SELECT TO_CLOB('one') firstval, TO_CLOB('two') secondval, TO_BLOB(HEXTORAW('4142')) payload FROM dual");
             await OracleFixture("CREATE TYPE replay_numbers AS TABLE OF NUMBER");
             await OracleFixture("CREATE VIEW replay_sets AS SELECT replay_numbers(1,2,2) collectionval FROM dual");
@@ -195,6 +196,8 @@ internal static class NativeReplay
             int rows = 0;
             if (fixtures.TryGetValue(name, out var fixture))
             {
+                var originSession = provider == "Postgres" && name == "pg_replication_origin_session_progress";
+                if (originSession) await Setup("SELECT pg_replication_origin_session_setup('inventory')");
                 try
                 {
                     var settings = new Dictionary<string,string> { ["NATIVE_" + name.ToUpperInvariant()] = "1" };
@@ -208,8 +211,6 @@ internal static class NativeReplay
                         settings[name == "hextoref" ? "NATIVE_REFTOHEX" : "NATIVE_REFTORAW"] = "1";
                     if (provider == "Postgres" && fixture.Sql.Contains("ROW_TO_JSON("))
                         settings["NATIVE_ROW_TO_JSON"] = "1";
-                    if (provider == "Postgres" && name == "enum_in")
-                        settings["NATIVE_ENUM_OUT"] = "1";
                     var profile = new SqlProviderCapabilityProfile(dialect, Version.Parse(
                         string.Join(".", version.Split(' ')[0].Split("-V").Last().Split('.').Take(2))), null, null, settings);
                     var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(fixture.Sql, dialect), dialect,
@@ -219,7 +220,8 @@ internal static class NativeReplay
                         throw new InvalidDataException("Native name missing");
                     await using var command = db.CreateCommand();
                     // aclitem lacks a binary send function. Read the native text representation.
-                    if (command is NpgsqlCommand pg && name is ("acldefault" or "aclexplode" or "makeaclitem" or "enum_in" or "enum_out" or "enum_range"))
+                    if (command is NpgsqlCommand pg && (name is "acldefault" or "aclexplode" or "makeaclitem" ||
+                        (name.StartsWith("enum_", StringComparison.Ordinal) && name != "enum_send")))
                         pg.AllResultTypesAreUnknown = true;
                     command.CommandTimeout = 10;
                     command.CommandText = sql;
@@ -263,6 +265,11 @@ internal static class NativeReplay
                 {
                     status = sql == null ? "CompileFailed" : "ExecutionFailed";
                     problem = e.Message.Replace("\r", "").Replace("\n", " ");
+                }
+                finally
+                {
+                    if (originSession && db.State == System.Data.ConnectionState.Open)
+                        await Setup("SELECT pg_replication_origin_session_reset()");
                 }
             }
             else if (provider == "Sqlite" && !available.Contains(name)) status = "NotInPragma";

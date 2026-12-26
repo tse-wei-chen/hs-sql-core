@@ -788,6 +788,11 @@
       "Expected": null,
       "ExpectedRows": 1
     },
+    "pg_replication_origin_session_progress": {
+      "Sql": "SELECT PG_REPLICATION_ORIGIN_SESSION_PROGRESS(yes) FROM replay",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
     "pg_get_multixact_members": {
       "Sql": "SELECT PG_GET_MULTIXACT_MEMBERS(mx) FROM replay_multi",
       "Expected": null,
@@ -809,7 +814,7 @@
       "ExpectedRows": 1
     },
     "enum_in": {
-      "Sql": "SELECT ENUM_OUT(ENUM_IN('low',moodid)) FROM replay_routines",
+      "Sql": "SELECT ENUM_IN('low',moodid) FROM replay_routines",
       "Expected": "low"
     }
   },
@@ -1723,7 +1728,7 @@
       "ExpectedRows": 1
     },
     "json_id": {
-      "Sql": "SELECT JSON_ID('0123456789abcdef0123456789abcdef') FROM dual",
+      "Sql": "SELECT JSON_ID(rawid) FROM replay_ids",
       "Expected": null,
       "ExpectedRows": 1
     },

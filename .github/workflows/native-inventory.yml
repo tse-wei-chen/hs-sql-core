@@ -6,6 +6,7 @@ on:
       - 'tools/native-inventory/**'
       - '.github/workflows/native-inventory.yml'
       - 'docs/capabilities.jsonl'
+      - 'docs/native-inventory/live-replay.json'
       - 'tools/inventory.fsx'
       - 'src/HsSqlCore.Compiler/Capabilities/**'
       - 'src/HsSqlCore.Compiler/Rendering/Renderer.fs'
@@ -152,6 +153,8 @@ jobs:
       - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll ${{ matrix.provider }}
         env:
           INVENTORY_CONNECTION: ${{ matrix.connection }}
+      - if: matrix.provider == 'Sqlite'
+        run: python3 tools/native-inventory/check-soundex.py
       - uses: actions/upload-artifact@v4
         with:
           name: live-${{ matrix.provider }}
@@ -174,7 +177,7 @@ jobs:
         with:
           pattern: live-*
           path: artifacts/ci-live
-      - run: node --test tools/native-inventory/review-postgres.test.mjs tools/native-inventory/review-mysql.test.mjs
+      - run: node --test tools/native-inventory/*.test.mjs
       - run: node tools/native-inventory/compare.mjs
       - uses: actions/setup-dotnet@v4
         with:
