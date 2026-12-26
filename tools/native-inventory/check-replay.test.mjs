@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {checkReplay} from './check-replay.mjs'
+import {checkReplay,attachEvidence} from './check-replay.mjs'
 
 const fixture = {Sql:'SELECT F()',Expected:'7'}
 const row = {provider:'Test',name:'f',input:fixture.Sql,sql:fixture.Sql,rows:1,status:'Verified'}
@@ -53,4 +53,23 @@ test('Oracle rejected calls require matching direct SQL evidence',()=>{
   assert.throws(()=>run({nativeProblem:null}))
   assert.throws(()=>run({rows:1}))
   assert.throws(()=>run({problem:'ORA-00942:',nativeProblem:'ORA-00942:'}))
+})
+
+test('context evidence cannot hide a compiler failure or stale result',()=>{
+  const row={provider:'Oracle',name:'f',version:'26',status:'Pending'}
+  const proof={name:'f',version:'26',sql:'SELECT f() FROM dual',observed:'1',expected:'1',status:'Verified'}
+  attachEvidence('Oracle',[row],[proof])
+  assert.equal(row.coverage,'ContextVerified')
+  assert.equal(row.status,'Pending')
+  const failed={...row,status:'ExecutionFailed'}
+  attachEvidence('Oracle',[failed],[proof])
+  assert.equal(failed.coverage,'ExecutionFailed')
+  for (const change of [{version:'19'},{name:'g'},{observed:'2'},{problem:'ORA-00904'}])
+    assert.throws(()=>attachEvidence('Oracle',[row],[{...proof,...change}]))
+  assert.throws(()=>attachEvidence('Oracle',[row],[proof,proof]),/duplicate/)
+})
+test('owner evidence links both callbacks without claiming direct calls',()=>{
+  const rows=['a','b'].map(name=>({provider:'Postgres',name,version:'17',status:'Pending'}))
+  attachEvidence('Postgres',rows,[{names:'a b',query:'select owner()',version:'17',observed:'1',expected:'1'}])
+  assert.deepEqual(rows.map(r=>r.coverage),['OwnerVerified','OwnerVerified'])
 })

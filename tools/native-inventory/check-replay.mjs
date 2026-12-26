@@ -88,3 +88,29 @@ export function checkReplay(provider, baseline, fixtures, rows) {
     }
   }
 }
+
+// Preserve the compiler result independently of direct SQL and owner callbacks.
+export function attachEvidence(provider, rows, evidence) {
+  const byName = new Map(rows.map(row => [row.name, row]))
+  const seen = new Set()
+  for (const item of evidence) {
+    const callback = provider === 'Postgres'
+    const names = callback ? item.names.split(' ') : [item.name]
+    const sql = callback ? item.query : item.sql
+    assert(sql?.trim() && typeof item.expected === 'string', 'missing evidence input')
+    const status = item.problem ? 'Rejected' :
+      item.observed === item.expected ? 'Verified' : 'Mismatch'
+    assert.equal(callback ? 'Verified' : item.status, status, 'inconsistent evidence')
+    for (const name of names) {
+      const row = byName.get(name)
+      assert(row && row.provider === provider && row.version === item.version, 'unmatched evidence '+name)
+      assert(!seen.has(name), 'duplicate evidence '+name)
+      seen.add(name)
+      row.nativeEvidence = item
+      row.coverage = row.status === 'Pending'
+        ? status === 'Verified' ? callback ? 'OwnerVerified' : 'ContextVerified' : status
+        : row.status
+    }
+  }
+  for (const row of rows) row.coverage ??= row.status
+}

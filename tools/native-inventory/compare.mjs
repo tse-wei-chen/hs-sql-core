@@ -1,4 +1,4 @@
-import {checkReplay} from './check-replay.mjs'
+import {checkReplay,attachEvidence} from './check-replay.mjs'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {reviewOracle} from './review-oracle.mjs'
@@ -174,6 +174,11 @@ const replayFixtures = JSON.parse(readFileSync(new URL('./replay.json',import.me
 for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   const rows = read('artifacts/ci-live/live-'+provider+'/'+provider+'.replay.jsonl')
   checkReplay(provider,snapshot.results,replayFixtures[provider],rows)
+  const file = {Oracle:'Oracle.context',Postgres:'Postgres.callbacks'}[provider]
+  attachEvidence(provider,rows,file ? read('artifacts/ci-live/live-'+provider+'/'+file+'.jsonl') : [])
+  const coverage = {}
+  for (const {coverage:key} of rows) coverage[key] = (coverage[key] ?? 0) + 1
+  console.log(provider,'replay coverage',coverage)
   writeFileSync(out+provider+'.replay.jsonl',rows.map(row=>JSON.stringify(row)).join('\n')+'\n')
 }
 
