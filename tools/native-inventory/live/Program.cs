@@ -214,6 +214,9 @@ SqlProviderCapabilityProfile? profile = provider == "Sqlite"
     : provider == "Oracle" ? new(dialect, Version.Parse(string.Join(".", version.Split('.').Take(2))), null, null, null)
     : provider == "MySQL" ? new(dialect, Version.Parse(version.Split('-')[0]))
     : provider is "MsSqlServer" or "Postgres" ? new(dialect, Version.Parse(version.Split(' ')[0]), null, null, null) : null;
+if (provider is "Postgres" or "Oracle" or "Sqlite" or "Firebird")
+    await NativeReplay.Run(connection, dialect, version);
+
 var math = new Dictionary<string,double> {
     ["acos"]=Math.Acos(0.5), ["asin"]=Math.Asin(0.5), ["atan"]=Math.Atan(0.5), ["cos"]=Math.Cos(0.5),
     ["exp"]=Math.Exp(0.5), ["sin"]=Math.Sin(0.5), ["sqrt"]=Math.Sqrt(0.5), ["tan"]=Math.Tan(0.5)

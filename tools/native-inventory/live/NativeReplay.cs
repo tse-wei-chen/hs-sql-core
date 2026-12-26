@@ -1,0 +1,136 @@
+using System.Data.Common;
+using System.Text.Json;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Compilation;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.Enums;
+using HsSqlCore.Compiler.Models;
+using HsSqlCore.Compiler.SqlParsing;
+using FirebirdSql.Data.FirebirdClient;
+using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
+using MySql.Data.MySqlClient;
+using Npgsql;
+using Oracle.ManagedDataAccess.Client;
+
+
+internal static class NativeReplay
+{
+    private sealed record Fixture(string Sql, string? Expected);
+    public static async Task Run(DbConnection db, SqlAgentToolType dialect, string version)
+    {
+        var provider = dialect.ToString();
+        var fixtures = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, Fixture>>>(
+            File.ReadAllText("tools/native-inventory/replay.json"))![provider];
+        var results = new List<string>();
+        var available = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        async Task Setup(string sql)
+        {
+            await using var setup = db.CreateCommand();
+            setup.CommandText = sql;
+            await setup.ExecuteNonQueryAsync();
+        }
+        if (provider == "Postgres")
+        {
+            await Setup("""
+                CREATE TYPE pg_temp.mood AS ENUM ('low','high');
+                CREATE TEMP SEQUENCE replay_seq;
+                SELECT nextval('replay_seq');
+                CREATE TEMP TABLE replay_parts(i int) PARTITION BY RANGE(i);
+                CREATE TEMP VIEW replay AS SELECT 1::integer AS i, 2::integer AS j,
+                  'low'::pg_temp.mood AS lo, 'high'::pg_temp.mood AS hi,
+                  ARRAY[1,2] AS nums, '[1,2]'::json AS ja, '[1,2]'::jsonb AS jb,
+                  '{"x":1}'::json AS jo, '{"x":1}'::jsonb AS bo,
+                  '$[*]'::jsonpath AS jp, '[1,3)'::int4range AS rg, '{[1,3)}'::int4multirange AS mr,
+                  '2024-01-02 12:00:00+00'::timestamptz AS stamp,
+                  'replay_seq'::regclass AS seqid, 'replay_parts'::regclass AS partid,
+                  'pg_class'::regclass::oid AS oidval, 'pg_class'::regclass AS rel,
+                  pg_current_snapshot() AS snap, txid_current_snapshot() AS tsnap,
+                  pg_backend_pid() AS pid, 'simple'::regdictionary AS dictid,
+                  'hello'::tsvector AS vec, ARRAY['A'::"char"] AS weights,
+                  'default'::text AS parsername, 1663::oid AS spaceid,
+                  'pg_class'::text AS relname, 12::money AS amount, '23 25'::oidvector AS types,
+                  '(0,1)'::tid AS tid1, '(0,2)'::tid AS tid2, 'x'::name AS nm,
+                  1::bigint AS big, 'r'::"char" AS kindcode, 10::oid AS roleid,
+                  'hello'::varchar AS vc, 'hello'::bpchar AS bc, '10'::bit varying AS bits,
+                  'english'::regconfig AS cfg, 'pg_class'::regclass AS cls,
+                  '1'::xid8 AS xidval, '1'::xid AS oldxid;
+                SET default_transaction_read_only = on;
+                """);
+        }
+        if (provider == "Sqlite")
+        {
+            await using (var catalog = db.CreateCommand())
+            {
+                catalog.CommandText = "SELECT name FROM pragma_function_list";
+                await using var reader = await catalog.ExecuteReaderAsync();
+                while (await reader.ReadAsync()) available.Add(reader.GetString(0));
+            }
+            foreach (var module in new[] { "fts5", "fts4", "rtree" })
+            {
+                try
+                {
+                    await Setup(module == "rtree"
+                        ? "CREATE VIRTUAL TABLE boxes USING rtree(id,x1,x2); INSERT INTO boxes VALUES(1,1,2)"
+                        : $"CREATE VIRTUAL TABLE docs{module} USING {module}(body); INSERT INTO docs{module} VALUES('hello world')");
+                }
+                catch (SqliteException e) when (e.Message.Contains("no such module")) { }
+            }
+        }
+        var names = File.ReadLines("docs/native-inventory/assessments.jsonl")
+            .Select(line => JsonSerializer.Deserialize<JsonElement>(line))
+            .Where(row => row.GetProperty("provider").GetString() == provider)
+            .Select(row => row.GetProperty("id").GetString()!["function.".Length..]).ToHashSet();
+        if (fixtures.Keys.Except(names).Any()) throw new InvalidDataException("Unknown replay fixture");
+        foreach (var name in names.Order())
+        {
+            string? sql = null, problem = null;
+            var status = "Pending";
+            int rows = 0;
+            if (fixtures.TryGetValue(name, out var fixture))
+            {
+                try
+                {
+                    var settings = new Dictionary<string,string> { ["NATIVE_" + name.ToUpperInvariant()] = "1" };
+                    var profile = new SqlProviderCapabilityProfile(dialect, Version.Parse(
+                        string.Join(".", version.Split(' ')[0].Split("-V").Last().Split('.').Take(2))), null, null, settings);
+                    var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(fixture.Sql, dialect), dialect,
+                        new SqlPlanValidationContext("native-replay"), new SqlExecutionPlanPolicy(), profile);
+                    sql = compiled.Sql;
+                    if (!sql.Contains(name + "(", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("Native name missing");
+                    await using var command = db.CreateCommand();
+                    command.CommandTimeout = 10;
+                    command.CommandText = sql;
+                    foreach (var binding in compiled.Parameters)
+                    {
+                        var parameter = command.CreateParameter();
+                        parameter.ParameterName = binding.Name;
+                        parameter.Value = binding.Value ?? DBNull.Value;
+                        command.Parameters.Add(parameter);
+                    }
+                    await using var reader = await command.ExecuteReaderAsync();
+                    string? scalar = null;
+                    while (await reader.ReadAsync())
+                    {
+                        rows++;
+                        if (fixture.Expected != null && !reader.IsDBNull(0))
+                            scalar = Convert.ToString(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                    status = fixture.Expected == null ? "Executed" :
+                        rows == 1 && scalar == fixture.Expected ? "Verified" : "Mismatch";
+                }
+                catch (Exception e)
+                {
+                    status = sql == null ? "CompileFailed" : "ExecutionFailed";
+                    problem = e.Message.Split('\n')[0];
+                }
+            }
+            else if (provider == "Sqlite" && !available.Contains(name)) status = "NotInPragma";
+            results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,problem}));
+            Console.WriteLine($"REPLAY {name} {status} {rows} {problem}");
+        }
+        if (provider == "Postgres") await Setup("RESET default_transaction_read_only");
+        File.WriteAllLines($"artifacts/native-live/{provider}.replay.jsonl", results);
+    }
+}
