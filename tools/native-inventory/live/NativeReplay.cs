@@ -185,6 +185,17 @@ internal static class NativeReplay
                   SYS_XQTOKENIZE('ab,cd',',',NULL) tokens, delimiter_val FROM replay_xquery
                 """);
             await OracleFixture("CREATE VIEW replay_nodes AS SELECT t.node_ref FROM replay_xquery r, XMLTABLE('/r' PASSING r.docnode RETURNING SEQUENCE BY REF COLUMNS node_ref XMLTYPE (SEQUENCE) BY REF PATH '.') t");
+            await OracleFixture("CREATE VIEW replay_training AS SELECT LEVEL id, LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y FROM dual CONNECT BY LEVEL <= 100");
+            await OracleFixture("""
+                DECLARE
+                  settings DBMS_DATA_MINING.SETTING_LIST;
+                BEGIN
+                  settings('ALGO_NAME') := 'ALGO_GENERALIZED_LINEAR_MODEL';
+                  DBMS_DATA_MINING.CREATE_MODEL2(model_name=>'REPLAY_GLM', mining_function=>'REGRESSION',
+                    data_query=>'SELECT id,x,z,y FROM replay_training', case_id_column_name=>'ID',
+                    target_column_name=>'Y', set_list=>settings);
+                END;
+                """);
             await OracleFixture("CREATE TABLE replay_items OF replay_item");
             await OracleFixture("CREATE TABLE replay_pk OF replay_item (PRIMARY KEY (item_id)) OBJECT IDENTIFIER IS PRIMARY KEY");
             await OracleFixture("INSERT INTO replay_pk VALUES (replay_item(7))");

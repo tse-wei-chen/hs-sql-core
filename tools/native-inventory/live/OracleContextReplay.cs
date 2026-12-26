@@ -8,6 +8,7 @@ internal static class OracleContextReplay
     // These full statements exercise server grammar separately from scalar compilation.
     public static async Task Run(DbConnection db, string version)
     {
+        var required = new HashSet<string> { "xmlcast", "json_transform", "qualify", "collate", "columns", "make_ref", "cluster_id", "cluster_probability", "cluster_set", "cluster_distance", "cluster_details", "feature_id", "feature_value", "feature_set", "feature_details", "prediction", "prediction_probability", "prediction_details", "prediction_set" };
         var evidence = new List<string>();
         var cases = new (string Name, string Sql, string Expected)[]
         {
@@ -17,10 +18,10 @@ internal static class OracleContextReplay
             ("collate", "SELECT CASE WHEN 'a' COLLATE BINARY_CI = 'A' THEN 1 ELSE 0 END FROM dual", "1"),
             ("columns", "SELECT v FROM JSON_TABLE('[1]', '$[*]' COLUMNS (v NUMBER PATH '$'))", "1"),
             ("make_ref", "SELECT CASE WHEN MAKE_REF(replay_pk,7) = REF(t) THEN 1 ELSE 0 END FROM replay_pk t", "1"),
-            ("csconvert", "SELECT CSCONVERT('abc', NCHAR_CS) FROM dual", "abc"),
-            ("approx_sum", "SELECT totalval FROM (SELECT APPROX_SUM(v) totalval, APPROX_RANK(PARTITION BY grp ORDER BY APPROX_SUM(v) DESC) rnk FROM (SELECT 1 v, 1 grp, 1 k FROM dual) GROUP BY grp,k) WHERE rnk <= 1", "1"),
-            ("approx_count", "SELECT totalval FROM (SELECT APPROX_COUNT(v) totalval, APPROX_RANK(PARTITION BY grp ORDER BY APPROX_COUNT(v) DESC) rnk FROM (SELECT 1 v, 1 grp, 1 k FROM dual) GROUP BY grp,k) WHERE rnk <= 1", "1"),
-            ("approx_rank", "SELECT rnk FROM (SELECT APPROX_SUM(v) totalval, APPROX_RANK(PARTITION BY grp ORDER BY APPROX_SUM(v) DESC) rnk FROM (SELECT 1 v, 1 grp, 1 k FROM dual) GROUP BY grp,k) WHERE rnk <= 1", "1"),
+            ("csconvert", "SELECT CSCONVERT('abc', 'AL32UTF8') FROM dual", "abc"),
+            ("approx_sum", "SELECT totalval FROM (SELECT APPROX_SUM(v) totalval, APPROX_RANK(PARTITION BY grp ORDER BY APPROX_SUM(v) DESC) rnk FROM (SELECT 1 v, 1 grp, 1 k FROM dual) GROUP BY grp,k HAVING APPROX_RANK(PARTITION BY grp ORDER BY APPROX_SUM(v) DESC) <= 1) WHERE rnk <= 1", "1"),
+            ("approx_count", "SELECT totalval FROM (SELECT APPROX_COUNT(v) totalval, APPROX_RANK(PARTITION BY grp ORDER BY APPROX_COUNT(v) DESC) rnk FROM (SELECT 1 v, 1 grp, 1 k FROM dual) GROUP BY grp,k HAVING APPROX_RANK(PARTITION BY grp ORDER BY APPROX_COUNT(v) DESC) <= 1) WHERE rnk <= 1", "1"),
+            ("approx_rank", "SELECT rnk FROM (SELECT APPROX_SUM(v) totalval, APPROX_RANK(PARTITION BY grp ORDER BY APPROX_SUM(v) DESC) rnk FROM (SELECT 1 v, 1 grp, 1 k FROM dual) GROUP BY grp,k HAVING APPROX_RANK(PARTITION BY grp ORDER BY APPROX_SUM(v) DESC) <= 1) WHERE rnk <= 1", "1"),
             ("cluster_id", "SELECT COUNT(*) FROM (SELECT CLUSTER_ID(INTO 2 USING x,z) OVER () resultval FROM (SELECT LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y, CASE WHEN LEVEL < 51 THEN 'A' ELSE 'B' END cls FROM dual CONNECT BY LEVEL <= 100)) WHERE resultval IS NOT NULL", "100"),
             ("cluster_probability", "SELECT COUNT(*) FROM (SELECT CLUSTER_PROBABILITY(INTO 2 USING x,z) OVER () resultval FROM (SELECT LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y, CASE WHEN LEVEL < 51 THEN 'A' ELSE 'B' END cls FROM dual CONNECT BY LEVEL <= 100)) WHERE resultval IS NOT NULL", "100"),
             ("cluster_set", "SELECT COUNT(*) FROM (SELECT CLUSTER_SET(INTO 2 USING x,z) OVER () resultval FROM (SELECT LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y, CASE WHEN LEVEL < 51 THEN 'A' ELSE 'B' END cls FROM dual CONNECT BY LEVEL <= 100)) WHERE resultval IS NOT NULL", "100"),
@@ -34,8 +35,8 @@ internal static class OracleContextReplay
             ("prediction_probability", "SELECT COUNT(*) FROM (SELECT PREDICTION_PROBABILITY(FOR cls USING x,z) OVER () resultval FROM (SELECT LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y, CASE WHEN LEVEL < 51 THEN 'A' ELSE 'B' END cls FROM dual CONNECT BY LEVEL <= 100)) WHERE resultval IS NOT NULL", "100"),
             ("prediction_details", "SELECT COUNT(*) FROM (SELECT PREDICTION_DETAILS(FOR cls USING x,z) OVER () resultval FROM (SELECT LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y, CASE WHEN LEVEL < 51 THEN 'A' ELSE 'B' END cls FROM dual CONNECT BY LEVEL <= 100)) WHERE resultval IS NOT NULL", "100"),
             ("prediction_set", "SELECT COUNT(*) FROM (SELECT PREDICTION_SET(FOR cls USING x,z) OVER () resultval FROM (SELECT LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y, CASE WHEN LEVEL < 51 THEN 'A' ELSE 'B' END cls FROM dual CONNECT BY LEVEL <= 100)) WHERE resultval IS NOT NULL", "100"),
-            ("prediction_cost", "SELECT COUNT(*) FROM (SELECT PREDICTION_COST(FOR cls USING x,z) OVER () resultval FROM (SELECT LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y, CASE WHEN LEVEL < 51 THEN 'A' ELSE 'B' END cls FROM dual CONNECT BY LEVEL <= 100)) WHERE resultval IS NOT NULL", "100"),
-            ("prediction_bounds", "SELECT COUNT(*) FROM (SELECT PREDICTION_BOUNDS(FOR y USING x,z) OVER () resultval FROM (SELECT LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y, CASE WHEN LEVEL < 51 THEN 'A' ELSE 'B' END cls FROM dual CONNECT BY LEVEL <= 100)) WHERE resultval IS NOT NULL", "100"),
+            ("prediction_cost", "SELECT COUNT(*) FROM (SELECT PREDICTION_COST(FOR cls COST ('A','B') VALUES ((0,1),(1,0)) USING x,z) OVER () resultval FROM (SELECT LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y, CASE WHEN LEVEL < 51 THEN 'A' ELSE 'B' END cls FROM dual CONNECT BY LEVEL <= 100)) WHERE resultval IS NOT NULL", "100"),
+            ("prediction_bounds", "SELECT COUNT(*) FROM replay_training WHERE PREDICTION_BOUNDS(replay_glm,0.95 USING x,z).LOWER IS NOT NULL", "100"),
         };
         foreach (var (name, sql, expected) in cases)
         {
@@ -53,8 +54,10 @@ internal static class OracleContextReplay
             catch (OracleException ex) { problem = ex.Message.Split('\n')[0]; }
             var status = problem != null ? "Rejected" : observed == expected ? "Verified" : "Mismatch";
             Console.WriteLine($"CONTEXT {name} {status} {observed} {problem}");
+            if (status == "Verified") required.Remove(name);
             evidence.Add(JsonSerializer.Serialize(new {version,name,sql,expected,observed,status,problem}));
         }
         File.WriteAllLines("artifacts/native-live/Oracle.context.jsonl", evidence);
+        if (required.Count != 0) throw new InvalidDataException("Lost native context evidence: " + string.Join(", ",required));
     }
 }
