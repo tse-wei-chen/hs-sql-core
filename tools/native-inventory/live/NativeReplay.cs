@@ -280,13 +280,26 @@ internal static class NativeReplay
             await OracleFixture("INSERT INTO replay_legacy VALUES ('migration sample')");
             await OracleFixture("CREATE TABLE replay_migrated (content CLOB)");
             await OracleFixture("CREATE VIEW replay_quantiles AS SELECT APPROX_PERCENTILE_DETAIL(7) detailval FROM dual");
+            // One directed edge gives exactly one binding in the graph fixture.
+            await OracleFixture("CREATE TABLE replay_vertices (id NUMBER PRIMARY KEY)");
+            await OracleFixture("INSERT INTO replay_vertices VALUES (1)");
+            await OracleFixture("INSERT INTO replay_vertices VALUES (2)");
+            await OracleFixture("CREATE TABLE replay_edges (id NUMBER PRIMARY KEY, src NUMBER REFERENCES replay_vertices(id), dst NUMBER REFERENCES replay_vertices(id))");
+            await OracleFixture("INSERT INTO replay_edges VALUES (10,1,2)");
+            await OracleFixture("""
+                CREATE PROPERTY GRAPH replay_graph
+                VERTEX TABLES (replay_vertices KEY (id))
+                EDGE TABLES (replay_edges KEY (id)
+                  SOURCE KEY (src) REFERENCES replay_vertices (id)
+                  DESTINATION KEY (dst) REFERENCES replay_vertices (id))
+                """);
             await Setup("CREATE VIEW replay_ids AS SELECT 'OID' AS idtext FROM dual");
             await Setup("CREATE TABLE replay_partition (k NUMBER) PARTITION BY RANGE (k) (PARTITION p1 VALUES LESS THAN (10))");
             await Setup("INSERT INTO replay_partition VALUES (7)");
             await Setup("CREATE VIEW replay_qnames AS SELECT SYS_XQFNQNM('urn:test','v') qnameval FROM dual");
             await Setup("""
                 CREATE VIEW replay_inputs AS SELECT 1 ival, 2 jval, 'abc' labelval, 873 charsetval,
-                  DATE '2024-01-03' dt, 'DAY' unitval, 'GREGORIAN' calendarval,
+                  DATE '2024-01-03' dt, 'LONG' unitval, CAST(NULL AS VARCHAR2(32)) calendarval,
                   USER ownername, 'REPLAY_PARTITION' tabname, HEXTORAW('4142') rawval,
                   TO_BLOB(HEXTORAW('4142')) blobval, BFILENAME('REPLAY_UNUSED','fixture') fileval,
                   XMLTYPE('<r xmlns:p="urn:test"><a>7</a></r>') doc, '/r/a' pathval, 'p' prefixval FROM dual

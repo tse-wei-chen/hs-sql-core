@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+
+// Literal and rendered observations came from the same disposable Oracle job.
+// Pin each negative to its own input. Never accept an error category globally.
+const controls = JSON.parse(readFileSync(new URL('./oracle-pair-controls.json',import.meta.url)))
 
 // No generated historical assessment SQL is run. These pairs are restricted
 // to reviewed projections whose identifiers and argument order survive rendering.
@@ -17,22 +22,24 @@ function checkOraclePair(row, fixture, baseline) {
   assert.equal(Compiled.Rows, rows, id)
   assert.equal(Compiled.Error, problem, id)
   assert.equal(Direct.Error, nativeProblem, id)
+  const control = controls.cases[name]
+  if (control) {
+    assert.equal(control.mode, fixture.Mode, id+' changed comparison mode')
+    assert.equal(control.input, input, id+' changed control input')
+  }
   const describe = fixture.Mode === 'Describe'
   if (problem !== null) {
     assert.equal(status, describe ? 'DescribeRejected' : 'ExecutionFailed', id)
     assert.equal(rows, 0, id+' partial result')
     assert.equal(Compiled.Type, null, id)
-    // Reject missing fixtures, broken sessions, timeouts and internal errors even
-    // if they happen to affect both commands. A missing name must be the callee.
-    const code = /^ORA-(\d{5}):/.exec(problem)?.[1]
-    assert(code && /^(009|014|017|018|02000|022|023|030|127|132|190|191|192|193|228|229|24360|299|300|303|304|305|310|311|404|405|406|407|408|518)/.test(code)
-      && !['00942','00980','01013','01775','04063','06550'].includes(code)
-      && (code !== '00904' || problem.includes('"'+name.toUpperCase()+'"')), id+' unexpected control error: '+problem)
+    assert(control?.error && problem === control.error && row.version === controls.version,
+      id+' unexpected control error: '+problem)
     const prior = baseline[status]?.[name]
     if (prior != null) assert.equal(problem, prior, id+' changed rejection')
   } else {
     assert.equal(status, describe ? 'Described' : 'RowCountChecked', id)
     assert.equal(rows, describe ? 0 : 1, id+' unexpected cardinality')
+    if (control?.type != null) assert.equal(Compiled.Type,control.type,id+' changed column type')
     assert(typeof Compiled.Type === 'string' && Compiled.Type.trim().length, id+' missing column type')
   }
 }

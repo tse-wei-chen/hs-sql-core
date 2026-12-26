@@ -112,7 +112,7 @@ test('paired Oracle projections check column order, types, cardinality and actua
       {comparison:{...comparison,Direct:{...comparison.Direct,Type:'other'}}}])
       assert.throws(()=>run(change))
     const rejected=pair(mode,'ORA-00909: invalid number of arguments')
-    run(rejected)
+    assert.throws(()=>run(rejected),/unexpected control error/)
     assert.throws(()=>run(rejected,{RowCountChecked:['f']}))
     assert.throws(()=>run(rejected,{Described:['f']}))
     for (const error of ['ORA-00942: missing table','ORA-03113: connection','ORA-00600: internal',
@@ -147,5 +147,34 @@ test('reviewed Oracle controls use a single projection at the recorded arity',()
     assert.equal(match?.[1],name.toUpperCase(),name)
     const args=match[2] ? match[2].split(',').map(()=>'v').join(', ') : ''
     assert(names.get(name).some(p=>p.sql==='SELECT '+match[1]+'('+args+') FROM samples'),name)
+  }
+})
+
+test('Oracle rejections require the exact name, input, mode, version and server error',()=>{
+  const control = JSON.parse(readFileSync(new URL('./oracle-pair-controls.json',import.meta.url)))
+  const {Oracle}=JSON.parse(readFileSync(new URL('./replay.json',import.meta.url)))
+  const cases=Object.entries(Oracle).filter(([,f])=>f.Mode)
+  assert.deepEqual(cases.map(([name])=>name).sort(),Object.keys(control.cases).sort())
+  for (const [name,fixture] of cases) {
+    const {mode,input,error,type}=control.cases[name]
+    assert.equal(mode,fixture.Mode,name)
+    assert.equal(input,fixture.Sql,name)
+    assert(Boolean(error)!==Boolean(type),name)
+    const sql=input.toUpperCase()
+    const observation={Rows:!error && mode==='Compare' ? 1 : 0,Type:type??null,Error:error??null}
+    const row={...pair(mode,error),name,input,sql,executedSql:sql,version:control.version,
+      comparison:{Mode:mode,Compiled:observation,Direct:observation}}
+    const run=change=>checkReplay('Oracle',{Pending:[name]},{[name]:fixture},[{...row,...change}])
+    run({})
+    if (error) {
+      assert.throws(()=>run({version:'19'}))
+      const altered=error+' changed'
+      const other={...observation,Error:altered}
+      assert.throws(()=>run({problem:altered,nativeProblem:altered,
+        comparison:{Mode:mode,Compiled:other,Direct:other}}),/unexpected control error/)
+    } else {
+      const other={...observation,Type:'other'}
+      assert.throws(()=>run({comparison:{Mode:mode,Compiled:other,Direct:other}}),/changed column type/)
+    }
   }
 })

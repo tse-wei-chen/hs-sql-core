@@ -44,6 +44,8 @@ The inventory workflow exercises the 834 historical pairs on disposable servers.
 
 For the 278 scalar gaps in run 51952751014, 223 additional compiler inputs complement the 55 verified contexts and callbacks. The Oracle pairs use reviewed columns on one-row fixtures. The `Describe` group uses `DBMS_SQL` without executing opaque internal operations, file access or stateful calls. The `Compare` group fetches results. A paired rejection is recorded separately from successful calls. No historical assessment SQL is submitted to the server.
 
+[Oracle paired controls](../../tools/native-inventory/oracle-pair-controls.json) pin the input, mode, and observed type or exact error from the [Oracle job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51958653899/job/160647049412). The live job succeeded and its downstream comparison rejected 20 diagnostics. These controls retain the raw rejections, including the `SYS_OP_OIDVALUE` argument that Oracle interpreted as a table name. A failed scalar probe does not establish that the full SQL construct is unavailable. Independent grammar checks cover forms such as `GRAPH_TABLE` and `MODEL`.
+
 PostgreSQL uses a nonempty WAL summary, a collated B-tree, and one OID allocation in the disposable cluster. SQLite logging and debug checks run only in the inventory process. The alternate SOUNDEX build is reported independently. Existing positive results cannot regress to rejections or weaker checks. A missing fixture requires verified context or owner evidence, or a confirmed SQLite absence.
 
 ## Opt-in compiler coverage (2026-12-26.6)

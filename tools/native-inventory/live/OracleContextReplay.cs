@@ -8,10 +8,18 @@ internal static class OracleContextReplay
     // These full statements exercise server grammar separately from scalar compilation.
     public static async Task Run(DbConnection db, string version)
     {
-        var required = new HashSet<string> { "hextoref", "sys_xqdurdiv", "sys_xq_nrng", "xmlexists2", "xmlcast", "json_transform", "qualify", "collate", "columns", "make_ref", "csconvert", "approx_sum", "approx_count", "approx_rank", "cluster_id", "cluster_probability", "cluster_set", "cluster_distance", "cluster_details", "feature_id", "feature_value", "feature_set", "feature_details", "prediction", "prediction_probability", "prediction_details", "prediction_set", "prediction_cost", "prediction_bounds", "domain_check", "domain_check_type", "hier_caption", "hier_child_count", "hier_depth", "hier_description", "hier_level", "hier_member_name", "hier_member_unique_name", "hier_order", "share_of", "lag_diff", "lag_diff_percent", "lead_diff", "lead_diff_percent", "average_rank", "sys_dburigen", "sys_fnmatches", "sys_fnreplace", "sys_op_vecbit", "sys_op_distinct", "sys_xqformatnum", "sys_xqresvuri", "sys_xqllnmfrmqnm", "sys_xqnspfrmqnm", "object2xml", "lob_value", "oson", "sys_jsonconvscalar", "sys_cons_any_scalar", "sys_get_any_scalar" };
+        var required = new HashSet<string> { "sys_xqfndatim", "json_id", "av_aggregate", "feature_compare", "hier_count",
+            "hier_has_children", "hier_position", "ora_dm_partition_name", "sys_op_convert", "sys_xqfnpredtruth",
+            "hextoref", "sys_xqdurdiv", "sys_xq_nrng", "xmlexists2", "xmlcast", "json_transform", "qualify", "collate", "columns", "make_ref", "csconvert", "approx_sum", "approx_count", "approx_rank", "cluster_id", "cluster_probability", "cluster_set", "cluster_distance", "cluster_details", "feature_id", "feature_value", "feature_set", "feature_details", "prediction", "prediction_probability", "prediction_details", "prediction_set", "prediction_cost", "prediction_bounds", "domain_check", "domain_check_type", "hier_caption", "hier_child_count", "hier_depth", "hier_description", "hier_level", "hier_member_name", "hier_member_unique_name", "hier_order", "share_of", "lag_diff", "lag_diff_percent", "lead_diff", "lead_diff_percent", "average_rank", "sys_dburigen", "sys_fnmatches", "sys_fnreplace", "sys_op_vecbit", "sys_op_distinct", "sys_xqformatnum", "sys_xqresvuri", "sys_xqllnmfrmqnm", "sys_xqnspfrmqnm", "object2xml", "lob_value", "oson", "sys_jsonconvscalar", "sys_cons_any_scalar", "sys_get_any_scalar" };
         var evidence = new List<string>();
         var cases = new (string Name, string Sql, string Expected)[]
         {
+            ("binding_count", "SELECT cnt FROM GRAPH_TABLE (replay_graph MATCH (a) (-[e]->(b)){1,2} COLUMNS (BINDING_COUNT(b) AS cnt))", "1"),
+            ("previous", "SELECT val FROM (SELECT 1 k, 0 val FROM dual) MODEL DIMENSION BY (k) MEASURES (val) RULES ITERATE (5) UNTIL (PREVIOUS(val[1]) = 2) (val[1] = val[1] + 1)", "3"),
+            ("currentv", "SELECT val FROM (SELECT 1 k, 0 val FROM dual) MODEL DIMENSION BY (k) MEASURES (val) RULES (val[1] = CURRENTV(k))", "1"),
+            ("calendar_since", "SELECT CASE WHEN CALENDAR_SINCE(SYSDATE-2,'LONG') LIKE '2 days%' THEN 1 ELSE 0 END FROM dual", "1"),
+            ("vector_origin", "SELECT VECTOR_NORM(VECTOR_ORIGIN(3,FLOAT32)) FROM dual", "0"),
+            ("ora_ibg_bucket", "SELECT ORA_IBG_BUCKET(1,7,'int') FROM dual", "0"),
             ("xmlcast", "SELECT XMLCAST(XMLQUERY('7' RETURNING CONTENT) AS NUMBER) FROM dual", "7"),
             ("json_transform", "SELECT JSON_VALUE(JSON_TRANSFORM('{}', SET '$.x' = 7),'$.x') FROM dual", "7"),
             ("qualify", "SELECT v FROM (SELECT 1 v FROM dual UNION ALL SELECT 2 FROM dual) QUALIFY ROW_NUMBER() OVER (ORDER BY v) = 1", "1"),
@@ -70,7 +78,7 @@ internal static class OracleContextReplay
             ("sys_op_csconv", "SELECT SYS_OP_CSCONV('abc',873,873) FROM dual", "abc"),
             ("sys_op_convert", "SELECT SYS_OP_CONVERT('abc','AL32UTF8','AL32UTF8') FROM dual", "abc"),
             ("sys_op_part_id", "SELECT CASE WHEN SYS_OP_PART_ID(ROWID) IS NOT NULL THEN 1 ELSE 0 END FROM replay_items", "1"),
-            ("sys_op_oidvalue", "SELECT CASE WHEN SYS_OP_OIDVALUE(REF(t),1,0) IS NOT NULL THEN 1 ELSE 0 END FROM replay_pk t", "1"),
+            ("sys_op_oidvalue", "SELECT CASE WHEN SYS_OP_OIDVALUE(replay_pk,1,0) IS NOT NULL THEN 1 ELSE 0 END FROM replay_pk t", "1"),
             ("sys_xmlinstr", "SELECT SYS_XMLINSTR(doc,'/r/a') FROM replay_objects", "1"),
             ("sys_xmlcontains", "SELECT CASE WHEN SYS_XMLCONTAINS(doc,'/r/a') THEN 1 ELSE 0 END FROM replay_objects", "1"),
             ("sys_xqindxof", "SELECT XMLCAST(SYS_XQINDXOF(tokens,XMLQUERY('\"ab\"' RETURNING CONTENT),NULL) AS NUMBER) FROM replay_sequences", "1"),
