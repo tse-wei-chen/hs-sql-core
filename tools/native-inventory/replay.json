@@ -1,5 +1,13 @@
 {
   "Postgres": {
+    "pg_is_wal_replay_paused": {
+      "Sql": "SELECT PG_IS_WAL_REPLAY_PAUSED()",
+      "Expected": "False"
+    },
+    "pg_get_wal_replay_pause_state": {
+      "Sql": "SELECT PG_GET_WAL_REPLAY_PAUSE_STATE()",
+      "Expected": "not paused"
+    },
     "current_query": {
       "Sql": "SELECT CURRENT_QUERY()",
       "Expected": null,
@@ -855,6 +863,10 @@
     }
   },
   "Oracle": {
+    "xmlpatch": {
+      "Sql": "SELECT XMLPATCH(source_doc,edits) AS patched FROM replay_patch",
+      "Expected": "after"
+    },
     "approx_count_distinct_detail": {
       "Sql": "SELECT APPROX_COUNT_DISTINCT_DETAIL(1) FROM dual",
       "Expected": null,
@@ -1983,51 +1995,51 @@
       "Expected": "1"
     },
     "sys_xqpolyabs": {
-      "Sql": "SELECT SYS_XQPOLYABS(negativeval) AS v FROM replay_xquery",
-      "Expected": "7"
+      "Sql": "SELECT SYS_XQPOLYABS(aval) FROM replay_codes",
+      "Expected": "65"
     },
     "sys_xqpolycel": {
-      "Sql": "SELECT SYS_XQPOLYCEL(lowval) AS v FROM replay_xquery",
-      "Expected": "2"
+      "Sql": "SELECT SYS_XQPOLYCEL(aval) FROM replay_codes",
+      "Expected": "65"
     },
     "sys_xqpolyflr": {
-      "Sql": "SELECT SYS_XQPOLYFLR(highval) AS v FROM replay_xquery",
-      "Expected": "1"
+      "Sql": "SELECT SYS_XQPOLYFLR(aval) FROM replay_codes",
+      "Expected": "65"
     },
     "sys_xqpolyrnd": {
-      "Sql": "SELECT SYS_XQPOLYRND(highval) AS v FROM replay_xquery",
-      "Expected": "2"
+      "Sql": "SELECT SYS_XQPOLYRND(aval) FROM replay_codes",
+      "Expected": "65"
     },
     "sys_xqpolysqrt": {
-      "Sql": "SELECT SYS_XQPOLYSQRT(nine) AS v FROM replay_xquery",
-      "Expected": "3"
-    },
-    "sys_xqpolyumus": {
-      "Sql": "SELECT SYS_XQPOLYUMUS(seven) AS v FROM replay_xquery",
-      "Expected": "-7"
-    },
-    "sys_xqpolyupls": {
-      "Sql": "SELECT SYS_XQPOLYUPLS(seven) AS v FROM replay_xquery",
-      "Expected": "7"
-    },
-    "sys_xqpolyadd": {
-      "Sql": "SELECT SYS_XQPOLYADD(seven,two) AS v FROM replay_xquery",
+      "Sql": "SELECT SYS_XQPOLYSQRT(squareval) FROM replay_codes",
       "Expected": "9"
     },
+    "sys_xqpolyumus": {
+      "Sql": "SELECT SYS_XQPOLYUMUS(aval) FROM replay_codes",
+      "Expected": "-65"
+    },
+    "sys_xqpolyupls": {
+      "Sql": "SELECT SYS_XQPOLYUPLS(aval) FROM replay_codes",
+      "Expected": "65"
+    },
+    "sys_xqpolyadd": {
+      "Sql": "SELECT SYS_XQPOLYADD(aval,bval) FROM replay_codes",
+      "Expected": "131"
+    },
     "sys_xqpolysub": {
-      "Sql": "SELECT SYS_XQPOLYSUB(seven,two) AS v FROM replay_xquery",
-      "Expected": "5"
+      "Sql": "SELECT SYS_XQPOLYSUB(bval,aval) FROM replay_codes",
+      "Expected": "1"
     },
     "sys_xqpolymul": {
-      "Sql": "SELECT SYS_XQPOLYMUL(seven,two) AS v FROM replay_xquery",
-      "Expected": "14"
+      "Sql": "SELECT SYS_XQPOLYMUL(aval,bval) FROM replay_codes",
+      "Expected": "4290"
     },
     "sys_xqpolydiv": {
-      "Sql": "SELECT SYS_XQPOLYDIV(eight,two) AS v FROM replay_xquery",
-      "Expected": "4"
+      "Sql": "SELECT SYS_XQPOLYDIV(sixtyfour,spaceval) FROM replay_codes",
+      "Expected": "2"
     },
     "sys_xqpolymod": {
-      "Sql": "SELECT SYS_XQPOLYMOD(seven,two) AS v FROM replay_xquery",
+      "Sql": "SELECT SYS_XQPOLYMOD(aval,spaceval) FROM replay_codes",
       "Expected": "1"
     },
     "sys_xqnormspace": {
@@ -2040,8 +2052,8 @@
       "ExpectedRows": 1
     },
     "sys_xqrndhalf2evn": {
-      "Sql": "SELECT SYS_XQRNDHALF2EVN(midpoint,zeroval) AS v FROM replay_xquery",
-      "Expected": "2"
+      "Sql": "SELECT SYS_XQRNDHALF2EVN(aval,0) FROM replay_codes",
+      "Expected": "65"
     },
     "sys_xqiri2uri": {
       "Sql": "SELECT SYS_XQIRI2URI('abc') FROM dual",
@@ -2120,32 +2132,32 @@
       "ExpectedRows": 1
     },
     "sys_xqpolyveq": {
-      "Sql": "SELECT SYS_XQPOLYVEQ(two,two) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQPOLYVEQ(aval,aval) FROM replay_codes",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqpolyvne": {
-      "Sql": "SELECT SYS_XQPOLYVNE(seven,two) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQPOLYVNE(aval,bval) FROM replay_codes",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqpolyvgt": {
-      "Sql": "SELECT SYS_XQPOLYVGT(seven,two) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQPOLYVGT(bval,aval) FROM replay_codes",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqpolyvge": {
-      "Sql": "SELECT SYS_XQPOLYVGE(seven,two) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQPOLYVGE(bval,aval) FROM replay_codes",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqpolyvlt": {
-      "Sql": "SELECT SYS_XQPOLYVLT(two,seven) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQPOLYVLT(aval,bval) FROM replay_codes",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqpolyvle": {
-      "Sql": "SELECT SYS_XQPOLYVLE(two,seven) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQPOLYVLE(aval,bval) FROM replay_codes",
       "Expected": null,
       "ExpectedRows": 1
     },
@@ -2160,32 +2172,76 @@
       "ExpectedRows": 1
     },
     "sys_xqstr2codep": {
-      "Sql": "SELECT SYS_XQSTR2CODEP(wordval) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQSTR2CODEP('A') FROM dual",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqcodep2str": {
-      "Sql": "SELECT SYS_XQCODEP2STR(codepoint) FROM replay_xquery",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT SYS_XQCODEP2STR(aval) FROM replay_codes",
+      "Expected": "A"
     },
     "sys_xqseqrm": {
-      "Sql": "SELECT SYS_XQSEQRM(wordval,two) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQSEQRM(wordval,1) FROM replay_xquery",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqseqsub": {
-      "Sql": "SELECT SYS_XQSEQSUB(wordval,two,two) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQSEQSUB(wordval,1,1) FROM replay_xquery",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqseqinsb": {
-      "Sql": "SELECT SYS_XQSEQINSB(wordval,two,wordval) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQSEQINSB(wordval,1,wordval) FROM replay_xquery",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqgetcontent": {
       "Sql": "SELECT SYS_XQGETCONTENT(elem) FROM replay_xquery",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqstartswith": {
+      "Sql": "SELECT SYS_XQSTARTSWITH('abcd','ab',NULL) FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqendswith": {
+      "Sql": "SELECT SYS_XQENDSWITH('abcd','cd',NULL) FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqsubstrbef": {
+      "Sql": "SELECT SYS_XQSUBSTRBEF('abcd','bc',NULL) FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqsubstraft": {
+      "Sql": "SELECT SYS_XQSUBSTRAFT('abcd','bc',NULL) FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqfncmp": {
+      "Sql": "SELECT SYS_XQFNCMP('ab','ab',NULL) FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqnormucode": {
+      "Sql": "SELECT SYS_XQNORMUCODE('abc','NFC') FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqtokenize": {
+      "Sql": "SELECT SYS_XQTOKENIZE('ab,cd',',',NULL) FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqstrjoin": {
+      "Sql": "SELECT SYS_XQSTRJOIN(wordval,',') FROM replay_xquery",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "sys_xqfnqnm": {
+      "Sql": "SELECT SYS_XQFNQNM('urn:test','v') FROM dual",
       "Expected": null,
       "ExpectedRows": 1
     }

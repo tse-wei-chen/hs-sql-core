@@ -133,15 +133,19 @@ internal static class NativeReplay
             await OracleFixture("CREATE TYPE replay_item AS OBJECT (item_id NUMBER)");
             await OracleFixture("""
                 CREATE VIEW replay_xquery AS SELECT replay_item(7) itemval,
-                  XMLQUERY('7' RETURNING CONTENT) seven, XMLQUERY('2' RETURNING CONTENT) two,
-                  XMLQUERY('65' RETURNING CONTENT) codepoint,
-                  XMLQUERY('-7' RETURNING CONTENT) negativeval, XMLQUERY('1.25' RETURNING CONTENT) lowval,
-                  XMLQUERY('1.75' RETURNING CONTENT) highval, XMLQUERY('9' RETURNING CONTENT) nine,
-                  XMLQUERY('8' RETURNING CONTENT) eight, XMLQUERY('2.5' RETURNING CONTENT) midpoint,
-                  XMLQUERY('0' RETURNING CONTENT) zeroval, XMLQUERY('"hello"' RETURNING CONTENT) wordval,
-                  XMLQUERY('<r>hello</r>' RETURNING CONTENT) elem FROM dual
+                  XMLQUERY('7' RETURNING CONTENT) seven, XMLQUERY('"hello"' RETURNING CONTENT) wordval,
+                  XMLTYPE('<r>hello</r>').extract('/r') elem FROM dual
+                """);
+            await OracleFixture("""
+                CREATE VIEW replay_codes AS SELECT SYS_XQSTR2CODEP('A') aval,
+                  SYS_XQSTR2CODEP('B') bval, SYS_XQSTR2CODEP('Q') squareval,
+                  SYS_XQSTR2CODEP(' ') spaceval, SYS_XQSTR2CODEP('@') sixtyfour FROM dual
                 """);
             await OracleFixture("CREATE TABLE replay_items OF replay_item");
+            await OracleFixture("""
+                CREATE VIEW replay_patch AS SELECT XMLTYPE('<r>before</r>') source_doc,
+                  XMLDIFF(XMLTYPE('<r>before</r>'), XMLTYPE('<r>after</r>')) edits FROM dual
+                """);
             await OracleFixture("INSERT INTO replay_items VALUES (replay_item(7))");
             await OracleFixture("CREATE VIEW replay_refs AS SELECT REF(t) itemref, REFTOHEX(REF(t)) refhex, REFTORAW(REF(t)) refraw FROM replay_items t");
             await OracleFixture("CREATE TABLE replay_legacy (legacy_text LONG)");
@@ -249,16 +253,21 @@ internal static class NativeReplay
                     }
                     else
                     {
-                        await using var command = db.CreateCommand();
+                        await using var standby = provider == "Postgres" &&
+                            name is ("pg_is_wal_replay_paused" or "pg_get_wal_replay_pause_state")
+                            ? new NpgsqlConnection(new NpgsqlConnectionStringBuilder(
+                                Environment.GetEnvironmentVariable("INVENTORY_CONNECTION")) { Port = 5433 }.ConnectionString)
+                            : null;
+                        if (standby != null) await standby.OpenAsync();
+                        await using var command = (standby ?? db).CreateCommand();
                         // aclitem lacks a binary send function. Read the native text representation.
                         if (command is NpgsqlCommand pg && (name is "acldefault" or "aclexplode" or "makeaclitem" ||
                             (name.StartsWith("enum_", StringComparison.Ordinal) && name != "enum_send")))
                             pg.AllResultTypesAreUnknown = true;
                         command.CommandTimeout = 10;
                         command.CommandText = sql;
-                        if (provider == "Oracle" && fixture.Expected != null && (name.StartsWith("sys_xqpoly", StringComparison.Ordinal) ||
-                            name == "sys_xqrndhalf2evn"))
-                            command.CommandText = $"SELECT XMLCAST(v AS NUMBER) FROM ({sql})";
+                        if (provider == "Oracle" && name == "xmlpatch")
+                            command.CommandText = $"SELECT XMLCAST(XMLQUERY('/r/text()' PASSING patched RETURNING CONTENT) AS VARCHAR2(32)) FROM ({sql})";
                         foreach (var binding in compiled.Parameters)
                         {
                             var parameter = command.CreateParameter();

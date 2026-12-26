@@ -115,7 +115,7 @@ jobs:
             image: postgres:17
             command: -c track_commit_timestamp=on -c wal_level=logical
             port: 5432
-            options: -e POSTGRES_PASSWORD=Inventory_123!
+            options: -e POSTGRES_PASSWORD=Inventory_123! -p 127.0.0.1:5433:5433
             connection: Host=127.0.0.1;Username=postgres;Password=Inventory_123!;Database=postgres;Pooling=false
           - provider: MySQL
             image: mysql:8.4
@@ -150,6 +150,21 @@ jobs:
           path: tools/native-inventory/live/bin/Debug/net10.0
       - if: matrix.provider != 'Sqlite'
         run: docker run -d --name inventory -p 127.0.0.1:${{ matrix.port }}:${{ matrix.port }} ${{ matrix.options }} ${{ matrix.image }} ${{ matrix.command }}
+      - name: Start isolated PostgreSQL recovery instance
+        if: matrix.provider == 'Postgres'
+        run: |
+          docker exec -u postgres inventory bash -euc '
+            for i in {1..60}; do
+              pg_isready -h 127.0.0.1 -p 5432 -q && break
+              sleep 1
+            done
+            # Replay the backup WAL only. No streaming connection affects the primary catalog.
+            pg_basebackup -D /tmp/recovery -X stream -c fast
+            touch /tmp/recovery/standby.signal
+            pg_ctl -D /tmp/recovery -l /tmp/recovery.log -o "-p 5433 -c wal_level=logical" -w start ||
+              { cat /tmp/recovery.log; exit 1; }
+            test "$(psql -p 5433 -Atc "SELECT pg_is_in_recovery()")" = t
+          '
       - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll ${{ matrix.provider }}
         env:
           INVENTORY_CONNECTION: ${{ matrix.connection }}
