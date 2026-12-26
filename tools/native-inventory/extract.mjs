@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { downloadSource } from './download-source.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const sources = JSON.parse(read(here + 'sources.json'))
@@ -117,9 +118,7 @@ for (const [provider,[base,...files]] of Object.entries(sources)) {
     const key=provider+'-'+basename(file)
     const url='https://raw.githubusercontent.com/'+base+'/'+file
     if (!existsSync(cache+key)) {
-      const response=await fetch(url,{signal:AbortSignal.timeout(60000)})
-      if (!response.ok) throw Error(url+' '+response.status)
-      write(cache+key,new Uint8Array(await response.arrayBuffer()))
+      write(cache+key,await downloadSource(url))
     }
     const bytes=read(cache+key)
     if (createHash('sha256').update(bytes).digest('hex')!==hashes[key]) throw Error('Source mismatch '+key)
