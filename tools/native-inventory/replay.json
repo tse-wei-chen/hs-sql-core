@@ -559,15 +559,15 @@
       "Expected": null
     },
     "to_iso_string": {
-      "Sql": "SELECT TO_ISO_STRING(TO_DATE('2024-01-03','YYYY-MM-DD')) FROM dual",
+      "Sql": "SELECT TO_ISO_STRING(CURRENT_DATE) FROM dual",
       "Expected": null
     },
     "timestamp_to_number": {
-      "Sql": "SELECT TIMESTAMP_TO_NUMBER(TO_DATE('2024-01-03','YYYY-MM-DD')) FROM dual",
+      "Sql": "SELECT TIMESTAMP_TO_NUMBER(CURRENT_DATE) FROM dual",
       "Expected": null
     },
     "calendar_month_start_date": {
-      "Sql": "SELECT CALENDAR_MONTH_START_DATE(TO_DATE('2024-01-03','YYYY-MM-DD')) FROM dual",
+      "Sql": "SELECT CALENDAR_MONTH_START_DATE(CURRENT_DATE) FROM dual",
       "Expected": null
     },
     "corr_k": {
@@ -620,6 +620,338 @@
     },
     "stats_binomial_test": {
       "Sql": "SELECT STATS_BINOMIAL_TEST(grp,1,0.5) FROM (SELECT 1 grp FROM dual UNION ALL SELECT 2 FROM dual) t",
+      "Expected": null
+    },
+    "calendar_add_days": {
+      "Sql": "SELECT CALENDAR_ADD_DAYS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "calendar_add_months": {
+      "Sql": "SELECT CALENDAR_ADD_MONTHS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "calendar_add_quarters": {
+      "Sql": "SELECT CALENDAR_ADD_QUARTERS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "calendar_add_weeks": {
+      "Sql": "SELECT CALENDAR_ADD_WEEKS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "calendar_add_years": {
+      "Sql": "SELECT CALENDAR_ADD_YEARS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "calendar_day": {
+      "Sql": "SELECT CALENDAR_DAY(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_day_of_month": {
+      "Sql": "SELECT CALENDAR_DAY_OF_MONTH(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_day_of_quarter": {
+      "Sql": "SELECT CALENDAR_DAY_OF_QUARTER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_day_of_week": {
+      "Sql": "SELECT CALENDAR_DAY_OF_WEEK(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_day_of_year": {
+      "Sql": "SELECT CALENDAR_DAY_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_month": {
+      "Sql": "SELECT CALENDAR_MONTH(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_month_end_date": {
+      "Sql": "SELECT CALENDAR_MONTH_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_month_of_quarter": {
+      "Sql": "SELECT CALENDAR_MONTH_OF_QUARTER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_month_of_year": {
+      "Sql": "SELECT CALENDAR_MONTH_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_quarter": {
+      "Sql": "SELECT CALENDAR_QUARTER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_quarter_end_date": {
+      "Sql": "SELECT CALENDAR_QUARTER_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_quarter_of_year": {
+      "Sql": "SELECT CALENDAR_QUARTER_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_quarter_start_date": {
+      "Sql": "SELECT CALENDAR_QUARTER_START_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_week": {
+      "Sql": "SELECT CALENDAR_WEEK(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_week_end_date": {
+      "Sql": "SELECT CALENDAR_WEEK_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_week_of_year": {
+      "Sql": "SELECT CALENDAR_WEEK_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_week_start_date": {
+      "Sql": "SELECT CALENDAR_WEEK_START_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_year": {
+      "Sql": "SELECT CALENDAR_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_year_end_date": {
+      "Sql": "SELECT CALENDAR_YEAR_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_year_number": {
+      "Sql": "SELECT CALENDAR_YEAR_NUMBER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "calendar_year_start_date": {
+      "Sql": "SELECT CALENDAR_YEAR_START_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_add_days": {
+      "Sql": "SELECT FISCAL_ADD_DAYS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "fiscal_add_months": {
+      "Sql": "SELECT FISCAL_ADD_MONTHS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "fiscal_add_quarters": {
+      "Sql": "SELECT FISCAL_ADD_QUARTERS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "fiscal_add_weeks": {
+      "Sql": "SELECT FISCAL_ADD_WEEKS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "fiscal_add_years": {
+      "Sql": "SELECT FISCAL_ADD_YEARS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "fiscal_day": {
+      "Sql": "SELECT FISCAL_DAY(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_day_of_month": {
+      "Sql": "SELECT FISCAL_DAY_OF_MONTH(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_day_of_quarter": {
+      "Sql": "SELECT FISCAL_DAY_OF_QUARTER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_day_of_week": {
+      "Sql": "SELECT FISCAL_DAY_OF_WEEK(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_day_of_year": {
+      "Sql": "SELECT FISCAL_DAY_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_month": {
+      "Sql": "SELECT FISCAL_MONTH(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_month_end_date": {
+      "Sql": "SELECT FISCAL_MONTH_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_month_of_quarter": {
+      "Sql": "SELECT FISCAL_MONTH_OF_QUARTER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_month_of_year": {
+      "Sql": "SELECT FISCAL_MONTH_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_month_start_date": {
+      "Sql": "SELECT FISCAL_MONTH_START_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_quarter": {
+      "Sql": "SELECT FISCAL_QUARTER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_quarter_end_date": {
+      "Sql": "SELECT FISCAL_QUARTER_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_quarter_of_year": {
+      "Sql": "SELECT FISCAL_QUARTER_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_quarter_start_date": {
+      "Sql": "SELECT FISCAL_QUARTER_START_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_week": {
+      "Sql": "SELECT FISCAL_WEEK(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_week_end_date": {
+      "Sql": "SELECT FISCAL_WEEK_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_week_of_year": {
+      "Sql": "SELECT FISCAL_WEEK_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_week_start_date": {
+      "Sql": "SELECT FISCAL_WEEK_START_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_year": {
+      "Sql": "SELECT FISCAL_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_year_end_date": {
+      "Sql": "SELECT FISCAL_YEAR_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_year_number": {
+      "Sql": "SELECT FISCAL_YEAR_NUMBER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "fiscal_year_start_date": {
+      "Sql": "SELECT FISCAL_YEAR_START_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_add_days": {
+      "Sql": "SELECT RETAIL_ADD_DAYS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "retail_add_months": {
+      "Sql": "SELECT RETAIL_ADD_MONTHS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "retail_add_quarters": {
+      "Sql": "SELECT RETAIL_ADD_QUARTERS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "retail_add_weeks": {
+      "Sql": "SELECT RETAIL_ADD_WEEKS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "retail_add_years": {
+      "Sql": "SELECT RETAIL_ADD_YEARS(CURRENT_DATE, 1) FROM dual",
+      "Expected": null
+    },
+    "retail_day": {
+      "Sql": "SELECT RETAIL_DAY(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_day_exists": {
+      "Sql": "SELECT RETAIL_DAY_EXISTS(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_day_of_month": {
+      "Sql": "SELECT RETAIL_DAY_OF_MONTH(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_day_of_quarter": {
+      "Sql": "SELECT RETAIL_DAY_OF_QUARTER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_day_of_week": {
+      "Sql": "SELECT RETAIL_DAY_OF_WEEK(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_day_of_year": {
+      "Sql": "SELECT RETAIL_DAY_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_month": {
+      "Sql": "SELECT RETAIL_MONTH(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_month_end_date": {
+      "Sql": "SELECT RETAIL_MONTH_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_month_of_quarter": {
+      "Sql": "SELECT RETAIL_MONTH_OF_QUARTER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_month_of_year": {
+      "Sql": "SELECT RETAIL_MONTH_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_month_start_date": {
+      "Sql": "SELECT RETAIL_MONTH_START_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_quarter": {
+      "Sql": "SELECT RETAIL_QUARTER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_quarter_end_date": {
+      "Sql": "SELECT RETAIL_QUARTER_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_quarter_of_year": {
+      "Sql": "SELECT RETAIL_QUARTER_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_quarter_start_date": {
+      "Sql": "SELECT RETAIL_QUARTER_START_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_week": {
+      "Sql": "SELECT RETAIL_WEEK(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_week_end_date": {
+      "Sql": "SELECT RETAIL_WEEK_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_week_of_month": {
+      "Sql": "SELECT RETAIL_WEEK_OF_MONTH(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_week_of_quarter": {
+      "Sql": "SELECT RETAIL_WEEK_OF_QUARTER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_week_of_year": {
+      "Sql": "SELECT RETAIL_WEEK_OF_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_week_start_date": {
+      "Sql": "SELECT RETAIL_WEEK_START_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_year": {
+      "Sql": "SELECT RETAIL_YEAR(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_year_end_date": {
+      "Sql": "SELECT RETAIL_YEAR_END_DATE(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_year_number": {
+      "Sql": "SELECT RETAIL_YEAR_NUMBER(CURRENT_DATE) FROM dual",
+      "Expected": null
+    },
+    "retail_year_start_date": {
+      "Sql": "SELECT RETAIL_YEAR_START_DATE(CURRENT_DATE) FROM dual",
       "Expected": null
     }
   },

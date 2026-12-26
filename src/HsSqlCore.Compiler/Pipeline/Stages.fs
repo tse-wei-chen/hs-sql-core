@@ -197,7 +197,7 @@ module internal RewriteStages =
             | None when InventoryCalls.contains sourceTool sourceName ->
                 if sourceTool <> targetTool then compilationError (sourceName + " is native-only.")
                 if not (InventoryCalls.accepts sourceTool sourceName arguments.Length) then
-                    compilationError (sourceName + " has no inventory contract for this argument count.")
+                    compilationError ("SQL capability 'function." + sourceName.ToLowerInvariant() + "' has no inventory contract for this argument count.")
                 if call.IsDistinct || not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then
                     compilationError (sourceName + " does not support aggregate modifiers.")
                 canonicalCall call (InventoryCalls.canonical sourceTool sourceName) arguments
