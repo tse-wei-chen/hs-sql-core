@@ -2307,6 +2307,18 @@
     "cv": {
       "Sql": "SELECT CV(keyval) FROM dual",
       "Expected": "1"
+    },
+    "presentv": {
+      "Sql": "SELECT PRESENTV(cellval,7,9) FROM dual",
+      "Expected": "7"
+    },
+    "presentnnv": {
+      "Sql": "SELECT PRESENTNNV(cellval,7,9) FROM dual",
+      "Expected": "7"
+    },
+    "approx_percentile": {
+      "Sql": "SELECT APPROX_PERCENTILE(0.5) FROM dual",
+      "Expected": "7"
     }
   },
   "Sqlite": {

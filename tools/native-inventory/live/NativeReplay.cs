@@ -273,13 +273,24 @@ internal static class NativeReplay
                             pg.AllResultTypesAreUnknown = true;
                         command.CommandTimeout = 10;
                         command.CommandText = sql;
-                        if (provider == "Oracle" && name is ("classifier" or "match_number" or "first" or "last" or "prev" or "next" or "sys_connect_by_path" or "cv"))
+                        if (provider == "Oracle" && name is ("classifier" or "match_number" or "first" or "last" or "prev" or "next" or "sys_connect_by_path" or "cv" or "presentv" or "presentnnv" or "approx_percentile"))
                         {
                             // Only the expression comes from Core. Supply the required Oracle query context.
                             var start = sql.IndexOf(name + "(", StringComparison.OrdinalIgnoreCase);
                             var call = sql[start..(sql.IndexOf(')', start) + 1)];
                             if (name == "sys_connect_by_path")
-                                command.CommandText = $"SELECT {call} FROM (SELECT 'root' labelval, '/' sepval, 1 id FROM dual) START WITH id=1 CONNECT BY PRIOR id=id-1";
+                                {
+                                // Oracle requires a constant separator, supplied by this test harness.
+                                call = System.Text.RegularExpressions.Regex.Replace(call, "(?i)\"?sepval\"?", "'/'");
+                                command.CommandText = $"SELECT {call} FROM (SELECT 'root' labelval, 1 id FROM dual) START WITH id=1 CONNECT BY PRIOR id=id-1";
+                            }
+                            else if (name == "approx_percentile")
+                                command.CommandText = $"SELECT {call} WITHIN GROUP (ORDER BY v) FROM (SELECT 7 v FROM dual)";
+                            else if (name is ("presentv" or "presentnnv"))
+                            {
+                                call = System.Text.RegularExpressions.Regex.Replace(call, "(?i)\"?cellval\"?", "cellval[1]");
+                                command.CommandText = $"SELECT cellval FROM (SELECT 1 keyval, 5 cellval FROM dual) MODEL DIMENSION BY (keyval) MEASURES (cellval) RULES (cellval[1] = {call})";
+                            }
                             else if (name == "cv")
                                 command.CommandText = $"SELECT val FROM (SELECT 1 keyval, 0 val FROM dual) MODEL DIMENSION BY (keyval) MEASURES (val) RULES (val[1] = {call})";
                             else
