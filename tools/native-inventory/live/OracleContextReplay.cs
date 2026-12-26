@@ -8,7 +8,7 @@ internal static class OracleContextReplay
     // These full statements exercise server grammar separately from scalar compilation.
     public static async Task Run(DbConnection db, string version)
     {
-        var required = new HashSet<string> { "xmlcast", "json_transform", "qualify", "collate", "columns", "make_ref", "csconvert", "approx_sum", "approx_count", "approx_rank", "cluster_id", "cluster_probability", "cluster_set", "cluster_distance", "cluster_details", "feature_id", "feature_value", "feature_set", "feature_details", "prediction", "prediction_probability", "prediction_details", "prediction_set", "prediction_cost", "prediction_bounds", "domain_check", "domain_check_type", "hier_caption", "hier_child_count", "hier_depth", "hier_description", "hier_level", "hier_member_name", "hier_member_unique_name", "hier_order", "share_of", "lag_diff", "lag_diff_percent", "lead_diff", "lead_diff_percent", "average_rank", "sys_dburigen", "sys_fnmatches", "sys_fnreplace", "sys_op_vecbit", "sys_op_distinct", "sys_xqformatnum", "sys_xqresvuri", "sys_xqllnmfrmqnm", "sys_xqnspfrmqnm", "object2xml", "lob_value", "oson", "sys_jsonconvscalar", "sys_cons_any_scalar", "sys_get_any_scalar" };
+        var required = new HashSet<string> { "hextoref", "sys_xqdurdiv", "sys_xq_nrng", "xmlexists2", "xmlcast", "json_transform", "qualify", "collate", "columns", "make_ref", "csconvert", "approx_sum", "approx_count", "approx_rank", "cluster_id", "cluster_probability", "cluster_set", "cluster_distance", "cluster_details", "feature_id", "feature_value", "feature_set", "feature_details", "prediction", "prediction_probability", "prediction_details", "prediction_set", "prediction_cost", "prediction_bounds", "domain_check", "domain_check_type", "hier_caption", "hier_child_count", "hier_depth", "hier_description", "hier_level", "hier_member_name", "hier_member_unique_name", "hier_order", "share_of", "lag_diff", "lag_diff_percent", "lead_diff", "lead_diff_percent", "average_rank", "sys_dburigen", "sys_fnmatches", "sys_fnreplace", "sys_op_vecbit", "sys_op_distinct", "sys_xqformatnum", "sys_xqresvuri", "sys_xqllnmfrmqnm", "sys_xqnspfrmqnm", "object2xml", "lob_value", "oson", "sys_jsonconvscalar", "sys_cons_any_scalar", "sys_get_any_scalar" };
         var evidence = new List<string>();
         var cases = new (string Name, string Sql, string Expected)[]
         {
@@ -72,7 +72,7 @@ internal static class OracleContextReplay
             ("sys_op_part_id", "SELECT CASE WHEN SYS_OP_PART_ID(ROWID) IS NOT NULL THEN 1 ELSE 0 END FROM replay_items", "1"),
             ("sys_op_oidvalue", "SELECT CASE WHEN SYS_OP_OIDVALUE(REF(t)) IS NOT NULL THEN 1 ELSE 0 END FROM replay_pk t", "1"),
             ("sys_xmlinstr", "SELECT SYS_XMLINSTR(doc,'/r/a') FROM replay_objects", "1"),
-            ("sys_xmlcontains", "SELECT CASE WHEN SYS_XMLCONTAINS(doc,'/r/a') THEN 1 ELSE 0 END FROM replay_objects", "1"),
+            ("sys_xmlcontains", "SELECT CASE WHEN SYS_XMLCONTAINS('/r/a',doc) THEN 1 ELSE 0 END FROM replay_objects", "1"),
             ("sys_xqindxof", "SELECT XMLCAST(SYS_XQINDXOF(tokens,XMLQUERY('\"ab\"' RETURNING CONTENT),NULL) AS NUMBER) FROM replay_sequences", "1"),
             ("sys_xqformatnum", "SELECT SYS_XQFORMATNUM(aval,'00') FROM replay_codes", "65"),
             ("sys_xqresvuri", "SELECT SYS_XQRESVURI('a','https://example.invalid/') FROM dual", "https://example.invalid/a"),
@@ -80,21 +80,21 @@ internal static class OracleContextReplay
             ("sys_xqnspfrmqnm", "SELECT SYS_XQNSPFRMQNM(SYS_XQFNQNM('urn:test','v')) FROM dual", "urn:test"),
             ("sys_xqnsp4pfx", "SELECT SYS_XQNSP4PFX('p',XMLTYPE('<p:r xmlns:p=\"urn:test\"/>')) FROM dual", "urn:test"),
             ("sys_xqrslvqnm", "SELECT CASE WHEN SYS_XQRSLVQNM('p:r',XMLTYPE('<p:r xmlns:p=\"urn:test\"/>')) IS NOT NULL THEN 1 ELSE 0 END FROM dual", "1"),
-            ("sys_xqfnpredtruth", "SELECT CASE WHEN SYS_XQFNPREDTRUTH(aval,aval) THEN 1 ELSE 0 END FROM replay_codes", "1"),
+            ("sys_xqfnpredtruth", "SELECT CASE WHEN SYS_XQFNPREDTRUTH(aval,1) THEN 1 ELSE 0 END FROM replay_codes", "1"),
             ("sys_xqdurdiv", "SELECT SYS_XQDURDIV(INTERVAL '2' DAY, INTERVAL '1' DAY) FROM dual", "2"),
-            ("sys_xqfndatim", "SELECT CASE WHEN SYS_XQFNDATIM(DATE '2024-01-01',INTERVAL '12' HOUR) IS NOT NULL THEN 1 ELSE 0 END FROM dual", "1"),
+            ("sys_xqfndatim", "SELECT CASE WHEN SYS_XQFNDATIM(TIMESTAMP '2024-01-01 00:00:00 +00:00',TIMESTAMP '2024-01-01 12:00:00 +00:00') IS NOT NULL THEN 1 ELSE 0 END FROM dual", "1"),
             ("sys_xqdfltcolation", "SELECT CASE WHEN SYS_XQDFLTCOLATION() IS NOT NULL THEN 1 ELSE 0 END FROM dual", "1"),
             ("sys_xqlang", "SELECT CASE WHEN SYS_XQLANG('en',XMLTYPE('<r xml:lang=\"en\"/>')) THEN 1 ELSE 0 END FROM dual", "1"),
             ("sys_xq_nrng", "SELECT CASE WHEN SYS_XQ_NRNG(1,2) IS NOT NULL THEN 1 ELSE 0 END FROM dual", "1"),
             ("object2xml", "SELECT CASE WHEN OBJECT2XML(itemval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xquery", "1"),
-            ("xmlqueryval", "SELECT XMLCAST(XMLQUERYVAL('7' RETURNING CONTENT) AS NUMBER) FROM dual", "7"),
+            ("xmlqueryval", "SELECT XMLCAST(XMLQUERYVAL(seven RETURNING CONTENT) AS NUMBER) FROM replay_xquery", "7"),
             ("xmlexists2", "SELECT CASE WHEN XMLEXISTS2('/r/a' PASSING doc) THEN 1 ELSE 0 END FROM replay_objects", "1"),
             ("lob_value", "SELECT DBMS_LOB.SUBSTR(LOB_VALUE(firstval),3,1) FROM replay_lobs", "one"),
             ("json_check", "SELECT CASE WHEN JSON_CHECK(arr) THEN 1 ELSE 0 END FROM replay_objects", "1"),
             ("json_cast", "SELECT JSON_CAST(oneval, NUMBER) FROM replay_objects", "1"),
             ("oson", "SELECT CASE WHEN OSON(arr) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects", "1"),
             ("sys_jsonconvscalar", "SELECT CASE WHEN SYS_JSONCONVSCALAR(oneval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects", "1"),
-            ("sys_dom_compare", "SELECT SYS_DOM_COMPARE(oneval,oneval) FROM replay_objects", "0"),
+            ("sys_dom_compare", "SELECT SYS_DOM_COMPARE(doc,doc) FROM replay_objects", "0"),
             ("sys_cons_any_scalar", "SELECT CASE WHEN SYS_CONS_ANY_SCALAR(7) IS NOT NULL THEN 1 ELSE 0 END FROM dual", "1"),
             ("sys_get_any_scalar", "SELECT SYS_GET_ANY_SCALAR(SYS_CONS_ANY_SCALAR(7)) FROM dual", "7"),
             ("hextoref", "SELECT COUNT(*) FROM replay_items t JOIN replay_refs r ON REF(t) = HEXTOREF(r.refhex) WHERE t.item_id=7", "1"),

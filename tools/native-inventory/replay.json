@@ -1951,7 +1951,7 @@
       "ExpectedRows": 1
     },
     "hextoref": {
-      "Sql": "SELECT CASE WHEN REFTOHEX(HEXTOREF(refhex)) = refhex THEN 1 ELSE 0 END FROM replay_refs",
+      "Sql": "SELECT CASE WHEN itemref = HEXTOREF(refhex) THEN 1 ELSE 0 END FROM replay_refs",
       "Expected": "1"
     },
     "rawtoref": {
@@ -2319,6 +2319,50 @@
     "approx_percentile": {
       "Sql": "SELECT APPROX_PERCENTILE(0.5) FROM dual",
       "Expected": "7"
+    },
+    "csconvert": {
+      "Sql": "SELECT CSCONVERT('abc', 'NCHAR_CS') FROM dual",
+      "Expected": "abc"
+    },
+    "sys_fnmatches": {
+      "Sql": "SELECT CASE WHEN SYS_FNMATCHES('abc','a.*') THEN 1 ELSE 0 END FROM dual",
+      "Expected": "1"
+    },
+    "sys_fnreplace": {
+      "Sql": "SELECT SYS_FNREPLACE('abc','a','x') FROM dual",
+      "Expected": "xbc"
+    },
+    "sys_op_distinct": {
+      "Sql": "SELECT CASE WHEN SYS_OP_DISTINCT(1,2) THEN 1 ELSE 0 END FROM dual",
+      "Expected": "1"
+    },
+    "sys_xqformatnum": {
+      "Sql": "SELECT SYS_XQFORMATNUM(aval,'00') FROM replay_codes",
+      "Expected": "65"
+    },
+    "sys_xqresvuri": {
+      "Sql": "SELECT SYS_XQRESVURI('a','https://example.invalid/') FROM dual",
+      "Expected": "https://example.invalid/a"
+    },
+    "sys_xq_nrng": {
+      "Sql": "SELECT CASE WHEN SYS_XQ_NRNG(1,2) IS NOT NULL THEN 1 ELSE 0 END FROM dual",
+      "Expected": "1"
+    },
+    "object2xml": {
+      "Sql": "SELECT CASE WHEN OBJECT2XML(itemval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xquery",
+      "Expected": "1"
+    },
+    "oson": {
+      "Sql": "SELECT CASE WHEN OSON(arr) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+      "Expected": "1"
+    },
+    "sys_jsonconvscalar": {
+      "Sql": "SELECT CASE WHEN SYS_JSONCONVSCALAR(oneval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+      "Expected": "1"
+    },
+    "sys_cons_any_scalar": {
+      "Sql": "SELECT CASE WHEN SYS_CONS_ANY_SCALAR(7) IS NOT NULL THEN 1 ELSE 0 END FROM dual",
+      "Expected": "1"
     }
   },
   "Sqlite": {
