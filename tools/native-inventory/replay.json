@@ -2265,7 +2265,7 @@
       "ExpectedRows": 1
     },
     "sys_xqmknoderef": {
-      "Sql": "SELECT SYS_XQMKNODEREF(docnode,elem) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQMKNODEREF(elem) FROM replay_xquery",
       "ExpectedRows": 1
     },
     "sys_xqseq2con": {

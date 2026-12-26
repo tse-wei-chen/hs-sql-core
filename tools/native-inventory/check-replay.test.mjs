@@ -43,3 +43,14 @@ test('rejects inconsistent evidence for pending and passing calls',()=>{
   assert.throws(()=>check({Pending:['f']},{...row,status:'RowCountChecked',rows:-1},
     {Sql:fixture.Sql,ExpectedRows:-1}),/invalid row count/)
 })
+
+test('Oracle rejected calls require matching direct SQL evidence',()=>{
+  const input='SELECT SYS_XQFNROOT(node_ref) FROM replay_nodes'
+  const problem='ORA-19226: XPTY0006'
+  const actual={provider:'Oracle',name:'sys_xqfnroot',status:'ExecutionFailed',input,sql:input,executedSql:input,rows:0,problem,nativeProblem:problem}
+  const run=change=>checkReplay('Oracle',{PendingSys:[actual.name]},{[actual.name]:{Sql:input,ExpectedRows:1}},[{...actual,...change}])
+  run({})
+  assert.throws(()=>run({nativeProblem:null}))
+  assert.throws(()=>run({rows:1}))
+  assert.throws(()=>run({problem:'ORA-00942:',nativeProblem:'ORA-00942:'}))
+})

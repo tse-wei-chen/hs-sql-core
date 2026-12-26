@@ -223,7 +223,7 @@ internal static class NativeReplay
         if (fixtures.Keys.Except(names).Any()) throw new InvalidDataException("Unknown replay fixture");
         foreach (var name in names.Order())
         {
-            string? sql = null, problem = null, executedSql = null;
+            string? sql = null, problem = null, executedSql = null, nativeProblem = null;
             var status = "Pending";
             int rows = 0;
             if (fixtures.TryGetValue(name, out var fixture))
@@ -327,6 +327,23 @@ internal static class NativeReplay
                 }
                 catch (Exception e)
                 {
+                    if (provider == "Oracle" && e is OracleException && executedSql != null &&
+                        name is ("sys_xqbaseuri" or "sys_xqdocuri" or "sys_xqfnroot" or "sys_xqmknoderef"))
+                    {
+                        // Run the reviewed literal input independently of the renderer.
+                        await using var control = db.CreateCommand();
+                        control.CommandText = fixture.Sql;
+                        control.CommandTimeout = 10;
+                        try
+                        {
+                            await using var direct = await control.ExecuteReaderAsync();
+                            while (await direct.ReadAsync()) { }
+                        }
+                        catch (OracleException oracle)
+                        {
+                            nativeProblem = oracle.Message.Replace("\r", "").Replace("\n", " ");
+                        }
+                    }
                     status = sql == null ? "CompileFailed" : "ExecutionFailed";
                     problem = e.Message.Replace("\r", "").Replace("\n", " ");
                 }
@@ -338,7 +355,7 @@ internal static class NativeReplay
             }
             else if (provider == "Sqlite" && !available.Contains(name)) status = "NotInPragma";
             if (db.State != System.Data.ConnectionState.Open) throw new InvalidOperationException($"Replay lost the {provider} session at {name}: {problem}");
-            results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,executedSql,problem}));
+            results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,executedSql,nativeProblem,problem}));
             Console.WriteLine($"REPLAY {name} {status} {rows} {problem}");
         }
         if (provider == "Postgres")

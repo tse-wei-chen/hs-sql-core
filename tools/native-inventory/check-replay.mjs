@@ -1,5 +1,37 @@
 import assert from 'node:assert/strict'
 
+// Negative controls only for these exact Oracle inputs. Keep ExecutionFailed in the report.
+const oracleControls = new Map([
+  [
+    "sys_xqbaseuri",
+    {
+      "sql": "SELECT SYS_XQBASEURI(node_ref) FROM replay_nodes",
+      "code": "ORA-19226:"
+    }
+  ],
+  [
+    "sys_xqdocuri",
+    {
+      "sql": "SELECT SYS_XQDOCURI(node_ref) FROM replay_nodes",
+      "code": "ORA-19226:"
+    }
+  ],
+  [
+    "sys_xqfnroot",
+    {
+      "sql": "SELECT SYS_XQFNROOT(node_ref) FROM replay_nodes",
+      "code": "ORA-19226:"
+    }
+  ],
+  [
+    "sys_xqmknoderef",
+    {
+      "sql": "SELECT SYS_XQMKNODEREF(elem) FROM replay_xquery",
+      "code": "ORA-00938:"
+    }
+  ]
+])
+
 export function checkReplay(provider, baseline, fixtures, rows) {
   const byName = new Map(rows.map(row=>[row.name,row]))
   const names = Object.values(baseline).flatMap(group=>Array.isArray(group)?group:Object.keys(group))
@@ -27,6 +59,14 @@ export function checkReplay(provider, baseline, fixtures, rows) {
     if (status==='ExecutionFailed') {
       // Preserve known server errors as failures. An unrelated error must fail CI.
       const known = baseline.ExecutionFailed?.[name]
+      const control = provider==='Oracle' && oracleControls.get(name)
+      if (control && !known) {
+        assert.equal(row.input,control.sql,id+' changed negative control')
+        assert.equal(row.executedSql,row.sql,id+' changed rendered command')
+        assert.equal(row.rows,0,id+' partial result')
+        assert(problem?.startsWith(control.code) && row.nativeProblem===problem,id+' native error differs: '+problem)
+        continue
+      }
       assert(known && known===problem,id+' unexpected execution failure: '+problem)
       continue
     }
