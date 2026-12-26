@@ -217,20 +217,20 @@ module internal InventoryCalls =
             // are not a reason to disable a whole function.
             let target = nonNull profile
             match provider, target.ServerVersion, name with
-            | Sqlite, _, "SOUNDEX" when target.GetSessionSetting("SQLITE_SOUNDEX") <> "1" ->
+            | SqlAgentToolType.Sqlite, _, "SOUNDEX" when target.GetSessionSetting("SQLITE_SOUNDEX") <> "1" ->
                 "SQLite SOUNDEX requires SQLITE_SOUNDEX=1 on a build that registers the function."
             | _, null, _ -> null
-            | Postgres, v, ("ACLINSERT" | "ACLREMOVE") when v.Major = 17 ->
+            | SqlAgentToolType.Postgres, v, ("ACLINSERT" | "ACLREMOVE") when v.Major = 17 ->
                 name + " is no longer supported by PostgreSQL 17."
-            | Postgres, v, ("SHELL_IN" | "SHELL_OUT") when v.Major = 17 ->
+            | SqlAgentToolType.Postgres, v, ("SHELL_IN" | "SHELL_OUT") when v.Major = 17 ->
                 name + " is a PostgreSQL shell type handler without a callable scalar representation."
-            | Postgres, v, "XMLVALIDATE" when v.Major = 17 ->
+            | SqlAgentToolType.Postgres, v, "XMLVALIDATE" when v.Major = 17 ->
                 "PostgreSQL 17 does not implement XMLVALIDATE."
-            | Postgres, v, "BTVARSTREQUALIMAGE" when v.Major = 17 ->
+            | SqlAgentToolType.Postgres, v, "BTVARSTREQUALIMAGE" when v.Major = 17 ->
                 "BTVARSTREQUALIMAGE requires the collation provided by the B-tree access method."
-            | Firebird, v, ("BIN_SHL_ROT" | "BIN_SHR_ROT") when v.Major = 5 && v.Minor = 0 ->
+            | SqlAgentToolType.Firebird, v, ("BIN_SHL_ROT" | "BIN_SHR_ROT") when v.Major = 5 && v.Minor = 0 ->
                 name + " is absent from Firebird 5.0 SQL. Use explicit shifts and a width mask."
-            | Oracle, v, _ when v.Major = 23 && v.Minor = 26 ->
+            | SqlAgentToolType.Oracle, v, _ when v.Major = 23 && v.Minor = 26 ->
                 match name with
                 | "ORA_DST_AFFECTED" | "ORA_DST_CONVERT" | "ORA_DST_ERROR" ->
                     if target.GetSessionSetting("ORACLE_DST_PREPARE") = "1" then null
