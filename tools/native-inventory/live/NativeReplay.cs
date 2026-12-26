@@ -40,6 +40,11 @@ internal static class NativeReplay
                 CREATE TEMP SEQUENCE replay_seq;
                 SELECT nextval('replay_seq');
                 CREATE TEMP TABLE replay_parts(i int) PARTITION BY RANGE(i);
+                CREATE TEMP TABLE replay_freq AS SELECT k % 3 AS a, k % 3 AS b FROM generate_series(1,90) AS k;
+                CREATE STATISTICS replay_freq_mcv (mcv) ON a,b FROM replay_freq;
+                ANALYZE replay_freq;
+                CREATE TEMP VIEW replay_mcv AS SELECT d.stxdmcv FROM pg_statistic_ext_data d
+                  JOIN pg_statistic_ext s ON s.oid=d.stxoid WHERE s.stxrelid='replay_freq'::regclass;
                 CREATE TEMP VIEW replay AS SELECT 1::integer AS i, 2::integer AS j,
                   'low'::pg_temp.mood AS lo, 'high'::pg_temp.mood AS hi,
                   XMLPARSE(DOCUMENT '<root/>') AS xmldoc, 'hash_parts'::regclass AS hashid,
@@ -78,6 +83,12 @@ internal static class NativeReplay
                 try { await Setup(sql); }
                 catch (OracleException ex) { Console.WriteLine($"Fixture unavailable: {ex.Message.Split('\n')[0]}"); }
             }
+            await OracleFixture("CREATE TYPE replay_item AS OBJECT (item_id NUMBER)");
+            await OracleFixture("CREATE TABLE replay_items OF replay_item");
+            await OracleFixture("INSERT INTO replay_items VALUES (replay_item(7))");
+            await OracleFixture("CREATE VIEW replay_refs AS SELECT REF(t) itemref, REFTOHEX(REF(t)) refhex, HEXTORAW(REFTOHEX(REF(t))) refraw FROM replay_items t");
+            await OracleFixture("CREATE VIEW replay_quantiles AS SELECT APPROX_PERCENTILE_DETAIL(7) detailval FROM dual");
+            await OracleFixture("CREATE VIEW replay_lobs AS SELECT TO_CLOB('one') firstval, TO_CLOB('two') secondval, TO_BLOB(HEXTORAW('4142')) payload FROM dual");
             await OracleFixture("CREATE TYPE replay_numbers AS TABLE OF NUMBER");
             await OracleFixture("CREATE VIEW replay_sets AS SELECT replay_numbers(1,2,2) collectionval FROM dual");
             await OracleFixture("CREATE VIEW replay_buckets AS SELECT DATE '2024-01-03' dt, INTERVAL '1' DAY bucketwidth FROM dual");

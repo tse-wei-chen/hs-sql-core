@@ -950,6 +950,25 @@ module internal RewriteRenderer =
             "XMLEXISTS(" + render path + " PASSING " + render value + ")"
         | PostgreSql, ("TIME" | "VARCHAR"), _ ->
             "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
+        | Oracle, "VALIDATE_CONVERSION", [value; target] ->
+            match Expr.unspan target with
+            | Literal(ScalarValue.Text "NUMBER") -> "VALIDATE_CONVERSION(" + render value + " AS NUMBER)"
+            | _ -> fail "Invalid Oracle conversion type."
+        | Oracle, ("FUZZY_MATCH" | "PHONIC_ENCODE"), algorithm :: operands when
+                (original = "FUZZY_MATCH" && operands.Length = 2) ||
+                (original = "PHONIC_ENCODE" && operands.Length = 1) ->
+            let token =
+                match Expr.unspan algorithm with
+                | Column id | BoundColumn(id, _) ->
+                    match Identifier.parts id with
+                    | [part] when not part.WasQuoted -> part.Value.ToUpperInvariant()
+                    | _ -> fail "An unquoted data quality algorithm is required."
+                | _ -> fail "An Oracle data quality algorithm is required."
+            match original, token with
+            | "FUZZY_MATCH", ("LEVENSHTEIN" | "DAMERAU_LEVENSHTEIN" | "JARO_WINKLER")
+            | "PHONIC_ENCODE", ("DOUBLE_METAPHONE" | "DOUBLE_METAPHONE_ALT") ->
+                original + "(" + token + ", " + joinDocuments ctx ", " (operands |> List.map render) + ")"
+            | _ -> fail "Unsupported Oracle data quality algorithm."
         | Oracle, "TIME_BUCKET", [value; width; origin; boundary] ->
             let edge =
                 match Expr.unspan boundary with

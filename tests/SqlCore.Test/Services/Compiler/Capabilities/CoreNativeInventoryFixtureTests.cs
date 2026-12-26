@@ -237,6 +237,22 @@ public sealed class CoreNativeInventoryFixtureTests
         Assert.Contains(expected, result.Sql);
     }
 
+    [Theory]
+    [InlineData("VALIDATE_CONVERSION", "'123' AS NUMBER", " AS NUMBER)", 1)]
+    [InlineData("PHONIC_ENCODE", "DOUBLE_METAPHONE, 'smith'", "(DOUBLE_METAPHONE, ", 1)]
+    [InlineData("FUZZY_MATCH", "LEVENSHTEIN, 'abc', 'def'", "(LEVENSHTEIN, ", 2)]
+    public void OracleNativeKeywordsKeepDataBound(string name, string args, string expected, int count)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(23, 0), null, null,
+            new Dictionary<string,string> { ["NATIVE_" + name] = "1" });
+        var input = SqlDocument.ParseQuery($"SELECT {name}({args}) FROM dual", provider);
+        var command = SqlCoreFacade.CompileQuery(input, provider, new SqlPlanValidationContext("inventory"),
+            new SqlExecutionPlanPolicy(), profile);
+        Assert.Contains(expected, command.Sql);
+        Assert.Equal(count, command.Parameters.Length);
+    }
+
     public static IEnumerable<object[]> InventoryProbes()
     {
         using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly

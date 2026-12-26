@@ -795,7 +795,24 @@ module internal RewriteParser =
         let named value = simpleName.Equals(value, StringComparison.OrdinalIgnoreCase)
         let opening = cursor.Current
         expectSymbol '(' cursor
-        if cursor.Dialect = SourceDialect.PostgreSql && named "XMLEXISTS" then
+        if cursor.Dialect = SourceDialect.Oracle && named "VALIDATE_CONVERSION" then
+            let value = parseExpression cursor
+            let arguments =
+                if acceptKeyword "AS" cursor then
+                    match cursor.Take().Kind with
+                    | Identifier(raw, false) | Keyword raw when raw.Equals("NUMBER", StringComparison.OrdinalIgnoreCase) ->
+                        [value; Literal(ScalarValue.Text "NUMBER")]
+                    | _ -> fail opening "Only AS NUMBER is supported for VALIDATE_CONVERSION"
+                else [value]
+            expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = arguments
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.PostgreSql && named "XMLEXISTS" then
             let path = parseExpression cursor
             if not (acceptSymbol ',' cursor) then
                 match cursor.Take().Kind with

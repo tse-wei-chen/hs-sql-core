@@ -60,14 +60,22 @@ internal static class GrammarReplay
                     values.Add(Convert.ToInt32(reader.GetValue(0)));
                     values.Add(Convert.ToInt32(reader.GetValue(1)));
                 }
-                else values.Add(Convert.ToInt32(reader.GetValue(reader.FieldCount-1)));
+                else if (id == "select.unpivot")
+                {
+                    // Oracle and SQL Server expose the name/value columns in opposite orders.
+                    var key = reader.GetString(reader.GetOrdinal("k")).ToUpperInvariant();
+                    var value = Convert.ToInt32(reader.GetValue(reader.GetOrdinal("v")));
+                    if ((key,value) is not (("A",7) or ("B",9))) throw new InvalidDataException(compiled.Sql);
+                    values.Add(value);
+                }
+                else values.Add(Convert.ToInt32(reader.GetValue(0)));
             }
             if (id == "select.tablesample" && provider == "Oracle")
             {
                 // SAMPLE only accepts percentages below 100. Zero rows is a legal sample.
                 if (values.Count > 1 || values.Any(x=>x != 7)) throw new InvalidDataException(compiled.Sql);
             }
-            else if (!values.Order().SequenceEqual(expected)) throw new InvalidDataException(compiled.Sql);
+            else if (id == "select.pivot" ? !values.SequenceEqual(expected) : !values.Order().SequenceEqual(expected)) throw new InvalidDataException(compiled.Sql);
             Record(id,input,compiled.Sql,"values=[" + string.Join(",",values) + "]");
         }
         if (provider == "MySQL")
@@ -108,9 +116,21 @@ internal static class GrammarReplay
                     new SqlPlanValidationContext("grammar-replay"),new SqlExecutionPlanPolicy(),null);
                 throw new InvalidDataException("Unattested MySQL sampling was accepted");
             }
-            catch (SqlCompilationException ex) when (ex.Message.Contains("HEATWAVE",StringComparison.OrdinalIgnoreCase))
+            catch (SqlParseException ex) when (ex.Message.Contains("HEATWAVE",StringComparison.OrdinalIgnoreCase))
             {
-                Record("select.tablesample",input,"","HeatWave unavailable, compilation rejected","EnvironmentBlocked");
+                // Negative engine control only. Do not claim a HeatWave profile for InnoDB.
+                await using var raw = db.CreateCommand();
+                raw.CommandText = input;
+                try
+                {
+                    await using var reader = await raw.ExecuteReaderAsync();
+                    while (await reader.ReadAsync()) { }
+                    Record("select.tablesample",input,input,"raw SQL accepted, HeatWave not attested","EnvironmentBlocked");
+                }
+                catch (MySql.Data.MySqlClient.MySqlException engine)
+                {
+                    Record("select.tablesample",input,input,$"InnoDB error {engine.Number}: {engine.Message}","EnvironmentBlocked");
+                }
             }
         }
         else if (provider != "Firebird")

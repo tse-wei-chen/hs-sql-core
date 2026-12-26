@@ -636,6 +636,10 @@
     "satisfies_hash_partition": {
       "Sql": "SELECT SATISFIES_HASH_PARTITION(hashid,j,i,i) FROM replay",
       "Expected": null
+    },
+    "pg_mcv_list_items": {
+      "Sql": "SELECT PG_MCV_LIST_ITEMS(stxdmcv) FROM replay_mcv",
+      "Expected": null
     }
   },
   "Oracle": {
@@ -1502,6 +1506,86 @@
     "time_bucket": {
       "Sql": "SELECT TIME_BUCKET(dt, bucketwidth, dt, 'START') FROM replay_buckets",
       "Expected": null
+    },
+    "fuzzy_match": {
+      "Sql": "SELECT FUZZY_MATCH(LEVENSHTEIN, 'alpha', 'alpha') FROM dual",
+      "Expected": "100"
+    },
+    "phonic_encode": {
+      "Sql": "SELECT PHONIC_ENCODE(DOUBLE_METAPHONE, 'smith') FROM dual",
+      "Expected": "SM0"
+    },
+    "validate_conversion": {
+      "Sql": "SELECT VALIDATE_CONVERSION('123' AS NUMBER) FROM dual",
+      "Expected": "1"
+    },
+    "approx_percentile_detail": {
+      "Sql": "SELECT APPROX_PERCENTILE_DETAIL(7) FROM dual",
+      "Expected": null
+    },
+    "approx_percentile_agg": {
+      "Sql": "SELECT APPROX_PERCENTILE_AGG(detailval) FROM replay_quantiles",
+      "Expected": null
+    },
+    "to_approx_percentile": {
+      "Sql": "SELECT TO_APPROX_PERCENTILE(detailval, 0.5) FROM replay_quantiles",
+      "Expected": null
+    },
+    "reftohex": {
+      "Sql": "SELECT REFTOHEX(itemref) FROM replay_refs",
+      "Expected": null
+    },
+    "reftoraw": {
+      "Sql": "SELECT REFTORAW(itemref) FROM replay_refs",
+      "Expected": null
+    },
+    "deref": {
+      "Sql": "SELECT DEREF(itemref) FROM replay_refs",
+      "Expected": null
+    },
+    "hextoref": {
+      "Sql": "SELECT HEXTOREF(refhex) FROM replay_refs",
+      "Expected": null
+    },
+    "rawtoref": {
+      "Sql": "SELECT RAWTOREF(refraw) FROM replay_refs",
+      "Expected": null
+    },
+    "xmltojson": {
+      "Sql": "SELECT XMLTOJSON(doc) FROM replay_objects",
+      "Expected": null
+    },
+    "xmlisnode": {
+      "Sql": "SELECT XMLISNODE(doc) FROM replay_objects",
+      "Expected": null
+    },
+    "extractclobxml": {
+      "Sql": "SELECT EXTRACTCLOBXML(doc) FROM replay_objects",
+      "Expected": null
+    },
+    "jsontoxml": {
+      "Sql": "SELECT JSONTOXML(arr) FROM replay_objects",
+      "Expected": null
+    },
+    "lobnvl": {
+      "Sql": "SELECT LOBNVL(firstval,secondval) FROM replay_lobs",
+      "Expected": null
+    },
+    "xmltransformblob": {
+      "Sql": "SELECT XMLTRANSFORMBLOB(doc) FROM replay_transform",
+      "Expected": null
+    },
+    "ora_normalize": {
+      "Sql": "SELECT ORA_NORMALIZE('abc') FROM dual",
+      "Expected": null
+    },
+    "sys_op_bl2r": {
+      "Sql": "SELECT SYS_OP_BL2R(payload) FROM replay_lobs",
+      "Expected": null
+    },
+    "sys_op_cl2c": {
+      "Sql": "SELECT SYS_OP_CL2C(firstval) FROM replay_lobs",
+      "Expected": null
     }
   },
   "Sqlite": {
@@ -1604,6 +1688,10 @@
     "match": {
       "Sql": "SELECT body FROM docsfts5 WHERE MATCH('hello',docsfts5)",
       "Expected": "hello world"
+    },
+    "fts5": {
+      "Sql": "SELECT FTS5(NULL)",
+      "Expected": null
     }
   },
   "Firebird": {
