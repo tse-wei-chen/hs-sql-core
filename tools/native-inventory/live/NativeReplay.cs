@@ -186,6 +186,8 @@ internal static class NativeReplay
                 """);
             await OracleFixture("CREATE VIEW replay_nodes AS SELECT t.node_ref FROM replay_xquery r, XMLTABLE('/r' PASSING r.docnode RETURNING SEQUENCE BY REF COLUMNS node_ref XMLTYPE (SEQUENCE) BY REF PATH '.') t");
             await OracleFixture("CREATE TABLE replay_items OF replay_item");
+            await OracleFixture("CREATE TABLE replay_pk OF replay_item (PRIMARY KEY (item_id)) OBJECT IDENTIFIER IS PRIMARY KEY");
+            await OracleFixture("INSERT INTO replay_pk VALUES (replay_item(7))");
             await OracleFixture("""
                 CREATE VIEW replay_patch AS SELECT XMLTYPE('<r>before</r>') source_doc,
                   XMLDIFF(XMLTYPE('<r>before</r>'), XMLTYPE('<r>after</r>')) edits FROM dual
@@ -226,6 +228,7 @@ internal static class NativeReplay
                   (SELECT BITMAP_CONSTRUCT_AGG(1) FROM dual) bitmapval FROM dual
                 """);
         }
+        if (provider == "Oracle") await OracleContextReplay.Run(db,version);
         if (provider == "Firebird")
         {
             // Only in the disposable inventory database. Never log key material.
