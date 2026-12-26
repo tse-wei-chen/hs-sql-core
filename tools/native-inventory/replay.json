@@ -57,8 +57,7 @@
     },
     "pg_available_wal_summaries": {
       "Sql": "SELECT PG_AVAILABLE_WAL_SUMMARIES()",
-      "Expected": null,
-      "ExpectedRows": 0
+      "MinimumRows": 1
     },
     "pg_config": {
       "Sql": "SELECT PG_CONFIG()",
@@ -876,6 +875,30 @@
     "jsonb_to_recordset": {
       "Sql": "SELECT JSONB_TO_RECORDSET(jbs) FROM replay",
       "Expected": "1"
+    },
+    "pg_wal_summary_contents": {
+      "Sql": "SELECT PG_WAL_SUMMARY_CONTENTS(timeline,firstlsn,lastlsn) FROM replay_summary",
+      "MinimumRows": 1
+    },
+    "pg_nextoid": {
+      "Sql": "SELECT CASE WHEN PG_NEXTOID(rel,att,idx) IS NOT NULL THEN 1 ELSE 0 END FROM replay_oid",
+      "Expected": "1"
+    },
+    "spg_poly_quad_compress": {
+      "Sql": "SELECT SPG_POLY_QUAD_COMPRESS(poly) FROM replay_shape",
+      "Expected": "(4,3),(0,0)"
+    },
+    "shell_in": {
+      "Sql": "SELECT SHELL_IN('fixture')",
+      "ExpectedError": "0A000: cannot accept a value of a shell type"
+    },
+    "shell_out": {
+      "Sql": "SELECT SHELL_OUT('')",
+      "ExpectedError": "0A000: cannot display a value of a shell type"
+    },
+    "xmlvalidate": {
+      "Sql": "SELECT XMLVALIDATE(xmldoc,relname) FROM replay",
+      "ExpectedError": "0A000: xmlvalidate is not implemented"
     }
   },
   "Oracle": {
@@ -1792,9 +1815,8 @@
       "ExpectedRows": 1
     },
     "json_id": {
-      "Sql": "SELECT JSON_ID(idtext) FROM replay_ids",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT JSON_ID(idtext) AS generated_id FROM replay_ids",
+      "Expected": "12"
     },
     "domain_order": {
       "Sql": "SELECT DOMAIN_ORDER(dt) FROM replay_objects",
@@ -2363,6 +2385,866 @@
     "sys_cons_any_scalar": {
       "Sql": "SELECT CASE WHEN SYS_CONS_ANY_SCALAR(7) IS NOT NULL THEN 1 ELSE 0 END FROM dual",
       "Expected": "1"
+    },
+    "ora_partition_validation": {
+      "Sql": "SELECT ORA_PARTITION_VALIDATION(rowid) FROM replay_partition",
+      "Expected": "1"
+    },
+    "adj_date": {
+      "Sql": "SELECT ADJ_DATE(dt) FROM replay_dates",
+      "Mode": "Compare"
+    },
+    "audit_data_share": {
+      "Sql": "SELECT AUDIT_DATA_SHARE(ownername,tabname) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "av_aggregate": {
+      "Sql": "SELECT AV_AGGREGATE(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "binding_count": {
+      "Sql": "SELECT BINDING_COUNT(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "calendar_since": {
+      "Sql": "SELECT CALENDAR_SINCE(dt,unitval,calendarval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "co_auth_ind": {
+      "Sql": "SELECT CO_AUTH_IND(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "currentv": {
+      "Sql": "SELECT CURRENTV(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "dataobj_to_mat_partition": {
+      "Sql": "SELECT DATAOBJ_TO_MAT_PARTITION(ival,jval,ival,jval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "dataobj_to_partition": {
+      "Sql": "SELECT DATAOBJ_TO_PARTITION(ival,jval,ival,jval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "etag_matches": {
+      "Sql": "SELECT ETAG_MATCHES(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "feature_compare": {
+      "Sql": "SELECT FEATURE_COMPARE() FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "get_mvispec": {
+      "Sql": "SELECT GET_MVISPEC(arr,opts,opts,opts) FROM replay_objects",
+      "Mode": "Compare"
+    },
+    "get_mvispecs": {
+      "Sql": "SELECT GET_MVISPECS(arr,opts,opts,opts) FROM replay_objects",
+      "Mode": "Compare"
+    },
+    "hier_column": {
+      "Sql": "SELECT HIER_COLUMN(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "hier_count": {
+      "Sql": "SELECT HIER_COUNT(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "hier_has_children": {
+      "Sql": "SELECT HIER_HAS_CHILDREN(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "hier_listagg": {
+      "Sql": "SELECT HIER_LISTAGG(labelval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "hier_position": {
+      "Sql": "SELECT HIER_POSITION(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "json_cast": {
+      "Sql": "SELECT JSON_CAST(oneval,opts,opts,opts) FROM replay_objects",
+      "Mode": "Compare"
+    },
+    "json_check": {
+      "Sql": "SELECT JSON_CHECK(arr,opts,opts,opts) FROM replay_objects",
+      "Mode": "Compare"
+    },
+    "json_command": {
+      "Sql": "SELECT JSON_COMMAND(arr,opts,opts,opts) FROM replay_objects",
+      "Mode": "Describe"
+    },
+    "json_execute": {
+      "Sql": "SELECT JSON_EXECUTE(arr,opts,opts,opts) FROM replay_objects",
+      "Mode": "Describe"
+    },
+    "json_mkmvi": {
+      "Sql": "SELECT JSON_MKMVI(arr,opts,opts,opts) FROM replay_objects",
+      "Mode": "Compare"
+    },
+    "json_projectpaths": {
+      "Sql": "SELECT JSON_PROJECTPATHS(arr,opts,opts,opts) FROM replay_objects",
+      "Mode": "Compare"
+    },
+    "json_textcontains2": {
+      "Sql": "SELECT JSON_TEXTCONTAINS2(arr,oneval,opts,opts) FROM replay_objects",
+      "Mode": "Compare"
+    },
+    "merge$actions": {
+      "Sql": "SELECT MERGE$ACTIONS(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "obj_id": {
+      "Sql": "SELECT OBJ_ID(ownername,tabname,ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "optcnvtlab": {
+      "Sql": "SELECT OPTCNVTLAB(labelval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "optterr": {
+      "Sql": "SELECT OPTTERR() FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "ora_check_acl": {
+      "Sql": "SELECT ORA_CHECK_ACL(ival,jval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "ora_check_data_grants": {
+      "Sql": "SELECT ORA_CHECK_DATA_GRANTS(ival,ownername,tabname) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "ora_check_data_privilege": {
+      "Sql": "SELECT ORA_CHECK_DATA_PRIVILEGE(ival,ownername,tabname) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "ora_check_fine_grain_privilege": {
+      "Sql": "SELECT ORA_CHECK_FINE_GRAIN_PRIVILEGE(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "ora_check_privilege": {
+      "Sql": "SELECT ORA_CHECK_PRIVILEGE(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "ora_check_sys_privilege": {
+      "Sql": "SELECT ORA_CHECK_SYS_PRIVILEGE(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "ora_concat_rwkey": {
+      "Sql": "SELECT ORA_CONCAT_RWKEY(rawval,rawval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "ora_dm_partition_name": {
+      "Sql": "SELECT ORA_DM_PARTITION_NAME() FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "ora_end_user_context": {
+      "Sql": "SELECT ORA_END_USER_CONTEXT() FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "ora_ibg_bucket": {
+      "Sql": "SELECT ORA_IBG_BUCKET(ival,jval,labelval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "ora_is_column_authorized": {
+      "Sql": "SELECT ORA_IS_COLUMN_AUTHORIZED(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "ora_search_rwkey": {
+      "Sql": "SELECT ORA_SEARCH_RWKEY(rawval,rawval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "part$num$inst": {
+      "Sql": "SELECT PART$NUM$INST(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "previous": {
+      "Sql": "SELECT PREVIOUS(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sdo_geom_key": {
+      "Sql": "SELECT SDO_GEOM_KEY(rawval,rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "shard_chunk_id": {
+      "Sql": "SELECT SHARD_CHUNK_ID(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "shard_chunk_id_all_ru": {
+      "Sql": "SELECT SHARD_CHUNK_ID_ALL_RU(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "shd$col$map": {
+      "Sql": "SELECT SHD$COL$MAP(ival,jval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_agg_etags": {
+      "Sql": "SELECT SYS_AGG_ETAGS(rawval,rawval,ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_check_privilege": {
+      "Sql": "SELECT SYS_CHECK_PRIVILEGE(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_checkacl": {
+      "Sql": "SELECT SYS_CHECKACL(ival,jval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_ctx_contains2": {
+      "Sql": "SELECT SYS_CTX_CONTAINS2(labelval,labelval,ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_ctx_mkividx": {
+      "Sql": "SELECT SYS_CTX_MKIVIDX(labelval,labelval,ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_ctxinfopk": {
+      "Sql": "SELECT SYS_CTXINFOPK(ival,jval,ival,jval,ival,jval,ival,jval,ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_dir_shard_key2cid": {
+      "Sql": "SELECT SYS_DIR_SHARD_KEY2CID(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_dm_rxform_chr": {
+      "Sql": "SELECT SYS_DM_RXFORM_CHR(labelval,ival,jval,ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_dm_rxform_lab": {
+      "Sql": "SELECT SYS_DM_RXFORM_LAB(labelval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_dm_rxform_num": {
+      "Sql": "SELECT SYS_DM_RXFORM_NUM(ival,jval,ival,jval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_dom_compare": {
+      "Sql": "SELECT SYS_DOM_COMPARE(doc,doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_et_bfile_to_raw": {
+      "Sql": "SELECT SYS_ET_BFILE_TO_RAW(fileval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_et_blob_to_image": {
+      "Sql": "SELECT SYS_ET_BLOB_TO_IMAGE(blobval,ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_et_image_to_blob": {
+      "Sql": "SELECT SYS_ET_IMAGE_TO_BLOB(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_et_raw_to_bfile": {
+      "Sql": "SELECT SYS_ET_RAW_TO_BFILE(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_extpdtxt": {
+      "Sql": "SELECT SYS_EXTPDTXT(blobval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_extract_binxml": {
+      "Sql": "SELECT SYS_EXTRACT_BINXML(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_extract_pk_col_from_oid": {
+      "Sql": "SELECT SYS_EXTRACT_PK_COL_FROM_OID(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_filter_acls": {
+      "Sql": "SELECT SYS_FILTER_ACLS(rawval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_get_aclids": {
+      "Sql": "SELECT SYS_GET_ACLIDS(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_get_col_aclids": {
+      "Sql": "SELECT SYS_GET_COL_ACLIDS(ival,jval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_get_hash_from_etag": {
+      "Sql": "SELECT SYS_GET_HASH_FROM_ETAG(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_get_privileges": {
+      "Sql": "SELECT SYS_GET_PRIVILEGES(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_get_scn_from_etag": {
+      "Sql": "SELECT SYS_GET_SCN_FROM_ETAG(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_gettokenid": {
+      "Sql": "SELECT SYS_GETTOKENID(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_getxtival": {
+      "Sql": "SELECT SYS_GETXTIVAL(doc) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_make_oid_from_pk": {
+      "Sql": "SELECT SYS_MAKE_OID_FROM_PK(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_make_xmlnodeid": {
+      "Sql": "SELECT SYS_MAKE_XMLNODEID(rawval,rawval,rawval,rawval,ival,jval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_makexml": {
+      "Sql": "SELECT SYS_MAKEXML(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_mk_full_etag": {
+      "Sql": "SELECT SYS_MK_FULL_ETAG(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_mkxmlattr": {
+      "Sql": "SELECT SYS_MKXMLATTR(labelval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_mkxti": {
+      "Sql": "SELECT SYS_MKXTI(doc) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_obj_etag": {
+      "Sql": "SELECT SYS_OBJ_ETAG(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_adt2bin": {
+      "Sql": "SELECT SYS_OP_ADT2BIN(itemval) FROM replay_xquery",
+      "Mode": "Compare"
+    },
+    "sys_op_ceg": {
+      "Sql": "SELECT SYS_OP_CEG(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_convert": {
+      "Sql": "SELECT SYS_OP_CONVERT(labelval,charsetval,charsetval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_countchg": {
+      "Sql": "SELECT SYS_OP_COUNTCHG(ival,jval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_csconv": {
+      "Sql": "SELECT SYS_OP_CSCONV(labelval,charsetval,charsetval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_csconvtest": {
+      "Sql": "SELECT SYS_OP_CSCONVTEST(labelval,charsetval,charsetval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_csx_patch": {
+      "Sql": "SELECT SYS_OP_CSX_PATCH(doc,doc) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_cume_distm": {
+      "Sql": "SELECT SYS_OP_CUME_DISTM(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_cycled_seq": {
+      "Sql": "SELECT SYS_OP_CYCLED_SEQ(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_dbupgrade_check": {
+      "Sql": "SELECT SYS_OP_DBUPGRADE_CHECK(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_dense_rankm": {
+      "Sql": "SELECT SYS_OP_DENSE_RANKM(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_dsb_deserialize": {
+      "Sql": "SELECT SYS_OP_DSB_DESERIALIZE(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_dsb_serialize": {
+      "Sql": "SELECT SYS_OP_DSB_SERIALIZE(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_dv_check": {
+      "Sql": "SELECT SYS_OP_DV_CHECK(ownername,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_firstm": {
+      "Sql": "SELECT SYS_OP_FIRSTM(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_grouping": {
+      "Sql": "SELECT SYS_OP_GROUPING(ival,jval,ival,jval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_iix": {
+      "Sql": "SELECT SYS_OP_IIX(rawval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_interval_high_bound": {
+      "Sql": "SELECT SYS_OP_INTERVAL_HIGH_BOUND(ival,jval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_itr": {
+      "Sql": "SELECT SYS_OP_ITR(rawval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_key_vector_create": {
+      "Sql": "SELECT SYS_OP_KEY_VECTOR_CREATE(ival,jval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_key_vector_payload": {
+      "Sql": "SELECT SYS_OP_KEY_VECTOR_PAYLOAD(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_key_vector_succeeded": {
+      "Sql": "SELECT SYS_OP_KEY_VECTOR_SUCCEEDED(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_key_vector_use": {
+      "Sql": "SELECT SYS_OP_KEY_VECTOR_USE(rawval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_lbid": {
+      "Sql": "SELECT SYS_OP_LBID(rowid) FROM replay_partition",
+      "Mode": "Compare"
+    },
+    "sys_op_lvl": {
+      "Sql": "SELECT SYS_OP_LVL(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_makeoid": {
+      "Sql": "SELECT SYS_OP_MAKEOID(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_nii": {
+      "Sql": "SELECT SYS_OP_NII(rawval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_obj_upd_in_txn": {
+      "Sql": "SELECT SYS_OP_OBJ_UPD_IN_TXN(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_oidvalue": {
+      "Sql": "SELECT SYS_OP_OIDVALUE(rawval,ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_par": {
+      "Sql": "SELECT SYS_OP_PAR(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_pargid": {
+      "Sql": "SELECT SYS_OP_PARGID(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_part_id": {
+      "Sql": "SELECT SYS_OP_PART_ID(rowid) FROM replay_partition",
+      "Mode": "Compare"
+    },
+    "sys_op_percent_rankm": {
+      "Sql": "SELECT SYS_OP_PERCENT_RANKM(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_pivot": {
+      "Sql": "SELECT SYS_OP_PIVOT(ival,jval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_pmarker": {
+      "Sql": "SELECT SYS_OP_PMARKER(rowid) FROM replay_partition",
+      "Mode": "Compare"
+    },
+    "sys_op_r2o": {
+      "Sql": "SELECT SYS_OP_R2O(rowid) FROM replay_partition",
+      "Mode": "Compare"
+    },
+    "sys_op_rankm": {
+      "Sql": "SELECT SYS_OP_RANKM(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_rpb": {
+      "Sql": "SELECT SYS_OP_RPB(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_tosetid": {
+      "Sql": "SELECT SYS_OP_TOSETID(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_trtb": {
+      "Sql": "SELECT SYS_OP_TRTB(labelval,ival,jval,ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_user_ctx_jtrans": {
+      "Sql": "SELECT SYS_OP_USER_CTX_JTRANS(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_op_vector_pos_get": {
+      "Sql": "SELECT SYS_OP_VECTOR_POS_GET(va,oneval) FROM replay_objects",
+      "Mode": "Compare"
+    },
+    "sys_op_version": {
+      "Sql": "SELECT SYS_OP_VERSION(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_xpthatg": {
+      "Sql": "SELECT SYS_OP_XPTHATG(doc,pathval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_xpthidx": {
+      "Sql": "SELECT SYS_OP_XPTHIDX(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_xpthop": {
+      "Sql": "SELECT SYS_OP_XPTHOP(doc,pathval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_xtrowidtoobj": {
+      "Sql": "SELECT SYS_OP_XTROWIDTOOBJ(rowid) FROM replay_partition",
+      "Mode": "Compare"
+    },
+    "sys_op_xtxt2sqlt": {
+      "Sql": "SELECT SYS_OP_XTXT2SQLT(doc,labelval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_op_zone_id": {
+      "Sql": "SELECT SYS_OP_ZONE_ID(rowid) FROM replay_partition",
+      "Mode": "Compare"
+    },
+    "sys_optxicmp": {
+      "Sql": "SELECT SYS_OPTXICMP(labelval,labelval,ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_optxqcastasnq": {
+      "Sql": "SELECT SYS_OPTXQCASTASNQ(labelval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_orderkey_depth": {
+      "Sql": "SELECT SYS_ORDERKEY_DEPTH(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_orderkey_maxchild": {
+      "Sql": "SELECT SYS_ORDERKEY_MAXCHILD(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_orderkey_parent": {
+      "Sql": "SELECT SYS_ORDERKEY_PARENT(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_path_reverse": {
+      "Sql": "SELECT SYS_PATH_REVERSE(pathval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_pathid_is_attr": {
+      "Sql": "SELECT SYS_PATHID_IS_ATTR(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_pathid_is_nmspc": {
+      "Sql": "SELECT SYS_PATHID_IS_NMSPC(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_pathid_lastname": {
+      "Sql": "SELECT SYS_PATHID_LASTNAME(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_pathid_lastnmspc": {
+      "Sql": "SELECT SYS_PATHID_LASTNMSPC(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_plsql_count": {
+      "Sql": "SELECT SYS_PLSQL_COUNT(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_plsql_cpu": {
+      "Sql": "SELECT SYS_PLSQL_CPU(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_plsql_io": {
+      "Sql": "SELECT SYS_PLSQL_IO(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_pxqextract": {
+      "Sql": "SELECT SYS_PXQEXTRACT(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_raw_to_xsid": {
+      "Sql": "SELECT SYS_RAW_TO_XSID(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_remap_xmltype": {
+      "Sql": "SELECT SYS_REMAP_XMLTYPE(doc,ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_row_delta": {
+      "Sql": "SELECT SYS_ROW_DELTA(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_row_etag": {
+      "Sql": "SELECT SYS_ROW_ETAG(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_sc_2_xmlt": {
+      "Sql": "SELECT SYS_SC_2_XMLT(labelval,ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xmlanalyze": {
+      "Sql": "SELECT SYS_XMLANALYZE(doc) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xmlcontains": {
+      "Sql": "SELECT SYS_XMLCONTAINS(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xmlconv": {
+      "Sql": "SELECT SYS_XMLCONV(doc,ival,jval,ival,jval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xmlexnsuri": {
+      "Sql": "SELECT SYS_XMLEXNSURI(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xmli_loc_isnode": {
+      "Sql": "SELECT SYS_XMLI_LOC_ISNODE(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xmli_loc_istext": {
+      "Sql": "SELECT SYS_XMLI_LOC_ISTEXT(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xmlinstr": {
+      "Sql": "SELECT SYS_XMLINSTR(doc,pathval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xmllocator_getsval": {
+      "Sql": "SELECT SYS_XMLLOCATOR_GETSVAL(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xmlnodeid_getlocator": {
+      "Sql": "SELECT SYS_XMLNODEID_GETLOCATOR(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xmlnodeid_getokey": {
+      "Sql": "SELECT SYS_XMLNODEID_GETOKEY(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xmlnodeid_getpathid": {
+      "Sql": "SELECT SYS_XMLNODEID_GETPATHID(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xmlnodeid_getptrid": {
+      "Sql": "SELECT SYS_XMLNODEID_GETPTRID(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xmlnodeid_getrid": {
+      "Sql": "SELECT SYS_XMLNODEID_GETRID(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xmlnodeid_getsval": {
+      "Sql": "SELECT SYS_XMLNODEID_GETSVAL(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xmlt_2_sc": {
+      "Sql": "SELECT SYS_XMLT_2_SC(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xmlt_2_tbx": {
+      "Sql": "SELECT SYS_XMLT_2_TBX(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xmltranslate": {
+      "Sql": "SELECT SYS_XMLTRANSLATE(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xmltype2sql": {
+      "Sql": "SELECT SYS_XMLTYPE2SQL(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xor_etags": {
+      "Sql": "SELECT SYS_XOR_ETAGS(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xq_asqlcnv": {
+      "Sql": "SELECT SYS_XQ_ASQLCNV(doc,ival,jval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xq_atomcnvchk": {
+      "Sql": "SELECT SYS_XQ_ATOMCNVCHK(doc,ival,jval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xq_pksql2xml": {
+      "Sql": "SELECT SYS_XQ_PKSQL2XML(labelval,ival,jval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xq_upkxml2sql": {
+      "Sql": "SELECT SYS_XQ_UPKXML2SQL(doc,ival,jval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqcastableerrh": {
+      "Sql": "SELECT SYS_XQCASTABLEERRH(doc,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqdelete": {
+      "Sql": "SELECT SYS_XQDELETE(doc) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqdfltcolation": {
+      "Sql": "SELECT SYS_XQDFLTCOLATION() FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqdoc": {
+      "Sql": "SELECT SYS_XQDOC(pathval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqerr": {
+      "Sql": "SELECT SYS_XQERR(labelval,labelval,ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqerrh": {
+      "Sql": "SELECT SYS_XQERRH(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqexlobval": {
+      "Sql": "SELECT SYS_XQEXLOBVAL(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqexstwrp": {
+      "Sql": "SELECT SYS_XQEXSTWRP(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqextract": {
+      "Sql": "SELECT SYS_XQEXTRACT(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqextrref": {
+      "Sql": "SELECT SYS_XQEXTRREF(doc) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqexval": {
+      "Sql": "SELECT SYS_XQEXVAL(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqfb2str": {
+      "Sql": "SELECT SYS_XQFB2STR(labelval) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqfnpredtruth": {
+      "Sql": "SELECT SYS_XQFNPREDTRUTH(aval,aval) FROM replay_codes",
+      "Mode": "Compare"
+    },
+    "sys_xqftcontain": {
+      "Sql": "SELECT SYS_XQFTCONTAIN(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqfuncr": {
+      "Sql": "SELECT SYS_XQFUNCR(labelval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqindxof": {
+      "Sql": "SELECT SYS_XQINDXOF(tokens,tokens,delimiter_val) FROM replay_sequences",
+      "Mode": "Compare"
+    },
+    "sys_xqinsert": {
+      "Sql": "SELECT SYS_XQINSERT(doc) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqinspfx": {
+      "Sql": "SELECT SYS_XQINSPFX(prefixval,doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqlang": {
+      "Sql": "SELECT SYS_XQLANG(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqnsp4pfx": {
+      "Sql": "SELECT SYS_XQNSP4PFX(prefixval,doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqpfxfrmqnm": {
+      "Sql": "SELECT SYS_XQPFXFRMQNM(qnameval) FROM replay_qnames",
+      "Mode": "Compare"
+    },
+    "sys_xqpolycst": {
+      "Sql": "SELECT SYS_XQPOLYCST(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqpolycstbl": {
+      "Sql": "SELECT SYS_XQPOLYCSTBL(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqref2val": {
+      "Sql": "SELECT SYS_XQREF2VAL(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqrename": {
+      "Sql": "SELECT SYS_XQRENAME(doc) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqreplace": {
+      "Sql": "SELECT SYS_XQREPLACE(doc) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqrslvqnm": {
+      "Sql": "SELECT SYS_XQRSLVQNM(labelval,doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqryenvpget": {
+      "Sql": "SELECT SYS_XQRYENVPGET() FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqryvarget": {
+      "Sql": "SELECT SYS_XQRYVARGET() FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xqrywrp": {
+      "Sql": "SELECT SYS_XQRYWRP(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqseqtypmatch": {
+      "Sql": "SELECT SYS_XQSEQTYPMATCH(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqstatburi": {
+      "Sql": "SELECT SYS_XQSTATBURI() FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqtreatas": {
+      "Sql": "SELECT SYS_XQTREATAS(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "sys_xqxform": {
+      "Sql": "SELECT SYS_XQXFORM(doc) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "sys_xsid_to_raw": {
+      "Sql": "SELECT SYS_XSID_TO_RAW(rawval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "tbl$or$idx$part$num": {
+      "Sql": "SELECT TBL$OR$IDX$PART$NUM(ival) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "to_aclid": {
+      "Sql": "SELECT TO_ACLID(labelval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "vector_embedding": {
+      "Sql": "SELECT VECTOR_EMBEDDING() FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "vector_encode": {
+      "Sql": "SELECT VECTOR_ENCODE(ival) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "vector_origin": {
+      "Sql": "SELECT VECTOR_ORIGIN(va) FROM replay_objects",
+      "Mode": "Compare"
+    },
+    "with_expression": {
+      "Sql": "SELECT WITH_EXPRESSION(ival,jval) FROM replay_inputs",
+      "Mode": "Describe"
+    },
+    "xml2object": {
+      "Sql": "SELECT XML2OBJECT(doc) FROM replay_inputs",
+      "Mode": "Compare"
+    },
+    "xmlqueryval": {
+      "Sql": "SELECT XMLQUERYVAL(doc) FROM replay_inputs",
+      "Mode": "Compare"
     }
   },
   "Sqlite": {
@@ -2477,18 +3359,24 @@
     "optimize": {
       "Sql": "SELECT OPTIMIZE(docsfts4) FROM docsfts4",
       "Expected": "Index already optimal"
+    },
+    "geopoly_debug": {
+      "Sql": "SELECT CASE WHEN GEOPOLY_DEBUG(0) IS NULL THEN 1 ELSE 0 END",
+      "Expected": "1"
+    },
+    "sqlite_log": {
+      "Sql": "SELECT CASE WHEN SQLITE_LOG(28,'inventory') IS NULL THEN 1 ELSE 0 END",
+      "Expected": "1"
     }
   },
   "Firebird": {
     "bin_shl_rot": {
       "Sql": "SELECT BIN_SHL_ROT(CAST(2 AS INTEGER),CAST(1 AS INTEGER)) FROM RDB$DATABASE",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Expected": "4"
     },
     "bin_shr_rot": {
       "Sql": "SELECT BIN_SHR_ROT(CAST(2 AS INTEGER),CAST(1 AS INTEGER)) FROM RDB$DATABASE",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Expected": "1"
     },
     "rdb$get_transaction_cn": {
       "Sql": "SELECT RDB$GET_TRANSACTION_CN(CAST(1 AS BIGINT)) FROM RDB$DATABASE",

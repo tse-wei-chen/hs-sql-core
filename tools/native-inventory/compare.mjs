@@ -1,4 +1,4 @@
-import {checkReplay,attachEvidence} from './check-replay.mjs'
+import {checkReplay,attachEvidence,summarizeReplay} from './check-replay.mjs'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {reviewOracle} from './review-oracle.mjs'
@@ -171,16 +171,29 @@ writeFileSync(out+'summary.json',JSON.stringify(summary,null,2)+'\n')
 // A successful read, checked cardinality and checked scalar are distinct proofs.
 const baseline = JSON.parse(readFileSync('docs/native-inventory/live-replay.json','utf8'))
 const replayFixtures = JSON.parse(readFileSync(new URL('./replay.json',import.meta.url)))
+const replaySummary = {}
 for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   const rows = read('artifacts/ci-live/live-'+provider+'/'+provider+'.replay.jsonl')
   checkReplay(provider,snapshot.results,replayFixtures[provider],rows)
   const file = {Oracle:'Oracle.context',Postgres:'Postgres.callbacks'}[provider]
   attachEvidence(provider,rows,file ? read('artifacts/ci-live/live-'+provider+'/'+file+'.jsonl') : [])
-  const coverage = {}
-  for (const {coverage:key} of rows) coverage[key] = (coverage[key] ?? 0) + 1
+  const coverage = summarizeReplay(provider,rows)
+  replaySummary[provider] = coverage
+  if (provider==='Sqlite') {
+    const alternate = JSON.parse(readFileSync('artifacts/ci-live/live-Sqlite/Sqlite.soundex.json'))
+    const soundex = rows.find(row=>row.name==='soundex')
+    assert.equal(alternate.sql,soundex.sql)
+    assert.deepEqual(alternate.results,[
+      {input:'Robert',value:'R163'}, {input:'Rupert',value:'R163'},
+      {input:'Ashcraft',value:'A226'}, {input:'',value:'?000'}
+    ])
+    soundex.alternateBuild = alternate
+  }
   console.log(provider,'replay coverage',coverage)
   writeFileSync(out+provider+'.replay.jsonl',rows.map(row=>JSON.stringify(row)).join('\n')+'\n')
 }
+
+writeFileSync(out+'replay-summary.json',JSON.stringify(replaySummary,null,2)+'\n')
 
 // The 38 provider/ID pairs removed from review in PR 88.
 const reviewed = [

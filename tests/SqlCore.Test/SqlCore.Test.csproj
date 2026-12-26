@@ -23,6 +23,7 @@
     <ProjectReference Include="../../src/HsSqlCore.Compiler.Postgres.Hstore/HsSqlCore.Compiler.Postgres.Hstore.csproj" />
     <None Update="SyntaxCorpus/*.json" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="../../docs/native-inventory/assessments.jsonl" LogicalName="SqlCore.Test.NativeInventory.assessments.jsonl" />
+    <EmbeddedResource Include="../../tools/native-inventory/replay.json" LogicalName="SqlCore.Test.NativeInventory.replay.json" />
     <EmbeddedResource Include="../../tools/native-inventory/translated.json" LogicalName="SqlCore.Test.NativeInventory.translated.json" />
     <EmbeddedResource Include="../../tools/native-inventory/cases/*.json" LogicalName="SqlCore.Test.NativeInventory.%(Filename)%(Extension)" />
     <EmbeddedResource Include="ScriptCorpus/p6-real-world-script-acceptance.json" LogicalName="SqlCore.Test.ScriptCorpus.p6-real-world-script-acceptance.json" />

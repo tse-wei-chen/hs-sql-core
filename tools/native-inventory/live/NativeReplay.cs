@@ -16,7 +16,8 @@ using Oracle.ManagedDataAccess.Client;
 
 internal static class NativeReplay
 {
-    private sealed record Fixture(string Sql, string? Expected, int? ExpectedRows = null, int? MinimumRows = null);
+    private sealed record Fixture(string Sql, string? Expected = null, int? ExpectedRows = null, int? MinimumRows = null,
+        string? ExpectedError = null, string? Mode = null);
     public static async Task Run(DbConnection db, SqlAgentToolType dialect, string version)
     {
         var provider = dialect.ToString();
@@ -25,7 +26,10 @@ internal static class NativeReplay
         foreach (var (name, fixture) in fixtures)
         {
             var checks = (fixture.Expected != null ? 1 : 0) + (fixture.ExpectedRows.HasValue ? 1 : 0)
-                + (fixture.MinimumRows.HasValue ? 1 : 0);
+                + (fixture.MinimumRows.HasValue ? 1 : 0)
+                + (fixture.ExpectedError != null ? 1 : 0) + (fixture.Mode != null ? 1 : 0);
+            if (fixture.Mode != null && (provider != "Oracle" || fixture.Mode is not ("Describe" or "Compare")))
+                throw new InvalidDataException($"Unknown comparison mode for {provider}.{name}");
             if (checks != 1 || fixture.ExpectedRows < 0 || fixture.MinimumRows < 1)
                 throw new InvalidDataException($"Expected exactly one valid result check for {provider}.{name}");
         }
@@ -56,6 +60,13 @@ internal static class NativeReplay
                 await second.CommitAsync();
             }
             await Setup("""
+                CREATE TEMP VIEW replay_shape AS SELECT polygon '((0,0),(4,0),(0,3))' AS poly;
+                CREATE TEMP VIEW replay_oid AS SELECT 'pg_class'::regclass AS rel,
+                    'oid'::name AS att, 'pg_class_oid_index'::regclass AS idx;
+                CREATE EXTENSION pageinspect;
+                CREATE TEMP TABLE replay_text (v text COLLATE "C");
+                INSERT INTO replay_text SELECT 'same' FROM generate_series(1,1000);
+                CREATE INDEX replay_text_idx ON replay_text(v);
                 CREATE PUBLICATION inventory_pub;
                 SELECT pg_replication_origin_create('inventory');
                 -- Materialize the single status row independently of replay ordering.
@@ -115,6 +126,28 @@ internal static class NativeReplay
                   'english'::regconfig AS cfg, 'pg_class'::regclass AS cls,
                   '1'::xid8 AS xidval, '1'::xid AS oldxid;
                 """);
+            // Close a WAL range containing heap changes before opening the decoding slot.
+            await Setup("CHECKPOINT");
+            await Setup("SELECT pg_switch_wal()");
+            await Setup("CHECKPOINT");
+            await Setup("""
+                CREATE TEMP TABLE replay_summary AS
+                SELECT tli AS timeline, start_lsn AS firstlsn, end_lsn AS lastlsn
+                FROM pg_available_wal_summaries() WITH NO DATA
+                """);
+            for (var attempt = 0; attempt < 60; attempt++)
+            {
+                await using var summary = db.CreateCommand();
+                summary.CommandText = """
+                    INSERT INTO replay_summary
+                    SELECT tli, start_lsn, end_lsn FROM pg_available_wal_summaries()
+                    WHERE EXISTS (SELECT 1 FROM pg_wal_summary_contents(tli,start_lsn,end_lsn))
+                    ORDER BY end_lsn DESC LIMIT 1
+                    """;
+                if (await summary.ExecuteNonQueryAsync() == 1) break;
+                if (attempt == 59) throw new InvalidDataException("No nonempty WAL summary");
+                await Task.Delay(500);
+            }
             // A temporary slot disappears after the first negative probe. Keep a
             // named slot in the disposable database until both peeks finish.
             // must see the same BEGIN, INSERT and COMMIT without consuming the change.
@@ -133,6 +166,16 @@ internal static class NativeReplay
                 callbacks.Add(JsonSerializer.Serialize(new {names,query,expected,observed,version}));
                 Console.WriteLine($"OWNER {names} {observed}");
             }
+            // The oid argument alone cannot supply a call collation. A real text index
+            // invokes B-tree support procedure 4 with its index column collation.
+            await CheckOwner("btvarstrequalimage", """
+                SELECT m.allequalimage FROM bt_metap('replay_text_idx') m
+                JOIN pg_index i ON i.indexrelid='replay_text_idx'::regclass
+                JOIN pg_opclass c ON c.oid=i.indclass[0]
+                JOIN pg_amproc a ON a.amprocfamily=c.opcfamily AND a.amproclefttype=c.opcintype
+                  AND a.amprocrighttype=c.opcintype AND a.amprocnum=4
+                WHERE a.amproc='btvarstrequalimage(oid)'::regprocedure
+                """, "True");
             await CheckOwner("plpgsql_call_handler", """
                 SELECT pg_temp.replay_pl() FROM pg_language
                 WHERE lanname='plpgsql' AND lanplcallfoid='pg_catalog.plpgsql_call_handler()'::regprocedure
@@ -158,7 +201,6 @@ internal static class NativeReplay
                   WHERE a.aggfnoid='range_intersect_agg(anymultirange)'::regprocedure AND p.proname='multirange_intersect_agg_transfn')
                 """, "{[3,5)}");
             File.WriteAllLines("artifacts/native-live/Postgres.callbacks.jsonl",callbacks);
-            await Setup("SET default_transaction_read_only = on");
         }
         if (provider == "Oracle")
         {
@@ -216,6 +258,15 @@ internal static class NativeReplay
                     target_column_name=>'Y', set_list=>settings);
                 END;
                 """);
+            await OracleFixture("""
+                DECLARE
+                  settings DBMS_DATA_MINING.SETTING_LIST;
+                BEGIN
+                  settings('ALGO_NAME') := 'ALGO_NONNEGATIVE_MATRIX_FACTOR';
+                  DBMS_DATA_MINING.CREATE_MODEL2(model_name=>'REPLAY_NMF', mining_function=>'FEATURE_EXTRACTION',
+                    data_query=>'SELECT id,x,z FROM replay_training', case_id_column_name=>'ID', set_list=>settings);
+                END;
+                """);
             await OracleFixture("CREATE TABLE replay_items OF replay_item");
             await OracleFixture("CREATE TABLE replay_pk OF replay_item (PRIMARY KEY (item_id)) OBJECT IDENTIFIER IS PRIMARY KEY");
             await OracleFixture("INSERT INTO replay_pk VALUES (replay_item(7))");
@@ -229,7 +280,17 @@ internal static class NativeReplay
             await OracleFixture("INSERT INTO replay_legacy VALUES ('migration sample')");
             await OracleFixture("CREATE TABLE replay_migrated (content CLOB)");
             await OracleFixture("CREATE VIEW replay_quantiles AS SELECT APPROX_PERCENTILE_DETAIL(7) detailval FROM dual");
-            await OracleFixture("""CREATE VIEW replay_ids AS SELECT '{"_id":"0123456789abcdef01234567"}' AS idtext FROM dual""");
+            await Setup("CREATE VIEW replay_ids AS SELECT 'OID' AS idtext FROM dual");
+            await Setup("CREATE TABLE replay_partition (k NUMBER) PARTITION BY RANGE (k) (PARTITION p1 VALUES LESS THAN (10))");
+            await Setup("INSERT INTO replay_partition VALUES (7)");
+            await Setup("CREATE VIEW replay_qnames AS SELECT SYS_XQFNQNM('urn:test','v') qnameval FROM dual");
+            await Setup("""
+                CREATE VIEW replay_inputs AS SELECT 1 ival, 2 jval, 'abc' labelval, 873 charsetval,
+                  DATE '2024-01-03' dt, 'DAY' unitval, 'GREGORIAN' calendarval,
+                  USER ownername, 'REPLAY_PARTITION' tabname, HEXTORAW('4142') rawval,
+                  TO_BLOB(HEXTORAW('4142')) blobval, BFILENAME('REPLAY_UNUSED','fixture') fileval,
+                  XMLTYPE('<r xmlns:p="urn:test"><a>7</a></r>') doc, '/r/a' pathval, 'p' prefixval FROM dual
+                """);
             await OracleFixture("CREATE VIEW replay_lobs AS SELECT TO_CLOB('one') firstval, TO_CLOB('two') secondval, TO_BLOB(HEXTORAW('4142')) payload FROM dual");
             await OracleFixture("CREATE TYPE replay_numbers AS TABLE OF NUMBER");
             await OracleFixture("CREATE VIEW replay_sets AS SELECT replay_numbers(1,2,2) collectionval FROM dual");
@@ -292,10 +353,15 @@ internal static class NativeReplay
             .Where(row => row.GetProperty("provider").GetString() == provider)
             .Select(row => row.GetProperty("id").GetString()!["function.".Length..]).ToHashSet();
         if (fixtures.Keys.Except(names).Any()) throw new InvalidDataException("Unknown replay fixture");
-        foreach (var name in names.Order())
+        // Allocate the one test OID before read-only replay. No catalog tuple is
+        // inserted, but the allocation on this disposable primary is not rollbackable.
+        if (provider == "Postgres" && !fixtures.ContainsKey("pg_nextoid"))
+            throw new InvalidDataException("Missing disposable OID fixture");
+        foreach (var name in names.OrderBy(n => n == "pg_nextoid" ? 0 : 1).ThenBy(n => n))
         {
             string? sql = null, problem = null, executedSql = null, nativeProblem = null;
             var status = "Pending";
+            OraclePairReplay.Comparison? comparison = null;
             int rows = 0;
             if (fixtures.TryGetValue(name, out var fixture))
             {
@@ -321,7 +387,19 @@ internal static class NativeReplay
                     sql = compiled.Sql;
                     if (!sql.Contains(name + "(", StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("Native name missing");
-                    if (provider == "Postgres" && name.StartsWith("pg_event_trigger_", StringComparison.Ordinal))
+                    if (fixture.Mode != null)
+                    {
+                        if (compiled.Parameters.Length != 0) throw new InvalidDataException("Unexpected comparison bind");
+                        executedSql = sql;
+                        comparison = await OraclePairReplay.Run(db, name, fixture.Mode, fixture.Sql, sql);
+                        rows = comparison.Compiled.Rows;
+                        problem = comparison.Compiled.Error;
+                        nativeProblem = comparison.Direct.Error;
+                        status = fixture.Mode == "Describe"
+                            ? problem == null ? "Described" : "DescribeRejected"
+                            : problem == null ? "RowCountChecked" : "ExecutionFailed";
+                    }
+                    else if (provider == "Postgres" && name.StartsWith("pg_event_trigger_", StringComparison.Ordinal))
                     {
                         // The trigger and test table exist only inside a rolled-back transaction.
                         var observed = await PostgresEventReplay.Run(name, sql);
@@ -339,7 +417,8 @@ internal static class NativeReplay
                         if (standby != null) await standby.OpenAsync();
                         await using var command = (standby ?? db).CreateCommand();
                         // aclitem lacks a binary send function. Read the native text representation.
-                        if (command is NpgsqlCommand pg && (name is "acldefault" or "aclexplode" or "makeaclitem" ||
+                        if (command is NpgsqlCommand pg && (name is "acldefault" or "aclexplode" or "makeaclitem"
+                            or "aclinsert" or "aclremove" or "shell_in" or "shell_out" or "spg_poly_quad_compress" ||
                             (name.StartsWith("enum_", StringComparison.Ordinal) && name != "enum_send")))
                             pg.AllResultTypesAreUnknown = true;
                         command.CommandTimeout = 10;
@@ -381,6 +460,8 @@ internal static class NativeReplay
                         }
                         if (provider == "Oracle" && fixture.Sql.EndsWith(" AS numeric_result FROM replay_codes", StringComparison.Ordinal))
                             command.CommandText = $"SELECT XMLCAST(numeric_result AS NUMBER) FROM ({sql})";
+                        if (provider == "Oracle" && name == "json_id")
+                            command.CommandText = $"SELECT LENGTH(RAWTOHEX(generated_id))/2 FROM ({sql})";
                         if (provider == "Oracle" && name == "xmlpatch")
                             command.CommandText = $"SELECT XMLCAST(XMLQUERY('/r/text()' PASSING patched RETURNING CONTENT) AS VARCHAR2(32)) FROM ({sql})";
                         foreach (var binding in compiled.Parameters)
@@ -388,7 +469,7 @@ internal static class NativeReplay
                             var parameter = command.CreateParameter();
                             parameter.ParameterName = binding.Name;
                             parameter.Value = binding.Value ?? DBNull.Value;
-                            if (name == "enum_in" && parameter is NpgsqlParameter label)
+                            if (name is ("enum_in" or "shell_in" or "shell_out") && parameter is NpgsqlParameter label)
                                 label.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Unknown;
                             command.Parameters.Add(parameter);
                         }
@@ -424,21 +505,23 @@ internal static class NativeReplay
                 }
                 catch (Exception e)
                 {
-                    if (provider == "Oracle" && e is OracleException && executedSql != null &&
-                        name is ("sys_xqbaseuri" or "sys_xqdocuri" or "sys_xqfnroot" or "sys_xqmknoderef"))
+                    if (fixture.Mode != null) throw;
+                    if (e is DbException && executedSql != null && name != "pg_nextoid")
                     {
-                        // Run the reviewed literal input independently of the renderer.
+                        // A known server rejection must also occur with the reviewed literal SQL.
+                        // Do not repeat successful calls or retry non-database failures.
                         await using var control = db.CreateCommand();
                         control.CommandText = fixture.Sql;
                         control.CommandTimeout = 10;
+                        if (control is NpgsqlCommand pg) pg.AllResultTypesAreUnknown = true;
                         try
                         {
                             await using var direct = await control.ExecuteReaderAsync();
                             while (await direct.ReadAsync()) { }
                         }
-                        catch (OracleException oracle)
+                        catch (DbException native)
                         {
-                            nativeProblem = oracle.Message.Replace("\r", "").Replace("\n", " ");
+                            nativeProblem = native.Message.Replace("\r", "").Replace("\n", " ");
                         }
                     }
                     status = sql == null ? "CompileFailed" : "ExecutionFailed";
@@ -446,6 +529,8 @@ internal static class NativeReplay
                 }
                 finally
                 {
+                    if (provider == "Postgres" && name == "pg_nextoid")
+                        await Setup("SET default_transaction_read_only = on");
                     if (originSession && db.State == System.Data.ConnectionState.Open)
                         await Setup("SELECT pg_replication_origin_session_reset()");
                 }
@@ -479,7 +564,7 @@ internal static class NativeReplay
                 }
             }
             if (db.State != System.Data.ConnectionState.Open) throw new InvalidOperationException($"Replay lost the {provider} session at {name}: {problem}");
-            results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,executedSql,nativeProblem,problem}));
+            results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,executedSql,nativeProblem,problem,comparison}));
             Console.WriteLine($"REPLAY {name} {status} {rows} {problem}");
         }
         if (provider == "Postgres")

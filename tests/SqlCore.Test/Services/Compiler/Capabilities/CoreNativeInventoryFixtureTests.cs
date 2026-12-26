@@ -295,6 +295,29 @@ public sealed class CoreNativeInventoryFixtureTests
         Assert.DoesNotContain("CORE_INVENTORY_", command.Sql, StringComparison.OrdinalIgnoreCase);
     }
 
+    public static IEnumerable<object[]> ReviewedReplayInputs()
+    {
+        using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly
+            .GetManifestResourceStream("SqlCore.Test.NativeInventory.replay.json")!;
+        using var fixtures = JsonDocument.Parse(stream);
+        foreach (var engine in fixtures.RootElement.EnumerateObject())
+        {
+            var provider = Enum.Parse<SqlAgentToolType>(engine.Name);
+            foreach (var item in engine.Value.EnumerateObject())
+            {
+                if (item.Value.TryGetProperty("Mode", out _) || item.Value.TryGetProperty("ExpectedError", out _) ||
+                    item.Name is "pg_nextoid" or "pg_wal_summary_contents" or "spg_poly_quad_compress" or
+                        "sqlite_log" or "geopoly_debug" or "ora_partition_validation" or "json_id")
+                    yield return [provider, item.Name.ToUpperInvariant(), item.Value.GetProperty("Sql").GetString()!];
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(ReviewedReplayInputs))]
+    public void ReviewedReplayRequiresTheNamedOptIn(SqlAgentToolType provider, string name, string sql) =>
+        InventoryProbeRequiresExplicitTargetSupport(provider, name, sql);
+
     [Theory]
     [InlineData(SqlAgentToolType.Postgres, "RANDOM_NORMAL", 0)]
     [InlineData(SqlAgentToolType.Postgres, "RANDOM_NORMAL", 1)]

@@ -1,36 +1,41 @@
 import assert from 'node:assert/strict'
 
-// Negative controls only for these exact Oracle inputs. Keep ExecutionFailed in the report.
-const oracleControls = new Map([
-  [
-    "sys_xqbaseuri",
-    {
-      "sql": "SELECT SYS_XQBASEURI(node_ref) FROM replay_nodes",
-      "code": "ORA-19226:"
-    }
-  ],
-  [
-    "sys_xqdocuri",
-    {
-      "sql": "SELECT SYS_XQDOCURI(node_ref) FROM replay_nodes",
-      "code": "ORA-19226:"
-    }
-  ],
-  [
-    "sys_xqfnroot",
-    {
-      "sql": "SELECT SYS_XQFNROOT(node_ref) FROM replay_nodes",
-      "code": "ORA-19226:"
-    }
-  ],
-  [
-    "sys_xqmknoderef",
-    {
-      "sql": "SELECT SYS_XQMKNODEREF(elem) FROM replay_xquery",
-      "code": "ORA-00938:"
-    }
-  ]
-])
+// No generated historical assessment SQL is run. These pairs are restricted
+// to reviewed projections whose identifiers and argument order survive rendering.
+function checkOraclePair(row, fixture, baseline) {
+  const {name, sql, input, comparison, problem, nativeProblem, status, rows} = row
+  const id = 'Oracle.' + name
+  assert.equal(row.provider, 'Oracle', id)
+  assert(['Compare', 'Describe'].includes(fixture.Mode), id+' invalid mode')
+  assert.equal(comparison?.Mode, fixture.Mode, id+' missing comparison')
+  const shape = /^SELECT ([A-Z][A-Z0-9_$]*)\((?:[a-z][a-z0-9_]*(?:,[a-z][a-z0-9_]*)*)?\) FROM replay_[a-z_]+$/.exec(input)
+  assert.equal(shape?.[1], name.toUpperCase(), id+' invalid projection')
+  assert.equal(row.executedSql, sql, id+' substituted command')
+  assert.equal(sql.replaceAll('"','').replaceAll(', ', ',').toUpperCase(), input.toUpperCase(), id+' changed projection')
+  const {Direct, Compiled} = comparison
+  assert.deepEqual(Direct, Compiled, id+' native and compiled results differ')
+  assert.equal(Compiled.Rows, rows, id)
+  assert.equal(Compiled.Error, problem, id)
+  assert.equal(Direct.Error, nativeProblem, id)
+  const describe = fixture.Mode === 'Describe'
+  if (problem !== null) {
+    assert.equal(status, describe ? 'DescribeRejected' : 'ExecutionFailed', id)
+    assert.equal(rows, 0, id+' partial result')
+    assert.equal(Compiled.Type, null, id)
+    // Reject missing fixtures, broken sessions, timeouts and internal errors even
+    // if they happen to affect both commands. A missing name must be the callee.
+    const code = /^ORA-(\d{5}):/.exec(problem)?.[1]
+    assert(code && /^(009|014|017|018|02000|022|023|030|127|132|190|191|192|193|228|229|24360|299|300|303|304|305|310|311|404|405|406|407|408|518)/.test(code)
+      && !['00942','00980','01013','01775','04063','06550'].includes(code)
+      && (code !== '00904' || problem.includes('"'+name.toUpperCase()+'"')), id+' unexpected control error: '+problem)
+    const prior = baseline[status]?.[name]
+    if (prior != null) assert.equal(problem, prior, id+' changed rejection')
+  } else {
+    assert.equal(status, describe ? 'Described' : 'RowCountChecked', id)
+    assert.equal(rows, describe ? 0 : 1, id+' unexpected cardinality')
+    assert(typeof Compiled.Type === 'string' && Compiled.Type.trim().length, id+' missing column type')
+  }
+}
 
 export function checkReplay(provider, baseline, fixtures, rows) {
   const byName = new Map(rows.map(row=>[row.name,row]))
@@ -45,40 +50,50 @@ export function checkReplay(provider, baseline, fixtures, rows) {
     const fixture = fixtures[name]
     assert.equal(row.input,fixture?.Sql ?? null,id+' stale fixture')
     if (!fixture) {
-      assert(!Object.hasOwn(baseline.ExecutionFailed ?? {},name),id+' removed failure probe')
+      assert(!Object.hasOwn(baseline.ExecutionFailed ?? {},name) && !Object.hasOwn(baseline.DescribeRejected ?? {},name),id+' removed failure probe')
       assert(status==='Pending' || (provider==='Sqlite' && status==='NotInPragma'),id+' unreviewed input')
       assert.equal(row.rows,0,id+' unexpected rows without fixture')
       assert(!problem,id+' unexpected error without fixture')
-      if (baseline.NotInPragma?.includes(name)) {
+      if (baseline.NotInPragma?.includes(name) || status==='NotInPragma') {
+        assert(baseline.NotInPragma?.includes(name),id+' unreviewed registry absence')
         assert.equal(status,'NotInPragma',id+' registry changed')
         assert(row.executedSql?.startsWith('SELECT '+name+'(') && row.nativeProblem?.includes('no such function: '+name),id+' missing SQLite rejection')
       }
       assert.equal(row.sql,null,id)
       continue
     }
-    assert.equal([fixture.Expected,fixture.ExpectedRows,fixture.MinimumRows].filter(v=>v!=null).length,1,id+' ambiguous check')
+    assert.equal([fixture.Expected,fixture.ExpectedRows,fixture.MinimumRows,fixture.ExpectedError,fixture.Mode].filter(v=>v!=null).length,1,id+' ambiguous check')
     if (fixture.ExpectedRows!=null) assert(Number.isSafeInteger(fixture.ExpectedRows) && fixture.ExpectedRows>=0,id+' invalid row count')
     if (fixture.MinimumRows!=null) assert(Number.isSafeInteger(fixture.MinimumRows) && fixture.MinimumRows>0,id+' invalid minimum')
     assert(row.sql,id+' did not compile: '+problem)
-    if (status==='ExecutionFailed') {
-      // Preserve known server errors as failures. An unrelated error must fail CI.
-      const known = baseline.ExecutionFailed?.[name]
-      const control = provider==='Oracle' && oracleControls.get(name)
-      if (control && !known) {
-        assert.equal(row.input,control.sql,id+' changed negative control')
-        assert.equal(row.executedSql,row.sql,id+' changed rendered command')
-        assert.equal(row.rows,0,id+' partial result')
-        assert(problem?.startsWith(control.code) && row.nativeProblem===problem,id+' native error differs: '+problem)
-        continue
-      }
-      assert(known && known===problem,id+' unexpected execution failure: '+problem)
+    if (fixture.Mode != null) {
+      assert(!baseline.Verified?.includes(name),id+' lost Verified')
+      if (baseline.ExecutionFailed?.[name]) assert.equal(fixture.Mode,'Compare',id+' lost execution')
+      assert.equal(provider,'Oracle',id+' unexpected comparison')
+      checkOraclePair(row,fixture,baseline)
       continue
     }
+    if (status==='ExecutionFailed') {
+      if (fixture.ExpectedError!=null) assert.equal(problem,fixture.ExpectedError,id+' wrong negative control')
+      // A known failure is still a failure. Independently verify the literal form
+      // and fail CI on any other error, partial result or rendered-SQL substitution.
+      const known = baseline.ExecutionFailed?.[name] ?? fixture.ExpectedError
+      assert(known && known===problem,id+' unexpected execution failure: '+problem)
+      assert.equal(row.rows,0,id+' partial result')
+      assert.equal(row.nativeProblem,problem,id+' native error differs')
+      assert.equal(row.executedSql,row.sql,id+' changed rendered command')
+      continue
+    }
+    assert(fixture.ExpectedError==null,id+' expected server rejection')
     assert(!problem,id+' error on passing result')
     assert.equal(status,fixture.Expected!=null?'Verified':'RowCountChecked',id+' '+(problem ?? status))
     if (fixture.Expected!=null) assert.equal(row.rows,1,id)
     else if (fixture.ExpectedRows!=null) assert.equal(row.rows,fixture.ExpectedRows,id)
     else assert(fixture.MinimumRows>0 && row.rows>=fixture.MinimumRows,id)
+  }
+  for (const name of baseline.Described ?? []) {
+    assert(['Described','Verified','RowCountChecked'].includes(byName.get(name).status),
+      provider+'.'+name+' lost server description')
   }
   for (const status of ['Verified','RowCountChecked','Executed']) {
     for (const name of baseline[status] ?? []) {
@@ -112,5 +127,21 @@ export function attachEvidence(provider, rows, evidence) {
         : row.status
     }
   }
-  for (const row of rows) row.coverage ??= row.status
+  for (const row of rows) if (!seen.has(row.name)) row.coverage = row.status
+}
+
+// The only rows without compiled scalar fixtures are callbacks, grammar cases
+// and the ten SQLite names proven absent by both registry and SQL checks.
+export function summarizeReplay(provider, rows) {
+  const counts = {}
+  for (const row of rows) {
+    const {coverage, name, status} = row
+    if (status === 'Pending') {
+      const expected = {Oracle:'ContextVerified', Postgres:'OwnerVerified'}[provider]
+      assert(expected && coverage === expected && row.nativeEvidence,
+        provider+'.'+name+' has no verified execution context')
+    } else assert.equal(coverage, status, provider+'.'+name+' masked compiler status')
+    counts[coverage] = (counts[coverage] ?? 0) + 1
+  }
+  return counts
 }

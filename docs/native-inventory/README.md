@@ -29,6 +29,23 @@ Table clauses are query-only and require matching source and target dialects. Th
 
 [Live replay evidence](live-replay.md) tracks individual opt-in executions independently of the original CI queue. The inventory workflow tests reviewed inputs on disposable servers and checks prior successes for regressions.
 
+## Replay checks
+
+The inventory workflow exercises the 834 historical pairs on disposable servers. Check the latest `native-comparison` artifact for `replay-summary.json` and per-name `*.replay.jsonl` results. The checked-in [snapshot](live-replay.md) records the run linked there.
+
+| Result | What was checked |
+|---|---|
+| Verified | The compiled call returned the expected scalar. |
+| RowCountChecked | The compiled call returned an exact or minimum number of rows. Oracle paired calls also check the column type against direct SQL. |
+| ContextVerified / OwnerVerified | A full SQL statement or an owning operation returned the expected result. The raw scalar status remains separate. |
+| Described | Oracle parsed both projections and returned the same column type. The function body was not run. |
+| DescribeRejected / ExecutionFailed | The server rejected the projection or the execution. Compare the direct and compiled errors. |
+| NotInPragma | SQLite lacked the registration and rejected the test statement. |
+
+For the 278 scalar gaps in run 51952751014, 223 additional compiler inputs complement the 55 verified contexts and callbacks. The Oracle pairs use reviewed columns on one-row fixtures. The `Describe` group uses `DBMS_SQL` without executing opaque internal operations, file access or stateful calls. The `Compare` group fetches results. A paired rejection is recorded separately from successful calls. No historical assessment SQL is submitted to the server.
+
+PostgreSQL uses a nonempty WAL summary, a collated B-tree, and one OID allocation in the disposable cluster. SQLite logging and debug checks run only in the inventory process. The alternate SOUNDEX build is reported independently. Existing positive results cannot regress to rejections or weaker checks. A missing fixture requires verified context or owner evidence, or a confirmed SQLite absence.
+
 ## Opt-in compiler coverage (2026-12-26.6)
 
 The 834 provider/name pairs in the historical queue have an experimental opt-in native call path.

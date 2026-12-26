@@ -113,7 +113,7 @@ jobs:
         include:
           - provider: Postgres
             image: postgres:17
-            command: -c track_commit_timestamp=on -c wal_level=logical
+            command: -c track_commit_timestamp=on -c wal_level=logical -c summarize_wal=on
             port: 5432
             options: -e POSTGRES_PASSWORD=Inventory_123! -p 127.0.0.1:5433:5433
             connection: Host=127.0.0.1;Username=postgres;Password=Inventory_123!;Database=postgres;Pooling=false
