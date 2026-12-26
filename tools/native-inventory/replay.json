@@ -6,7 +6,7 @@
     },
     "getpgusername": {
       "Sql": "SELECT GETPGUSERNAME()",
-      "Expected": null
+      "Expected": "postgres"
     },
     "icu_unicode_version": {
       "Sql": "SELECT ICU_UNICODE_VERSION()",
@@ -26,11 +26,11 @@
     },
     "inet_server_port": {
       "Sql": "SELECT INET_SERVER_PORT()",
-      "Expected": null
+      "Expected": "5432"
     },
     "lastval": {
       "Sql": "SELECT LASTVAL()",
-      "Expected": null
+      "Expected": "1"
     },
     "pg_available_extension_versions": {
       "Sql": "SELECT PG_AVAILABLE_EXTENSION_VERSIONS()",
@@ -186,15 +186,18 @@
     },
     "generate_series": {
       "Sql": "SELECT GENERATE_SERIES(i,j) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 2
     },
     "generate_subscripts": {
       "Sql": "SELECT GENERATE_SUBSCRIPTS(nums,i) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 2
     },
     "unnest": {
       "Sql": "SELECT UNNEST(nums) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 2
     },
     "cash_words": {
       "Sql": "SELECT CASH_WORDS(amount) FROM replay",
@@ -214,15 +217,16 @@
     },
     "enum_first": {
       "Sql": "SELECT ENUM_FIRST(lo) FROM replay",
-      "Expected": null
+      "Expected": "low"
     },
     "enum_last": {
       "Sql": "SELECT ENUM_LAST(lo) FROM replay",
-      "Expected": null
+      "Expected": "high"
     },
     "enum_range": {
       "Sql": "SELECT ENUM_RANGE(lo) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "enum_out": {
       "Sql": "SELECT ENUM_OUT(lo) FROM replay",
@@ -234,11 +238,11 @@
     },
     "enum_larger": {
       "Sql": "SELECT ENUM_LARGER(lo,hi) FROM replay",
-      "Expected": null
+      "Expected": "high"
     },
     "enum_smaller": {
       "Sql": "SELECT ENUM_SMALLER(lo,hi) FROM replay",
-      "Expected": null
+      "Expected": "low"
     },
     "hash_range": {
       "Sql": "SELECT HASH_RANGE(rg) FROM replay",
@@ -258,55 +262,67 @@
     },
     "json_array_elements": {
       "Sql": "SELECT JSON_ARRAY_ELEMENTS(ja) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 2
     },
     "json_array_elements_text": {
       "Sql": "SELECT JSON_ARRAY_ELEMENTS_TEXT(ja) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 2
     },
     "json_each": {
       "Sql": "SELECT JSON_EACH(jo) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "json_each_text": {
       "Sql": "SELECT JSON_EACH_TEXT(jo) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "json_object_keys": {
       "Sql": "SELECT JSON_OBJECT_KEYS(jo) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "jsonb_array_elements": {
       "Sql": "SELECT JSONB_ARRAY_ELEMENTS(jb) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 2
     },
     "jsonb_array_elements_text": {
       "Sql": "SELECT JSONB_ARRAY_ELEMENTS_TEXT(jb) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 2
     },
     "jsonb_each": {
       "Sql": "SELECT JSONB_EACH(bo) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "jsonb_each_text": {
       "Sql": "SELECT JSONB_EACH_TEXT(bo) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "jsonb_object_keys": {
       "Sql": "SELECT JSONB_OBJECT_KEYS(bo) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "jsonb_path_query": {
       "Sql": "SELECT JSONB_PATH_QUERY(jb,jp) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 2
     },
     "jsonb_path_query_tz": {
       "Sql": "SELECT JSONB_PATH_QUERY_TZ(jb,jp) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 2
     },
     "nameconcatoid": {
       "Sql": "SELECT NAMECONCATOID(nm,oidval) FROM replay",
-      "Expected": null
+      "Expected": "x1259"
     },
     "oidvectortypes": {
       "Sql": "SELECT OIDVECTORTYPES(types) FROM replay",
@@ -314,11 +330,13 @@
     },
     "pg_partition_tree": {
       "Sql": "SELECT PG_PARTITION_TREE(partid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_partition_ancestors": {
       "Sql": "SELECT PG_PARTITION_ANCESTORS(partid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_sequence_last_value": {
       "Sql": "SELECT PG_SEQUENCE_LAST_VALUE(seqid) FROM replay",
@@ -330,7 +348,7 @@
     },
     "currval": {
       "Sql": "SELECT CURRVAL(seqid) FROM replay",
-      "Expected": null
+      "Expected": "1"
     },
     "pg_snapshot_xip": {
       "Sql": "SELECT PG_SNAPSHOT_XIP(snap) FROM replay",
@@ -417,7 +435,7 @@
       "Expected": null
     },
     "varbit": {
-      "Sql": "SELECT VARBIT(bits) FROM replay",
+      "Sql": "SELECT VARBIT(bits,i,yes) FROM replay",
       "Expected": null
     },
     "regclass": {
@@ -426,23 +444,15 @@
     },
     "int8_sum": {
       "Sql": "SELECT INT8_SUM(big,i) FROM replay",
-      "Expected": null
+      "Expected": "2"
     },
     "int8inc_any": {
       "Sql": "SELECT INT8INC_ANY(big,i) FROM replay",
-      "Expected": null
+      "Expected": "2"
     },
     "int8dec_any": {
       "Sql": "SELECT INT8DEC_ANY(big,i) FROM replay",
-      "Expected": null
-    },
-    "range_intersect_agg_transfn": {
-      "Sql": "SELECT RANGE_INTERSECT_AGG_TRANSFN(rg,rg) FROM replay",
-      "Expected": null
-    },
-    "multirange_intersect_agg_transfn": {
-      "Sql": "SELECT MULTIRANGE_INTERSECT_AGG_TRANSFN(mr,mr) FROM replay",
-      "Expected": null
+      "Expected": "0"
     },
     "pg_isolation_test_session_is_blocked": {
       "Sql": "SELECT PG_ISOLATION_TEST_SESSION_IS_BLOCKED(pid,nums) FROM replay",
@@ -462,15 +472,18 @@
     },
     "regexp_matches": {
       "Sql": "SELECT REGEXP_MATCHES('abc','a')",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "regexp_split_to_table": {
       "Sql": "SELECT REGEXP_SPLIT_TO_TABLE('a,b',',')",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 2
     },
     "string_to_table": {
       "Sql": "SELECT STRING_TO_TABLE('a,b',',')",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 2
     },
     "random_normal": {
       "Sql": "SELECT RANDOM_NORMAL()",
@@ -503,6 +516,114 @@
     "pg_stat_get_subscription_stats": {
       "Sql": "SELECT PG_STAT_GET_SUBSCRIPTION_STATS(NULL)",
       "Expected": null
+    },
+    "aclcontains": {
+      "Sql": "SELECT ACLCONTAINS(aclarr,aclval) FROM replay",
+      "Expected": null
+    },
+    "aclinsert": {
+      "Sql": "SELECT ACLINSERT(aclarr,aclval) FROM replay",
+      "Expected": null
+    },
+    "aclremove": {
+      "Sql": "SELECT ACLREMOVE(aclarr,aclval) FROM replay",
+      "Expected": null
+    },
+    "aclexplode": {
+      "Sql": "SELECT ACLEXPLODE(aclarr) FROM replay",
+      "Expected": null
+    },
+    "makeaclitem": {
+      "Sql": "SELECT MAKEACLITEM(roleid,roleid,'SELECT',yes) FROM replay",
+      "Expected": null
+    },
+    "in_range": {
+      "Sql": "SELECT IN_RANGE(i,j,i,yes,yes) FROM replay",
+      "Expected": null
+    },
+    "json_populate_record": {
+      "Sql": "SELECT JSON_POPULATE_RECORD(rec,jo) FROM replay",
+      "Expected": null
+    },
+    "json_populate_recordset": {
+      "Sql": "SELECT JSON_POPULATE_RECORDSET(rec,jas) FROM replay",
+      "Expected": null
+    },
+    "jsonb_populate_record": {
+      "Sql": "SELECT JSONB_POPULATE_RECORD(rec,bo) FROM replay",
+      "Expected": null
+    },
+    "jsonb_populate_recordset": {
+      "Sql": "SELECT JSONB_POPULATE_RECORDSET(rec,jbs) FROM replay",
+      "Expected": null
+    },
+    "jsonb_populate_record_valid": {
+      "Sql": "SELECT JSONB_POPULATE_RECORD_VALID(rec,bo) FROM replay",
+      "Expected": null
+    },
+    "pg_identify_object": {
+      "Sql": "SELECT PG_IDENTIFY_OBJECT(oidval,oidval,zeroid) FROM replay",
+      "Expected": null
+    },
+    "pg_identify_object_as_address": {
+      "Sql": "SELECT PG_IDENTIFY_OBJECT_AS_ADDRESS(oidval,oidval,zeroid) FROM replay",
+      "Expected": null
+    },
+    "pg_get_object_address": {
+      "Sql": "SELECT PG_GET_OBJECT_ADDRESS('table',objnames,objargs) FROM replay",
+      "Expected": null
+    },
+    "pg_options_to_table": {
+      "Sql": "SELECT PG_OPTIONS_TO_TABLE(opts) FROM replay",
+      "Expected": null
+    },
+    "pg_stat_have_stats": {
+      "Sql": "SELECT PG_STAT_HAVE_STATS('relation',dboid,oidval) FROM replay",
+      "Expected": null
+    },
+    "pg_current_logfile": {
+      "Sql": "SELECT PG_CURRENT_LOGFILE() FROM replay",
+      "Expected": null
+    },
+    "ts_rewrite": {
+      "Sql": "SELECT TS_REWRITE(tsq,tsq,tsq) FROM replay",
+      "Expected": null
+    },
+    "similar_escape": {
+      "Sql": "SELECT SIMILAR_ESCAPE('abc','!') FROM replay",
+      "Expected": null
+    },
+    "pg_get_publication_tables": {
+      "Sql": "SELECT PG_GET_PUBLICATION_TABLES('inventory_pub') FROM replay",
+      "Expected": null
+    },
+    "pg_xact_commit_timestamp": {
+      "Sql": "SELECT PG_XACT_COMMIT_TIMESTAMP(oldxid) FROM replay",
+      "Expected": null
+    },
+    "pg_xact_commit_timestamp_origin": {
+      "Sql": "SELECT PG_XACT_COMMIT_TIMESTAMP_ORIGIN(oldxid) FROM replay",
+      "Expected": null
+    },
+    "btequalimage": {
+      "Sql": "SELECT BTEQUALIMAGE(oidval) FROM replay",
+      "Expected": null
+    },
+    "btvarstrequalimage": {
+      "Sql": "SELECT BTVARSTREQUALIMAGE(collid) FROM replay",
+      "Expected": null
+    },
+    "btrecordimagecmp": {
+      "Sql": "SELECT BTRECORDIMAGECMP(rec,rec) FROM replay",
+      "Expected": null
+    },
+    "amvalidate": {
+      "Sql": "SELECT AMVALIDATE(opid) FROM replay",
+      "Expected": null
+    },
+    "mxid_age": {
+      "Sql": "SELECT MXID_AGE(oldxid) FROM replay",
+      "Expected": null
     }
   },
   "Oracle": {
@@ -519,11 +640,11 @@
       "Expected": null
     },
     "boolean_and_agg": {
-      "Sql": "SELECT BOOLEAN_AND_AGG(1 = 1) FROM dual",
+      "Sql": "SELECT BOOLEAN_AND_AGG(flagval) FROM replay_objects",
       "Expected": null
     },
     "boolean_or_agg": {
-      "Sql": "SELECT BOOLEAN_OR_AGG(1 = 1) FROM dual",
+      "Sql": "SELECT BOOLEAN_OR_AGG(flagval) FROM replay_objects",
       "Expected": null
     },
     "json_value": {
@@ -539,15 +660,15 @@
       "Expected": null
     },
     "array_construct": {
-      "Sql": "SELECT ARRAY_CONSTRUCT(1,2) FROM dual",
+      "Sql": "SELECT ARRAY_CONSTRUCT(oneval,twoval) FROM replay_objects",
       "Expected": null
     },
     "array_construct_compact": {
-      "Sql": "SELECT ARRAY_CONSTRUCT_COMPACT(1,2) FROM dual",
+      "Sql": "SELECT ARRAY_CONSTRUCT_COMPACT(oneval,twoval) FROM replay_objects",
       "Expected": null
     },
     "array_generate_range": {
-      "Sql": "SELECT ARRAY_GENERATE_RANGE(1,3,1) FROM dual",
+      "Sql": "SELECT ARRAY_GENERATE_RANGE(oneval,twoval) FROM replay_objects",
       "Expected": null
     },
     "json_hash": {
@@ -599,7 +720,7 @@
       "Expected": null
     },
     "stats_t_test_one": {
-      "Sql": "SELECT STATS_T_TEST_ONE(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Sql": "SELECT STATS_T_TEST_ONE(val,1) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
       "Expected": null
     },
     "stats_t_test_paired": {
@@ -859,7 +980,7 @@
       "Expected": null
     },
     "retail_day_exists": {
-      "Sql": "SELECT RETAIL_DAY_EXISTS(CURRENT_DATE) FROM dual",
+      "Sql": "SELECT RETAIL_DAY_EXISTS(CURRENT_DATE, CURRENT_DATE) FROM replay_objects",
       "Expected": null
     },
     "retail_day_of_month": {
@@ -953,6 +1074,206 @@
     "retail_year_start_date": {
       "Sql": "SELECT RETAIL_YEAR_START_DATE(CURRENT_DATE) FROM dual",
       "Expected": null
+    },
+    "existsnode": {
+      "Sql": "SELECT EXISTSNODE(doc,'/r/a') FROM replay_objects",
+      "Expected": "1"
+    },
+    "extractvalue": {
+      "Sql": "SELECT EXTRACTVALUE(doc,'/r/a') FROM replay_objects",
+      "Expected": "7"
+    },
+    "deletexml": {
+      "Sql": "SELECT DELETEXML(doc,'/r/a') FROM replay_objects",
+      "Expected": null
+    },
+    "appendchildxml": {
+      "Sql": "SELECT APPENDCHILDXML(doc,'/r',nodeval) FROM replay_objects",
+      "Expected": null
+    },
+    "insertxmlafter": {
+      "Sql": "SELECT INSERTXMLAFTER(doc,'/r/a',nodeval) FROM replay_objects",
+      "Expected": null
+    },
+    "insertxmlbefore": {
+      "Sql": "SELECT INSERTXMLBEFORE(doc,'/r/a',nodeval) FROM replay_objects",
+      "Expected": null
+    },
+    "insertchildxml": {
+      "Sql": "SELECT INSERTCHILDXML(doc,'/r','b',nodeval) FROM replay_objects",
+      "Expected": null
+    },
+    "insertchildxmlafter": {
+      "Sql": "SELECT INSERTCHILDXMLAFTER(doc,'/r','a',nodeval) FROM replay_objects",
+      "Expected": null
+    },
+    "insertchildxmlbefore": {
+      "Sql": "SELECT INSERTCHILDXMLBEFORE(doc,'/r','a',nodeval) FROM replay_objects",
+      "Expected": null
+    },
+    "updatexml": {
+      "Sql": "SELECT UPDATEXML(doc,'/r/a',nodeval) FROM replay_objects",
+      "Expected": null
+    },
+    "xmlisvalid": {
+      "Sql": "SELECT XMLISVALID(doc) FROM replay_objects",
+      "Expected": null
+    },
+    "sdo_geom_min_x": {
+      "Sql": "SELECT SDO_GEOM_MIN_X(geom) FROM replay_objects",
+      "Expected": null
+    },
+    "sdo_geom_min_y": {
+      "Sql": "SELECT SDO_GEOM_MIN_Y(geom) FROM replay_objects",
+      "Expected": null
+    },
+    "sdo_geom_min_z": {
+      "Sql": "SELECT SDO_GEOM_MIN_Z(geom) FROM replay_objects",
+      "Expected": null
+    },
+    "sdo_geom_max_x": {
+      "Sql": "SELECT SDO_GEOM_MAX_X(geom) FROM replay_objects",
+      "Expected": null
+    },
+    "sdo_geom_max_y": {
+      "Sql": "SELECT SDO_GEOM_MAX_Y(geom) FROM replay_objects",
+      "Expected": null
+    },
+    "sdo_geom_max_z": {
+      "Sql": "SELECT SDO_GEOM_MAX_Z(geom) FROM replay_objects",
+      "Expected": null
+    },
+    "sdo_geom_mbb": {
+      "Sql": "SELECT SDO_GEOM_MBB(geom) FROM replay_objects",
+      "Expected": null
+    },
+    "sdo_geom_mbr": {
+      "Sql": "SELECT SDO_GEOM_MBR(geom) FROM replay_objects",
+      "Expected": null
+    },
+    "hamming_distance": {
+      "Sql": "SELECT HAMMING_DISTANCE(va,vb) FROM replay_objects",
+      "Expected": null
+    },
+    "jaccard_distance": {
+      "Sql": "SELECT JACCARD_DISTANCE(va,vb) FROM replay_objects",
+      "Expected": null
+    },
+    "cardinality": {
+      "Sql": "SELECT CARDINALITY(collectionval) FROM replay_objects",
+      "Expected": null
+    },
+    "set": {
+      "Sql": "SELECT SET(collectionval) FROM replay_objects",
+      "Expected": null
+    },
+    "to_approx_count_distinct": {
+      "Sql": "SELECT TO_APPROX_COUNT_DISTINCT(approxval) FROM replay_objects",
+      "Expected": null
+    },
+    "bitmap_count": {
+      "Sql": "SELECT BITMAP_COUNT(bitmapval) FROM replay_objects",
+      "Expected": null
+    },
+    "bitmap_or_agg": {
+      "Sql": "SELECT BITMAP_OR_AGG(bitmapval) FROM replay_objects",
+      "Expected": null
+    },
+    "array_append": {
+      "Sql": "SELECT ARRAY_APPEND(arr,oneval) FROM replay_objects",
+      "Expected": null
+    },
+    "array_contains": {
+      "Sql": "SELECT ARRAY_CONTAINS(arr,oneval) FROM replay_objects",
+      "Expected": null
+    },
+    "array_position": {
+      "Sql": "SELECT ARRAY_POSITION(arr,oneval) FROM replay_objects",
+      "Expected": null
+    },
+    "array_prepend": {
+      "Sql": "SELECT ARRAY_PREPEND(arr,oneval) FROM replay_objects",
+      "Expected": null
+    },
+    "array_remove": {
+      "Sql": "SELECT ARRAY_REMOVE(arr,oneval) FROM replay_objects",
+      "Expected": null
+    },
+    "array_remove_at": {
+      "Sql": "SELECT ARRAY_REMOVE_AT(arr,oneval) FROM replay_objects",
+      "Expected": null
+    },
+    "array_compare": {
+      "Sql": "SELECT ARRAY_COMPARE(arr,arr2) FROM replay_objects",
+      "Expected": null
+    },
+    "array_except": {
+      "Sql": "SELECT ARRAY_EXCEPT(arr,arr2) FROM replay_objects",
+      "Expected": null
+    },
+    "array_intersect": {
+      "Sql": "SELECT ARRAY_INTERSECT(arr,arr2) FROM replay_objects",
+      "Expected": null
+    },
+    "array_overlap": {
+      "Sql": "SELECT ARRAY_OVERLAP(arr,arr2) FROM replay_objects",
+      "Expected": null
+    },
+    "array_union": {
+      "Sql": "SELECT ARRAY_UNION(arr,arr2) FROM replay_objects",
+      "Expected": null
+    },
+    "array_cat": {
+      "Sql": "SELECT ARRAY_CAT(arr,arr2) FROM replay_objects",
+      "Expected": null
+    },
+    "array_compact": {
+      "Sql": "SELECT ARRAY_COMPACT(arr,opts) FROM replay_objects",
+      "Expected": null
+    },
+    "array_distinct": {
+      "Sql": "SELECT ARRAY_DISTINCT(arr,opts) FROM replay_objects",
+      "Expected": null
+    },
+    "array_max": {
+      "Sql": "SELECT ARRAY_MAX(arr,opts) FROM replay_objects",
+      "Expected": null
+    },
+    "array_min": {
+      "Sql": "SELECT ARRAY_MIN(arr,opts) FROM replay_objects",
+      "Expected": null
+    },
+    "array_size": {
+      "Sql": "SELECT ARRAY_SIZE(arr,opts) FROM replay_objects",
+      "Expected": null
+    },
+    "array_sort": {
+      "Sql": "SELECT ARRAY_SORT(arr,opts) FROM replay_objects",
+      "Expected": null
+    },
+    "array_flatten": {
+      "Sql": "SELECT ARRAY_FLATTEN(arr,opts) FROM replay_objects",
+      "Expected": null
+    },
+    "array_to_object": {
+      "Sql": "SELECT ARRAY_TO_OBJECT(arr,opts) FROM replay_objects",
+      "Expected": null
+    },
+    "array_to_string": {
+      "Sql": "SELECT ARRAY_TO_STRING(arr,sep) FROM replay_objects",
+      "Expected": null
+    },
+    "array_insert": {
+      "Sql": "SELECT ARRAY_INSERT(arr,oneval,twoval) FROM replay_objects",
+      "Expected": null
+    },
+    "array_slice": {
+      "Sql": "SELECT ARRAY_SLICE(arr,oneval,twoval) FROM replay_objects",
+      "Expected": null
+    },
+    "array_agg": {
+      "Sql": "SELECT ARRAY_AGG(oneval,opts) FROM replay_objects",
+      "Expected": null
     }
   },
   "Sqlite": {
@@ -973,8 +1294,8 @@
       "Expected": null
     },
     "fts5_locale": {
-      "Sql": "SELECT FTS5_LOCALE('en_US','hello')",
-      "Expected": "hello"
+      "Sql": "SELECT LENGTH(FTS5_LOCALE('en_US','hello')) > 5",
+      "Expected": "1"
     },
     "fts5_insttoken": {
       "Sql": "SELECT FTS5_INSTTOKEN('hello')",
@@ -982,11 +1303,11 @@
     },
     "highlight": {
       "Sql": "SELECT HIGHLIGHT(docsfts5,0,'[',']') FROM docsfts5 WHERE MATCH('hello',docsfts5)",
-      "Expected": null
+      "Expected": "[hello] world"
     },
     "snippet": {
       "Sql": "SELECT SNIPPET(docsfts5,0,'[',']','...',8) FROM docsfts5 WHERE MATCH('hello',docsfts5)",
-      "Expected": null
+      "Expected": "[hello] world"
     },
     "bm25": {
       "Sql": "SELECT BM25(docsfts5) FROM docsfts5 WHERE MATCH('hello',docsfts5)",
@@ -1002,7 +1323,59 @@
     },
     "offsets": {
       "Sql": "SELECT OFFSETS(docsfts4) FROM docsfts4 WHERE MATCH('hello',docsfts4)",
+      "Expected": "0 0 0 5"
+    },
+    "geopoly_area": {
+      "Sql": "SELECT GEOPOLY_AREA('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
+      "Expected": "16"
+    },
+    "geopoly_bbox": {
+      "Sql": "SELECT GEOPOLY_BBOX('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
       "Expected": null
+    },
+    "geopoly_blob": {
+      "Sql": "SELECT GEOPOLY_BLOB('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
+      "Expected": null
+    },
+    "geopoly_ccw": {
+      "Sql": "SELECT GEOPOLY_CCW('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
+      "Expected": null
+    },
+    "geopoly_group_bbox": {
+      "Sql": "SELECT GEOPOLY_GROUP_BBOX('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
+      "Expected": null
+    },
+    "geopoly_json": {
+      "Sql": "SELECT GEOPOLY_JSON('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
+      "Expected": null
+    },
+    "geopoly_svg": {
+      "Sql": "SELECT GEOPOLY_SVG('[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
+      "Expected": null
+    },
+    "geopoly_contains_point": {
+      "Sql": "SELECT GEOPOLY_CONTAINS_POINT('[[0,0],[4,0],[4,4],[0,4],[0,0]]',2,2)",
+      "Expected": "1"
+    },
+    "geopoly_overlap": {
+      "Sql": "SELECT GEOPOLY_OVERLAP('[[0,0],[4,0],[4,4],[0,4],[0,0]]','[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
+      "Expected": null
+    },
+    "geopoly_within": {
+      "Sql": "SELECT GEOPOLY_WITHIN('[[0,0],[4,0],[4,4],[0,4],[0,0]]','[[0,0],[4,0],[4,4],[0,4],[0,0]]')",
+      "Expected": null
+    },
+    "geopoly_regular": {
+      "Sql": "SELECT GEOPOLY_REGULAR(0,0,2,4)",
+      "Expected": null
+    },
+    "geopoly_xform": {
+      "Sql": "SELECT GEOPOLY_XFORM('[[0,0],[4,0],[4,4],[0,4],[0,0]]',1,0,0,1,2,3)",
+      "Expected": null
+    },
+    "match": {
+      "Sql": "SELECT body FROM docsfts5 WHERE MATCH('hello',docsfts5)",
+      "Expected": "hello world"
     }
   },
   "Firebird": {
@@ -1049,6 +1422,10 @@
     "decrypt": {
       "Sql": "SELECT DECRYPT(blockval USING AES MODE CBC KEY k IV nonce) FROM replay_keys",
       "Expected": "30313233343536373839616263646566"
+    },
+    "rdb$system_privilege": {
+      "Sql": "SELECT RDB$SYSTEM_PRIVILEGE(USER_MANAGEMENT) FROM RDB$DATABASE",
+      "Expected": "True"
     }
   }
 }

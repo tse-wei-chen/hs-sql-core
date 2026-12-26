@@ -16,7 +16,7 @@ using Oracle.ManagedDataAccess.Client;
 
 internal static class NativeReplay
 {
-    private sealed record Fixture(string Sql, string? Expected);
+    private sealed record Fixture(string Sql, string? Expected, int? ExpectedRows = null);
     public static async Task Run(DbConnection db, SqlAgentToolType dialect, string version)
     {
         var provider = dialect.ToString();
@@ -34,6 +34,7 @@ internal static class NativeReplay
         {
             await Setup("""
                 CREATE TYPE pg_temp.mood AS ENUM ('low','high');
+                CREATE TYPE pg_temp.item AS (x integer);
                 CREATE TEMP SEQUENCE replay_seq;
                 SELECT nextval('replay_seq');
                 CREATE TEMP TABLE replay_parts(i int) PARTITION BY RANGE(i);
@@ -53,9 +54,31 @@ internal static class NativeReplay
                   '(0,1)'::tid AS tid1, '(0,2)'::tid AS tid2, 'x'::name AS nm,
                   1::bigint AS big, 'r'::"char" AS kindcode, 10::oid AS roleid,
                   'hello'::varchar AS vc, 'hello'::bpchar AS bc, '10'::bit varying AS bits,
+                  ARRAY['postgres=r/postgres'::aclitem] AS aclarr, 'postgres=r/postgres'::aclitem AS aclval,
+                  true AS yes, NULL::pg_temp.item AS rec,
+                  '[{"x":1}]'::json AS jas, '[{"x":1}]'::jsonb AS jbs,
+                  ARRAY['pg_catalog','pg_class'] AS objnames, ARRAY[]::text[] AS objargs,
+                  ARRAY['fillfactor=80'] AS opts, 0::integer AS zeroid,
+                  (SELECT oid FROM pg_database WHERE datname=current_database()) AS dboid,
+                  'english'::regconfig AS langid, 'hello'::tsquery AS tsq,
+                  'C'::text AS sortname, (SELECT oid FROM pg_collation WHERE collname='C' LIMIT 1) AS collid,
+                  (SELECT oid FROM pg_opclass WHERE opcname='int4_ops' AND opcmethod=403 LIMIT 1) AS opid,
                   'english'::regconfig AS cfg, 'pg_class'::regclass AS cls,
                   '1'::xid8 AS xidval, '1'::xid AS oldxid;
                 SET default_transaction_read_only = on;
+                """);
+        }
+        if (provider == "Oracle")
+        {
+            await Setup("""
+                CREATE VIEW replay_objects AS SELECT XMLTYPE('<r><a>7</a></r>') doc, XMLTYPE('<b>8</b>') nodeval,
+                  JSON('[1,2]') arr, JSON('[2,3]') arr2, JSON('1') oneval, JSON('2') twoval,
+                  JSON('{}') opts, JSON('","') sep, TRUE flagval,
+                  MDSYS.SDO_GEOMETRY(3001,NULL,MDSYS.SDO_POINT_TYPE(1,2,3),NULL,NULL) geom,
+                  TO_VECTOR('[1,0,1]') va, TO_VECTOR('[0,1,1]') vb,
+                  SYS.ODCINUMBERLIST(1,2,2) collectionval,
+                  (SELECT APPROX_COUNT_DISTINCT_DETAIL(1) FROM dual) approxval,
+                  (SELECT BITMAP_CONSTRUCT_AGG(1) FROM dual) bitmapval FROM dual
                 """);
         }
         if (provider == "Firebird")
@@ -100,6 +123,8 @@ internal static class NativeReplay
                 try
                 {
                     var settings = new Dictionary<string,string> { ["NATIVE_" + name.ToUpperInvariant()] = "1" };
+                    if (provider == "Sqlite" && fixture.Sql.Contains("WHERE MATCH("))
+                        settings["NATIVE_MATCH"] = "1";
                     var profile = new SqlProviderCapabilityProfile(dialect, Version.Parse(
                         string.Join(".", version.Split(' ')[0].Split("-V").Last().Split('.').Take(2))), null, null, settings);
                     var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(fixture.Sql, dialect), dialect,
@@ -108,6 +133,9 @@ internal static class NativeReplay
                     if (!sql.Contains(name + "(", StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("Native name missing");
                     await using var command = db.CreateCommand();
+                    // aclitem lacks a binary send function. Read the native text representation.
+                    if (command is NpgsqlCommand pg && (name.StartsWith("acl") || name == "makeaclitem"))
+                        pg.AllResultTypesAreUnknown = true;
                     command.CommandTimeout = 10;
                     command.CommandText = sql;
                     foreach (var binding in compiled.Parameters)
@@ -126,7 +154,9 @@ internal static class NativeReplay
                             scalar = reader.GetValue(0) is byte[] bytes ? Convert.ToHexString(bytes) :
                                 Convert.ToString(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture);
                     }
-                    status = fixture.Expected == null ? "Executed" :
+                    status = fixture.ExpectedRows is int count ?
+                        (rows == count ? "RowCountChecked" : "Mismatch") :
+                        fixture.Expected == null ? "Executed" :
                         rows == 1 && scalar == fixture.Expected ? "Verified" : "Mismatch";
                 }
                 catch (Exception e)
