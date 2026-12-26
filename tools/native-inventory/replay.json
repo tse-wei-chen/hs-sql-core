@@ -174,7 +174,7 @@
     "pg_show_replication_origin_status": {
       "Sql": "SELECT PG_SHOW_REPLICATION_ORIGIN_STATUS()",
       "Expected": null,
-      "ExpectedRows": 0
+      "ExpectedRows": 1
     },
     "pg_stat_get_archiver": {
       "Sql": "SELECT PG_STAT_GET_ARCHIVER()",
@@ -1728,7 +1728,7 @@
       "ExpectedRows": 1
     },
     "json_id": {
-      "Sql": "SELECT JSON_ID(rawid) FROM replay_ids",
+      "Sql": "SELECT JSON_ID(idtext) FROM replay_ids",
       "Expected": null,
       "ExpectedRows": 1
     },
@@ -2070,37 +2070,32 @@
       "ExpectedRows": 1
     },
     "rsa_private": {
-      "Sql": "SELECT RSA_PRIVATE(CAST(256 AS INTEGER)) FROM RDB$DATABASE",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN OCTET_LENGTH(RSA_PRIVATE(CAST(256 AS INTEGER))) > 0 THEN 1 ELSE 0 END FROM RDB$DATABASE",
+      "Expected": "1"
     },
     "rsa_public": {
-      "Sql": "SELECT RSA_PUBLIC(priv) FROM replay_keys",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN OCTET_LENGTH(RSA_PUBLIC(priv)) > 0 THEN 1 ELSE 0 END FROM replay_keys",
+      "Expected": "1"
     },
     "rsa_encrypt": {
-      "Sql": "SELECT RSA_ENCRYPT(msg KEY pub) FROM replay_keys",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN OCTET_LENGTH(RSA_ENCRYPT(msg KEY pub)) > 0 THEN 1 ELSE 0 END FROM replay_keys",
+      "Expected": "1"
     },
     "rsa_decrypt": {
       "Sql": "SELECT RSA_DECRYPT(cipher KEY priv) FROM replay_keys",
       "Expected": "30313233343536373839616263646566"
     },
     "rsa_sign_hash": {
-      "Sql": "SELECT RSA_SIGN_HASH(digest KEY priv) FROM replay_keys",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN OCTET_LENGTH(RSA_SIGN_HASH(digest KEY priv)) > 0 THEN 1 ELSE 0 END FROM replay_keys",
+      "Expected": "1"
     },
     "rsa_verify_hash": {
       "Sql": "SELECT RSA_VERIFY_HASH(digest SIGNATURE sig KEY pub) FROM replay_keys",
       "Expected": "True"
     },
     "encrypt": {
-      "Sql": "SELECT ENCRYPT(msg USING AES MODE CBC KEY k IV nonce) FROM replay_keys",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN OCTET_LENGTH(ENCRYPT(msg USING AES MODE CBC KEY k IV nonce)) > 0 THEN 1 ELSE 0 END FROM replay_keys",
+      "Expected": "1"
     },
     "decrypt": {
       "Sql": "SELECT DECRYPT(blockval USING AES MODE CBC KEY k IV nonce) FROM replay_keys",

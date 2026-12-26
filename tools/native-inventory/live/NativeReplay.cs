@@ -58,6 +58,9 @@ internal static class NativeReplay
             await Setup("""
                 CREATE PUBLICATION inventory_pub;
                 SELECT pg_replication_origin_create('inventory');
+                -- Materialize the single status row independently of replay ordering.
+                SELECT pg_replication_origin_session_setup('inventory');
+                SELECT pg_replication_origin_session_reset();
                 CREATE TEMP TABLE hash_parts(i integer) PARTITION BY HASH(i);
                 CREATE TYPE pg_temp.mood AS ENUM ('low','high');
                 CREATE TYPE pg_temp.item AS (x integer);
@@ -127,7 +130,7 @@ internal static class NativeReplay
             await OracleFixture("INSERT INTO replay_legacy VALUES ('migration sample')");
             await OracleFixture("CREATE TABLE replay_migrated (content CLOB)");
             await OracleFixture("CREATE VIEW replay_quantiles AS SELECT APPROX_PERCENTILE_DETAIL(7) detailval FROM dual");
-            await OracleFixture("CREATE VIEW replay_ids AS SELECT HEXTORAW('0123456789abcdef01234567') AS rawid FROM dual");
+            await OracleFixture("""CREATE VIEW replay_ids AS SELECT '{"_id":"0123456789abcdef01234567"}' AS idtext FROM dual""");
             await OracleFixture("CREATE VIEW replay_lobs AS SELECT TO_CLOB('one') firstval, TO_CLOB('two') secondval, TO_BLOB(HEXTORAW('4142')) payload FROM dual");
             await OracleFixture("CREATE TYPE replay_numbers AS TABLE OF NUMBER");
             await OracleFixture("CREATE VIEW replay_sets AS SELECT replay_numbers(1,2,2) collectionval FROM dual");
