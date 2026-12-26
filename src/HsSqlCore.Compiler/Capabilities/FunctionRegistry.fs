@@ -125,6 +125,7 @@ module internal SqlCanonicalFunctionRegistry =
           scalar "CORE_CURRENT_TIME" 0 0 false
           scalar "CORE_CURRENT_TIMESTAMP" 0 0 false
           scalar "CORE_ORACLE_SYSDATE" 0 0 false
+          scalar "CORE_NATIVE_FORMAT" 1 127 false
           scalar "CORE_MYSQL_DATE_ADD" 3 3 false
           scalar "CORE_MYSQL_DATE_SUB" 3 3 false
           scalar "CORE_MYSQL_ANY_VALUE" 1 1 false
@@ -247,7 +248,7 @@ module internal SqlSourceFunctionRegistry =
           contract "DATEPART" SqlSourceFunctionCanonicalizationKind.DatePart "DATEPART(part, datetime) is modeled as SQL Server source syntax." [exact SqlAgentToolType.MsSqlServer 2]
           contract "DATE_PART" SqlSourceFunctionCanonicalizationKind.DatePart "DATE_PART('part', datetime) is modeled as PostgreSQL source syntax." [exact SqlAgentToolType.Postgres 2]
           contract "DATE_FORMAT" SqlSourceFunctionCanonicalizationKind.DateFormat "DATE_FORMAT is modeled as MySQL source syntax." [any SqlAgentToolType.MySQL]
-          contract "FORMAT" SqlSourceFunctionCanonicalizationKind.DateFormat "Core models FORMAT as SQL Server date-format syntax; MySQL/SQLite FORMAT functions have different semantics." [any SqlAgentToolType.MsSqlServer]
+          contract "FORMAT" SqlSourceFunctionCanonicalizationKind.DateFormat "SQL Server FORMAT uses date formatting. PostgreSQL and SQLite preserve native format strings." [any SqlAgentToolType.MsSqlServer; range SqlAgentToolType.Postgres 1 100; range SqlAgentToolType.Sqlite 1 127]
           contract "TO_DATE" SqlSourceFunctionCanonicalizationKind.DateParse "TO_DATE is modeled only for PostgreSQL and Oracle source syntax." [any SqlAgentToolType.Postgres; any SqlAgentToolType.Oracle]
           contract "POSITION" SqlSourceFunctionCanonicalizationKind.Position "POSITION accepts needle IN haystack. Firebird also accepts comma-separated operands with an optional start position." [exact SqlAgentToolType.Postgres 2; exact SqlAgentToolType.MySQL 2; range SqlAgentToolType.Firebird 2 3]
           contract "CHARINDEX" SqlSourceFunctionCanonicalizationKind.Position "CHARINDEX is modeled as MsSqlServer source syntax." [any SqlAgentToolType.MsSqlServer]
@@ -260,7 +261,7 @@ module internal SqlSourceFunctionRegistry =
           contract "GETDATE" SqlSourceFunctionCanonicalizationKind.CurrentTimestamp "GETDATE is modeled as MsSqlServer source syntax." [any SqlAgentToolType.MsSqlServer]
           contract "NOW" SqlSourceFunctionCanonicalizationKind.CurrentTimestamp "NOW is modeled for PostgreSQL and MySQL source syntax." [any SqlAgentToolType.Postgres; any SqlAgentToolType.MySQL]
           contract "SYSDATE" SqlSourceFunctionCanonicalizationKind.OracleSysdate "Oracle bare SYSDATE and MySQL SYSDATE() use their respective native clocks." [exact SqlAgentToolType.Oracle 0; exact SqlAgentToolType.MySQL 0]
-          contract "STRING_AGG" SqlSourceFunctionCanonicalizationKind.StringAggregate "STRING_AGG is modeled as a two-argument PostgreSQL/SQL Server source function." [exact SqlAgentToolType.Postgres 2; exact SqlAgentToolType.MsSqlServer 2]
+          contract "STRING_AGG" SqlSourceFunctionCanonicalizationKind.StringAggregate "STRING_AGG is modeled as a two-argument PostgreSQL, SQL Server or SQLite 3.44+ source function." [exact SqlAgentToolType.Postgres 2; exact SqlAgentToolType.MsSqlServer 2; exact SqlAgentToolType.Sqlite 2]
           contract "GROUP_CONCAT" SqlSourceFunctionCanonicalizationKind.StringAggregate "GROUP_CONCAT is modeled for MySQL source syntax and SQLite with one or two arguments; the SEPARATOR clause is MySQL-only." [anySep SqlAgentToolType.MySQL; range SqlAgentToolType.Sqlite 1 2]
           contract "LISTAGG" SqlSourceFunctionCanonicalizationKind.StringAggregate "LISTAGG is modeled for Oracle source syntax with one or two arguments." [range SqlAgentToolType.Oracle 1 2]
           contract "LIST" SqlSourceFunctionCanonicalizationKind.StringAggregate "LIST is modeled for Firebird source syntax with one or two arguments." [range SqlAgentToolType.Firebird 1 2] ]

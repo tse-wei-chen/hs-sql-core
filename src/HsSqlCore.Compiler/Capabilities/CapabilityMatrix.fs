@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-26.2"
+    static member Version = "2026-12-26.3"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -26,6 +26,18 @@ type SqlCapabilityMatrix private () =
                 "POSITION(needle IN haystack) uses the canonical string-search operation. Firebird also accepts comma syntax and a native-only optional start position." null
         | _ ->
             yield entry "function.position" "" "POSITION source syntax is unavailable for this provider. Canonical two-argument searches use its native equivalent."
+        match provider with
+        | SqlAgentToolType.Firebird -> yield entry "function.rand" "Native RAND() with no seed." null
+        | SqlAgentToolType.Postgres | SqlAgentToolType.Sqlite ->
+            yield entry "function.random" "Native RANDOM() with no arguments." null
+            let sqliteMinimum minor : string | null =
+                if provider = SqlAgentToolType.Sqlite && not (CapabilityProfile.profileAtLeast provider profile (Version(3,minor))) then
+                    "Requires SQLite 3." + string minor + "+."
+                else null
+            yield entry "function.format" "Native scalar FORMAT with a format string and optional arguments." (sqliteMinimum 38)
+            if provider = SqlAgentToolType.Sqlite then
+                yield entry "function.string_agg" "SQLite STRING_AGG(value, separator) lowers to GROUP_CONCAT." (sqliteMinimum 44)
+        | _ -> ()
         if provider = SqlAgentToolType.MySQL then
             yield entry "function.date_sub" "MySQL DATE_SUB(value, INTERVAL amount unit) preserves native interval semantics." null
             yield entry "function.sysdate" "MySQL SYSDATE() uses the native clock without a precision argument." null

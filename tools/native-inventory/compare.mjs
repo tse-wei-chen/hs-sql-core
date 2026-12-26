@@ -76,13 +76,13 @@ for (const [provider,[base]] of Object.entries(sources)) {
   if (['Postgres','Oracle','Firebird'].includes(provider))
     add([['corr',1],['covar_pop',2],['covar_samp',4],['regr_avgx',2],['regr_avgy',5],
       ['regr_count',2],['regr_intercept',1],['regr_r2',1],['regr_slope',2],['regr_sxx',2],['regr_sxy',4],['regr_syy',8]])
+  const forms = JSON.parse(readFileSync(new URL('./translated.json',import.meta.url)))[provider] ?? {}
   const cases = fixtures.get(provider)
   for (const name of fixtureNames) {
     const entry = matrix.get('function.' + name.toLowerCase())
     assert(entry, provider+' missing '+name)
-    assert.equal(Object.hasOwn(cases,name), entry.profiledStatus === 'Supported', provider+' fixture coverage '+name)
+    assert.equal(Object.hasOwn(cases,name) || Object.hasOwn(forms,name.toLowerCase()), entry.profiledStatus === 'Supported', provider+' fixture coverage '+name)
   }
-  const forms = JSON.parse(readFileSync(new URL('./translated.json',import.meta.url)))[provider] ?? {}
   for (const [key,[input,value]] of Object.entries(forms)) {
     assert.equal(compiled.get('function.'+key)?.input,input)
     assert(!expected.has(key))

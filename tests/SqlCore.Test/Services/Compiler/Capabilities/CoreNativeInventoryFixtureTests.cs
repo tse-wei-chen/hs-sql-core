@@ -124,6 +124,59 @@ public sealed class CoreNativeInventoryFixtureTests
             ? new Dictionary<string, string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"] = "1" }
             : null);
 
+    public static IEnumerable<object[]> TranslatedForms()
+    {
+        using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly
+            .GetManifestResourceStream("SqlCore.Test.NativeInventory.translated.json")!;
+        using var forms = JsonDocument.Parse(stream);
+        foreach (var provider in forms.RootElement.EnumerateObject())
+            foreach (var entry in provider.Value.EnumerateObject())
+                yield return [Enum.Parse<SqlAgentToolType>(provider.Name), entry.Value[0].GetString()!];
+    }
+
+    [Theory]
+    [MemberData(nameof(TranslatedForms))]
+    public void LiveInventoryInputsCompileOffline(SqlAgentToolType provider, string sql)
+    {
+        var profile = Profile(provider);
+        var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(sql, provider, profile), provider,
+            new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile);
+        Assert.False(string.IsNullOrWhiteSpace(command.Sql));
+    }
+
+    [Theory]
+    [InlineData("FIRST_DAY(OF DAY FROM v)")]
+    [InlineData("LAST_DAY(v)")]
+    [InlineData("HASH(v USING SHA256)")]
+    [InlineData("CRYPT_HASH(v USING CRC32)")]
+    [InlineData("CRYPT_HASH(v USING 'SHA256')")]
+    public void InvalidFirebirdKeywordsAreRejected(string expression) =>
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery($"SELECT {expression} FROM samples", SqlAgentToolType.Firebird));
+
+    [Theory]
+    [InlineData("FORMAT('%s', v)", 38)]
+    [InlineData("STRING_AGG(v, ',')", 44)]
+    public void SqliteVersionedSourceForms(string expression, int minor)
+    {
+        const SqlAgentToolType sqlite = SqlAgentToolType.Sqlite;
+        CompiledSqlCommand Run(int version) => SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery($"SELECT {expression} FROM samples", sqlite,
+                new SqlProviderCapabilityProfile(sqlite, new Version(3, version))),
+            sqlite, new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), Profile(sqlite));
+        Assert.Throws<SqlCompilationException>(() => Run(minor - 1));
+        Assert.NotEmpty(Run(minor).Parameters);
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Firebird, "FIRST_DAY(OF MONTH FROM v)")]
+    [InlineData(SqlAgentToolType.Firebird, "CRYPT_HASH(v USING SHA256)")]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_GUID()")]
+    [InlineData(SqlAgentToolType.Postgres, "PG_BACKEND_PID()")]
+    [InlineData(SqlAgentToolType.Postgres, "FORMAT('%s', v)")]
+    [InlineData(SqlAgentToolType.Sqlite, "SQLITE_VERSION()")]
+    public void NativeFormsRejectForeignTargets(SqlAgentToolType provider, string expression) =>
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, provider, SqlAgentToolType.MsSqlServer));
+
     public static IEnumerable<object[]> Fixtures()
     {
         var assembly = typeof(CoreNativeInventoryFixtureTests).Assembly;

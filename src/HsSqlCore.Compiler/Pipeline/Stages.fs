@@ -196,7 +196,8 @@ module internal RewriteStages =
                 canonicalCall call canonical []
             | None when sourceName = "WEEK" ->
                 compilationError "WEEK(...) has no proven ISO week source contract; MySQL WEEK depends on default_week_format unless a mode is explicit and proven."
-            | None when SqlDatePartCapabilityRules.IsRepresentedPart(sourceName) ->
+            | None when SqlDatePartCapabilityRules.IsRepresentedPart(sourceName)
+                        && not (sourceTool = SqlAgentToolType.Postgres && sourceName = "TIMEZONE" && arguments.Length = 2) ->
                 if arguments.Length <> 1 then
                     compilationError (sourceName + " requires exactly 1 argument.")
                 canonicalCall call "CORE_DATE_PART" [ Literal(ScalarValue.Text sourceName); arguments.Head ]
@@ -238,6 +239,12 @@ module internal RewriteStages =
                 | [_] -> canonicalCall call "JSON_UNQUOTE" arguments
                 | _ -> compilationError "JSON_UNQUOTE requires exactly one argument."
 
+            | None when sourceName = "FORMAT" && (sourceTool = SqlAgentToolType.Sqlite || sourceTool = SqlAgentToolType.Postgres) ->
+                let limit = if sourceTool = SqlAgentToolType.Sqlite then 127 else 100
+                if targetTool <> sourceTool || arguments.IsEmpty || arguments.Length > limit || call.IsDistinct
+                   || not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then
+                    compilationError "FORMAT requires native scalar arguments and a matching target."
+                canonicalCall call "CORE_NATIVE_FORMAT" arguments
             | None when not (isNull sourceContract) ->
                 match (requireSourceContract ()).CanonicalizationKind with
                 | SqlSourceFunctionCanonicalizationKind.DateAdd ->

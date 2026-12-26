@@ -1080,6 +1080,20 @@ module internal RewriteRenderer =
             let operation = if canonical = "CORE_MYSQL_DATE_ADD" then "DATE_ADD(" else "DATE_SUB("
             operation + renderExpr ctx call.Arguments[0] + ", INTERVAL " + renderExpr ctx call.Arguments[1] + " " + unit + ")"
 
+        | ("FIRST_DAY" | "LAST_DAY") when ctx.Provider = Firebird ->
+            requireCount 2
+            let part = literalKeyword "Firebird date part" call.Arguments[0]
+            if not (NativeFunctionRules.firebirdDateParts.Contains part) then fail "Invalid Firebird date part."
+            dispatchName + "(OF " + part + " FROM " + renderExpr ctx call.Arguments[1] + ")"
+        | ("HASH" | "CRYPT_HASH") when ctx.Provider = Firebird && call.Arguments.Length = 2 ->
+            let algorithm = literalText "Firebird hash algorithm" call.Arguments[1]
+            if not ((NativeFunctionRules.firebirdHashAlgorithms dispatchName).Contains algorithm) then
+                fail "Invalid Firebird hash algorithm."
+            dispatchName + "(" + renderExpr ctx call.Arguments[0] + " USING " + algorithm + ")"
+        | "CORE_NATIVE_FORMAT" ->
+            if (ctx.Provider <> PostgreSql && ctx.Provider <> SQLite) || call.IsDistinct then fail "Invalid native FORMAT call."
+            "FORMAT(" + joinDocuments ctx ", " (call.Arguments |> List.map (renderExpr ctx)) + ")"
+
         | "CORE_MYSQL_ANY_VALUE" ->
             requireCount 1
             if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL ANY_VALUE call."

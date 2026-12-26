@@ -795,7 +795,38 @@ module internal RewriteParser =
         let named value = simpleName.Equals(value, StringComparison.OrdinalIgnoreCase)
         let opening = cursor.Current
         expectSymbol '(' cursor
-        if cursor.Dialect = SourceDialect.MySql && (named "DATE_ADD" || named "DATE_SUB") then
+        if cursor.Dialect = SourceDialect.Firebird && (named "FIRST_DAY" || named "LAST_DAY" || named "HASH" || named "CRYPT_HASH") then
+            let word () =
+                match cursor.Take().Kind with
+                | Identifier(raw, false) | Keyword raw -> raw.ToUpperInvariant()
+                | _ -> fail opening "Expected an unquoted Firebird keyword"
+            let values =
+                if named "FIRST_DAY" || named "LAST_DAY" then
+                    if word () <> "OF" then fail opening "Expected OF before a Firebird date part"
+                    let part = word ()
+                    if not (NativeFunctionRules.firebirdDateParts.Contains part) then fail opening "Invalid Firebird date part"
+                    expectKeyword "FROM" cursor
+                    [Literal(ScalarValue.Text part); parseExpression cursor]
+                else
+                    let value = parseExpression cursor
+                    if named "HASH" && isSymbol ')' cursor.Current then [value]
+                    else
+                        if word () <> "USING" then fail opening "Expected USING before a Firebird hash algorithm"
+                        let algorithm = word ()
+                        if not ((NativeFunctionRules.firebirdHashAlgorithms (simpleName.ToUpperInvariant())).Contains algorithm) then
+                            fail opening "Invalid Firebird hash algorithm"
+                        [value; Literal(ScalarValue.Text algorithm)]
+            expectSymbol ')' cursor
+            if values |> List.exists (fun arg -> match Expr.unspan arg with Wildcard _ -> true | _ -> false) then
+                fail opening "Firebird functions require scalar operands"
+            FunctionCall
+                { Name = modeledName
+                  Arguments = values
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.MySql && (named "DATE_ADD" || named "DATE_SUB") then
             let value = parseExpression cursor
             expectSymbol ',' cursor
             expectKeyword "INTERVAL" cursor

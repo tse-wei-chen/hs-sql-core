@@ -21,6 +21,12 @@ module internal SqlMathCapabilityRules =
 module internal NativeFunctionRules =
     open type SqlAgentToolType
 
+    let firebirdDateParts = set [ "YEAR"; "QUARTER"; "MONTH"; "WEEK" ]
+    let firebirdHashAlgorithms = function
+        | "HASH" -> Set.singleton "CRC32"
+        | "CRYPT_HASH" -> set [ "MD5"; "SHA1"; "SHA256"; "SHA512"; "SHA3_224"; "SHA3_256"; "SHA3_384"; "SHA3_512" ]
+        | _ -> Set.empty
+
     let mysqlIntervalUnits =
         set [ "MICROSECOND"; "SECOND"; "MINUTE"; "HOUR"; "DAY"; "WEEK"; "MONTH"; "QUARTER"; "YEAR"
               "SECOND_MICROSECOND"; "MINUTE_MICROSECOND"; "MINUTE_SECOND"; "HOUR_MICROSECOND"
@@ -40,7 +46,7 @@ module internal NativeFunctionRules =
           "APPROX_COUNT_DISTINCT", 1, [ Oracle ]
           "RANGE_AGG RANGE_INTERSECT_AGG", 1, [ Postgres ]
           "ANY_VALUE", 1, [ Postgres; Oracle ]
-          "STATS_MODE APPROX_MEDIAN", 1, [ Oracle ]
+          "SKEWNESS_POP SKEWNESS_SAMP KURTOSIS_POP KURTOSIS_SAMP STATS_MODE APPROX_MEDIAN", 1, [ Oracle ]
           "ST_COLLECT", 1, [ MySQL ]
           "XMLAGG", 1, [ Postgres ]
           "TOTAL", 1, [ Sqlite ]
@@ -97,10 +103,86 @@ module internal NativeFunctionRules =
                 "BIN OCT ORD CRC32 LCASE UCASE TO_BASE64", 1, 1, [ MySQL ]
                 "DAYOFMONTH DAYOFWEEK DAYOFYEAR WEEKDAY WEEKOFYEAR", 1, 1, [ MySQL ]
                 "CONV SUBSTRING_INDEX", 3, 3, [ MySQL ]
-                "CONNECTION_ID CURDATE CURRENT_ROLE FOUND_ROWS ICU_VERSION SESSION_USER SYSTEM_USER UUID UUID_SHORT VERSION", 0, 0, [ MySQL ]
+                "CONNECTION_ID CURDATE CURRENT_ROLE FOUND_ROWS ICU_VERSION SESSION_USER SYSTEM_USER UUID_SHORT", 0, 0, [ MySQL ]
                 "AES_ENCRYPT AES_DECRYPT", 2, 6, [ MySQL ]
                 "VALIDATE_PASSWORD_STRENGTH", 1, 1, [ MySQL ]
                 "ROLES_GRAPHML", 0, 0, [ MySQL ]
+                "PG_STAT_GET_NUMSCANS PG_STAT_GET_LASTSCAN PG_STAT_GET_TUPLES_RETURNED PG_STAT_GET_TUPLES_FETCHED", 1, 1, [ Postgres ]
+                "PG_STAT_GET_TUPLES_INSERTED PG_STAT_GET_TUPLES_UPDATED PG_STAT_GET_TUPLES_DELETED PG_STAT_GET_TUPLES_HOT_UPDATED", 1, 1, [ Postgres ]
+                "PG_STAT_GET_TUPLES_NEWPAGE_UPDATED PG_STAT_GET_LIVE_TUPLES PG_STAT_GET_DEAD_TUPLES PG_STAT_GET_MOD_SINCE_ANALYZE", 1, 1, [ Postgres ]
+                "PG_STAT_GET_INS_SINCE_VACUUM PG_STAT_GET_BLOCKS_FETCHED PG_STAT_GET_BLOCKS_HIT PG_STAT_GET_LAST_VACUUM_TIME", 1, 1, [ Postgres ]
+                "PG_STAT_GET_LAST_AUTOVACUUM_TIME PG_STAT_GET_LAST_ANALYZE_TIME PG_STAT_GET_LAST_AUTOANALYZE_TIME PG_STAT_GET_VACUUM_COUNT", 1, 1, [ Postgres ]
+                "PG_STAT_GET_AUTOVACUUM_COUNT PG_STAT_GET_ANALYZE_COUNT PG_STAT_GET_AUTOANALYZE_COUNT PG_STAT_GET_DB_NUMBACKENDS", 1, 1, [ Postgres ]
+                "PG_STAT_GET_DB_XACT_COMMIT PG_STAT_GET_DB_XACT_ROLLBACK PG_STAT_GET_DB_BLOCKS_FETCHED PG_STAT_GET_DB_BLOCKS_HIT", 1, 1, [ Postgres ]
+                "PG_STAT_GET_DB_TUPLES_RETURNED PG_STAT_GET_DB_TUPLES_FETCHED PG_STAT_GET_DB_TUPLES_INSERTED PG_STAT_GET_DB_TUPLES_UPDATED", 1, 1, [ Postgres ]
+                "PG_STAT_GET_DB_TUPLES_DELETED PG_STAT_GET_DB_CONFLICT_TABLESPACE PG_STAT_GET_DB_CONFLICT_LOCK PG_STAT_GET_DB_CONFLICT_SNAPSHOT", 1, 1, [ Postgres ]
+                "PG_STAT_GET_DB_CONFLICT_LOGICALSLOT PG_STAT_GET_DB_CONFLICT_BUFFERPIN PG_STAT_GET_DB_CONFLICT_STARTUP_DEADLOCK PG_STAT_GET_DB_CONFLICT_ALL", 1, 1, [ Postgres ]
+                "PG_STAT_GET_DB_DEADLOCKS PG_STAT_GET_DB_CHECKSUM_FAILURES PG_STAT_GET_DB_CHECKSUM_LAST_FAILURE PG_STAT_GET_DB_STAT_RESET_TIME", 1, 1, [ Postgres ]
+                "PG_STAT_GET_DB_TEMP_FILES PG_STAT_GET_DB_TEMP_BYTES PG_STAT_GET_DB_BLK_READ_TIME PG_STAT_GET_DB_BLK_WRITE_TIME", 1, 1, [ Postgres ]
+                "PG_STAT_GET_DB_SESSION_TIME PG_STAT_GET_DB_ACTIVE_TIME PG_STAT_GET_DB_IDLE_IN_TRANSACTION_TIME PG_STAT_GET_DB_SESSIONS", 1, 1, [ Postgres ]
+                "PG_STAT_GET_DB_SESSIONS_ABANDONED PG_STAT_GET_DB_SESSIONS_FATAL PG_STAT_GET_DB_SESSIONS_KILLED PG_STAT_GET_FUNCTION_CALLS", 1, 1, [ Postgres ]
+                "PG_STAT_GET_FUNCTION_TOTAL_TIME PG_STAT_GET_FUNCTION_SELF_TIME PG_STAT_GET_XACT_NUMSCANS PG_STAT_GET_XACT_TUPLES_RETURNED", 1, 1, [ Postgres ]
+                "PG_STAT_GET_XACT_TUPLES_FETCHED PG_STAT_GET_XACT_TUPLES_INSERTED PG_STAT_GET_XACT_TUPLES_UPDATED PG_STAT_GET_XACT_TUPLES_DELETED", 1, 1, [ Postgres ]
+                "PG_STAT_GET_XACT_TUPLES_HOT_UPDATED PG_STAT_GET_XACT_TUPLES_NEWPAGE_UPDATED PG_STAT_GET_XACT_BLOCKS_FETCHED PG_STAT_GET_XACT_BLOCKS_HIT", 1, 1, [ Postgres ]
+                "PG_STAT_GET_XACT_FUNCTION_CALLS PG_STAT_GET_XACT_FUNCTION_TOTAL_TIME PG_STAT_GET_XACT_FUNCTION_SELF_TIME PG_GET_FUNCTION_ARGUMENTS", 1, 1, [ Postgres ]
+                "PG_GET_FUNCTION_IDENTITY_ARGUMENTS PG_GET_FUNCTION_RESULT PG_GET_FUNCTIONDEF PG_OPCLASS_IS_VISIBLE", 1, 1, [ Postgres ]
+                "PG_OPFAMILY_IS_VISIBLE PG_CONVERSION_IS_VISIBLE PG_STATISTICS_OBJ_IS_VISIBLE PG_TS_PARSER_IS_VISIBLE", 1, 1, [ Postgres ]
+                "PG_TS_TEMPLATE_IS_VISIBLE PG_DATABASE_COLLATION_ACTUAL_VERSION PG_COLLATION_ACTUAL_VERSION PG_GET_STATISTICSOBJDEF", 1, 1, [ Postgres ]
+                "PG_GET_STATISTICSOBJDEF_COLUMNS PG_GET_STATISTICSOBJDEF_EXPRESSIONS PG_TABLE_SIZE PG_TOTAL_RELATION_SIZE", 1, 1, [ Postgres ]
+                "PG_INDEXES_SIZE PG_RELATION_FILENODE PG_RELATION_IS_PUBLISHABLE PG_RELATION_FILEPATH", 1, 1, [ Postgres ]
+                "PG_GET_PARTITION_CONSTRAINTDEF PG_GET_PARTKEYDEF PG_PARTITION_ROOT PG_BLOCKING_PIDS", 1, 1, [ Postgres ]
+                "PG_SAFE_SNAPSHOT_BLOCKING_PIDS PG_STAT_GET_BACKEND_PID PG_STAT_GET_BACKEND_DBID PG_STAT_GET_BACKEND_USERID", 1, 1, [ Postgres ]
+                "PG_STAT_GET_BACKEND_WAIT_EVENT PG_STAT_GET_BACKEND_WAIT_EVENT_TYPE PG_STAT_GET_BACKEND_ACTIVITY_START PG_STAT_GET_BACKEND_XACT_START", 1, 1, [ Postgres ]
+                "PG_STAT_GET_BACKEND_START PG_STAT_GET_BACKEND_CLIENT_PORT CURRENT_SCHEMAS PG_DATABASE_SIZE", 1, 1, [ Postgres ]
+                "PG_TABLESPACE_SIZE PG_GET_USERBYID PG_WALFILE_NAME ROW_SECURITY_ACTIVE", 1, 1, [ Postgres ]
+                "TO_REGPROC TO_REGROLE TO_REGTYPEMOD PG_SETTINGS_GET_FLAGS", 1, 1, [ Postgres ]
+                "PG_GET_FUNCTION_SQLBODY PG_COLUMN_COMPRESSION PG_COLUMN_TOAST_CHUNK_ID TO_REGOPER", 1, 1, [ Postgres ]
+                "PG_IS_OTHER_TEMP_SCHEMA PG_GET_REPLICA_IDENTITY_INDEX", 1, 1, [ Postgres ]
+                "PG_STAT_GET_CHECKPOINTER_NUM_TIMED PG_STAT_GET_CHECKPOINTER_NUM_REQUESTED PG_STAT_GET_CHECKPOINTER_RESTARTPOINTS_TIMED PG_STAT_GET_CHECKPOINTER_RESTARTPOINTS_REQUESTED", 0, 0, [ Postgres ]
+                "PG_STAT_GET_CHECKPOINTER_RESTARTPOINTS_PERFORMED PG_STAT_GET_CHECKPOINTER_BUFFERS_WRITTEN PG_STAT_GET_BGWRITER_BUF_WRITTEN_CLEAN PG_STAT_GET_BGWRITER_MAXWRITTEN_CLEAN", 0, 0, [ Postgres ]
+                "PG_STAT_GET_CHECKPOINTER_WRITE_TIME PG_STAT_GET_CHECKPOINTER_SYNC_TIME PG_STAT_GET_BUF_ALLOC CLOCK_TIMESTAMP", 0, 0, [ Postgres ]
+                "CURRENT_DATABASE CURRENT_SCHEMA GEN_RANDOM_UUID GET_CURRENT_TS_CONFIG", 0, 0, [ Postgres ]
+                "GETDATABASEENCODING PG_BACKEND_PID PG_CLIENT_ENCODING PG_CONF_LOAD_TIME", 0, 0, [ Postgres ]
+                "PG_CURRENT_SNAPSHOT PG_CURRENT_WAL_FLUSH_LSN PG_CURRENT_WAL_INSERT_LSN PG_CURRENT_WAL_LSN", 0, 0, [ Postgres ]
+                "PG_IS_IN_RECOVERY PG_JIT_AVAILABLE PG_MY_TEMP_SCHEMA PG_NOTIFICATION_QUEUE_USAGE", 0, 0, [ Postgres ]
+                "PG_POSTMASTER_START_TIME PG_TRIGGER_DEPTH STATEMENT_TIMESTAMP TIMEOFDAY", 0, 0, [ Postgres ]
+                "TRANSACTION_TIMESTAMP TXID_CURRENT_SNAPSHOT UNICODE_VERSION PG_LAST_WAL_RECEIVE_LSN", 0, 0, [ Postgres ]
+                "PG_LAST_WAL_REPLAY_LSN PG_LAST_XACT_REPLAY_TIMESTAMP PG_STAT_GET_SNAPSHOT_TIMESTAMP", 0, 0, [ Postgres ]
+                "PG_RELATION_SIZE SIMILAR_TO_ESCAPE OBJ_DESCRIPTION", 1, 2, [ Postgres ]
+                "PG_INPUT_IS_VALID PG_INPUT_ERROR_INFO PG_RELATION_IS_UPDATABLE PG_INDEX_HAS_PROPERTY", 2, 2, [ Postgres ]
+                "PG_INDEXAM_HAS_PROPERTY PG_WAL_LSN_DIFF TIMEZONE LIKE_ESCAPE", 2, 2, [ Postgres ]
+                "NOTLIKE PG_GET_SERIAL_SEQUENCE PG_GET_FUNCTION_ARG_DEFAULT COL_DESCRIPTION", 2, 2, [ Postgres ]
+                "SHOBJ_DESCRIPTION", 2, 2, [ Postgres ]
+                "PG_COLUMN_IS_UPDATABLE PG_INDEX_COLUMN_HAS_PROPERTY PG_DESCRIBE_OBJECT", 3, 3, [ Postgres ]
+                "HAS_TABLE_PRIVILEGE HAS_ANY_COLUMN_PRIVILEGE HAS_SCHEMA_PRIVILEGE HAS_FUNCTION_PRIVILEGE", 2, 3, [ Postgres ]
+                "HAS_DATABASE_PRIVILEGE HAS_LANGUAGE_PRIVILEGE HAS_TYPE_PRIVILEGE HAS_TABLESPACE_PRIVILEGE", 2, 3, [ Postgres ]
+                "HAS_PARAMETER_PRIVILEGE HAS_SERVER_PRIVILEGE HAS_FOREIGN_DATA_WRAPPER_PRIVILEGE HAS_SEQUENCE_PRIVILEGE", 2, 3, [ Postgres ]
+                "PG_HAS_ROLE", 2, 3, [ Postgres ]
+                "HAS_COLUMN_PRIVILEGE", 3, 4, [ Postgres ]
+                "CHANGES TOTAL_CHANGES LAST_INSERT_ROWID SQLITE_VERSION", 0, 0, [ Sqlite ]
+                "SQLITE_SOURCE_ID", 0, 0, [ Sqlite ]
+                "SQLITE_COMPILEOPTION_GET", 1, 1, [ Sqlite ]
+                "BIN_SHL_ROT BIN_SHR_ROT", 2, 2, [ Firebird ]
+                "GEN_UUID", 0, 0, [ Firebird ]
+                "BLOB_APPEND", 2, Int32.MaxValue, [ Firebird ]
+                "RDB$ROLE_IN_USE", 1, 1, [ Firebird ]
+                "MAKE_DBKEY", 2, 4, [ Firebird ]
+                "EMPTY_BLOB EMPTY_CLOB SYS_GUID GROUP_ID", 0, 0, [ Oracle ]
+                "SYS_CONTEXT", 2, 3, [ Oracle ]
+                "USERENV LNNVL XMLCDATA GROUPING", 1, 1, [ Oracle ]
+                "CON_NAME_TO_ID CON_ID_TO_CON_NAME CON_ID_TO_DBID CON_ID_TO_GUID", 1, 1, [ Oracle ]
+                "CON_ID_TO_UID CON_DBID_TO_ID CON_GUID_TO_ID CON_UID_TO_ID", 1, 1, [ Oracle ]
+                "COLLATION", 1, 1, [ Oracle ]
+                "STANDARD_HASH", 1, 2, [ Oracle ]
+                "ORA_HASH", 1, 3, [ Oracle ]
+                "XMLCONCAT", 1, Int32.MaxValue, [ Oracle ]
+                "GROUPING_ID", 1, 63, [ Oracle ]
+                "VERSION", 0, 0, [ MySQL; Postgres ]
+                "UUID", 0, 0, [ MySQL; Oracle ]
+                "XMLCOMMENT", 1, 1, [ Postgres; Oracle ]
+                "FIRST_DAY", 2, 2, [ Firebird ]
+                "CRYPT_HASH", 2, 2, [ Firebird ]
+                "HASH", 1, 2, [ Firebird ]
                 "CURTIME", 0, 0, [ MySQL ]
                 "ISNULL STATEMENT_DIGEST STATEMENT_DIGEST_TEXT", 1, 1, [ MySQL ]
                 "LAST_INSERT_ID", 0, 0, [ MySQL ]
@@ -216,7 +298,7 @@ module internal NativeFunctionRules =
                 "ADDTIME SUBTIME MAKEDATE ADDDATE SUBDATE", 2, 2, [ MySQL ]
                 "MAKETIME", 3, 3, [ MySQL ]
                 "FROM_DAYS SEC_TO_TIME", 1, 1, [ MySQL ]
-                "LAST_DAY", 1, 1, [ Oracle; MySQL ]
+                "LAST_DAY", 1, 2, [ Oracle; MySQL; Firebird ]
                 "ADD_MONTHS MONTHS_BETWEEN REMAINDER", 2, 2, [ Oracle ]
                 "HEXTORAW RAWTOHEX", 1, 1, [ Oracle ]
                 "ROUND_TIES_TO_EVEN", 1, 2, [ Oracle ]
@@ -283,7 +365,7 @@ module internal NativeFunctionRules =
                 "UNIX_TIMESTAMP", 1, 1, [ MySQL ]
                 "TOTALORDER", 2, 2, [ Firebird ]
                 "SQLITE_COMPILEOPTION_USED", 1, 1, [ Sqlite ]
-                "BOOL INT2 INT4 INT8 FLOAT4 FLOAT8 OID TEXT NAME MONEY CIDR MACADDR MACADDR8 XID PG_LSN PG_SNAPSHOT_XMIN PG_SNAPSHOT_XMAX TXID_SNAPSHOT_XMIN TXID_SNAPSHOT_XMAX XMLCOMMENT XMLTEXT XML PG_TYPEOF PG_BASETYPE TO_REGTYPE PG_TYPE_IS_VISIBLE PG_TABLE_IS_VISIBLE PG_FUNCTION_IS_VISIBLE PG_OPERATOR_IS_VISIBLE PG_COLLATION_IS_VISIBLE PG_TS_CONFIG_IS_VISIBLE PG_TS_DICT_IS_VISIBLE TO_REGCLASS TO_REGNAMESPACE TO_REGPROCEDURE TO_REGOPERATOR TO_REGCOLLATION", 1, 1, [ Postgres ]
+                "BOOL INT2 INT4 INT8 FLOAT4 FLOAT8 OID TEXT NAME MONEY CIDR MACADDR MACADDR8 XID PG_LSN PG_SNAPSHOT_XMIN PG_SNAPSHOT_XMAX TXID_SNAPSHOT_XMIN TXID_SNAPSHOT_XMAX XMLTEXT XML PG_TYPEOF PG_BASETYPE TO_REGTYPE PG_TYPE_IS_VISIBLE PG_TABLE_IS_VISIBLE PG_FUNCTION_IS_VISIBLE PG_OPERATOR_IS_VISIBLE PG_COLLATION_IS_VISIBLE PG_TS_CONFIG_IS_VISIBLE PG_TS_DICT_IS_VISIBLE TO_REGCLASS TO_REGNAMESPACE TO_REGPROCEDURE TO_REGOPERATOR TO_REGCOLLATION", 1, 1, [ Postgres ]
                 "INTERVAL NUMERIC TIMESTAMP TIMESTAMPTZ IS_NORMALIZED NORMALIZE", 1, 2, [ Postgres ]
                 "CASHLARGER CASHSMALLER XID8_LARGER XID8_SMALLER PG_LSN_LARGER PG_LSN_SMALLER PG_VISIBLE_IN_SNAPSHOT TXID_VISIBLE_IN_SNAPSHOT JSONB_PATH_EXISTS_OPR JSONB_PATH_MATCH_OPR FORMAT_TYPE TIMETZ_LARGER TIMETZ_SMALLER", 2, 2, [ Postgres ]
                 "ARRAY_FILL SETWEIGHT BIT", 2, 3, [ Postgres ]
@@ -301,7 +383,8 @@ module internal NativeFunctionRules =
                 "TRIM_ARRAY", 2, 2, [ Postgres ]
                 "PARSE_IDENT", 1, 2, [ Postgres ]
                 "JSONB_SET_LAX", 3, 5, [ Postgres ]
-                "REVERSE COT", 1, 1, [ Postgres; Firebird; MySQL; MsSqlServer ] ] do
+                "REVERSE", 1, 1, [ Postgres; Firebird; MySQL; MsSqlServer; Oracle ]
+                "COT", 1, 1, [ Postgres; Firebird; MySQL; MsSqlServer ] ] do
               for name in names.Split(' ') -> name, (lo, hi, providers)
           for KeyValue(name, (count, providers)) in aggregates -> name, (count, count, providers) ]
         |> dict
@@ -309,6 +392,8 @@ module internal NativeFunctionRules =
     let arity name provider =
         let lo, hi, _ = contracts[name]
         match name, provider with
+        | "LAST_DAY", SqlAgentToolType.Firebird -> 2, 2
+        | "LAST_DAY", _ -> 1, 1
         | "SUBSTRING", SqlAgentToolType.MsSqlServer -> 3, 3
         | ("LPAD" | "RPAD"), SqlAgentToolType.MySQL -> 3, 3
         | "LOG", (SqlAgentToolType.Oracle | SqlAgentToolType.Firebird) -> 2, 2
@@ -371,7 +456,7 @@ module internal NativeFunctionRules =
                 if CapabilityProfile.profileAtLeast provider profile (Version(12,2)) then null
                 else reason () + "requires Oracle 12.2+."
             | "JSON" | "TO_BOOLEAN" | "VECTOR_SERIALIZE"
-            | "IS_UUID" | "JSON_SCALAR"
+            | "UUID" | "IS_UUID" | "JSON_SCALAR"
             | "UUID_TO_RAW" | "RAW_TO_UUID" | "VECTOR" | "VECTOR_DIMENSION_COUNT" | "VECTOR_DIMENSION_FORMAT"
             | "VECTOR_NORM" | "VECTOR_DISTANCE" | "L1_DISTANCE" | "L2_DISTANCE" | "INNER_PRODUCT" | "COSINE_DISTANCE" ->
                 if CapabilityProfile.profileAtLeast provider profile (Version(23,26)) then null
@@ -383,6 +468,13 @@ module internal NativeFunctionRules =
                 if CapabilityProfile.profileAtLeast provider profile minimum then null
                 else reason () + "requires PostgreSQL " + string minimum + "+."
             match name with
+            | n when n.StartsWith("PG_STAT_GET_", StringComparison.Ordinal) -> since 17
+            | "PG_GET_REPLICA_IDENTITY_INDEX" | "PG_COLUMN_TOAST_CHUNK_ID" | "UNICODE_VERSION" -> since 17
+            | "PG_INPUT_IS_VALID" | "PG_INPUT_ERROR_INFO" | "TO_REGTYPEMOD" -> since 16
+            | "HAS_PARAMETER_PRIVILEGE" | "PG_DATABASE_COLLATION_ACTUAL_VERSION" -> since 15
+            | "PG_COLUMN_COMPRESSION" | "PG_GET_FUNCTION_SQLBODY" | "PG_GET_STATISTICSOBJDEF_COLUMNS"
+            | "PG_GET_STATISTICSOBJDEF_EXPRESSIONS" -> since 14
+            | "GEN_RANDOM_UUID" | "PG_CURRENT_SNAPSHOT" -> since 13
             | "SHA224" | "SHA256" | "SHA384" | "SHA512" -> since 11
             | "PG_BASETYPE" | "UUID_EXTRACT_TIMESTAMP" | "UUID_EXTRACT_VERSION"
             | "ERF" | "ERFC" | "TO_BIN" | "TO_OCT" | "UNICODE_ASSIGNED" -> since 17
@@ -403,6 +495,7 @@ module internal NativeFunctionRules =
                 if CapabilityProfile.profileAtLeast provider profile minimum then null
                 else reason () + "requires SQLite " + string minimum + "+."
             match name with
+            | "CHANGES" | "LAST_INSERT_ROWID" | "TOTAL_CHANGES" | "SQLITE_COMPILEOPTION_GET" | "SQLITE_VERSION" | "SQLITE_SOURCE_ID" -> null
             | "SUBSTR" | "SUBSTRING" | "TOTAL" | "ZEROBLOB" -> null
             | "UNHEX" -> since 42
             | "CONCAT" | "CONCAT_WS" -> since 44

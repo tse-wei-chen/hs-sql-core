@@ -328,7 +328,7 @@ if (failures.Count > 0) throw new AggregateException(failures);
 async Task VerifyCompiledAsync(string id, string input)
 {
     var source = id == "function.replace" || expectedExtra.ContainsKey(id) ? dialect : SqlAgentToolType.Postgres;
-    var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,source,id == "function.json_unquote" ? profile : null), dialect,
+    var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,source,forms.ContainsKey(id) ? profile : null), dialect,
         new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), profile);
     await using var command = connection.CreateCommand();
     command.CommandText = compiled.Sql;
