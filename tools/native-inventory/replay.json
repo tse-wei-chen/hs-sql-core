@@ -624,6 +624,18 @@
     "mxid_age": {
       "Sql": "SELECT MXID_AGE(oldxid) FROM replay",
       "Expected": null
+    },
+    "currtid2": {
+      "Sql": "SELECT CURRTID2(relname,tid1) FROM replay",
+      "Expected": null
+    },
+    "xmlexists": {
+      "Sql": "SELECT XMLEXISTS('/root',xmldoc) FROM replay",
+      "Expected": null
+    },
+    "satisfies_hash_partition": {
+      "Sql": "SELECT SATISFIES_HASH_PARTITION(hashid,j,i,i) FROM replay",
+      "Expected": null
     }
   },
   "Oracle": {
@@ -980,7 +992,7 @@
       "Expected": null
     },
     "retail_day_exists": {
-      "Sql": "SELECT RETAIL_DAY_EXISTS(CURRENT_DATE, CURRENT_DATE) FROM replay_objects",
+      "Sql": "SELECT RETAIL_DAY_EXISTS(dt, 'RESTATED') FROM replay_objects",
       "Expected": null
     },
     "retail_day_of_month": {
@@ -1156,15 +1168,15 @@
       "Expected": null
     },
     "jaccard_distance": {
-      "Sql": "SELECT JACCARD_DISTANCE(va,vb) FROM replay_objects",
-      "Expected": null
+      "Sql": "SELECT JACCARD_DISTANCE(binvec,binvec) FROM replay_binary",
+      "Expected": "0"
     },
     "cardinality": {
-      "Sql": "SELECT CARDINALITY(collectionval) FROM replay_objects",
-      "Expected": null
+      "Sql": "SELECT CARDINALITY(collectionval) FROM replay_sets",
+      "Expected": "3"
     },
     "set": {
-      "Sql": "SELECT SET(collectionval) FROM replay_objects",
+      "Sql": "SELECT SET(collectionval) FROM replay_sets",
       "Expected": null
     },
     "to_approx_count_distinct": {
@@ -1300,7 +1312,7 @@
       "Expected": null
     },
     "json_patch": {
-      "Sql": "SELECT JSON_PATCH(arr,arr2) FROM replay_objects",
+      "Sql": "SELECT JSON_PATCH(arr, '[{\"op\":\"add\",\"path\":\"/-\",\"value\":3}]') FROM replay_objects",
       "Expected": null
     },
     "approx_count_distinct_agg": {
@@ -1308,11 +1320,11 @@
       "Expected": null
     },
     "powermultiset": {
-      "Sql": "SELECT POWERMULTISET(collectionval) FROM replay_objects",
+      "Sql": "SELECT POWERMULTISET(collectionval) FROM replay_sets",
       "Expected": null
     },
     "powermultiset_by_cardinality": {
-      "Sql": "SELECT POWERMULTISET_BY_CARDINALITY(collectionval,2) FROM replay_objects",
+      "Sql": "SELECT POWERMULTISET_BY_CARDINALITY(collectionval,2) FROM replay_sets",
       "Expected": null
     },
     "vector_sparse_dimension_count": {
@@ -1380,7 +1392,7 @@
       "Expected": null
     },
     "ora_rawcompare": {
-      "Sql": "SELECT ORA_RAWCOMPARE(rawval,rawval) FROM replay_objects",
+      "Sql": "SELECT ORA_RAWCOMPARE(rawval,rawval,1) FROM replay_objects",
       "Expected": null
     },
     "xmldiff": {
@@ -1396,7 +1408,7 @@
       "Expected": null
     },
     "json_id": {
-      "Sql": "SELECT JSON_ID(oneval) FROM replay_objects",
+      "Sql": "SELECT JSON_ID('0123456789abcdef01234567') FROM replay_objects",
       "Expected": null
     },
     "domain_order": {
@@ -1409,6 +1421,86 @@
     },
     "domain_name": {
       "Sql": "SELECT DOMAIN_NAME(dt) FROM replay_objects",
+      "Expected": null
+    },
+    "sys_xmlgen": {
+      "Sql": "SELECT SYS_XMLGEN('hello') FROM replay_objects",
+      "Expected": null
+    },
+    "sys_op_descend": {
+      "Sql": "SELECT SYS_OP_DESCEND(dt) FROM replay_objects",
+      "Expected": null
+    },
+    "sys_op_map_nonnull": {
+      "Sql": "SELECT SYS_OP_MAP_NONNULL(dt) FROM replay_objects",
+      "Expected": null
+    },
+    "sys_op_combined_hash": {
+      "Sql": "SELECT SYS_OP_COMBINED_HASH(dt) FROM replay_objects",
+      "Expected": null
+    },
+    "sys_op_opnsize": {
+      "Sql": "SELECT SYS_OP_OPNSIZE(dt) FROM replay_objects",
+      "Expected": null
+    },
+    "sys_op_undescend": {
+      "Sql": "SELECT SYS_OP_UNDESCEND(descval) FROM replay_sort",
+      "Expected": null
+    },
+    "sys_op_vecand": {
+      "Sql": "SELECT SYS_OP_VECAND(binvec,binvec) FROM replay_binary",
+      "Expected": null
+    },
+    "sys_op_vecor": {
+      "Sql": "SELECT SYS_OP_VECOR(binvec,binvec) FROM replay_binary",
+      "Expected": null
+    },
+    "sys_op_vecxor": {
+      "Sql": "SELECT SYS_OP_VECXOR(binvec,binvec) FROM replay_binary",
+      "Expected": null
+    },
+    "sys_op_c2c": {
+      "Sql": "SELECT SYS_OP_C2C('abc') FROM replay_objects",
+      "Expected": null
+    },
+    "sys_op_numtoraw": {
+      "Sql": "SELECT SYS_OP_NUMTORAW(1) FROM replay_objects",
+      "Expected": null
+    },
+    "sys_op_rawtonum": {
+      "Sql": "SELECT SYS_OP_RAWTONUM(numraw) FROM replay_sort",
+      "Expected": "1"
+    },
+    "sys_typeid": {
+      "Sql": "SELECT SYS_TYPEID(geom) FROM replay_spatial",
+      "Expected": null
+    },
+    "xmltransform": {
+      "Sql": "SELECT XMLTRANSFORM(doc,styleval) FROM replay_transform",
+      "Expected": null
+    },
+    "xs_sys_context": {
+      "Sql": "SELECT XS_SYS_CONTEXT('XS$SESSION','USERNAME') FROM replay_objects",
+      "Expected": null
+    },
+    "submultiset": {
+      "Sql": "SELECT SUBMULTISET(collectionval,collectionval) FROM replay_sets",
+      "Expected": null
+    },
+    "sdo_tolerance": {
+      "Sql": "SELECT SDO_TOLERANCE(geom,0.05,0.05) FROM replay_spatial",
+      "Expected": null
+    },
+    "vector_random": {
+      "Sql": "SELECT VECTOR_RANDOM(3) FROM replay_objects",
+      "Expected": null
+    },
+    "vector_random_per_row": {
+      "Sql": "SELECT VECTOR_RANDOM_PER_ROW(3) FROM replay_objects",
+      "Expected": null
+    },
+    "time_bucket": {
+      "Sql": "SELECT TIME_BUCKET(dt, 1, dt, 'START') FROM replay_objects",
       "Expected": null
     }
   },

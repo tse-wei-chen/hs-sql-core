@@ -27,6 +27,8 @@ Matrix `2026-12-26.5` covers all 15 non-function provider/ID pairs from the orig
 
 Table clauses are query-only and require matching source and target dialects. The [matrix](../compiler-matrix.md) also covers 23 previously pending function pairs, including POSITION, SUBSTR, SUBSTRING and OVERLAY. Compiler coverage and live database verification are tracked separately.
 
+[Live replay evidence](live-replay.md) tracks individual opt-in executions independently of the original CI queue. The inventory workflow tests reviewed inputs on disposable servers and checks prior successes for regressions.
+
 ## Opt-in compiler coverage (2026-12-26.6)
 
 The 834 provider/name pairs below have an experimental native call path.

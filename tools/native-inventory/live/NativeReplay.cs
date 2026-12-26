@@ -34,6 +34,7 @@ internal static class NativeReplay
         {
             await Setup("""
                 CREATE PUBLICATION inventory_pub;
+                CREATE TEMP TABLE hash_parts(i integer) PARTITION BY HASH(i);
                 CREATE TYPE pg_temp.mood AS ENUM ('low','high');
                 CREATE TYPE pg_temp.item AS (x integer);
                 CREATE TEMP SEQUENCE replay_seq;
@@ -41,6 +42,7 @@ internal static class NativeReplay
                 CREATE TEMP TABLE replay_parts(i int) PARTITION BY RANGE(i);
                 CREATE TEMP VIEW replay AS SELECT 1::integer AS i, 2::integer AS j,
                   'low'::pg_temp.mood AS lo, 'high'::pg_temp.mood AS hi,
+                  XMLPARSE(DOCUMENT '<root/>') AS xmldoc, 'hash_parts'::regclass AS hashid,
                   ARRAY[1,2] AS nums, '[1,2]'::json AS ja, '[1,2]'::jsonb AS jb,
                   '{"x":1}'::json AS jo, '{"x":1}'::jsonb AS bo,
                   '$[*]'::jsonpath AS jp, '[1,3)'::int4range AS rg, '{[1,3)}'::int4multirange AS mr,
@@ -76,6 +78,14 @@ internal static class NativeReplay
                 try { await Setup(sql); }
                 catch (OracleException ex) { Console.WriteLine($"Fixture unavailable: {ex.Message.Split('\n')[0]}"); }
             }
+            await OracleFixture("CREATE TYPE replay_numbers AS TABLE OF NUMBER");
+            await OracleFixture("CREATE VIEW replay_sets AS SELECT replay_numbers(1,2,2) collectionval FROM dual");
+            await OracleFixture("CREATE VIEW replay_binary AS SELECT TO_VECTOR('[3]',8,BINARY) binvec FROM dual");
+            await OracleFixture("CREATE VIEW replay_sort AS SELECT SYS_OP_DESCEND(1) descval, SYS_OP_NUMTORAW(1) numraw FROM dual");
+            await OracleFixture("""
+                CREATE VIEW replay_transform AS SELECT XMLTYPE('<r>hello</r>') doc,
+                  XMLTYPE('<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><xsl:template match="/"><out><xsl:value-of select="r"/></out></xsl:template></xsl:stylesheet>') styleval FROM dual
+                """);
             await OracleFixture("CREATE VIEW replay_spatial AS SELECT MDSYS.SDO_GEOMETRY(3001,NULL,MDSYS.SDO_POINT_TYPE(1,2,3),NULL,NULL) geom FROM dual");
             await OracleFixture("CREATE VIEW replay_sparse AS SELECT TO_VECTOR('[5,[1,3],[2,4]]',5,FLOAT32,SPARSE) sparseval FROM dual");
             await OracleFixture("""

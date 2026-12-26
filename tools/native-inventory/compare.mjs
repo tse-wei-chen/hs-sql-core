@@ -165,3 +165,25 @@ for (const [provider,[base]] of Object.entries(sources)) {
 }
 console.table(summary.map(({base,...rest})=>rest))
 writeFileSync(out+'summary.json',JSON.stringify(summary,null,2)+'\n')
+
+// Keep opt-in probes separate from the original reviewed translation fixtures.
+// A successful read, checked cardinality and checked scalar are distinct proofs.
+const baseline = JSON.parse(readFileSync('docs/native-inventory/live-replay.json','utf8'))
+for (const [provider, snapshot] of Object.entries(baseline.providers)) {
+  const rows = read('artifacts/ci-live/live-'+provider+'/'+provider+'.replay.jsonl')
+  const byName = new Map(rows.map(row=>[row.name,row]))
+  const names = Object.values(snapshot.results).flatMap(group=>Array.isArray(group)?group:Object.keys(group))
+  assert.equal(rows.length,byName.size,provider+' duplicate replay row')
+  assert.equal(names.length,byName.size,provider+' replay inventory changed')
+  assert.deepEqual([...byName.keys()].sort(),names.sort())
+  for (const row of rows) assert.equal(row.provider,provider)
+  for (const status of ['Verified','RowCountChecked','Executed']) {
+    for (const name of snapshot.results[status] ?? []) {
+      const row = byName.get(name)
+      const allowed = status === 'Executed' ? ['Verified','RowCountChecked','Executed'] : [status]
+      assert(row.sql && allowed.includes(row.status),
+        provider+'.'+name+' lost '+status+': '+row.status+' '+(row.problem ?? ''))
+    }
+  }
+  writeFileSync(out+provider+'.replay.jsonl',rows.map(row=>JSON.stringify(row)).join('\n')+'\n')
+}
