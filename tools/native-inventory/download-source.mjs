@@ -1,12 +1,19 @@
 import { setTimeout as delay } from 'node:timers/promises'
 
 export async function downloadSource(url, request = fetch, wait = delay) {
+  const raw = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([^/]+)\/(.+)$/.exec(url)
   for (let attempt = 1; ; attempt++) {
     try {
-      const response = await request(url, {signal: AbortSignal.timeout(60000)})
+      const options = {signal: AbortSignal.timeout(60000)}
+      let endpoint = url
+      if (raw && attempt === 4) {
+        endpoint = 'https://api.github.com/repos/'+raw[1]+'/contents/'+raw[3]+'?ref='+encodeURIComponent(raw[2])
+        options.headers = {Accept:'application/vnd.github.raw+json'}
+      }
+      const response = await request(endpoint, options)
       if (response.ok) return new Uint8Array(await response.arrayBuffer())
       await response.body?.cancel()
-      const error = new Error(url+' '+response.status)
+      const error = new Error(endpoint+' '+response.status)
       if (![408,429,500,502,503,504].includes(response.status)) throw error
       if (attempt === 4) throw error
       console.warn(error.message)

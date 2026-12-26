@@ -91,7 +91,10 @@ internal static class NativeReplay
             await OracleFixture("CREATE TYPE replay_item AS OBJECT (item_id NUMBER)");
             await OracleFixture("CREATE TABLE replay_items OF replay_item");
             await OracleFixture("INSERT INTO replay_items VALUES (replay_item(7))");
-            await OracleFixture("CREATE VIEW replay_refs AS SELECT REF(t) itemref, REFTOHEX(REF(t)) refhex, HEXTORAW(REFTOHEX(REF(t))) refraw FROM replay_items t");
+            await OracleFixture("CREATE VIEW replay_refs AS SELECT REF(t) itemref, REFTOHEX(REF(t)) refhex, REFTORAW(REF(t)) refraw FROM replay_items t");
+            await OracleFixture("CREATE TABLE replay_legacy (legacy_text LONG)");
+            await OracleFixture("INSERT INTO replay_legacy VALUES ('migration sample')");
+            await OracleFixture("CREATE TABLE replay_migrated (content CLOB)");
             await OracleFixture("CREATE VIEW replay_quantiles AS SELECT APPROX_PERCENTILE_DETAIL(7) detailval FROM dual");
             await OracleFixture("CREATE VIEW replay_lobs AS SELECT TO_CLOB('one') firstval, TO_CLOB('two') secondval, TO_BLOB(HEXTORAW('4142')) payload FROM dual");
             await OracleFixture("CREATE TYPE replay_numbers AS TABLE OF NUMBER");
@@ -177,7 +180,7 @@ internal static class NativeReplay
                         throw new InvalidDataException("Native name missing");
                     await using var command = db.CreateCommand();
                     // aclitem lacks a binary send function. Read the native text representation.
-                    if (command is NpgsqlCommand pg && (name.StartsWith("acl") || name == "makeaclitem" || name.StartsWith("enum_")))
+                    if (command is NpgsqlCommand pg && name is ("acldefault" or "aclexplode" or "makeaclitem" or "enum_out" or "enum_range"))
                         pg.AllResultTypesAreUnknown = true;
                     command.CommandTimeout = 10;
                     command.CommandText = sql;
@@ -187,6 +190,14 @@ internal static class NativeReplay
                         parameter.ParameterName = binding.Name;
                         parameter.Value = binding.Value ?? DBNull.Value;
                         command.Parameters.Add(parameter);
+                    }
+                    if (provider == "Oracle" && name == "to_lob")
+                    {
+                        // Oracle permits LONG conversion only in a migration statement.
+                        command.CommandText = "INSERT INTO replay_migrated(content) " + sql;
+                        if (await command.ExecuteNonQueryAsync() != 1)
+                            throw new InvalidDataException("Expected one migrated LONG");
+                        command.CommandText = "SELECT DBMS_LOB.SUBSTR(content, 100, 1) FROM replay_migrated";
                     }
                     await using var reader = await command.ExecuteReaderAsync();
                     string? scalar = null;

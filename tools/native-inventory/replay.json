@@ -779,6 +779,16 @@
     "pg_export_snapshot": {
       "Sql": "SELECT PG_EXPORT_SNAPSHOT() IS NOT NULL",
       "Expected": "True"
+    },
+    "pg_replication_origin_progress": {
+      "Sql": "SELECT PG_REPLICATION_ORIGIN_PROGRESS('inventory',yes) FROM replay",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "pg_get_multixact_members": {
+      "Sql": "SELECT PG_GET_MULTIXACT_MEMBERS(oldxid) FROM replay",
+      "Expected": null,
+      "ExpectedRows": 0
     }
   },
   "Oracle": {
@@ -822,15 +832,18 @@
     },
     "array_construct": {
       "Sql": "SELECT ARRAY_CONSTRUCT(oneval,twoval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_construct_compact": {
       "Sql": "SELECT ARRAY_CONSTRUCT_COMPACT(oneval,twoval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_generate_range": {
       "Sql": "SELECT ARRAY_GENERATE_RANGE(oneval,twoval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "json_hash": {
       "Sql": "SELECT JSON_HASH('{\"a\":1}') FROM dual",
@@ -1449,99 +1462,123 @@
     },
     "array_append": {
       "Sql": "SELECT ARRAY_APPEND(arr,oneval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_contains": {
       "Sql": "SELECT ARRAY_CONTAINS(arr,oneval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_position": {
       "Sql": "SELECT ARRAY_POSITION(arr,oneval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_prepend": {
       "Sql": "SELECT ARRAY_PREPEND(arr,oneval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_remove": {
       "Sql": "SELECT ARRAY_REMOVE(arr,oneval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_remove_at": {
       "Sql": "SELECT ARRAY_REMOVE_AT(arr,oneval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_compare": {
       "Sql": "SELECT ARRAY_COMPARE(arr,arr2) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_except": {
       "Sql": "SELECT ARRAY_EXCEPT(arr,arr2) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_intersect": {
       "Sql": "SELECT ARRAY_INTERSECT(arr,arr2) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_overlap": {
       "Sql": "SELECT ARRAY_OVERLAP(arr,arr2) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_union": {
       "Sql": "SELECT ARRAY_UNION(arr,arr2) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_cat": {
       "Sql": "SELECT ARRAY_CAT(arr,arr2) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_compact": {
       "Sql": "SELECT ARRAY_COMPACT(arr,opts) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_distinct": {
       "Sql": "SELECT ARRAY_DISTINCT(arr,opts) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_max": {
       "Sql": "SELECT ARRAY_MAX(arr,opts) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_min": {
       "Sql": "SELECT ARRAY_MIN(arr,opts) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_size": {
       "Sql": "SELECT ARRAY_SIZE(arr,opts) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_sort": {
       "Sql": "SELECT ARRAY_SORT(arr,opts) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_flatten": {
       "Sql": "SELECT ARRAY_FLATTEN(arr,opts) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_to_object": {
       "Sql": "SELECT ARRAY_TO_OBJECT(arr,opts) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_to_string": {
       "Sql": "SELECT ARRAY_TO_STRING(arr,sep) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_insert": {
       "Sql": "SELECT ARRAY_INSERT(arr,oneval,twoval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_slice": {
       "Sql": "SELECT ARRAY_SLICE(arr,oneval,twoval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_agg": {
       "Sql": "SELECT ARRAY_AGG(oneval,opts) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "dateadd": {
       "Sql": "SELECT DATEADD(DAY, 2, dt) FROM replay_objects",
@@ -1569,7 +1606,8 @@
     },
     "json_compare": {
       "Sql": "SELECT JSON_COMPARE(arr,arr2) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "json_patch": {
       "Sql": "SELECT JSON_PATCH(arr, '[{\"op\":\"add\",\"path\":\"/-\",\"value\":3}]') FROM replay_objects",
@@ -1601,15 +1639,18 @@
     },
     "ora_dst_affected": {
       "Sql": "SELECT ORA_DST_AFFECTED(tsval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_dst_error": {
       "Sql": "SELECT ORA_DST_ERROR(tsval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_dst_convert": {
       "Sql": "SELECT ORA_DST_CONVERT(tsval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_epoch_day": {
       "Sql": "SELECT ORA_EPOCH_DAY(tsval) FROM replay_objects",
@@ -1653,15 +1694,17 @@
     },
     "to_time": {
       "Sql": "SELECT TO_TIME('12:34:56','HH24:MI:SS') FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "to_time_tz": {
       "Sql": "SELECT TO_TIME_TZ('12:34:56 +00:00','HH24:MI:SS TZH:TZM') FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "to_lob": {
-      "Sql": "SELECT TO_LOB('abc') FROM replay_objects",
-      "Expected": null
+      "Sql": "SELECT TO_LOB(legacy_text) FROM replay_legacy",
+      "Expected": "migration sample"
     },
     "ora_rawcompare": {
       "Sql": "SELECT ORA_RAWCOMPARE(rawval,rawval,1) FROM replay_objects",
@@ -1683,8 +1726,9 @@
       "ExpectedRows": 1
     },
     "json_id": {
-      "Sql": "SELECT JSON_ID('0123456789abcdef01234567') FROM replay_objects",
-      "Expected": null
+      "Sql": "SELECT JSON_ID('0123456789abcdef0123456789abcdef') FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "domain_order": {
       "Sql": "SELECT DOMAIN_ORDER(dt) FROM replay_objects",
@@ -1859,8 +1903,8 @@
       "ExpectedRows": 1
     },
     "extractclobxml": {
-      "Sql": "SELECT EXTRACTCLOBXML(doc,'/r/a') FROM replay_objects",
-      "Expected": null
+      "Sql": "SELECT EXTRACTCLOBXML('<r><a>7</a></r>','/r/a/text()') FROM dual",
+      "Expected": "7"
     },
     "jsontoxml": {
       "Sql": "SELECT JSONTOXML(arr) FROM replay_objects",
@@ -1868,12 +1912,13 @@
       "ExpectedRows": 1
     },
     "lobnvl": {
-      "Sql": "SELECT LOBNVL(firstval,payload) FROM replay_lobs",
-      "Expected": null
+      "Sql": "SELECT LOBNVL('one',secondval) FROM replay_lobs",
+      "Expected": "one"
     },
     "xmltransformblob": {
       "Sql": "SELECT XMLTRANSFORMBLOB(doc,styleval) FROM replay_transform",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_normalize": {
       "Sql": "SELECT ORA_NORMALIZE('abc') FROM dual",
@@ -1889,6 +1934,15 @@
       "Sql": "SELECT SYS_OP_CL2C(firstval) FROM replay_lobs",
       "Expected": null,
       "ExpectedRows": 1
+    },
+    "xmlquery": {
+      "Sql": "SELECT XMLQUERY('1 + 2') FROM dual",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "ratio_to_report": {
+      "Sql": "SELECT RATIO_TO_REPORT(7) OVER () FROM dual",
+      "Expected": "1"
     }
   },
   "Sqlite": {
@@ -2000,11 +2054,13 @@
   "Firebird": {
     "bin_shl_rot": {
       "Sql": "SELECT BIN_SHL_ROT(CAST(2 AS INTEGER),CAST(1 AS INTEGER)) FROM RDB$DATABASE",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "bin_shr_rot": {
       "Sql": "SELECT BIN_SHR_ROT(CAST(2 AS INTEGER),CAST(1 AS INTEGER)) FROM RDB$DATABASE",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "rdb$get_transaction_cn": {
       "Sql": "SELECT RDB$GET_TRANSACTION_CN(CAST(1 AS BIGINT)) FROM RDB$DATABASE",

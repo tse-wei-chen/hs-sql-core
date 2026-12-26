@@ -992,6 +992,11 @@ module internal RewriteRenderer =
             original + "(" + unitSql + ", " + render a + ", " + render b + ")"
         | Oracle, ("JSON_OBJECT" | "JSON_OBJECTAGG"), [keyExpr; value] ->
             original + "(KEY " + render keyExpr + " VALUE " + render value + ")"
+        | Oracle, "XMLQUERY", [query] ->
+            match Expr.unspan query with
+            | Literal(ScalarValue.Text xquery) ->
+                original + "(" + quoteSqlLiteral ctx xquery + " RETURNING CONTENT)"
+            | _ -> original + "(" + render query + " RETURNING CONTENT)"
         | Oracle, ("JSON_VALUE" | "JSON_QUERY" | "JSON_EXISTS"), [data; path] ->
             match Expr.unspan path with
             | Literal(ScalarValue.Text jsonPath) ->

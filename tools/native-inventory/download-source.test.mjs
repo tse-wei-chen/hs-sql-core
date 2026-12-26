@@ -2,6 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { downloadSource } from './download-source.mjs'
 
+test('final attempt uses the same repository, path and tag via the contents API', async () => {
+  let calls = 0
+  const bytes = await downloadSource('https://raw.githubusercontent.com/postgres/postgres/REL_17_0/src/backend/parser/gram.y',
+    async (url,options) => {
+      if (++calls < 4) return new Response(null,{status:503})
+      assert.equal(url,'https://api.github.com/repos/postgres/postgres/contents/src/backend/parser/gram.y?ref=REL_17_0')
+      assert.equal(options.headers.Accept,'application/vnd.github.raw+json')
+      return new Response('grammar')
+    }, () => {})
+  assert.equal(new TextDecoder().decode(bytes),'grammar')
+})
+
 test('retries a 503 and a dropped connection, preserving source bytes', async () => {
   const waits = []
   let calls = 0
