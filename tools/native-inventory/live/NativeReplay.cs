@@ -22,6 +22,13 @@ internal static class NativeReplay
         var provider = dialect.ToString();
         var fixtures = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, Fixture>>>(
             File.ReadAllText("tools/native-inventory/replay.json"))![provider];
+        foreach (var (name, fixture) in fixtures)
+        {
+            var checks = (fixture.Expected != null ? 1 : 0) + (fixture.ExpectedRows.HasValue ? 1 : 0)
+                + (fixture.MinimumRows.HasValue ? 1 : 0);
+            if (checks != 1 || fixture.ExpectedRows < 0 || fixture.MinimumRows < 1)
+                throw new InvalidDataException($"Expected exactly one valid result check for {provider}.{name}");
+        }
         var results = new List<string>();
         var available = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         async Task Setup(string sql)
@@ -32,11 +39,35 @@ internal static class NativeReplay
         }
         if (provider == "Postgres")
         {
+            // Two distinct lockers create a real MultiXact. A guessed ID can abort
+            // the PostgreSQL backend if no such MultiXact has been allocated.
+            await Setup("CREATE TABLE replay_locks (v integer); INSERT INTO replay_locks VALUES (1)");
+            await using (var other = new NpgsqlConnection(Environment.GetEnvironmentVariable("INVENTORY_CONNECTION")))
+            {
+                await other.OpenAsync();
+                await using var first = await db.BeginTransactionAsync();
+                await using var second = await other.BeginTransactionAsync();
+                const string share = "SELECT v FROM replay_locks FOR SHARE";
+                await Setup(share);
+                await using var lockRow = new NpgsqlCommand(share, other, second);
+                await lockRow.ExecuteNonQueryAsync();
+                await Setup("CREATE TEMP TABLE replay_multi AS SELECT xmax AS mx FROM replay_locks");
+                await first.CommitAsync();
+                await second.CommitAsync();
+            }
             await Setup("""
                 CREATE PUBLICATION inventory_pub;
+                SELECT pg_replication_origin_create('inventory');
                 CREATE TEMP TABLE hash_parts(i integer) PARTITION BY HASH(i);
                 CREATE TYPE pg_temp.mood AS ENUM ('low','high');
                 CREATE TYPE pg_temp.item AS (x integer);
+                CREATE FUNCTION pg_temp.replay_sql() RETURNS int LANGUAGE sql AS 'SELECT 1';
+                CREATE FUNCTION pg_temp.replay_pl() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END';
+                CREATE TEMP VIEW replay_routines AS SELECT
+                  'pg_temp.replay_sql()'::regprocedure::oid AS sqlid,
+                  'pg_temp.replay_pl()'::regprocedure::oid AS plid,
+                  'pg_catalog.int4abs(integer)'::regprocedure::oid AS internalid,
+                  'pg_temp.mood'::regtype::oid AS moodid;
                 CREATE TEMP TABLE replay_lo AS SELECT lo_from_bytea(0,decode('414243','hex')) AS loid,
                   262144 AS modeval, ROW(7)::pg_temp.item AS recval;
                 CREATE TEMP VIEW replay_fd AS SELECT lo_open(loid,modeval) AS fd,
@@ -100,6 +131,12 @@ internal static class NativeReplay
             await OracleFixture("CREATE TYPE replay_numbers AS TABLE OF NUMBER");
             await OracleFixture("CREATE VIEW replay_sets AS SELECT replay_numbers(1,2,2) collectionval FROM dual");
             await OracleFixture("CREATE VIEW replay_buckets AS SELECT DATE '2024-01-03' dt, INTERVAL '1' DAY bucketwidth FROM dual");
+            await OracleFixture("""
+                CREATE VIEW replay_dates AS SELECT DATE '2024-01-03' dt, DATE '2024-01-01' startval,
+                  DATE '2024-01-04' plusday, DATE '2024-01-10' plusweek, DATE '2024-02-03' plusmonth,
+                  DATE '2024-04-03' plusquarter, DATE '2025-01-03' plusyear, DATE '2024-01-31' endmonth,
+                  DATE '2024-03-31' endquarter, DATE '2024-12-31' endyear FROM dual
+                """);
             await OracleFixture("CREATE VIEW replay_binary AS SELECT TO_VECTOR('[3]',8,BINARY) binvec FROM dual");
             await OracleFixture("CREATE VIEW replay_sort AS SELECT SYS_OP_DESCEND(1) descval, SYS_OP_NUMTORAW(1) numraw FROM dual");
             await OracleFixture("""
@@ -171,6 +208,8 @@ internal static class NativeReplay
                         settings[name == "hextoref" ? "NATIVE_REFTOHEX" : "NATIVE_REFTORAW"] = "1";
                     if (provider == "Postgres" && fixture.Sql.Contains("ROW_TO_JSON("))
                         settings["NATIVE_ROW_TO_JSON"] = "1";
+                    if (provider == "Postgres" && name == "enum_in")
+                        settings["NATIVE_ENUM_OUT"] = "1";
                     var profile = new SqlProviderCapabilityProfile(dialect, Version.Parse(
                         string.Join(".", version.Split(' ')[0].Split("-V").Last().Split('.').Take(2))), null, null, settings);
                     var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(fixture.Sql, dialect), dialect,
@@ -180,7 +219,7 @@ internal static class NativeReplay
                         throw new InvalidDataException("Native name missing");
                     await using var command = db.CreateCommand();
                     // aclitem lacks a binary send function. Read the native text representation.
-                    if (command is NpgsqlCommand pg && name is ("acldefault" or "aclexplode" or "makeaclitem" or "enum_out" or "enum_range"))
+                    if (command is NpgsqlCommand pg && name is ("acldefault" or "aclexplode" or "makeaclitem" or "enum_in" or "enum_out" or "enum_range"))
                         pg.AllResultTypesAreUnknown = true;
                     command.CommandTimeout = 10;
                     command.CommandText = sql;
@@ -189,6 +228,8 @@ internal static class NativeReplay
                         var parameter = command.CreateParameter();
                         parameter.ParameterName = binding.Name;
                         parameter.Value = binding.Value ?? DBNull.Value;
+                        if (name == "enum_in" && parameter is NpgsqlParameter label)
+                            label.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Unknown;
                         command.Parameters.Add(parameter);
                     }
                     if (provider == "Oracle" && name == "to_lob")
@@ -212,10 +253,11 @@ internal static class NativeReplay
                         (rows >= minimum ? "RowCountChecked" : "Mismatch") :
                         fixture.ExpectedRows is int count ?
                         (rows == count ? "RowCountChecked" : "Mismatch") :
-                        fixture.Expected == null ? "Executed" :
                         rows == 1 && scalar == fixture.Expected ? "Verified" : "Mismatch";
-                    if (status == "Mismatch" && fixture.Expected != null)
-                        problem = $"Expected {fixture.Expected}, observed {scalar ?? "NULL"} in {rows} row(s)";
+                    if (status == "Mismatch")
+                        problem = fixture.Expected != null
+                            ? $"Expected {fixture.Expected}, observed {scalar ?? "NULL"} in {rows} row(s)"
+                            : $"Expected {fixture.ExpectedRows?.ToString() ?? "at least " + fixture.MinimumRows} row(s), observed {rows}";
                 }
                 catch (Exception e)
                 {

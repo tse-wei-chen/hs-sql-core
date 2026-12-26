@@ -139,8 +139,10 @@ module internal SqlCanonicalFunctionRegistry =
                 add (SqlCanonicalFunctionContract(name,lo,hi,SqlCanonicalFunctionKind.Aggregate,false,false,false,false,false))
             else add (scalar name lo hi false)
 
-        for KeyValue(name, (_, _, counts)) in InventoryCalls.byCanonical do
-            add (scalar name (List.min counts) (List.max counts) false)
+        for KeyValue(name, (provider, original, counts)) in InventoryCalls.byCanonical do
+            if provider = SqlAgentToolType.Oracle && original = "RATIO_TO_REPORT" then
+                add (SqlCanonicalFunctionContract(name,1,1,SqlCanonicalFunctionKind.Window,false,false,true,true,false))
+            else add (scalar name (List.min counts) (List.max counts) false)
 
         d["COUNT"].PlanShapeRules <-
             ImmutableArray.Create(

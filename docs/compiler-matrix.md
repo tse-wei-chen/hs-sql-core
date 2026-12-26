@@ -2046,7 +2046,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_update.from` [AggregateValidation.fs L554](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L554)
 - `temporal.date_part.isoyear` [ExpressionRules.fs L1128](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1128), [ExpressionRules.fs L1131](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1131)
 - `temporal.firebird_time_zone_type` [ExpressionRules.fs L838](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L838), [ExpressionRules.fs L843](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L843)
-- `window.groups.order_by` [SemanticValidation.fs L393](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L393)
+- `window.groups.order_by` [SemanticValidation.fs L395](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L395)
 
 ## Firebird
 

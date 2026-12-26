@@ -267,7 +267,13 @@ public sealed class CoreNativeInventoryFixtureTests
             var provider = Enum.Parse<SqlAgentToolType>(root.GetProperty("provider").GetString()!);
             var name = root.GetProperty("id").GetString()!["function.".Length..].ToUpperInvariant();
             foreach (var probe in root.GetProperty("probes").EnumerateArray())
-                yield return new object[] { provider, name, probe.GetProperty("sql").GetString()! };
+            {
+                var sql = probe.GetProperty("sql").GetString()!;
+                // Historical scalar probes predate the analytic contract.
+                if (provider == SqlAgentToolType.Oracle && name == "RATIO_TO_REPORT")
+                    sql = "SELECT RATIO_TO_REPORT(v) OVER (PARTITION BY k) FROM samples";
+                yield return new object[] { provider, name, sql };
+            }
         }
     }
 
@@ -357,6 +363,7 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData(SqlAgentToolType.Postgres, "CURRENT_SETTING", "v, v, v")]
     [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY", "v")]
     [InlineData(SqlAgentToolType.Oracle, "JSON_VALUE", "v")]
+    [InlineData(SqlAgentToolType.Oracle, "RATIO_TO_REPORT", "v")]
     [InlineData(SqlAgentToolType.Sqlite, "HIGHLIGHT", "v, v, v, v, v")]
     [InlineData(SqlAgentToolType.Firebird, "RSA_PUBLIC", "v, v")]
     public void InventorySettingDoesNotAuthorizeOtherArities(SqlAgentToolType provider, string name, string args)

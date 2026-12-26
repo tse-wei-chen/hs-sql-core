@@ -600,11 +600,13 @@
     },
     "aclinsert": {
       "Sql": "SELECT ACLINSERT(aclarr,aclval) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "aclremove": {
       "Sql": "SELECT ACLREMOVE(aclarr,aclval) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "aclexplode": {
       "Sql": "SELECT ACLEXPLODE(aclarr) FROM replay",
@@ -701,7 +703,8 @@
     },
     "btvarstrequalimage": {
       "Sql": "SELECT BTVARSTREQUALIMAGE(collid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "btrecordimagecmp": {
       "Sql": "SELECT BTRECORDIMAGECMP(rec,rec) FROM replay",
@@ -786,9 +789,28 @@
       "ExpectedRows": 1
     },
     "pg_get_multixact_members": {
-      "Sql": "SELECT PG_GET_MULTIXACT_MEMBERS(oldxid) FROM replay",
+      "Sql": "SELECT PG_GET_MULTIXACT_MEMBERS(mx) FROM replay_multi",
       "Expected": null,
-      "ExpectedRows": 0
+      "ExpectedRows": 2
+    },
+    "fmgr_internal_validator": {
+      "Sql": "SELECT FMGR_INTERNAL_VALIDATOR(internalid) FROM replay_routines",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "fmgr_sql_validator": {
+      "Sql": "SELECT FMGR_SQL_VALIDATOR(sqlid) FROM replay_routines",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "plpgsql_validator": {
+      "Sql": "SELECT PLPGSQL_VALIDATOR(plid) FROM replay_routines",
+      "Expected": null,
+      "ExpectedRows": 1
+    },
+    "enum_in": {
+      "Sql": "SELECT ENUM_OUT(ENUM_IN('low',moodid)) FROM replay_routines",
+      "Expected": "low"
     }
   },
   "Oracle": {
@@ -808,14 +830,12 @@
       "ExpectedRows": 1
     },
     "boolean_and_agg": {
-      "Sql": "SELECT BOOLEAN_AND_AGG(flagval) FROM replay_objects",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN BOOLEAN_AND_AGG(flagval) THEN 1 ELSE 0 END FROM replay_objects",
+      "Expected": "1"
     },
     "boolean_or_agg": {
-      "Sql": "SELECT BOOLEAN_OR_AGG(flagval) FROM replay_objects",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN BOOLEAN_OR_AGG(flagval) THEN 1 ELSE 0 END FROM replay_objects",
+      "Expected": "1"
     },
     "json_value": {
       "Sql": "SELECT JSON_VALUE('{\"a\":7}','$.a') FROM dual",
@@ -866,19 +886,16 @@
       "ExpectedRows": 1
     },
     "calendar_month_start_date": {
-      "Sql": "SELECT CALENDAR_MONTH_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CALENDAR_MONTH_START_DATE(dt) = startval THEN 1 ELSE 0 END FROM replay_dates",
+      "Expected": "1"
     },
     "corr_k": {
-      "Sql": "SELECT CORR_K(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CORR_K(grp,val) BETWEEN -1 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Expected": "1"
     },
     "corr_s": {
-      "Sql": "SELECT CORR_S(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CORR_S(grp,val) BETWEEN -1 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Expected": "1"
     },
     "stats_crosstab": {
       "Sql": "SELECT STATS_CROSSTAB(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
@@ -886,79 +903,64 @@
       "ExpectedRows": 1
     },
     "stats_ks_test": {
-      "Sql": "SELECT STATS_KS_TEST(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN STATS_KS_TEST(grp,val) BETWEEN 0 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Expected": "1"
     },
     "stats_one_way_anova": {
-      "Sql": "SELECT STATS_ONE_WAY_ANOVA(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN STATS_ONE_WAY_ANOVA(grp,val) BETWEEN 0 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Expected": "1"
     },
     "stats_t_test_indep": {
-      "Sql": "SELECT STATS_T_TEST_INDEP(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN STATS_T_TEST_INDEP(grp,val) BETWEEN 0 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Expected": "1"
     },
     "stats_t_test_indepu": {
-      "Sql": "SELECT STATS_T_TEST_INDEPU(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN STATS_T_TEST_INDEPU(grp,val) BETWEEN 0 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Expected": "1"
     },
     "stats_t_test_one": {
-      "Sql": "SELECT STATS_T_TEST_ONE(val,1) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN STATS_T_TEST_ONE(val,1) BETWEEN 0 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Expected": "1"
     },
     "stats_t_test_paired": {
-      "Sql": "SELECT STATS_T_TEST_PAIRED(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN STATS_T_TEST_PAIRED(grp,val) BETWEEN 0 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Expected": "1"
     },
     "stats_wsr_test": {
-      "Sql": "SELECT STATS_WSR_TEST(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN STATS_WSR_TEST(grp,val) BETWEEN 0 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Expected": "1"
     },
     "stats_mw_test": {
-      "Sql": "SELECT STATS_MW_TEST(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN STATS_MW_TEST(grp,val) BETWEEN 0 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Expected": "1"
     },
     "stats_f_test": {
-      "Sql": "SELECT STATS_F_TEST(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN STATS_F_TEST(grp,val) BETWEEN 0 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
+      "Expected": "1"
     },
     "stats_binomial_test": {
-      "Sql": "SELECT STATS_BINOMIAL_TEST(grp,1,0.5) FROM (SELECT 1 grp FROM dual UNION ALL SELECT 2 FROM dual) t",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN STATS_BINOMIAL_TEST(grp,1,0.5) BETWEEN 0 AND 1 THEN 1 ELSE 0 END FROM (SELECT 1 grp FROM dual UNION ALL SELECT 2 FROM dual) t",
+      "Expected": "1"
     },
     "calendar_add_days": {
-      "Sql": "SELECT CALENDAR_ADD_DAYS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CALENDAR_ADD_DAYS(dt, 1) = plusday THEN 1 ELSE 0 END FROM replay_dates",
+      "Expected": "1"
     },
     "calendar_add_months": {
-      "Sql": "SELECT CALENDAR_ADD_MONTHS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CALENDAR_ADD_MONTHS(dt, 1) = plusmonth THEN 1 ELSE 0 END FROM replay_dates",
+      "Expected": "1"
     },
     "calendar_add_quarters": {
-      "Sql": "SELECT CALENDAR_ADD_QUARTERS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CALENDAR_ADD_QUARTERS(dt, 1) = plusquarter THEN 1 ELSE 0 END FROM replay_dates",
+      "Expected": "1"
     },
     "calendar_add_weeks": {
-      "Sql": "SELECT CALENDAR_ADD_WEEKS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CALENDAR_ADD_WEEKS(dt, 1) = plusweek THEN 1 ELSE 0 END FROM replay_dates",
+      "Expected": "1"
     },
     "calendar_add_years": {
-      "Sql": "SELECT CALENDAR_ADD_YEARS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CALENDAR_ADD_YEARS(dt, 1) = plusyear THEN 1 ELSE 0 END FROM replay_dates",
+      "Expected": "1"
     },
     "calendar_day": {
       "Sql": "SELECT CALENDAR_DAY(CURRENT_DATE) FROM dual",
@@ -988,9 +990,8 @@
       "ExpectedRows": 1
     },
     "calendar_month_end_date": {
-      "Sql": "SELECT CALENDAR_MONTH_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CALENDAR_MONTH_END_DATE(dt) = endmonth THEN 1 ELSE 0 END FROM replay_dates",
+      "Expected": "1"
     },
     "calendar_month_of_quarter": {
       "Sql": "SELECT CALENDAR_MONTH_OF_QUARTER(dt) FROM replay_objects",
@@ -1006,18 +1007,16 @@
       "ExpectedRows": 1
     },
     "calendar_quarter_end_date": {
-      "Sql": "SELECT CALENDAR_QUARTER_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CALENDAR_QUARTER_END_DATE(dt) = endquarter THEN 1 ELSE 0 END FROM replay_dates",
+      "Expected": "1"
     },
     "calendar_quarter_of_year": {
       "Sql": "SELECT CALENDAR_QUARTER_OF_YEAR(dt) FROM replay_objects",
       "Expected": "1"
     },
     "calendar_quarter_start_date": {
-      "Sql": "SELECT CALENDAR_QUARTER_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CALENDAR_QUARTER_START_DATE(dt) = startval THEN 1 ELSE 0 END FROM replay_dates",
+      "Expected": "1"
     },
     "calendar_week": {
       "Sql": "SELECT CALENDAR_WEEK(CURRENT_DATE) FROM dual",
@@ -1045,18 +1044,16 @@
       "ExpectedRows": 1
     },
     "calendar_year_end_date": {
-      "Sql": "SELECT CALENDAR_YEAR_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CALENDAR_YEAR_END_DATE(dt) = endyear THEN 1 ELSE 0 END FROM replay_dates",
+      "Expected": "1"
     },
     "calendar_year_number": {
       "Sql": "SELECT CALENDAR_YEAR_NUMBER(dt) FROM replay_objects",
       "Expected": "2024"
     },
     "calendar_year_start_date": {
-      "Sql": "SELECT CALENDAR_YEAR_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null,
-      "ExpectedRows": 1
+      "Sql": "SELECT CASE WHEN CALENDAR_YEAR_START_DATE(dt) = startval THEN 1 ELSE 0 END FROM replay_dates",
+      "Expected": "1"
     },
     "fiscal_add_days": {
       "Sql": "SELECT FISCAL_ADD_DAYS(CURRENT_DATE, 1) FROM dual",
