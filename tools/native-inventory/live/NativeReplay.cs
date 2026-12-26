@@ -121,6 +121,43 @@ internal static class NativeReplay
             await Setup("CREATE TABLE replay_changes (id int)");
             await Setup("SELECT pg_create_logical_replication_slot('replay_slot','test_decoding')");
             await Setup("INSERT INTO replay_changes VALUES (7)");
+            // Exercise callback-only routines through their owners. These are separate
+            // from compiled scalar call results and never promote a Pending row.
+            var callbacks = new List<string>();
+            async Task CheckOwner(string names, string query, string expected)
+            {
+                await using var owner = db.CreateCommand();
+                owner.CommandText = query;
+                var observed = Convert.ToString(await owner.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
+                if (observed != expected) throw new InvalidDataException($"{names}: expected {expected}, got {observed}");
+                callbacks.Add(JsonSerializer.Serialize(new {names,query,expected,observed,version}));
+                Console.WriteLine($"OWNER {names} {observed}");
+            }
+            await CheckOwner("plpgsql_call_handler", """
+                SELECT pg_temp.replay_pl() FROM pg_language
+                WHERE lanname='plpgsql' AND lanplcallfoid='pg_catalog.plpgsql_call_handler()'::regprocedure
+                """, "1");
+            await Setup("DO LANGUAGE plpgsql 'BEGIN PERFORM 1; END'");
+            await CheckOwner("plpgsql_inline_handler", """
+                SELECT p.proname FROM pg_language l JOIN pg_proc p ON p.oid=l.laninline WHERE l.lanname='plpgsql'
+                """, "plpgsql_inline_handler");
+            await CheckOwner("dsnowball_init dsnowball_lexize", """
+                SELECT array_to_string(ts_lexize(d.oid::regdictionary,'running'),',')
+                FROM pg_ts_dict d JOIN pg_ts_template t ON d.dicttemplate=t.oid
+                JOIN pg_proc i ON i.oid=t.tmplinit JOIN pg_proc x ON x.oid=t.tmpllexize
+                WHERE d.dictname='english_stem' AND i.proname='dsnowball_init' AND x.proname='dsnowball_lexize'
+                """, "run");
+            await CheckOwner("range_intersect_agg_transfn", """
+                SELECT range_intersect_agg(v)::text FROM (VALUES ('[1,5)'::int4range),('[3,7)'::int4range)) s(v)
+                WHERE EXISTS (SELECT 1 FROM pg_aggregate a JOIN pg_proc p ON p.oid=a.aggtransfn
+                  WHERE a.aggfnoid='range_intersect_agg(anyrange)'::regprocedure AND p.proname='range_intersect_agg_transfn')
+                """, "[3,5)");
+            await CheckOwner("multirange_intersect_agg_transfn", """
+                SELECT range_intersect_agg(v)::text FROM (VALUES ('{[1,5)}'::int4multirange),('{[3,7)}'::int4multirange)) s(v)
+                WHERE EXISTS (SELECT 1 FROM pg_aggregate a JOIN pg_proc p ON p.oid=a.aggtransfn
+                  WHERE a.aggfnoid='range_intersect_agg(anymultirange)'::regprocedure AND p.proname='multirange_intersect_agg_transfn')
+                """, "{[3,5)}");
+            File.WriteAllLines("artifacts/native-live/Postgres.callbacks.jsonl",callbacks);
             await Setup("SET default_transaction_read_only = on");
         }
         if (provider == "Oracle")
