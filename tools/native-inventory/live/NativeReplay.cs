@@ -115,10 +115,11 @@ internal static class NativeReplay
                   'english'::regconfig AS cfg, 'pg_class'::regclass AS cls,
                   '1'::xid8 AS xidval, '1'::xid AS oldxid;
                 """);
-            // The temporary slot belongs to this disposable session. Both peek calls
+            // A temporary slot disappears after the first negative probe. Keep a
+            // named slot in the disposable database until both peeks finish.
             // must see the same BEGIN, INSERT and COMMIT without consuming the change.
             await Setup("CREATE TABLE replay_changes (id int)");
-            await Setup("SELECT pg_create_logical_replication_slot('replay_slot','test_decoding',true)");
+            await Setup("SELECT pg_create_logical_replication_slot('replay_slot','test_decoding')");
             await Setup("INSERT INTO replay_changes VALUES (7)");
             await Setup("SET default_transaction_read_only = on");
         }
@@ -130,6 +131,16 @@ internal static class NativeReplay
                 catch (OracleException ex) { Console.WriteLine($"Fixture unavailable: {ex.Message.Split('\n')[0]}"); }
             }
             await OracleFixture("CREATE TYPE replay_item AS OBJECT (item_id NUMBER)");
+            await OracleFixture("""
+                CREATE VIEW replay_xquery AS SELECT replay_item(7) itemval,
+                  XMLQUERY('7' RETURNING CONTENT) seven, XMLQUERY('2' RETURNING CONTENT) two,
+                  XMLQUERY('65' RETURNING CONTENT) codepoint,
+                  XMLQUERY('-7' RETURNING CONTENT) negativeval, XMLQUERY('1.25' RETURNING CONTENT) lowval,
+                  XMLQUERY('1.75' RETURNING CONTENT) highval, XMLQUERY('9' RETURNING CONTENT) nine,
+                  XMLQUERY('8' RETURNING CONTENT) eight, XMLQUERY('2.5' RETURNING CONTENT) midpoint,
+                  XMLQUERY('0' RETURNING CONTENT) zeroval, XMLQUERY('"hello"' RETURNING CONTENT) wordval,
+                  XMLQUERY('<r>hello</r>' RETURNING CONTENT) elem FROM dual
+                """);
             await OracleFixture("CREATE TABLE replay_items OF replay_item");
             await OracleFixture("INSERT INTO replay_items VALUES (replay_item(7))");
             await OracleFixture("CREATE VIEW replay_refs AS SELECT REF(t) itemref, REFTOHEX(REF(t)) refhex, REFTORAW(REF(t)) refraw FROM replay_items t");
@@ -228,48 +239,62 @@ internal static class NativeReplay
                     sql = compiled.Sql;
                     if (!sql.Contains(name + "(", StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("Native name missing");
-                    await using var command = db.CreateCommand();
-                    // aclitem lacks a binary send function. Read the native text representation.
-                    if (command is NpgsqlCommand pg && (name is "acldefault" or "aclexplode" or "makeaclitem" ||
-                        (name.StartsWith("enum_", StringComparison.Ordinal) && name != "enum_send")))
-                        pg.AllResultTypesAreUnknown = true;
-                    command.CommandTimeout = 10;
-                    command.CommandText = sql;
-                    foreach (var binding in compiled.Parameters)
+                    if (provider == "Postgres" && name.StartsWith("pg_event_trigger_", StringComparison.Ordinal))
                     {
-                        var parameter = command.CreateParameter();
-                        parameter.ParameterName = binding.Name;
-                        parameter.Value = binding.Value ?? DBNull.Value;
-                        if (name == "enum_in" && parameter is NpgsqlParameter label)
-                            label.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Unknown;
-                        command.Parameters.Add(parameter);
+                        // The trigger and test table exist only inside a rolled-back transaction.
+                        var observed = await PostgresEventReplay.Run(name, sql);
+                        rows = 1;
+                        status = observed == fixture.Expected ? "Verified" : "Mismatch";
+                        if (status == "Mismatch") problem = $"Expected {fixture.Expected}, observed {observed}";
                     }
-                    if (provider == "Oracle" && name == "to_lob")
+                    else
                     {
-                        // Oracle permits LONG conversion only in a migration statement.
-                        command.CommandText = "INSERT INTO replay_migrated(content) " + sql;
-                        if (await command.ExecuteNonQueryAsync() != 1)
-                            throw new InvalidDataException("Expected one migrated LONG");
-                        command.CommandText = "SELECT DBMS_LOB.SUBSTR(content, 100, 1) FROM replay_migrated";
+                        await using var command = db.CreateCommand();
+                        // aclitem lacks a binary send function. Read the native text representation.
+                        if (command is NpgsqlCommand pg && (name is "acldefault" or "aclexplode" or "makeaclitem" ||
+                            (name.StartsWith("enum_", StringComparison.Ordinal) && name != "enum_send")))
+                            pg.AllResultTypesAreUnknown = true;
+                        command.CommandTimeout = 10;
+                        command.CommandText = sql;
+                        if (provider == "Oracle" && fixture.Expected != null && (name.StartsWith("sys_xqpoly", StringComparison.Ordinal) ||
+                            name == "sys_xqrndhalf2evn"))
+                            command.CommandText = $"SELECT XMLCAST(v AS NUMBER) FROM ({sql})";
+                        foreach (var binding in compiled.Parameters)
+                        {
+                            var parameter = command.CreateParameter();
+                            parameter.ParameterName = binding.Name;
+                            parameter.Value = binding.Value ?? DBNull.Value;
+                            if (name == "enum_in" && parameter is NpgsqlParameter label)
+                                label.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Unknown;
+                            command.Parameters.Add(parameter);
+                        }
+                        if (provider == "Oracle" && name == "to_lob")
+                        {
+                            // Oracle permits LONG conversion only in a migration statement.
+                            command.CommandText = "INSERT INTO replay_migrated(content) " + sql;
+                            if (await command.ExecuteNonQueryAsync() != 1)
+                                throw new InvalidDataException("Expected one migrated LONG");
+                            command.CommandText = "SELECT DBMS_LOB.SUBSTR(content, 100, 1) FROM replay_migrated";
+                        }
+                        await using var reader = await command.ExecuteReaderAsync();
+                        string? scalar = null;
+                        while (await reader.ReadAsync())
+                        {
+                            rows++;
+                            if (fixture.Expected != null && !reader.IsDBNull(0))
+                                scalar = reader.GetValue(0) is byte[] bytes ? Convert.ToHexString(bytes) :
+                                    Convert.ToString(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture);
+                        }
+                        status = fixture.MinimumRows is int minimum ?
+                            (rows >= minimum ? "RowCountChecked" : "Mismatch") :
+                            fixture.ExpectedRows is int count ?
+                            (rows == count ? "RowCountChecked" : "Mismatch") :
+                            rows == 1 && scalar == fixture.Expected ? "Verified" : "Mismatch";
+                        if (status == "Mismatch")
+                            problem = fixture.Expected != null
+                                ? $"Expected {fixture.Expected}, observed {scalar ?? "NULL"} in {rows} row(s)"
+                                : $"Expected {fixture.ExpectedRows?.ToString() ?? "at least " + fixture.MinimumRows} row(s), observed {rows}";
                     }
-                    await using var reader = await command.ExecuteReaderAsync();
-                    string? scalar = null;
-                    while (await reader.ReadAsync())
-                    {
-                        rows++;
-                        if (fixture.Expected != null && !reader.IsDBNull(0))
-                            scalar = reader.GetValue(0) is byte[] bytes ? Convert.ToHexString(bytes) :
-                                Convert.ToString(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture);
-                    }
-                    status = fixture.MinimumRows is int minimum ?
-                        (rows >= minimum ? "RowCountChecked" : "Mismatch") :
-                        fixture.ExpectedRows is int count ?
-                        (rows == count ? "RowCountChecked" : "Mismatch") :
-                        rows == 1 && scalar == fixture.Expected ? "Verified" : "Mismatch";
-                    if (status == "Mismatch")
-                        problem = fixture.Expected != null
-                            ? $"Expected {fixture.Expected}, observed {scalar ?? "NULL"} in {rows} row(s)"
-                            : $"Expected {fixture.ExpectedRows?.ToString() ?? "at least " + fixture.MinimumRows} row(s), observed {rows}";
                 }
                 catch (Exception e)
                 {
@@ -287,7 +312,11 @@ internal static class NativeReplay
             results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,problem}));
             Console.WriteLine($"REPLAY {name} {status} {rows} {problem}");
         }
-        if (provider == "Postgres") await Setup("RESET default_transaction_read_only");
+        if (provider == "Postgres")
+        {
+            await Setup("RESET default_transaction_read_only");
+            await Setup("SELECT pg_drop_replication_slot('replay_slot')");
+        }
         File.WriteAllLines($"artifacts/native-live/{provider}.replay.jsonl", results);
     }
 }
