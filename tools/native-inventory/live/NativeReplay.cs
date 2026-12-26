@@ -132,12 +132,14 @@ internal static class NativeReplay
             }
             await OracleFixture("CREATE TYPE replay_item AS OBJECT (item_id NUMBER)");
             await OracleFixture("""
-                CREATE VIEW replay_xquery AS SELECT replay_item(7) itemval, XMLQUERY('","' RETURNING CONTENT) delimiter_val,
+                CREATE VIEW replay_xquery AS SELECT replay_item(7) itemval, CAST(',' AS VARCHAR2(1)) delimiter_val,
+                  XMLQUERY('document { <r>hello</r> }' RETURNING CONTENT) docnode,
+                  XMLQUERY('("hello","world")' RETURNING CONTENT) wordsval,
                   XMLQUERY('7' RETURNING CONTENT) seven, XMLQUERY('"hello"' RETURNING CONTENT) wordval,
                   XMLTYPE('<r>hello</r>').extract('/r') elem FROM dual
                 """);
             await OracleFixture("""
-                CREATE VIEW replay_codes AS SELECT XMLQUERY('0' RETURNING CONTENT) zeroval, SYS_XQSTR2CODEP('A') aval,
+                CREATE VIEW replay_codes AS SELECT SYS_XQPOLYSUB(SYS_XQSTR2CODEP('A'),SYS_XQSTR2CODEP('A')) zeroval, SYS_XQSTR2CODEP('A') aval,
                   SYS_XQSTR2CODEP('B') bval, SYS_XQSTR2CODEP('Q') squareval,
                   SYS_XQSTR2CODEP(' ') spaceval, SYS_XQSTR2CODEP('@') sixtyfour FROM dual
                 """);

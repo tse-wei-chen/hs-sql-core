@@ -2087,7 +2087,7 @@
       "Expected": "hello"
     },
     "sys_xqfnroot": {
-      "Sql": "SELECT SYS_XQFNROOT(doc) FROM replay_objects",
+      "Sql": "SELECT SYS_XQFNROOT(docnode) FROM replay_xquery",
       "Expected": null,
       "ExpectedRows": 1
     },
@@ -2112,12 +2112,12 @@
       "ExpectedRows": 1
     },
     "sys_xqbaseuri": {
-      "Sql": "SELECT SYS_XQBASEURI(doc) FROM replay_objects",
+      "Sql": "SELECT SYS_XQBASEURI(docnode) FROM replay_xquery",
       "Expected": null,
       "ExpectedRows": 1
     },
     "sys_xqdocuri": {
-      "Sql": "SELECT SYS_XQDOCURI(doc) FROM replay_objects",
+      "Sql": "SELECT SYS_XQDOCURI(docnode) FROM replay_xquery",
       "Expected": null,
       "ExpectedRows": 1
     },
@@ -2236,7 +2236,7 @@
       "ExpectedRows": 1
     },
     "sys_xqstrjoin": {
-      "Sql": "SELECT SYS_XQSTRJOIN(wordval,delimiter_val) FROM replay_xquery",
+      "Sql": "SELECT SYS_XQSTRJOIN(wordsval,delimiter_val) FROM replay_xquery",
       "Expected": null,
       "ExpectedRows": 1
     },
