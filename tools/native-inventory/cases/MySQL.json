@@ -1,4 +1,6 @@
 {
+  "ANY_VALUE": ["7",7],
+  "DATE_ADD": ["'2024-01-31', INTERVAL 1 MONTH",29,"DAYOFMONTH"],
   "SUBSTR": ["'abc', 2, 1","b"],
   "SUBSTRING": ["'abc' FROM 2 FOR 1","b"],
   "LEFT": ["'abc', 2","ab"],

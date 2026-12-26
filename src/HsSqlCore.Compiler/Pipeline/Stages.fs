@@ -205,6 +205,14 @@ module internal RewriteStages =
                     compilationError "MySQL DATE(expr) requires exactly 1 argument."
                 canonicalCall call "CORE_DATE_ONLY" arguments
 
+            | None when sourceTool = SqlAgentToolType.MySQL
+                        && (sourceName = "DATE_ADD" || sourceName = "DATE_SUB" || sourceName = "ANY_VALUE") ->
+                // ANY_VALUE is a scalar in MySQL, unlike the PostgreSQL and Oracle aggregate.
+                let count = if sourceName = "ANY_VALUE" then 1 else 3
+                if targetTool <> sourceTool || arguments.Length <> count || call.IsDistinct
+                   || not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then
+                    compilationError ("Invalid native MySQL " + sourceName + " call.")
+                canonicalCall call ("CORE_MYSQL_" + sourceName) arguments
             | None when sourceName = "LENGTH" && sourceTool = SqlAgentToolType.MySQL ->
                 // MySQL LENGTH counts bytes, even for multibyte text.
                 if targetTool <> SqlAgentToolType.MySQL || arguments.Length <> 1 then

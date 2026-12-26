@@ -21,6 +21,11 @@ module internal SqlMathCapabilityRules =
 module internal NativeFunctionRules =
     open type SqlAgentToolType
 
+    let mysqlIntervalUnits =
+        set [ "MICROSECOND"; "SECOND"; "MINUTE"; "HOUR"; "DAY"; "WEEK"; "MONTH"; "QUARTER"; "YEAR"
+              "SECOND_MICROSECOND"; "MINUTE_MICROSECOND"; "MINUTE_SECOND"; "HOUR_MICROSECOND"
+              "HOUR_SECOND"; "HOUR_MINUTE"; "DAY_MICROSECOND"; "DAY_SECOND"; "DAY_MINUTE"; "DAY_HOUR"; "YEAR_MONTH" ]
+
     let private aggregates =
         [ "STDDEV_POP STDDEV_SAMP VAR_POP VAR_SAMP", 1, [ Postgres; Oracle; MySQL; Firebird ]
           "STDDEV VARIANCE", 1, [ Postgres; Oracle; MySQL ]
@@ -93,6 +98,9 @@ module internal NativeFunctionRules =
                 "DAYOFMONTH DAYOFWEEK DAYOFYEAR WEEKDAY WEEKOFYEAR", 1, 1, [ MySQL ]
                 "CONV SUBSTRING_INDEX", 3, 3, [ MySQL ]
                 "CONNECTION_ID CURDATE CURRENT_ROLE FOUND_ROWS ICU_VERSION SESSION_USER SYSTEM_USER UUID UUID_SHORT VERSION", 0, 0, [ MySQL ]
+                "AES_ENCRYPT AES_DECRYPT", 2, 6, [ MySQL ]
+                "VALIDATE_PASSWORD_STRENGTH", 1, 1, [ MySQL ]
+                "ROLES_GRAPHML", 0, 0, [ MySQL ]
                 "CURTIME", 0, 0, [ MySQL ]
                 "ISNULL STATEMENT_DIGEST STATEMENT_DIGEST_TEXT", 1, 1, [ MySQL ]
                 "LAST_INSERT_ID", 0, 0, [ MySQL ]
@@ -355,7 +363,7 @@ module internal NativeFunctionRules =
             | "JSON_UNQUOTE" -> since 5 7 13
             | "STATEMENT_DIGEST" | "STATEMENT_DIGEST_TEXT" -> since 8 0 4
             | "ICU_VERSION" -> since 8 0 4
-            | "CURRENT_ROLE" -> since 8 0 0
+            | "CURRENT_ROLE" | "ROLES_GRAPHML" -> since 8 0 0
             | _ -> null
         elif provider = Oracle then
             match name with

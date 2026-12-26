@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-26.1"
+    static member Version = "2026-12-26.2"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -27,6 +27,7 @@ type SqlCapabilityMatrix private () =
         | _ ->
             yield entry "function.position" "" "POSITION source syntax is unavailable for this provider. Canonical two-argument searches use its native equivalent."
         if provider = SqlAgentToolType.MySQL then
+            yield entry "function.date_sub" "MySQL DATE_SUB(value, INTERVAL amount unit) preserves native interval semantics." null
             yield entry "function.sysdate" "MySQL SYSDATE() uses the native clock without a precision argument." null
             yield entry "function.length" "MySQL LENGTH measures bytes and renders as OCTET_LENGTH." null
             yield entry "function.rand" "Native RAND() with no seed." null
@@ -44,9 +45,13 @@ type SqlCapabilityMatrix private () =
                 elif name = "LOG" then
                     "Native-only LOG accepts " + count + " argument(s). Base and argument order follow the server."
                 else "Native-only " + name + " accepts " + count + " argument(s). Types and semantics follow the server."
-            yield entry ("function." + name.ToLowerInvariant())
-                detail
-                (NativeFunctionRules.targetError name provider profile)
+            let id = "function." + name.ToLowerInvariant()
+            match provider, name with
+            | SqlAgentToolType.MySQL, "DATE_ADD" ->
+                yield entry id "MySQL DATE_ADD(value, INTERVAL amount unit) preserves native interval semantics." null
+            | SqlAgentToolType.MySQL, "ANY_VALUE" ->
+                yield entry id "MySQL ANY_VALUE accepts one scalar expression and is not an aggregate." null
+            | _ -> yield entry id detail (NativeFunctionRules.targetError name provider profile)
         for c in SqlCanonicalFunctionRegistry.DirectContracts() do
             let id = "function." + c.Name.ToLowerInvariant()
             let error =

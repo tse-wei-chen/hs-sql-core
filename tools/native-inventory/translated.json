@@ -54,6 +54,11 @@
     ]
   },
   "MySQL": {
+    "date_sub": ["SELECT DAYOFMONTH(DATE_SUB('2024-03-01', INTERVAL 1 DAY))", 29],
+    "aes_encrypt": ["SELECT OCTET_LENGTH(AES_ENCRYPT('abc', 'fixture'))", 16],
+    "aes_decrypt": ["SELECT OCTET_LENGTH(AES_DECRYPT(AES_ENCRYPT('abc', 'fixture'), 'fixture'))", 3],
+    "roles_graphml": ["SELECT CASE WHEN ROLES_GRAPHML() IS NOT NULL THEN 1 ELSE 0 END", 1],
+    "validate_password_strength": ["SELECT CASE WHEN VALIDATE_PASSWORD_STRENGTH('fixture') >= 0 THEN 1 ELSE 0 END", 1],
     "sysdate": ["SELECT CASE WHEN SYSDATE() IS NOT NULL THEN 1 ELSE 0 END", 1],
     "json_unquote": ["SELECT JSON_UNQUOTE('\"abc\"')", "abc"],
     "length": ["SELECT LENGTH('abc')", 3],

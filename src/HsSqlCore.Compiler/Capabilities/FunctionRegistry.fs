@@ -125,6 +125,9 @@ module internal SqlCanonicalFunctionRegistry =
           scalar "CORE_CURRENT_TIME" 0 0 false
           scalar "CORE_CURRENT_TIMESTAMP" 0 0 false
           scalar "CORE_ORACLE_SYSDATE" 0 0 false
+          scalar "CORE_MYSQL_DATE_ADD" 3 3 false
+          scalar "CORE_MYSQL_DATE_SUB" 3 3 false
+          scalar "CORE_MYSQL_ANY_VALUE" 1 1 false
           scalar "CORE_MYSQL_SYSDATE" 0 0 false
           SqlCanonicalFunctionContract("CORE_STRING_AGG",2,2,SqlCanonicalFunctionKind.Aggregate,false,true,false,false,false) ]
         |> List.iter add

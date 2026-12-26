@@ -1072,6 +1072,19 @@ module internal RewriteRenderer =
             if call.IsDistinct then fail "Canonical current temporal function 'CORE_CURRENT_TIMESTAMP' cannot be DISTINCT."
             doc ctx "CURRENT_TIMESTAMP"
 
+        | ("CORE_MYSQL_DATE_ADD" | "CORE_MYSQL_DATE_SUB") as canonical ->
+            requireCount 3
+            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL date arithmetic."
+            let unit = literalKeyword "MySQL interval unit" call.Arguments[2]
+            if not (NativeFunctionRules.mysqlIntervalUnits.Contains unit) then fail "Unsupported MySQL interval unit."
+            let operation = if canonical = "CORE_MYSQL_DATE_ADD" then "DATE_ADD(" else "DATE_SUB("
+            operation + renderExpr ctx call.Arguments[0] + ", INTERVAL " + renderExpr ctx call.Arguments[1] + " " + unit + ")"
+
+        | "CORE_MYSQL_ANY_VALUE" ->
+            requireCount 1
+            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL ANY_VALUE call."
+            "ANY_VALUE(" + renderExpr ctx call.Arguments[0] + ")"
+
         | "CORE_MYSQL_SYSDATE" ->
             requireCount 0
             if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL SYSDATE() call."

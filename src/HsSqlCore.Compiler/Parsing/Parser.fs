@@ -795,7 +795,28 @@ module internal RewriteParser =
         let named value = simpleName.Equals(value, StringComparison.OrdinalIgnoreCase)
         let opening = cursor.Current
         expectSymbol '(' cursor
-        if named "POSITION" || named "SUBSTRING" || named "SUBSTR" || named "OVERLAY" then
+        if cursor.Dialect = SourceDialect.MySql && (named "DATE_ADD" || named "DATE_SUB") then
+            let value = parseExpression cursor
+            expectSymbol ',' cursor
+            expectKeyword "INTERVAL" cursor
+            let amount = parseExpression cursor
+            let unit =
+                match cursor.Current.Kind with
+                | Identifier(raw, false) | Keyword raw when NativeFunctionRules.mysqlIntervalUnits.Contains(raw.ToUpperInvariant()) ->
+                    cursor.Advance()
+                    raw.ToUpperInvariant()
+                | _ -> fail cursor.Current "Expected a MySQL interval unit"
+            expectSymbol ')' cursor
+            if [value; amount] |> List.exists (fun arg -> match Expr.unspan arg with Wildcard _ -> true | _ -> false) then
+                fail opening "MySQL date arithmetic requires scalar operands"
+            FunctionCall
+                { Name = modeledName
+                  Arguments = [value; amount; Literal(ScalarValue.Text unit)]
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif named "POSITION" || named "SUBSTRING" || named "SUBSTR" || named "OVERLAY" then
             parseStringFunction modeledName (simpleName.ToUpperInvariant()) opening cursor
         else
             parseOrdinaryFunction modeledName (named "REGEXP_LIKE") cursor

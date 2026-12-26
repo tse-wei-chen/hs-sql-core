@@ -6,6 +6,32 @@ namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreNativeInventoryFixtureTests
 {
+    [Theory]
+    [InlineData("DATE_ADD", "DAY")]
+    [InlineData("DATE_SUB", "YEAR_MONTH")]
+    [InlineData("DATE_ADD", "SECOND_MICROSECOND")]
+    public void MySqlDateIntervalKeepsUnitAndBindsOperands(string name, string unit)
+    {
+        const SqlAgentToolType mysql = SqlAgentToolType.MySQL;
+        var expression = $"{name}('2026-01-31', INTERVAL '1' {unit.ToLowerInvariant()})";
+        var command = Compile(expression, mysql, mysql);
+        Assert.Contains(name + "(", command.Sql);
+        Assert.Contains(", INTERVAL ", command.Sql);
+        Assert.Contains(" " + unit + ")", command.Sql);
+        Assert.Equal(2, command.Parameters.Length);
+        Assert.DoesNotContain("2026-01-31", command.Sql);
+        Assert.Throws<SqlCompilationException>(() => Compile(expression, mysql, SqlAgentToolType.Postgres));
+    }
+
+    [Theory]
+    [InlineData("DATE_ADD(v, 1)")]
+    [InlineData("DATE_SUB(v, INTERVAL 1)")]
+    [InlineData("DATE_ADD(v, INTERVAL 1 DD)")]
+    [InlineData("DATE_SUB(v, INTERVAL 1 'DAY')")]
+    [InlineData("DATE_ADD(v, INTERVAL 1 DAY, v)")]
+    public void MySqlIntervalRejectsInvalidSyntax(string expression) =>
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery($"SELECT {expression}", SqlAgentToolType.MySQL));
+
     [Fact]
     public void MySqlLengthCountsBytes()
     {
@@ -15,6 +41,11 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData("AES_ENCRYPT(v, 'fixture')")]
+    [InlineData("AES_DECRYPT(v, 'fixture')")]
+    [InlineData("ANY_VALUE(v)")]
+    [InlineData("ROLES_GRAPHML()")]
+    [InlineData("VALIDATE_PASSWORD_STRENGTH('fixture')")]
     [InlineData("CONNECTION_ID()")]
     [InlineData("SYSDATE()")]
     [InlineData("IS_FREE_LOCK('test')")]
@@ -44,6 +75,12 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData("AES_ENCRYPT(v)")]
+    [InlineData("AES_DECRYPT(v,v,v,v,v,v,v)")]
+    [InlineData("ANY_VALUE(v,v)")]
+    [InlineData("ANY_VALUE(DISTINCT v)")]
+    [InlineData("ROLES_GRAPHML(v)")]
+    [InlineData("VALIDATE_PASSWORD_STRENGTH()")]
     [InlineData("LAST_INSERT_ID(1)")]
     [InlineData("SYSDATE(1)")]
     [InlineData("PS_THREAD_ID()")]

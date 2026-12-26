@@ -62,6 +62,10 @@
   ],
   "MySQL": [
     {
+      "reason": "Registered only in debug builds under #ifndef NDEBUG in MySQL 8.4 sql/item_create.cc",
+      "names": ["like_range_min", "like_range_max"]
+    },
+    {
       "reason": "Reads a file on the database server outside the query's bound table set",
       "names": ["load_file"]
     },
