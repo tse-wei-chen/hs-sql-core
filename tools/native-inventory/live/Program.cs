@@ -214,7 +214,8 @@ SqlProviderCapabilityProfile? profile = provider == "Sqlite"
     : provider == "Oracle" ? new(dialect, Version.Parse(string.Join(".", version.Split('.').Take(2))), null, null, null)
     : provider == "MySQL" ? new(dialect, Version.Parse(version.Split('-')[0]))
     : provider is "MsSqlServer" or "Postgres" ? new(dialect, Version.Parse(version.Split(' ')[0]), null, null, null) : null;
-if (provider is "Postgres" or "Oracle" or "Sqlite" or "Firebird")
+if (Environment.GetEnvironmentVariable("GITHUB_WORKFLOW") == "Native SQL inventory" &&
+    provider is ("Postgres" or "Oracle" or "Sqlite" or "Firebird"))
     await NativeReplay.Run(connection, dialect, version);
 
 var math = new Dictionary<string,double> {

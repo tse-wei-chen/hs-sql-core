@@ -58,6 +58,14 @@ internal static class NativeReplay
                 SET default_transaction_read_only = on;
                 """);
         }
+        if (provider == "Firebird")
+        {
+            // Only in the disposable inventory database. Never log key material.
+            await Setup("CREATE GLOBAL TEMPORARY TABLE replay_keys (priv VARBINARY(2048), pub VARBINARY(1024), msg VARBINARY(16), k VARBINARY(16), nonce VARBINARY(16), digest VARBINARY(32), cipher VARBINARY(256), sig VARBINARY(256), blockval VARBINARY(32)) ON COMMIT PRESERVE ROWS");
+            await Setup("INSERT INTO replay_keys(priv,msg,k,nonce) VALUES(RSA_PRIVATE(256), '0123456789abcdef', GEN_UUID(), GEN_UUID())");
+            await Setup("UPDATE replay_keys SET pub=RSA_PUBLIC(priv), digest=CRYPT_HASH(msg USING SHA256)");
+            await Setup("UPDATE replay_keys SET cipher=RSA_ENCRYPT(msg KEY pub), sig=RSA_SIGN_HASH(digest KEY priv), blockval=ENCRYPT(msg USING AES MODE CBC KEY k IV nonce)");
+        }
         if (provider == "Sqlite")
         {
             await using (var catalog = db.CreateCommand())
@@ -115,7 +123,8 @@ internal static class NativeReplay
                     {
                         rows++;
                         if (fixture.Expected != null && !reader.IsDBNull(0))
-                            scalar = Convert.ToString(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture);
+                            scalar = reader.GetValue(0) is byte[] bytes ? Convert.ToHexString(bytes) :
+                                Convert.ToString(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture);
                     }
                     status = fixture.Expected == null ? "Executed" :
                         rows == 1 && scalar == fixture.Expected ? "Verified" : "Mismatch";

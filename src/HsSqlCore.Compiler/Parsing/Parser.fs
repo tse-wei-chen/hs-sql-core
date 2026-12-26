@@ -795,7 +795,42 @@ module internal RewriteParser =
         let named value = simpleName.Equals(value, StringComparison.OrdinalIgnoreCase)
         let opening = cursor.Current
         expectSymbol '(' cursor
-        if cursor.Dialect = SourceDialect.Firebird && (named "FIRST_DAY" || named "LAST_DAY" || named "HASH" || named "CRYPT_HASH") then
+        if cursor.Dialect = SourceDialect.Firebird &&
+           (named "RSA_DECRYPT" || named "RSA_ENCRYPT" || named "RSA_SIGN_HASH" ||
+            named "RSA_VERIFY_HASH" || named "DECRYPT" || named "ENCRYPT") then
+            let word expected =
+                match cursor.Take().Kind with
+                | Identifier(raw, false) | Keyword raw when raw.Equals(expected, StringComparison.OrdinalIgnoreCase) -> ()
+                | _ -> fail opening ("Expected Firebird " + expected)
+            let values = ResizeArray<Expr>()
+            if not (acceptSymbol ')' cursor) then
+                values.Add(parseExpression cursor)
+                if isSymbol ',' cursor.Current || isSymbol ')' cursor.Current then
+                    while acceptSymbol ',' cursor do values.Add(parseExpression cursor)
+                else
+                    if named "RSA_VERIFY_HASH" then
+                        word "SIGNATURE"
+                        values.Add(parseExpression cursor)
+                    let aes = named "ENCRYPT" || named "DECRYPT"
+                    if aes then
+                        word "USING"
+                        word "AES"
+                        word "MODE"
+                        word "CBC"
+                    word "KEY"
+                    values.Add(parseExpression cursor)
+                    if aes then
+                        word "IV"
+                        values.Add(parseExpression cursor)
+                expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = List.ofSeq values
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.Firebird && (named "FIRST_DAY" || named "LAST_DAY" || named "HASH" || named "CRYPT_HASH") then
             let word () =
                 match cursor.Take().Kind with
                 | Identifier(raw, false) | Keyword raw -> raw.ToUpperInvariant()

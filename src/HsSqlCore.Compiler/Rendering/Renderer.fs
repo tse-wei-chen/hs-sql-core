@@ -999,7 +999,20 @@ module internal RewriteRenderer =
             let owner, original, counts = InventoryCalls.byCanonical[key]
             if owner <> tool || call.IsDistinct || not (List.contains call.Arguments.Length counts) then
                 fail "Invalid native inventory call."
-            original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map (renderExpr ctx)) + ")"
+            let render = renderExpr ctx
+            match ctx.Provider, original, call.Arguments with
+            | Firebird, ("RSA_DECRYPT" | "RSA_ENCRYPT" | "RSA_SIGN_HASH"), [data; keyExpr] ->
+                original + "(" + render data + " KEY " + render keyExpr + ")"
+            | Firebird, "RSA_VERIFY_HASH", [digest; signature; keyExpr] ->
+                original + "(" + render digest + " SIGNATURE " + render signature + " KEY " + render keyExpr + ")"
+            | Firebird, ("ENCRYPT" | "DECRYPT"), [data; keyExpr; iv] ->
+                original + "(" + render data + " USING AES MODE CBC KEY " + render keyExpr + " IV " + render iv + ")"
+            | Oracle, ("JSON_VALUE" | "JSON_QUERY" | "JSON_EXISTS"), [data; path] ->
+                match Expr.unspan path with
+                | Literal(ScalarValue.Text _) ->
+                    original + "(" + render data + ", " + sqlStringLiteral path "JSON path" + ")"
+                | _ -> original + "(" + render data + ", " + render path + ")"
+            | _ -> original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
         | "LTRIM" | "RTRIM" when ctx.Provider = Firebird && call.Arguments.Length = 1
                                 && not (FunctionName.requiresNativeIdentifierSemantics call.Name) ->
             let prefix = if dispatchName = "LTRIM" then "TRIM(LEADING FROM " else "TRIM(TRAILING FROM "
