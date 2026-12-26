@@ -49,6 +49,10 @@ export function checkReplay(provider, baseline, fixtures, rows) {
       assert(status==='Pending' || (provider==='Sqlite' && status==='NotInPragma'),id+' unreviewed input')
       assert.equal(row.rows,0,id+' unexpected rows without fixture')
       assert(!problem,id+' unexpected error without fixture')
+      if (baseline.NotInPragma?.includes(name)) {
+        assert.equal(status,'NotInPragma',id+' registry changed')
+        assert(row.executedSql?.startsWith('SELECT '+name+'(') && row.nativeProblem?.includes('no such function: '+name),id+' missing SQLite rejection')
+      }
       assert.equal(row.sql,null,id)
       continue
     }

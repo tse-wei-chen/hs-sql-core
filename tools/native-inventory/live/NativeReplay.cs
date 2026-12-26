@@ -273,6 +273,21 @@ internal static class NativeReplay
                             pg.AllResultTypesAreUnknown = true;
                         command.CommandTimeout = 10;
                         command.CommandText = sql;
+                        if (provider == "Oracle" && name is ("classifier" or "match_number" or "first" or "last" or "prev" or "next" or "sys_connect_by_path" or "cv"))
+                        {
+                            // Only the expression comes from Core. Supply the required Oracle query context.
+                            var start = sql.IndexOf(name + "(", StringComparison.OrdinalIgnoreCase);
+                            var call = sql[start..(sql.IndexOf(')', start) + 1)];
+                            if (name == "sys_connect_by_path")
+                                command.CommandText = $"SELECT {call} FROM (SELECT 'root' labelval, '/' sepval, 1 id FROM dual) START WITH id=1 CONNECT BY PRIOR id=id-1";
+                            else if (name == "cv")
+                                command.CommandText = $"SELECT val FROM (SELECT 1 keyval, 0 val FROM dual) MODEL DIMENSION BY (keyval) MEASURES (val) RULES (val[1] = {call})";
+                            else
+                            {
+                                var position = name == "next" ? 1 : 2;
+                                command.CommandText = $"SELECT observed FROM (SELECT 7 v, 1 pos FROM dual UNION ALL SELECT 9, 2 FROM dual) MATCH_RECOGNIZE (ORDER BY pos MEASURES {call} AS observed ALL ROWS PER MATCH PATTERN (A A) DEFINE A AS v > 0) WHERE pos = {position}";
+                            }
+                        }
                         // PostgreSQL anonymous records require a column definition list in FROM.
                         // Embed just the compiled call in a fixed lateral test harness.
                         if (provider == "Postgres" && name is ("json_to_record" or "json_to_recordset" or "jsonb_to_record" or "jsonb_to_recordset"))
@@ -353,7 +368,34 @@ internal static class NativeReplay
                         await Setup("SELECT pg_replication_origin_session_reset()");
                 }
             }
-            else if (provider == "Sqlite" && !available.Contains(name)) status = "NotInPragma";
+            else if (provider == "Sqlite" && !available.Contains(name))
+            {
+                status = "NotInPragma";
+                // Confirm registry absence with a real statement in the disposable build.
+                var args = name switch
+                {
+                    "affinity" or "unknown" => "1",
+                    "datedebug" => "'2024-01-01'",
+                    "expr_compare" or "expr_implies_expr" or "implies_nonnull_row" => "1,2",
+                    "fpdecode" => "1.25,1,2",
+                    "json_parse" => "'{}'",
+                    "sqlite_crypt" => "'fixture',NULL",
+                    "sqlite_offset" => "name",
+                    _ => throw new InvalidDataException("Unreviewed unavailable name " + name)
+                };
+                await using var absent = db.CreateCommand();
+                executedSql = absent.CommandText = $"SELECT {name}({args}) FROM sqlite_schema LIMIT 1";
+                try
+                {
+                    await absent.ExecuteScalarAsync();
+                    throw new InvalidDataException("Unexpectedly callable " + name);
+                }
+                catch (SqliteException ex) when (ex.SqliteErrorCode == 1 && ex.Message.Contains("no such function: " + name, StringComparison.OrdinalIgnoreCase))
+                {
+                    nativeProblem = ex.Message;
+                    Console.WriteLine($"ABSENT {name} {nativeProblem}");
+                }
+            }
             if (db.State != System.Data.ConnectionState.Open) throw new InvalidOperationException($"Replay lost the {provider} session at {name}: {problem}");
             results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,executedSql,nativeProblem,problem}));
             Console.WriteLine($"REPLAY {name} {status} {rows} {problem}");

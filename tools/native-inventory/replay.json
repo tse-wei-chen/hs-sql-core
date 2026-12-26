@@ -2275,6 +2275,38 @@
     "sys_xqseq2con4xc": {
       "Sql": "SELECT SYS_XQSEQ2CON4XC(node_seq) FROM replay_sequences",
       "ExpectedRows": 1
+    },
+    "classifier": {
+      "Sql": "SELECT CLASSIFIER() FROM dual",
+      "Expected": "A"
+    },
+    "match_number": {
+      "Sql": "SELECT MATCH_NUMBER() FROM dual",
+      "Expected": "1"
+    },
+    "first": {
+      "Sql": "SELECT FIRST(v) FROM dual",
+      "Expected": "7"
+    },
+    "last": {
+      "Sql": "SELECT LAST(v) FROM dual",
+      "Expected": "9"
+    },
+    "prev": {
+      "Sql": "SELECT PREV(v) FROM dual",
+      "Expected": "7"
+    },
+    "next": {
+      "Sql": "SELECT NEXT(v) FROM dual",
+      "Expected": "9"
+    },
+    "sys_connect_by_path": {
+      "Sql": "SELECT SYS_CONNECT_BY_PATH(labelval,sepval) FROM dual",
+      "Expected": "/root"
+    },
+    "cv": {
+      "Sql": "SELECT CV(keyval) FROM dual",
+      "Expected": "1"
     }
   },
   "Sqlite": {
