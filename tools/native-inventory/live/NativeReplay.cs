@@ -199,6 +199,12 @@ internal static class NativeReplay
                 DIMENSION BY (replay_attr KEY k REFERENCES k HIERARCHIES (replay_h DEFAULT))
                 MEASURES (amt FACT amount AGGREGATE BY SUM)
                 """);
+            foreach (var measure in new[] { "hier_caption", "hier_child_count", "hier_depth", "hier_description", "hier_level", "hier_member_name", "hier_member_unique_name", "hier_order", "hier_has_children" })
+                await OracleFixture($"""
+                    CREATE ANALYTIC VIEW av_{measure} USING replay_dim
+                    DIMENSION BY (replay_attr KEY k REFERENCES k HIERARCHIES (replay_h DEFAULT))
+                    MEASURES (amt FACT amount AGGREGATE BY SUM, observed AS ({measure}(replay_h)))
+                    """);
             await OracleFixture("CREATE VIEW replay_training AS SELECT LEVEL id, LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y FROM dual CONNECT BY LEVEL <= 100");
             await OracleFixture("""
                 DECLARE

@@ -8,7 +8,7 @@ internal static class OracleContextReplay
     // These full statements exercise server grammar separately from scalar compilation.
     public static async Task Run(DbConnection db, string version)
     {
-        var required = new HashSet<string> { "xmlcast", "json_transform", "qualify", "collate", "columns", "make_ref", "approx_sum", "approx_count", "approx_rank", "cluster_id", "cluster_probability", "cluster_set", "cluster_distance", "cluster_details", "feature_id", "feature_value", "feature_set", "feature_details", "prediction", "prediction_probability", "prediction_details", "prediction_set", "prediction_cost", "prediction_bounds" };
+        var required = new HashSet<string> { "xmlcast", "json_transform", "qualify", "collate", "columns", "make_ref", "csconvert", "approx_sum", "approx_count", "approx_rank", "cluster_id", "cluster_probability", "cluster_set", "cluster_distance", "cluster_details", "feature_id", "feature_value", "feature_set", "feature_details", "prediction", "prediction_probability", "prediction_details", "prediction_set", "prediction_cost", "prediction_bounds", "domain_check", "domain_check_type" };
         var evidence = new List<string>();
         var cases = new (string Name, string Sql, string Expected)[]
         {
@@ -39,15 +39,15 @@ internal static class OracleContextReplay
             ("prediction_bounds", "SELECT COUNT(*) FROM replay_training WHERE PREDICTION_BOUNDS(replay_glm,0.95 USING x,z).LOWER IS NOT NULL", "100"),
             ("domain_check", "SELECT CASE WHEN DOMAIN_CHECK(replay_positive,7) THEN 1 ELSE 0 END FROM dual", "1"),
             ("domain_check_type", "SELECT CASE WHEN DOMAIN_CHECK_TYPE(replay_positive,7) THEN 1 ELSE 0 END FROM dual", "1"),
-            ("hier_caption", "SELECT COUNT(*) FROM replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_CAPTION(replay_h))) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
-            ("hier_child_count", "SELECT COUNT(*) FROM replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_CHILD_COUNT(replay_h))) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
-            ("hier_depth", "SELECT COUNT(*) FROM replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_DEPTH(replay_h))) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
-            ("hier_description", "SELECT COUNT(*) FROM replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_DESCRIPTION(replay_h))) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
-            ("hier_level", "SELECT COUNT(*) FROM replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_LEVEL(replay_h))) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
-            ("hier_member_name", "SELECT COUNT(*) FROM replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_MEMBER_NAME(replay_h))) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
-            ("hier_member_unique_name", "SELECT COUNT(*) FROM replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_MEMBER_UNIQUE_NAME(replay_h))) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
-            ("hier_order", "SELECT COUNT(*) FROM replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_ORDER(replay_h))) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
-            ("hier_has_children", "SELECT COUNT(*) FROM replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_HAS_CHILDREN(replay_h))) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
+            ("hier_caption", "SELECT COUNT(*) FROM av_hier_caption HIERARCHIES (replay_h) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
+            ("hier_child_count", "SELECT COUNT(*) FROM av_hier_child_count HIERARCHIES (replay_h) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
+            ("hier_depth", "SELECT COUNT(*) FROM av_hier_depth HIERARCHIES (replay_h) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
+            ("hier_description", "SELECT COUNT(*) FROM av_hier_description HIERARCHIES (replay_h) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
+            ("hier_level", "SELECT COUNT(*) FROM av_hier_level HIERARCHIES (replay_h) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
+            ("hier_member_name", "SELECT COUNT(*) FROM av_hier_member_name HIERARCHIES (replay_h) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
+            ("hier_member_unique_name", "SELECT COUNT(*) FROM av_hier_member_unique_name HIERARCHIES (replay_h) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
+            ("hier_order", "SELECT COUNT(*) FROM av_hier_order HIERARCHIES (replay_h) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
+            ("hier_has_children", "SELECT COUNT(*) FROM av_hier_has_children HIERARCHIES (replay_h) WHERE replay_h.level_name='LEAF_LEVEL' AND observed IS NOT NULL", "1"),
         };
         foreach (var (name, sql, expected) in cases)
         {
