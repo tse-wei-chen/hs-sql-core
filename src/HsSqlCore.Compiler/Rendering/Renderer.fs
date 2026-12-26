@@ -931,6 +931,55 @@ module internal RewriteRenderer =
 
         | _ -> fail "Unsupported native function syntax."
 
+    and private renderInventoryCall (ctx: RenderContext) (call: FunctionCall) (key: string) =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let tool = providerTool ctx.Provider
+        let fail message = raise (SqlCompilationException(messageText ctx message))
+        let owner, original, counts = InventoryCalls.byCanonical[key]
+        if owner <> tool || call.IsDistinct || not (List.contains call.Arguments.Length counts) then
+            fail "Invalid native inventory call."
+        let render = renderExpr ctx
+        match ctx.Provider, original, call.Arguments with
+        | Firebird, ("RSA_DECRYPT" | "RSA_ENCRYPT" | "RSA_SIGN_HASH"), [data; keyExpr] ->
+            original + "(" + render data + " KEY " + render keyExpr + ")"
+        | Firebird, "RSA_VERIFY_HASH", [digest; signature; keyExpr] ->
+            original + "(" + render digest + " SIGNATURE " + render signature + " KEY " + render keyExpr + ")"
+        | Firebird, ("ENCRYPT" | "DECRYPT"), [data; keyExpr; iv] ->
+            original + "(" + render data + " USING AES MODE CBC KEY " + render keyExpr + " IV " + render iv + ")"
+        | PostgreSql, "XMLEXISTS", [path; value] ->
+            "XMLEXISTS(" + render path + " PASSING " + render value + ")"
+        | PostgreSql, ("TIME" | "VARCHAR"), _ ->
+            "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
+        | Oracle, "TIME_BUCKET", [value; width; origin; boundary] ->
+            let edge =
+                match Expr.unspan boundary with
+                | Literal(ScalarValue.Text s) when s.Equals("START", StringComparison.OrdinalIgnoreCase) -> doc ctx "START"
+                | Literal(ScalarValue.Text s) when s.Equals("END", StringComparison.OrdinalIgnoreCase) -> doc ctx "END"
+                | Literal(ScalarValue.Text _) -> fail "TIME_BUCKET boundary must be START or END."
+                | _ -> render boundary
+            "TIME_BUCKET(" + render value + ", " + render width + ", " + render origin + ", " + edge + ")"
+        | Oracle, ("DATEADD" | "DATEDIFF"), [unitExpr; a; b] ->
+            let unitSql =
+                match Expr.unspan unitExpr with
+                | Column id | BoundColumn(id, _) ->
+                    match Identifier.parts id with
+                    | [part] when not part.WasQuoted ->
+                        match part.Value.ToUpperInvariant() with
+                        | ("YEAR" | "QUARTER" | "MONTH" | "WEEK" | "DAY" | "HOUR" | "MINUTE"
+                          | "SECOND" | "MILLISECOND" | "MICROSECOND" | "NANOSECOND") as keyword -> doc ctx keyword
+                        | _ -> render unitExpr
+                    | _ -> render unitExpr
+                | _ -> render unitExpr
+            original + "(" + unitSql + ", " + render a + ", " + render b + ")"
+        | Oracle, ("JSON_OBJECT" | "JSON_OBJECTAGG"), [keyExpr; value] ->
+            original + "(KEY " + render keyExpr + " VALUE " + render value + ")"
+        | Oracle, ("JSON_VALUE" | "JSON_QUERY" | "JSON_EXISTS"), [data; path] ->
+            match Expr.unspan path with
+            | Literal(ScalarValue.Text jsonPath) ->
+                original + "(" + render data + ", " + quoteSqlLiteral ctx jsonPath + ")"
+            | _ -> original + "(" + render data + ", " + render path + ")"
+        | _ -> original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
+
     and private renderFunction (ctx: RenderContext) (call: FunctionCall) =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
         let invalidOp message = invalidDocument ctx message
@@ -996,40 +1045,7 @@ module internal RewriteRenderer =
 
         match dispatchName with
         | key when InventoryCalls.byCanonical.ContainsKey key ->
-            let owner, original, counts = InventoryCalls.byCanonical[key]
-            if owner <> tool || call.IsDistinct || not (List.contains call.Arguments.Length counts) then
-                fail "Invalid native inventory call."
-            let render = renderExpr ctx
-            match ctx.Provider, original, call.Arguments with
-            | Firebird, ("RSA_DECRYPT" | "RSA_ENCRYPT" | "RSA_SIGN_HASH"), [data; keyExpr] ->
-                original + "(" + render data + " KEY " + render keyExpr + ")"
-            | Firebird, "RSA_VERIFY_HASH", [digest; signature; keyExpr] ->
-                original + "(" + render digest + " SIGNATURE " + render signature + " KEY " + render keyExpr + ")"
-            | Firebird, ("ENCRYPT" | "DECRYPT"), [data; keyExpr; iv] ->
-                original + "(" + render data + " USING AES MODE CBC KEY " + render keyExpr + " IV " + render iv + ")"
-            | PostgreSql, ("TIME" | "VARCHAR"), _ ->
-                "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
-            | Oracle, ("DATEADD" | "DATEDIFF"), [unitExpr; a; b] ->
-                let unitSql =
-                    match Expr.unspan unitExpr with
-                    | Column id | BoundColumn(id, _) ->
-                        match Identifier.parts id with
-                        | [part] when not part.WasQuoted ->
-                            match part.Value.ToUpperInvariant() with
-                            | ("YEAR" | "QUARTER" | "MONTH" | "WEEK" | "DAY" | "HOUR" | "MINUTE"
-                              | "SECOND" | "MILLISECOND" | "MICROSECOND" | "NANOSECOND") as keyword -> doc ctx keyword
-                            | _ -> render unitExpr
-                        | _ -> render unitExpr
-                    | _ -> render unitExpr
-                original + "(" + unitSql + ", " + render a + ", " + render b + ")"
-            | Oracle, ("JSON_OBJECT" | "JSON_OBJECTAGG"), [keyExpr; value] ->
-                original + "(KEY " + render keyExpr + " VALUE " + render value + ")"
-            | Oracle, ("JSON_VALUE" | "JSON_QUERY" | "JSON_EXISTS"), [data; path] ->
-                match Expr.unspan path with
-                | Literal(ScalarValue.Text _) ->
-                    original + "(" + render data + ", " + sqlStringLiteral path "JSON path" + ")"
-                | _ -> original + "(" + render data + ", " + render path + ")"
-            | _ -> original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
+            renderInventoryCall ctx call key
         | "LTRIM" | "RTRIM" when ctx.Provider = Firebird && call.Arguments.Length = 1
                                 && not (FunctionName.requiresNativeIdentifierSemantics call.Name) ->
             let prefix = if dispatchName = "LTRIM" then "TRIM(LEADING FROM " else "TRIM(TRAILING FROM "

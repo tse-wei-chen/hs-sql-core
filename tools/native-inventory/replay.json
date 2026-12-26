@@ -630,8 +630,8 @@
       "Expected": null
     },
     "xmlexists": {
-      "Sql": "SELECT XMLEXISTS('/root',xmldoc) FROM replay",
-      "Expected": null
+      "Sql": "SELECT XMLEXISTS('/root' PASSING xmldoc) FROM replay",
+      "Expected": "True"
     },
     "satisfies_hash_partition": {
       "Sql": "SELECT SATISFIES_HASH_PARTITION(hashid,j,i,i) FROM replay",
@@ -1320,11 +1320,11 @@
       "Expected": null
     },
     "powermultiset": {
-      "Sql": "SELECT POWERMULTISET(collectionval) FROM replay_sets",
+      "Sql": "SELECT CARDINALITY(POWERMULTISET(collectionval)) FROM replay_sets",
       "Expected": null
     },
     "powermultiset_by_cardinality": {
-      "Sql": "SELECT POWERMULTISET_BY_CARDINALITY(collectionval,2) FROM replay_sets",
+      "Sql": "SELECT CARDINALITY(POWERMULTISET_BY_CARDINALITY(collectionval,2)) FROM replay_sets",
       "Expected": null
     },
     "vector_sparse_dimension_count": {
@@ -1448,15 +1448,15 @@
       "Expected": null
     },
     "sys_op_vecand": {
-      "Sql": "SELECT SYS_OP_VECAND(binvec,binvec) FROM replay_binary",
+      "Sql": "SELECT SYS_OP_VECAND(rawval,rawval) FROM replay_objects",
       "Expected": null
     },
     "sys_op_vecor": {
-      "Sql": "SELECT SYS_OP_VECOR(binvec,binvec) FROM replay_binary",
+      "Sql": "SELECT SYS_OP_VECOR(rawval,rawval) FROM replay_objects",
       "Expected": null
     },
     "sys_op_vecxor": {
-      "Sql": "SELECT SYS_OP_VECXOR(binvec,binvec) FROM replay_binary",
+      "Sql": "SELECT SYS_OP_VECXOR(rawval,rawval) FROM replay_objects",
       "Expected": null
     },
     "sys_op_c2c": {
@@ -1488,7 +1488,7 @@
       "Expected": null
     },
     "sdo_tolerance": {
-      "Sql": "SELECT SDO_TOLERANCE(geom,0.05,0.05) FROM replay_spatial",
+      "Sql": "SELECT SDO_TOLERANCE('REPLAY_SPATIAL', 'GEOM', 1) FROM dual",
       "Expected": null
     },
     "vector_random": {
@@ -1500,7 +1500,7 @@
       "Expected": null
     },
     "time_bucket": {
-      "Sql": "SELECT TIME_BUCKET(dt, 1, dt, 'START') FROM replay_objects",
+      "Sql": "SELECT TIME_BUCKET(dt, bucketwidth, dt, 'START') FROM replay_buckets",
       "Expected": null
     }
   },

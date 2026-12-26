@@ -80,6 +80,7 @@ internal static class NativeReplay
             }
             await OracleFixture("CREATE TYPE replay_numbers AS TABLE OF NUMBER");
             await OracleFixture("CREATE VIEW replay_sets AS SELECT replay_numbers(1,2,2) collectionval FROM dual");
+            await OracleFixture("CREATE VIEW replay_buckets AS SELECT DATE '2024-01-03' dt, INTERVAL '1' DAY bucketwidth FROM dual");
             await OracleFixture("CREATE VIEW replay_binary AS SELECT TO_VECTOR('[3]',8,BINARY) binvec FROM dual");
             await OracleFixture("CREATE VIEW replay_sort AS SELECT SYS_OP_DESCEND(1) descval, SYS_OP_NUMTORAW(1) numraw FROM dual");
             await OracleFixture("""
@@ -143,6 +144,8 @@ internal static class NativeReplay
                     var settings = new Dictionary<string,string> { ["NATIVE_" + name.ToUpperInvariant()] = "1" };
                     if (provider == "Sqlite" && fixture.Sql.Contains("WHERE MATCH("))
                         settings["NATIVE_MATCH"] = "1";
+                    if (provider == "Oracle" && name is ("powermultiset" or "powermultiset_by_cardinality"))
+                        settings["NATIVE_CARDINALITY"] = "1";
                     var profile = new SqlProviderCapabilityProfile(dialect, Version.Parse(
                         string.Join(".", version.Split(' ')[0].Split("-V").Last().Split('.').Take(2))), null, null, settings);
                     var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(fixture.Sql, dialect), dialect,

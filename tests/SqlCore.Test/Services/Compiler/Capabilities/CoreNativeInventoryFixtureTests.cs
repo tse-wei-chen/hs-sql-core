@@ -223,6 +223,20 @@ public sealed class CoreNativeInventoryFixtureTests
         Assert.Single(result.Parameters);
     }
 
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres, "XMLEXISTS", "'/r' PASSING payload", " PASSING ")]
+    [InlineData(SqlAgentToolType.Oracle, "TIME_BUCKET", "dt, bucketwidth, dt, 'START'", ", START)")]
+    [InlineData(SqlAgentToolType.Oracle, "TIME_BUCKET", "dt, bucketwidth, dt, 'END'", ", END)")]
+    public void NativeKeywordRendering(SqlAgentToolType provider, string name, string arguments, string expected)
+    {
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(26, 0), null, null,
+            new Dictionary<string, string> { ["NATIVE_" + name] = "1" });
+        var input = SqlDocument.ParseQuery($"SELECT {name}({arguments}) FROM samples", provider);
+        var result = SqlCoreFacade.CompileQuery(input, provider, new SqlPlanValidationContext("inventory"),
+            new SqlExecutionPlanPolicy(), profile);
+        Assert.Contains(expected, result.Sql);
+    }
+
     public static IEnumerable<object[]> InventoryProbes()
     {
         using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly

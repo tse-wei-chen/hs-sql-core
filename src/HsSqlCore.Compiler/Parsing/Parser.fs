@@ -795,7 +795,22 @@ module internal RewriteParser =
         let named value = simpleName.Equals(value, StringComparison.OrdinalIgnoreCase)
         let opening = cursor.Current
         expectSymbol '(' cursor
-        if cursor.Dialect = SourceDialect.Firebird &&
+        if cursor.Dialect = SourceDialect.PostgreSql && named "XMLEXISTS" then
+            let path = parseExpression cursor
+            if not (acceptSymbol ',' cursor) then
+                match cursor.Take().Kind with
+                | Identifier(raw, false) | Keyword raw when raw.Equals("PASSING", StringComparison.OrdinalIgnoreCase) -> ()
+                | _ -> fail opening "Expected PASSING in XMLEXISTS"
+            let value = parseExpression cursor
+            expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = [path; value]
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.Firebird &&
            (named "RSA_DECRYPT" || named "RSA_ENCRYPT" || named "RSA_SIGN_HASH" ||
             named "RSA_VERIFY_HASH" || named "DECRYPT" || named "ENCRYPT") then
             let word expected =

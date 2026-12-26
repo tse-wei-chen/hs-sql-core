@@ -2029,7 +2029,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_extract` [ExpressionRules.fs L977](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L977)
 - `function.json_set` [ExpressionRules.fs L979](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L979)
 - `function.regex_match` [ExpressionRules.fs L873](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L873), [ExpressionRules.fs L879](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L879), [ExpressionRules.fs L880](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L880)
-- `json.path.property_chain` [Renderer.fs L1136](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L1136), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
+- `json.path.property_chain` [Renderer.fs L1152](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L1152), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L645](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L645)
 - `mysql.with_delete.using` [AggregateValidation.fs L640](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L640)
