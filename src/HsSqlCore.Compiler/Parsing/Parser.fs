@@ -1146,6 +1146,19 @@ module internal RewriteParser =
                 let expression = parseExpression cursor
                 for _ = 1 to groupingCount do expectSymbol ')' cursor
                 expression
+        | Identifier(value, false)
+            when (cursor.Dialect = SourceDialect.PostgreSql &&
+                  (match value.ToUpperInvariant() with "CURRENT_USER" | "SESSION_USER" | "SYSTEM_USER" -> true | _ -> false))
+                 || (cursor.Dialect = SourceDialect.Oracle && value.Equals("SESSIONTIMEZONE", StringComparison.OrdinalIgnoreCase)) ->
+            cursor.Advance()
+            if isSymbol '(' cursor.Current then fail cursor.Current (value + " does not take parentheses")
+            FunctionCall
+                { Name = FunctionName.create (value.ToUpperInvariant())
+                  Arguments = []
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
         | Identifier(value, false) when cursor.Dialect = SourceDialect.Oracle && value.Equals("SYSDATE", StringComparison.OrdinalIgnoreCase) ->
             cursor.Advance()
             if isSymbol '(' cursor.Current then

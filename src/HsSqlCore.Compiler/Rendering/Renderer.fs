@@ -860,6 +860,26 @@ module internal RewriteRenderer =
             | Literal(ScalarValue.Text value) -> value
             | _ -> fail (label + " must be a literal.")
         match dispatchName with
+        | ("CURRENT_USER" | "SESSION_USER" | "SYSTEM_USER") when ctx.Provider = PostgreSql ->
+            requireCount 0
+            doc ctx dispatchName
+        | "SESSIONTIMEZONE" when ctx.Provider = Oracle ->
+            requireCount 0
+            doc ctx dispatchName
+        | "LIKELIHOOD" when ctx.Provider = SQLite ->
+            requireCount 2
+            // SQLite requires a floating-point constant at statement preparation.
+            match Expr.unspan call.Arguments[1] with
+            | Literal(ScalarValue.Decimal p) when p >= 0M && p <= 1M ->
+                let probability = p.ToString("0.0###########################", Globalization.CultureInfo.InvariantCulture)
+                "LIKELIHOOD(" + renderExpr ctx call.Arguments[0] + ", " + probability + ")"
+            | _ -> fail "SQLite LIKELIHOOD requires a decimal literal between 0 and 1."
+        | name when NativeFunctionRules.isOrderedSet name ->
+            requireCount (if name = "MODE" then 0 else 1)
+            let direct = call.Arguments |> List.map (renderExpr ctx) |> joinDocuments ctx ", "
+            let order = call.AggregateOrderBy |> List.collect (renderOrderBy ctx false)
+            if order.Length <> 1 then fail "Ordered-set functions require a single native ordering key."
+            name + "(" + direct + ") WITHIN GROUP (ORDER BY " + order.Head + ")"
         | "USERENV" when ctx.Provider = Oracle ->
             requireCount 1
             // Oracle validates this attribute during prepare, before parameter binding.
@@ -1134,7 +1154,9 @@ module internal RewriteRenderer =
             if call.IsDistinct then fail "Canonical current temporal function 'CORE_CURRENT_TIMESTAMP' cannot be DISTINCT."
             doc ctx "CURRENT_TIMESTAMP"
 
-        | ("USERENV" | "LNNVL") when ctx.Provider = Oracle -> renderNativeSyntax ctx call dispatchName
+        | ("CURRENT_USER" | "SESSION_USER" | "SYSTEM_USER") when ctx.Provider = PostgreSql -> renderNativeSyntax ctx call dispatchName
+        | "PERCENTILE_CONT" | "PERCENTILE_DISC" | "MODE" | "LIKELIHOOD" | "SESSIONTIMEZONE"
+        | "USERENV" | "LNNVL" -> renderNativeSyntax ctx call dispatchName
         | "CORE_MYSQL_DATE_ADD" | "CORE_MYSQL_DATE_SUB" | "CORE_MYSQL_ANY_VALUE" | "CORE_MYSQL_SYSDATE"
         | "CORE_NATIVE_FORMAT" -> renderNativeSyntax ctx call dispatchName
         | ("FIRST_DAY" | "LAST_DAY" | "CRYPT_HASH") when ctx.Provider = Firebird ->

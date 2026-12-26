@@ -124,7 +124,11 @@ module internal AggregateValidation =
                 "SEPARATOR clause is source syntax owned by MySQL GROUP_CONCAT; this source dialect remains fail-closed."))
         | _ -> ()
 
-        if not call.AggregateOrderBy.IsEmpty then
+        if NativeFunctionRules.isOrderedSet name && not (FunctionName.requiresNativeIdentifierSemantics call.Name) then
+            if call.AggregateOrderSyntax <> WithinGroupAggregateOrder || call.AggregateOrderBy.Length <> 1
+               || call.IsDistinct || call.AggregateSeparator.IsSome then
+                raise (SqlCompilationException(name + " requires WITHIN GROUP (ORDER BY expression) without DISTINCT."))
+        elif not call.AggregateOrderBy.IsEmpty then
             match orderingTargetError target targetProfile with
             | Some message -> raise (SqlCompilationException(message))
             | None -> ()

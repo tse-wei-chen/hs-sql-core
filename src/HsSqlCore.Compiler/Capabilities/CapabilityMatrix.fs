@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-26.4"
+    static member Version = "2026-12-26.5"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -50,7 +50,16 @@ type SqlCapabilityMatrix private () =
                 elif lo = hi then string lo
                 else string lo + " to " + string hi
             let detail =
-                if NativeFunctionRules.isAggregate name then
+                if NativeFunctionRules.isOrderedSet name then
+                    "Native-only " + name + " accepts " + count + " argument(s) and requires WITHIN GROUP with one ordering expression."
+                elif name = "PG_GET_INDEXDEF" then
+                    "Native-only PG_GET_INDEXDEF accepts one or three arguments."
+                elif name = "LIKELIHOOD" then
+                    "SQLite LIKELIHOOD accepts a scalar expression and a decimal probability literal between 0 and 1."
+                elif (provider = SqlAgentToolType.Postgres && (name = "CURRENT_USER" || name = "SESSION_USER" || name = "SYSTEM_USER"))
+                     || name = "SESSIONTIMEZONE" then
+                    "Native bare " + name + " without parentheses."
+                elif NativeFunctionRules.isAggregate name then
                     "Native-only " + name + " accepts " + count + " expression(s) without DISTINCT, FILTER or OVER."
                 elif not (NativeFunctionRules.validPairs name provider (lo + 1)) then
                     "Native-only " + name + " accepts " + count + " arguments with complete key/value or path/value pairs."

@@ -45,6 +45,8 @@ module internal NativeFunctionRules =
           "JSON_OBJECTAGG", 2, [ MySQL ]
           "APPROX_COUNT_DISTINCT", 1, [ Oracle ]
           "RANGE_AGG RANGE_INTERSECT_AGG", 1, [ Postgres ]
+          "PERCENTILE_CONT PERCENTILE_DISC", 1, [ Postgres; Oracle ]
+          "MODE", 0, [ Postgres ]
           "ANY_VALUE", 1, [ Postgres; Oracle ]
           "SKEWNESS_POP SKEWNESS_SAMP KURTOSIS_POP KURTOSIS_SAMP STATS_MODE APPROX_MEDIAN", 1, [ Oracle ]
           "ST_COLLECT", 1, [ MySQL ]
@@ -56,6 +58,10 @@ module internal NativeFunctionRules =
           "CORR COVAR_POP COVAR_SAMP REGR_AVGX REGR_AVGY REGR_COUNT REGR_INTERCEPT REGR_R2 REGR_SLOPE REGR_SXX REGR_SXY REGR_SYY", 2, [ Postgres; Oracle; Firebird ] ]
         |> List.collect (fun (names, count, providers) -> [ for name in names.Split(' ') -> name, (count, providers) ])
         |> dict
+
+    let isOrderedSet = function
+        | "PERCENTILE_CONT" | "PERCENTILE_DISC" | "MODE" -> true
+        | _ -> false
 
     let isAggregate name = aggregates.ContainsKey name
 
@@ -103,7 +109,7 @@ module internal NativeFunctionRules =
                 "BIN OCT ORD CRC32 LCASE UCASE TO_BASE64", 1, 1, [ MySQL ]
                 "DAYOFMONTH DAYOFWEEK DAYOFYEAR WEEKDAY WEEKOFYEAR", 1, 1, [ MySQL ]
                 "CONV SUBSTRING_INDEX", 3, 3, [ MySQL ]
-                "CONNECTION_ID CURDATE CURRENT_ROLE FOUND_ROWS ICU_VERSION SESSION_USER SYSTEM_USER UUID_SHORT", 0, 0, [ MySQL ]
+                "CONNECTION_ID CURDATE CURRENT_ROLE FOUND_ROWS ICU_VERSION UUID_SHORT", 0, 0, [ MySQL ]
                 "AES_ENCRYPT AES_DECRYPT", 2, 6, [ MySQL ]
                 "VALIDATE_PASSWORD_STRENGTH", 1, 1, [ MySQL ]
                 "ROLES_GRAPHML", 0, 0, [ MySQL ]
@@ -176,6 +182,18 @@ module internal NativeFunctionRules =
                 "ORA_HASH", 1, 3, [ Oracle ]
                 "XMLCONCAT", 1, Int32.MaxValue, [ Oracle ]
                 "GROUPING_ID", 1, 63, [ Oracle ]
+                "SESSION_USER SYSTEM_USER", 0, 0, [ MySQL; Postgres ]
+                "CURRENT_USER", 0, 0, [ Postgres ]
+                "PG_CURRENT_XACT_ID_IF_ASSIGNED TXID_CURRENT_IF_ASSIGNED", 0, 0, [ Postgres ]
+                "PG_GET_CONSTRAINTDEF PG_GET_RULEDEF PG_GET_TRIGGERDEF PG_GET_VIEWDEF", 1, 2, [ Postgres ]
+                "PG_GET_EXPR", 2, 3, [ Postgres ]
+                "PG_FILENODE_RELATION PG_INDEXAM_PROGRESS_PHASENAME", 2, 2, [ Postgres ]
+                "PG_WALFILE_NAME_OFFSET", 1, 1, [ Postgres ]
+                "PG_STAT_GET_BGWRITER_STAT_RESET_TIME PG_STAT_GET_CHECKPOINTER_STAT_RESET_TIME", 0, 0, [ Postgres ]
+                "PG_GET_INDEXDEF", 1, 3, [ Postgres ]
+                "SESSIONTIMEZONE", 0, 0, [ Oracle ]
+                "LIKELIHOOD", 2, 2, [ Sqlite ]
+                "FTS5_SOURCE_ID", 0, 0, [ Sqlite ]
                 "VERSION", 0, 0, [ MySQL; Postgres ]
                 "UUID", 0, 0, [ MySQL; Oracle ]
                 "XMLCOMMENT", 1, 1, [ Postgres; Oracle ]
@@ -423,6 +441,7 @@ module internal NativeFunctionRules =
 
     let validPairs name provider count =
         match name with
+        | "PG_GET_INDEXDEF" -> count = 1 || count = 3
         | "JSON_OBJECT" when provider = Postgres -> true
         | "JSONB_OBJECT" when provider = Sqlite -> count % 2 = 0
         | "JSONB_INSERT" | "JSONB_REPLACE" | "JSONB_SET" when provider = Sqlite -> count % 2 = 1
@@ -469,11 +488,11 @@ module internal NativeFunctionRules =
             match name with
             | n when n.StartsWith("PG_STAT_GET_", StringComparison.Ordinal) -> since 17
             | "PG_GET_REPLICA_IDENTITY_INDEX" | "PG_COLUMN_TOAST_CHUNK_ID" | "UNICODE_VERSION" -> since 17
-            | "PG_INPUT_IS_VALID" | "PG_INPUT_ERROR_INFO" | "TO_REGTYPEMOD" -> since 16
+            | "SYSTEM_USER" | "PG_INPUT_IS_VALID" | "PG_INPUT_ERROR_INFO" | "TO_REGTYPEMOD" -> since 16
             | "HAS_PARAMETER_PRIVILEGE" | "PG_DATABASE_COLLATION_ACTUAL_VERSION" -> since 15
             | "PG_COLUMN_COMPRESSION" | "PG_GET_FUNCTION_SQLBODY" | "PG_GET_STATISTICSOBJDEF_COLUMNS"
             | "PG_GET_STATISTICSOBJDEF_EXPRESSIONS" -> since 14
-            | "GEN_RANDOM_UUID" | "PG_CURRENT_SNAPSHOT" -> since 13
+            | "PG_CURRENT_XACT_ID_IF_ASSIGNED" | "GEN_RANDOM_UUID" | "PG_CURRENT_SNAPSHOT" -> since 13
             | "SHA224" | "SHA256" | "SHA384" | "SHA512" -> since 11
             | "PG_BASETYPE" | "UUID_EXTRACT_TIMESTAMP" | "UUID_EXTRACT_VERSION"
             | "ERF" | "ERFC" | "TO_BIN" | "TO_OCT" | "UNICODE_ASSIGNED" -> since 17
@@ -494,6 +513,11 @@ module internal NativeFunctionRules =
                 if CapabilityProfile.profileAtLeast provider profile minimum then null
                 else reason () + "requires SQLite " + string minimum + "+."
             match name with
+            | "LIKELIHOOD" -> since 8
+            | "FTS5_SOURCE_ID" ->
+                if CapabilityProfile.profileAtLeast provider profile (Version(3, 9))
+                   && (nonNull profile).GetSessionSetting("SQLITE_ENABLE_FTS5") = "1" then null
+                else reason () + "requires SQLite 3.9+ with SQLITE_ENABLE_FTS5=1."
             | "CHANGES" | "LAST_INSERT_ROWID" | "TOTAL_CHANGES" | "SQLITE_COMPILEOPTION_GET" | "SQLITE_VERSION" | "SQLITE_SOURCE_ID" -> null
             | "SUBSTR" | "SUBSTRING" | "TOTAL" | "ZEROBLOB" -> null
             | "UNHEX" -> since 42

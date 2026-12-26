@@ -121,7 +121,7 @@ public sealed class CoreNativeInventoryFixtureTests
             SqlAgentToolType.Sqlite => new Version(3, 50, 3),
             _ => throw new ArgumentOutOfRangeException(nameof(provider))
         }, null, null, provider == SqlAgentToolType.Sqlite
-            ? new Dictionary<string, string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"] = "1" }
+            ? new Dictionary<string, string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"] = "1", ["SQLITE_ENABLE_FTS5"] = "1" }
             : null);
 
     [Fact]
@@ -142,6 +142,42 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData("BIN_SHR_ROT")]
     public void FirebirdRejectsRotationsAbsentFromServerGrammar(string name) =>
         Assert.Throws<SqlCompilationException>(() => Compile($"{name}(v, 1)", SqlAgentToolType.Firebird, SqlAgentToolType.Firebird));
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres)]
+    [InlineData(SqlAgentToolType.Oracle)]
+    public void OrderedSetRequiresOneWithinGroupKey(SqlAgentToolType provider)
+    {
+        var sql = Compile("PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY v DESC)", provider, provider);
+        Assert.Contains("WITHIN GROUP (ORDER BY", sql.Sql);
+        Assert.Contains("DESC", sql.Sql);
+        Assert.Single(sql.Parameters);
+        foreach (var invalid in new[] { "PERCENTILE_CONT(0.5)", "PERCENTILE_DISC(0.5 ORDER BY v)",
+                     "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY v, v)" })
+            Assert.Throws<SqlCompilationException>(() => Compile(invalid, provider, provider));
+    }
+
+    [Fact]
+    public void LikelihoodOnlyEmitsBoundedDecimalProbability()
+    {
+        const SqlAgentToolType sqlite = SqlAgentToolType.Sqlite;
+        var command = Compile("LIKELIHOOD('value', 0.25)", sqlite, sqlite);
+        Assert.Single(command.Parameters);
+        Assert.Contains(", 0.25)", command.Sql);
+        foreach (var invalid in new[] { "v", "1.01", "-0.5", "'0.25'" })
+            Assert.Throws<SqlCompilationException>(() => Compile($"LIKELIHOOD(v, {invalid})", sqlite, sqlite));
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Oracle, "SESSIONTIMEZONE")]
+    [InlineData(SqlAgentToolType.Postgres, "SYSTEM_USER")]
+    [InlineData(SqlAgentToolType.Postgres, "SESSION_USER")]
+    [InlineData(SqlAgentToolType.Postgres, "CURRENT_USER")]
+    public void BareValuesRejectParentheses(SqlAgentToolType provider, string name)
+    {
+        Assert.Contains("SELECT " + name + " FROM", Compile(name, provider, provider).Sql);
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery("SELECT " + name + "()", provider));
+    }
 
     public static IEnumerable<object[]> TranslatedForms()
     {
