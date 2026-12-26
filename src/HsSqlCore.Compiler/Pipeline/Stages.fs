@@ -801,7 +801,12 @@ module internal RewriteStages =
                         SqlDiagnosticStage.SourceValidation
                         SqlDiagnosticCategory.Capability
                         document.Span
-                        (fun () -> RewriteSourceValidation.validateRawDocument source sourceOrdering mySqlPipes document)
+                        (fun () ->
+                            // Preserve source dialect errors unless this exact native overload is enabled.
+                            let allowNative name =
+                                source = target && InventoryCalls.contains source name
+                                && isNull (InventoryCalls.targetError target name targetProfile)
+                            RewriteSourceValidation.validateRawDocument (source, allowNative) sourceOrdering mySqlPipes document)
 
                 withCompilationDiagnostic
                     "SQL_NORMALIZATION_REJECTED"
