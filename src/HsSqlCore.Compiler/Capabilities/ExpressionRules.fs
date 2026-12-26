@@ -162,7 +162,6 @@ module internal NativeFunctionRules =
                 "CHANGES TOTAL_CHANGES LAST_INSERT_ROWID SQLITE_VERSION", 0, 0, [ Sqlite ]
                 "SQLITE_SOURCE_ID", 0, 0, [ Sqlite ]
                 "SQLITE_COMPILEOPTION_GET", 1, 1, [ Sqlite ]
-                "BIN_SHL_ROT BIN_SHR_ROT", 2, 2, [ Firebird ]
                 "GEN_UUID", 0, 0, [ Firebird ]
                 "BLOB_APPEND", 2, Int32.MaxValue, [ Firebird ]
                 "RDB$ROLE_IN_USE", 1, 1, [ Firebird ]

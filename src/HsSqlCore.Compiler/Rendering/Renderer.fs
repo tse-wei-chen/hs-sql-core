@@ -849,6 +849,68 @@ module internal RewriteRenderer =
                     output.Append(renderExpr ctx original) |> ignore
         output.ToDocument()
 
+    // Keep dialect-specific locals off the ordinary function rendering stack.
+    and private renderNativeSyntax (ctx: RenderContext) (call: FunctionCall) (dispatchName: string) =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let fail message = raise (SqlCompilationException(messageText ctx message))
+        let requireCount count =
+            if call.Arguments.Length <> count || call.IsDistinct then fail "Invalid native function arguments."
+        let literalText label expression =
+            match Expr.unspan expression with
+            | Literal(ScalarValue.Text value) -> value
+            | _ -> fail (label + " must be a literal.")
+        match dispatchName with
+        | "USERENV" when ctx.Provider = Oracle ->
+            requireCount 1
+            // Oracle validates this attribute during prepare, before parameter binding.
+            match (literalText "USERENV attribute" call.Arguments[0]).ToUpperInvariant() with
+            | ("CLIENT_INFO" | "ENTRYID" | "INSTANCE" | "ISDBA" | "LANG" | "LANGUAGE"
+              | "SESSIONID" | "SID" | "TERMINAL") as attribute ->
+                doc ctx (String.Concat("USERENV('", attribute, "')"))
+            | _ -> fail "Unsupported Oracle USERENV attribute."
+        | "LNNVL" when ctx.Provider = Oracle ->
+            requireCount 1
+            match Expr.unspan call.Arguments[0] with
+            | Binary(((BinaryOperator.Equal | BinaryOperator.NotEqual | BinaryOperator.LessThan
+                     | BinaryOperator.LessThanOrEqual | BinaryOperator.GreaterThan
+                     | BinaryOperator.GreaterThanOrEqual) as op), left, right) ->
+                "LNNVL(" + renderExpr ctx left + " " + binaryText op + " " + renderExpr ctx right + ")"
+            | _ -> fail "Oracle LNNVL requires a simple comparison."
+        | ("CORE_MYSQL_DATE_ADD" | "CORE_MYSQL_DATE_SUB") as canonical ->
+            requireCount 3
+            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL date arithmetic."
+            let unit = literalText "MySQL interval unit" call.Arguments[2]
+            if not (NativeFunctionRules.mysqlIntervalUnits.Contains unit) then fail "Unsupported MySQL interval unit."
+            let operation = if canonical = "CORE_MYSQL_DATE_ADD" then "DATE_ADD(" else "DATE_SUB("
+            operation + renderExpr ctx call.Arguments[0] + ", INTERVAL " + renderExpr ctx call.Arguments[1] + " " + unit + ")"
+
+        | ("FIRST_DAY" | "LAST_DAY") when ctx.Provider = Firebird ->
+            requireCount 2
+            let part = literalText "Firebird date part" call.Arguments[0]
+            if not (NativeFunctionRules.firebirdDateParts.Contains part) then fail "Invalid Firebird date part."
+            dispatchName + "(OF " + part + " FROM " + renderExpr ctx call.Arguments[1] + ")"
+        | ("HASH" | "CRYPT_HASH") when ctx.Provider = Firebird && call.Arguments.Length = 2 ->
+            requireCount 2
+            let algorithm = literalText "Firebird hash algorithm" call.Arguments[1]
+            if not ((NativeFunctionRules.firebirdHashAlgorithms dispatchName).Contains algorithm) then
+                fail "Invalid Firebird hash algorithm."
+            dispatchName + "(" + renderExpr ctx call.Arguments[0] + " USING " + algorithm + ")"
+        | "CORE_NATIVE_FORMAT" ->
+            if (ctx.Provider <> PostgreSql && ctx.Provider <> SQLite) || call.IsDistinct then fail "Invalid native FORMAT call."
+            "FORMAT(" + joinDocuments ctx ", " (call.Arguments |> List.map (renderExpr ctx)) + ")"
+
+        | "CORE_MYSQL_ANY_VALUE" ->
+            requireCount 1
+            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL ANY_VALUE call."
+            "ANY_VALUE(" + renderExpr ctx call.Arguments[0] + ")"
+
+        | "CORE_MYSQL_SYSDATE" ->
+            requireCount 0
+            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL SYSDATE() call."
+            doc ctx "SYSDATE()"
+
+        | _ -> fail "Unsupported native function syntax."
+
     and private renderFunction (ctx: RenderContext) (call: FunctionCall) =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
         let invalidOp message = invalidDocument ctx message
@@ -1072,37 +1134,13 @@ module internal RewriteRenderer =
             if call.IsDistinct then fail "Canonical current temporal function 'CORE_CURRENT_TIMESTAMP' cannot be DISTINCT."
             doc ctx "CURRENT_TIMESTAMP"
 
-        | ("CORE_MYSQL_DATE_ADD" | "CORE_MYSQL_DATE_SUB") as canonical ->
-            requireCount 3
-            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL date arithmetic."
-            let unit = literalKeyword "MySQL interval unit" call.Arguments[2]
-            if not (NativeFunctionRules.mysqlIntervalUnits.Contains unit) then fail "Unsupported MySQL interval unit."
-            let operation = if canonical = "CORE_MYSQL_DATE_ADD" then "DATE_ADD(" else "DATE_SUB("
-            operation + renderExpr ctx call.Arguments[0] + ", INTERVAL " + renderExpr ctx call.Arguments[1] + " " + unit + ")"
-
-        | ("FIRST_DAY" | "LAST_DAY") when ctx.Provider = Firebird ->
-            requireCount 2
-            let part = literalKeyword "Firebird date part" call.Arguments[0]
-            if not (NativeFunctionRules.firebirdDateParts.Contains part) then fail "Invalid Firebird date part."
-            dispatchName + "(OF " + part + " FROM " + renderExpr ctx call.Arguments[1] + ")"
-        | ("HASH" | "CRYPT_HASH") when ctx.Provider = Firebird && call.Arguments.Length = 2 ->
-            let algorithm = literalText "Firebird hash algorithm" call.Arguments[1]
-            if not ((NativeFunctionRules.firebirdHashAlgorithms dispatchName).Contains algorithm) then
-                fail "Invalid Firebird hash algorithm."
-            dispatchName + "(" + renderExpr ctx call.Arguments[0] + " USING " + algorithm + ")"
-        | "CORE_NATIVE_FORMAT" ->
-            if (ctx.Provider <> PostgreSql && ctx.Provider <> SQLite) || call.IsDistinct then fail "Invalid native FORMAT call."
-            "FORMAT(" + joinDocuments ctx ", " (call.Arguments |> List.map (renderExpr ctx)) + ")"
-
-        | "CORE_MYSQL_ANY_VALUE" ->
-            requireCount 1
-            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL ANY_VALUE call."
-            "ANY_VALUE(" + renderExpr ctx call.Arguments[0] + ")"
-
-        | "CORE_MYSQL_SYSDATE" ->
-            requireCount 0
-            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL SYSDATE() call."
-            doc ctx "SYSDATE()"
+        | ("USERENV" | "LNNVL") when ctx.Provider = Oracle -> renderNativeSyntax ctx call dispatchName
+        | "CORE_MYSQL_DATE_ADD" | "CORE_MYSQL_DATE_SUB" | "CORE_MYSQL_ANY_VALUE" | "CORE_MYSQL_SYSDATE"
+        | "CORE_NATIVE_FORMAT" -> renderNativeSyntax ctx call dispatchName
+        | ("FIRST_DAY" | "LAST_DAY" | "CRYPT_HASH") when ctx.Provider = Firebird ->
+            renderNativeSyntax ctx call dispatchName
+        | "HASH" when ctx.Provider = Firebird && call.Arguments.Length = 2 ->
+            renderNativeSyntax ctx call dispatchName
 
         | "CORE_ORACLE_SYSDATE" ->
             requireCount 0

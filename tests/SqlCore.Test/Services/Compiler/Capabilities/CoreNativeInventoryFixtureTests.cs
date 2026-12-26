@@ -124,6 +124,25 @@ public sealed class CoreNativeInventoryFixtureTests
             ? new Dictionary<string, string> { ["SQLITE_ENABLE_MATH_FUNCTIONS"] = "1" }
             : null);
 
+    [Fact]
+    public void OraclePrepareTimeSyntaxPreservesOnlyReviewedKeywords()
+    {
+        const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
+        Assert.Contains("USERENV('SESSIONID')", Compile("USERENV('sessionid')", oracle, oracle).Sql);
+        Assert.Throws<SqlCompilationException>(() => Compile("USERENV(v)", oracle, oracle));
+        Assert.Throws<SqlCompilationException>(() => Compile("USERENV('INVALID')", oracle, oracle));
+        var command = Compile("CASE WHEN LNNVL(v = 2) THEN 1 ELSE 0 END", oracle, oracle);
+        Assert.Contains("LNNVL(", command.Sql);
+        Assert.DoesNotContain("LNNVL((", command.Sql);
+        Assert.Equal(3, command.Parameters.Length);
+    }
+
+    [Theory]
+    [InlineData("BIN_SHL_ROT")]
+    [InlineData("BIN_SHR_ROT")]
+    public void FirebirdRejectsRotationsAbsentFromServerGrammar(string name) =>
+        Assert.Throws<SqlCompilationException>(() => Compile($"{name}(v, 1)", SqlAgentToolType.Firebird, SqlAgentToolType.Firebird));
+
     public static IEnumerable<object[]> TranslatedForms()
     {
         using var stream = typeof(CoreNativeInventoryFixtureTests).Assembly
@@ -164,7 +183,7 @@ public sealed class CoreNativeInventoryFixtureTests
                 new SqlProviderCapabilityProfile(sqlite, new Version(3, version))),
             sqlite, new SqlPlanValidationContext("inventory"), new SqlExecutionPlanPolicy(), Profile(sqlite));
         Assert.Throws<SqlCompilationException>(() => Run(minor - 1));
-        Assert.NotEmpty(Run(minor).Parameters);
+        Assert.Contains(minor == 38 ? "FORMAT(" : "GROUP_CONCAT(", Run(minor).Sql);
     }
 
     [Theory]
