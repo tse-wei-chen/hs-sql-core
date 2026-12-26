@@ -1,9 +1,9 @@
 {
-  "commit": "81ad3015ff1f354bf69cd4a8278d4482c33196bb",
-  "run": 51914796721,
+  "commit": "c2a90fb9d3016dad780a2da6d2df7fbfa5eb8b23",
+  "run": 51915275979,
   "providers": {
     "Postgres": {
-      "job": 160508468712,
+      "job": 160510006078,
       "results": {
         "Executed": [
           "aclcontains",
@@ -125,8 +125,7 @@
         "ExecutionFailed": {
           "aclinsert": "0A000: aclinsert is no longer supported",
           "aclremove": "0A000: aclremove is no longer supported",
-          "btvarstrequalimage": "42P22: could not determine which collation to use for string comparison",
-          "xmlexists": "42601: syntax error at or near \",\"  POSITION: 20"
+          "btvarstrequalimage": "42P22: could not determine which collation to use for string comparison"
         },
         "Verified": [
           "currval",
@@ -142,7 +141,8 @@
           "lastval",
           "like",
           "nameconcatoid",
-          "regexp_like"
+          "regexp_like",
+          "xmlexists"
         ],
         "Pending": [
           "dsnowball_init",
@@ -216,10 +216,11 @@
           "pg_nextoid",
           "txid_current"
         ]
-      }
+      },
+      "version": "17.12"
     },
     "Oracle": {
-      "job": 160508468737,
+      "job": 160510006140,
       "results": {
         "Pending": [
           "adj_date",
@@ -452,6 +453,8 @@
           "ora_epoch_second",
           "ora_epoch_year",
           "ora_rawcompare",
+          "powermultiset",
+          "powermultiset_by_cardinality",
           "retail_add_days",
           "retail_add_months",
           "retail_add_quarters",
@@ -490,6 +493,7 @@
           "sdo_geom_min_x",
           "sdo_geom_min_y",
           "sdo_geom_min_z",
+          "sdo_tolerance",
           "set",
           "stats_binomial_test",
           "stats_crosstab",
@@ -510,8 +514,12 @@
           "sys_op_numtoraw",
           "sys_op_opnsize",
           "sys_op_undescend",
+          "sys_op_vecand",
+          "sys_op_vecor",
+          "sys_op_vecxor",
           "sys_typeid",
           "sys_xmlgen",
+          "time_bucket",
           "timestamp_to_number",
           "to_approx_count_distinct",
           "to_iso_string",
@@ -558,13 +566,6 @@
           "ora_dst_affected": "ORA-30091: secondary translation table not loaded https://docs.oracle.com/error-help/db/ora-30091/",
           "ora_dst_convert": "ORA-30091: secondary translation table not loaded https://docs.oracle.com/error-help/db/ora-30091/",
           "ora_dst_error": "ORA-30091: secondary translation table not loaded https://docs.oracle.com/error-help/db/ora-30091/",
-          "powermultiset": "ORA-22833: Must cast a transient type to a persistent type. https://docs.oracle.com/error-help/db/ora-22833/",
-          "powermultiset_by_cardinality": "ORA-22833: Must cast a transient type to a persistent type. https://docs.oracle.com/error-help/db/ora-22833/",
-          "sdo_tolerance": "ORA-00932: expression is of data type MDSYS.SDO_GEOMETRY, which is incompatible with expected data type CHAR https://docs.oracle.com/error-help/db/ora-00932/",
-          "sys_op_vecand": "ORA-22849: Type VECTOR is not supported for this function or operator. https://docs.oracle.com/error-help/db/ora-22849/",
-          "sys_op_vecor": "ORA-22849: Type VECTOR is not supported for this function or operator. https://docs.oracle.com/error-help/db/ora-22849/",
-          "sys_op_vecxor": "ORA-22849: Type VECTOR is not supported for this function or operator. https://docs.oracle.com/error-help/db/ora-22849/",
-          "time_bucket": "ORA-02000: missing START or END keyword https://docs.oracle.com/error-help/db/ora-02000/",
           "to_lob": "ORA-24856: invalid use of TO_LOB operator https://docs.oracle.com/error-help/db/ora-24856/",
           "to_time": "ORA-00904: \"TO_TIME\": invalid identifier https://docs.oracle.com/error-help/db/ora-00904/",
           "to_time_tz": "ORA-00904: \"TO_TIME_TZ\": invalid identifier https://docs.oracle.com/error-help/db/ora-00904/"
@@ -814,10 +815,11 @@
           "sys_xqxform",
           "sys_xsid_to_raw"
         ]
-      }
+      },
+      "version": "23.26.3.0.0"
     },
     "Sqlite": {
-      "job": 160508468717,
+      "job": 160510006118,
       "results": {
         "NotInPragma": [
           "affinity",
@@ -871,10 +873,11 @@
         "ExecutionFailed": {
           "soundex": "SQLite Error 1: 'no such function: SOUNDEX'."
         }
-      }
+      },
+      "version": "3.50.3"
     },
     "Firebird": {
-      "job": 160508468761,
+      "job": 160510006087,
       "results": {
         "ExecutionFailed": {
           "bin_shl_rot": "Dynamic SQL Error SQL error code = -804 Function unknown BIN_SHL_ROT",
@@ -894,7 +897,8 @@
           "rsa_public",
           "rsa_sign_hash"
         ]
-      }
+      },
+      "version": "5.0.4.1812"
     }
   }
 }
