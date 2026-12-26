@@ -462,7 +462,7 @@ module internal RewriteCapabilityValidation =
             if not (FunctionName.requiresNativeIdentifierSemantics call.Name) then
                 let name = (FunctionName.value call.Name).ToUpperInvariant()
                 let provider = TargetRuntime.provider targetRuntime
-                let error =
+                let error : string | null =
                     if InventoryCalls.byCanonical.ContainsKey name then
                         let owner, original, counts = InventoryCalls.byCanonical[name]
                         if owner <> provider || not (List.contains call.Arguments.Length counts) then
