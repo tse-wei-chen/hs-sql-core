@@ -27,13 +27,15 @@ internal static class OraclePairReplay
         return new Comparison(mode, direct, compiled);
     }
 
-    // These paths must be literals. Keep an exact allowlist outside the
-    // regular identifier-only projection grammar and do not fetch either call.
-    public static Task<Observation> DescribePath(DbConnection db, string name, string sql)
+    // Model names, path expressions and grammar literals cannot be bound.
+    // Only these reviewed, fixed projections may be described without fetching.
+    public static Task<Observation> DescribeLiteral(DbConnection db, string name, string sql)
     {
         if ((name, sql) is not (
-            ("json_textcontains2", "SELECT JSON_TEXTCONTAINS2(arr,'$','a',1) FROM replay_objects") or
-            ("sys_ctx_contains2", "SELECT SYS_CTX_CONTAINS2(labelval,'$','a',1) FROM replay_inputs")))
+            ("sys_checkacl", "SELECT SYS_CHECKACL(rawval,rawval,NULL) FROM replay_data") or
+            ("sys_ctx_contains2", "SELECT SYS_CTX_CONTAINS2(blobval,'$',rawval) FROM replay_typed") or
+            ("sys_op_cycled_seq", "SELECT SYS_OP_CYCLED_SEQ(1) FROM replay_typed") or
+            ("sys_op_oidvalue", "SELECT SYS_OP_OIDVALUE(replay_pk,MAKE_REF(replay_pk,7),1) FROM replay_pk t")))
             throw new InvalidDataException(name);
         return Observe(db, sql, "Describe");
     }

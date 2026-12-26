@@ -15,8 +15,10 @@
   },
   "Oracle": {
     "adj_date": {
-      "Kind": "Compare",
-      "Sql": "SELECT ADJ_DATE(stampval) FROM replay_typed"
+      "Kind": "Compiled",
+      "Sql": "SELECT ADJ_DATE(dval) FROM replay_physical",
+      "Expected": "2024-01-03",
+      "Wrapper": "SELECT TO_CHAR({call},'YYYY-MM-DD') FROM replay_physical"
     },
     "array_agg": {
       "Kind": "Alternative",
@@ -194,7 +196,7 @@
     },
     "co_auth_ind": {
       "Kind": "Describe",
-      "Sql": "SELECT CO_AUTH_IND(replay_pk) FROM replay_typed"
+      "Sql": "SELECT CO_AUTH_IND(item_id) FROM replay_pk"
     },
     "currentv": {
       "Kind": "Compiled",
@@ -291,8 +293,9 @@
       "Expected": "7"
     },
     "json_textcontains2": {
-      "Kind": "LiteralDescribe",
-      "Sql": "SELECT JSON_TEXTCONTAINS2(arr,'$','a',1) FROM replay_objects"
+      "Kind": "Alternative",
+      "Sql": "SELECT COUNT(*) FROM replay_physical WHERE JSON_TEXTCONTAINS(jval,'$.a','abc')",
+      "Expected": "1"
     },
     "lobnvl": {
       "Kind": "Alternative",
@@ -315,8 +318,9 @@
       "Sql": "SELECT ORA_CHECK_ACL(rawval,rawval,rawval) FROM replay_typed"
     },
     "ora_check_data_privilege": {
-      "Kind": "Describe",
-      "Sql": "SELECT ORA_CHECK_DATA_PRIVILEGE(replay_pk,ownername,tabname) FROM replay_typed"
+      "Kind": "Restricted",
+      "Reason": "The ACL and privilege checks need server-managed access control context.",
+      "Guard": true
     },
     "ora_concat_rwkey": {
       "Kind": "Restricted",
@@ -334,10 +338,8 @@
       "Guard": true
     },
     "ora_dst_convert": {
-      "Kind": "Dst",
-      "Sql": "SELECT ORA_DST_CONVERT(stampval) FROM replay_typed",
-      "Expected": "2024-01-03 12:34:56",
-      "Wrapper": "SELECT TO_CHAR({call},'YYYY-MM-DD HH24:MI:SS') FROM replay_typed",
+      "Kind": "Restricted",
+      "Reason": "ORA_DST_CONVERT requires an active DBMS_DST upgrade. A prepare window is insufficient (ORA-30092).",
       "Guard": true
     },
     "ora_dst_error": {
@@ -370,8 +372,10 @@
       "Kind": "Context"
     },
     "sdo_geom_key": {
-      "Kind": "Describe",
-      "Sql": "SELECT SDO_GEOM_KEY(geom,ival) FROM replay_collections"
+      "Kind": "Compiled",
+      "Sql": "SELECT SDO_GEOM_KEY(geom,dims) FROM replay_data",
+      "Expected": "1",
+      "Wrapper": "SELECT CASE WHEN {call} IS NOT NULL THEN 1 ELSE 0 END FROM replay_data"
     },
     "shd$col$map": {
       "Kind": "Restricted",
@@ -389,12 +393,12 @@
       "Guard": true
     },
     "sys_checkacl": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_CHECKACL(rawval,rawval,rawval) FROM replay_typed"
+      "Kind": "LiteralDescribe",
+      "Sql": "SELECT SYS_CHECKACL(rawval,rawval,NULL) FROM replay_data"
     },
     "sys_ctx_contains2": {
       "Kind": "LiteralDescribe",
-      "Sql": "SELECT SYS_CTX_CONTAINS2(labelval,'$','a',1) FROM replay_inputs"
+      "Sql": "SELECT SYS_CTX_CONTAINS2(blobval,'$',rawval) FROM replay_typed"
     },
     "sys_ctx_mkividx": {
       "Kind": "Restricted",
@@ -402,24 +406,26 @@
       "Guard": true
     },
     "sys_ctxinfopk": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_CTXINFOPK(labelval,labelval,labelval,labelval,labelval,labelval,labelval,labelval,labelval,labelval) FROM replay_typed"
+      "Kind": "Restricted",
+      "Reason": "The Oracle Text index key is supplied by the owning index.",
+      "Guard": true
     },
     "sys_dm_rxform_chr": {
       "Kind": "Describe",
-      "Sql": "SELECT SYS_DM_RXFORM_CHR(modelval,labelval,ival,ival,ival) FROM replay_typed"
+      "Sql": "SELECT SYS_DM_RXFORM_CHR(replay_glm,txt,ival,ival,ival) FROM replay_data"
     },
     "sys_dm_rxform_lab": {
       "Kind": "Describe",
-      "Sql": "SELECT SYS_DM_RXFORM_LAB(modelval,ival) FROM replay_typed"
+      "Sql": "SELECT SYS_DM_RXFORM_LAB(replay_glm,ival,ival) FROM replay_data"
     },
     "sys_dm_rxform_num": {
       "Kind": "Describe",
-      "Sql": "SELECT SYS_DM_RXFORM_NUM(modelval,ival,ival,ival,ival) FROM replay_typed"
+      "Sql": "SELECT SYS_DM_RXFORM_NUM(replay_glm,ival,ival,ival,ival) FROM replay_data"
     },
     "sys_et_blob_to_image": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_ET_BLOB_TO_IMAGE(blobval,zeroarg,zeroarg) FROM replay_typed"
+      "Kind": "Restricted",
+      "Reason": "The external table binary image requires a named type descriptor.",
+      "Guard": true
     },
     "sys_et_image_to_blob": {
       "Kind": "Describe",
@@ -440,12 +446,14 @@
       "Expected": "7"
     },
     "sys_get_aclids": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_GET_ACLIDS(replay_pk,ival) FROM replay_typed"
+      "Kind": "Restricted",
+      "Reason": "The ACL and privilege checks need server-managed access control context.",
+      "Guard": true
     },
     "sys_get_col_aclids": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_GET_COL_ACLIDS(replay_pk,ival,ival) FROM replay_typed"
+      "Kind": "Restricted",
+      "Reason": "The ACL and privilege checks need server-managed access control context.",
+      "Guard": true
     },
     "sys_get_privileges": {
       "Kind": "Describe",
@@ -461,11 +469,11 @@
     },
     "sys_make_oid_from_pk": {
       "Kind": "Describe",
-      "Sql": "SELECT SYS_MAKE_OID_FROM_PK(replay_pk) FROM replay_typed"
+      "Sql": "SELECT SYS_MAKE_OID_FROM_PK(item_id) FROM replay_pk"
     },
     "sys_make_xmlnodeid": {
       "Kind": "Describe",
-      "Sql": "SELECT SYS_MAKE_XMLNODEID(ival,ival,ival,ival,ival,ival,ival) FROM replay_typed"
+      "Sql": "SELECT SYS_MAKE_XMLNODEID(ival,ival,rid,rawval,rawval,rawval,rawval) FROM replay_typed"
     },
     "sys_makexml": {
       "Kind": "Compare",
@@ -482,7 +490,7 @@
     },
     "sys_op_adt2bin": {
       "Kind": "Alternative",
-      "Sql": "SELECT UTL_RAW.CAST_TO_VARCHAR2(UTL_RAW.CAST_TO_RAW(XMLSERIALIZE(CONTENT OBJECT2XML(itemval) AS VARCHAR2(100)))) FROM replay_xquery",
+      "Sql": "SELECT UTL_RAW.CAST_TO_VARCHAR2(UTL_RAW.CAST_TO_RAW(XMLSERIALIZE(CONTENT OBJECT2XML(itemval).extract('/REPLAY_ITEM') AS VARCHAR2(100) NO INDENT))) FROM replay_xquery",
       "Expected": "<REPLAY_ITEM><ITEM_ID>7</ITEM_ID></REPLAY_ITEM>",
       "Guard": true
     },
@@ -496,12 +504,14 @@
       "Expected": "abc"
     },
     "sys_op_countchg": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_OP_COUNTCHG(rid,ival) FROM replay_typed"
+      "Kind": "NativeContext",
+      "Sql": "SELECT SYS_OP_COUNTCHG(rid,1) FROM replay_typed",
+      "Expected": "1"
     },
     "sys_op_csconv": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_OP_CSCONV(labelval,cs,cs) FROM replay_typed"
+      "Kind": "Alternative",
+      "Sql": "SELECT SYS_OP_CONVERT(labelval,cs,cs) FROM replay_typed",
+      "Expected": "abc"
     },
     "sys_op_csconvtest": {
       "Kind": "Compare",
@@ -514,8 +524,8 @@
       "Guard": true
     },
     "sys_op_cycled_seq": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_OP_CYCLED_SEQ(zeroarg) FROM replay_typed"
+      "Kind": "LiteralDescribe",
+      "Sql": "SELECT SYS_OP_CYCLED_SEQ(1) FROM replay_typed"
     },
     "sys_op_dense_rankm": {
       "Kind": "Alternative",
@@ -530,8 +540,9 @@
       "Guard": true
     },
     "sys_op_grouping": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_OP_GROUPING(ival,zeroarg,zeroarg,zeroarg) FROM replay_typed"
+      "Kind": "Alternative",
+      "Sql": "SELECT COUNT(*) FROM (SELECT k,GROUPING(k) g FROM replay_partition GROUP BY ROLLUP(k)) WHERE g=1 AND k IS NULL",
+      "Expected": "1"
     },
     "sys_op_iix": {
       "Kind": "Describe",
@@ -542,12 +553,14 @@
       "Sql": "SELECT SYS_OP_ITR(anyval,ival) FROM replay_collections"
     },
     "sys_op_key_vector_create": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_OP_KEY_VECTOR_CREATE(zeroarg,ival,ival) FROM replay_typed"
+      "Kind": "Restricted",
+      "Reason": "An optimizer key vector must come from the owning join operator.",
+      "Guard": true
     },
     "sys_op_key_vector_payload": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_OP_KEY_VECTOR_PAYLOAD(zeroarg) FROM replay_typed"
+      "Kind": "Restricted",
+      "Reason": "An optimizer key vector must come from the owning join operator.",
+      "Guard": true
     },
     "sys_op_key_vector_succeeded": {
       "Kind": "Restricted",
@@ -555,12 +568,13 @@
       "Guard": true
     },
     "sys_op_key_vector_use": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_OP_KEY_VECTOR_USE(rawval,zeroarg) FROM replay_typed"
+      "Kind": "Restricted",
+      "Reason": "An optimizer key vector must come from the owning join operator.",
+      "Guard": true
     },
     "sys_op_lbid": {
       "Kind": "NativeContext",
-      "Sql": "SELECT COUNT(DISTINCT SYS_OP_LBID((SELECT object_id FROM user_objects WHERE object_name='REPLAY_K_IDX' AND object_type='INDEX'),'L',p.rowid)) FROM replay_partition p",
+      "Sql": "SELECT COUNT(DISTINCT SYS_OP_LBID({indexId},'L',p.rowid)) FROM replay_partition p",
       "Expected": "1"
     },
     "sys_op_makeoid": {
@@ -569,12 +583,13 @@
       "Expected": "1"
     },
     "sys_op_nii": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_OP_NII(anyval,ival) FROM replay_collections"
+      "Kind": "Alternative",
+      "Sql": "SELECT CASE WHEN SYS.ANYDATA.ConvertNumber(7).AccessNumber() IS NULL THEN 1 ELSE 0 END FROM dual",
+      "Expected": "0"
     },
     "sys_op_oidvalue": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_OP_OIDVALUE(replay_pk,ival,zeroarg) FROM replay_typed"
+      "Kind": "LiteralDescribe",
+      "Sql": "SELECT SYS_OP_OIDVALUE(replay_pk,MAKE_REF(replay_pk,7),1) FROM replay_pk t"
     },
     "sys_op_par": {
       "Kind": "Restricted",
@@ -622,8 +637,9 @@
       "Sql": "SELECT SYS_OP_TOSETID(collectionval) FROM replay_sets"
     },
     "sys_op_trtb": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_OP_TRTB(labelval,buflen,buflen,ival) FROM replay_typed"
+      "Kind": "Compiled",
+      "Sql": "SELECT SYS_OP_TRTB(labelval,buflen,buflen,buflen) FROM replay_typed",
+      "Expected": "abc"
     },
     "sys_op_user_ctx_jtrans": {
       "Kind": "Describe",
@@ -651,20 +667,24 @@
       "Guard": true
     },
     "sys_op_xtrowidtoobj": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_OP_XTROWIDTOOBJ(rid) FROM replay_typed"
+      "Kind": "Alternative",
+      "Sql": "SELECT CASE WHEN DBMS_ROWID.ROWID_OBJECT(rid)=(SELECT data_object_id FROM user_objects WHERE object_name='REPLAY_PARTITION' AND subobject_name='P1') THEN 1 ELSE 0 END FROM replay_typed",
+      "Expected": "1"
     },
     "sys_op_xtxt2sqlt": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_OP_XTXT2SQLT(doc,ival) FROM replay_typed"
+      "Kind": "Compiled",
+      "Sql": "SELECT SYS_OP_XTXT2SQLT(leaf,ival) FROM replay_data",
+      "Expected": "7"
     },
     "sys_optxicmp": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_OPTXICMP(doc,doc,ival) FROM replay_typed"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('if (fn:deep-equal(/r/a,/r/a)) then 1 else 0' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+      "Expected": "1"
     },
     "sys_path_reverse": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_PATH_REVERSE(rawval) FROM replay_typed"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('string-join(for $v in reverse(/r/*) return name($v),\",\")' PASSING XMLTYPE('<r><a/><b/></r>') RETURNING CONTENT) AS VARCHAR2(10)) FROM dual",
+      "Expected": "b,a"
     },
     "sys_plsql_count": {
       "Kind": "Restricted",
@@ -683,7 +703,7 @@
     },
     "sys_pxqextract": {
       "Kind": "Alternative",
-      "Sql": "SELECT val FROM replay_objects,XMLTABLE('/r/a' PASSING doc COLUMNS(val NUMBER PATH '.'))",
+      "Sql": "SELECT val FROM replay_objects r,XMLTABLE('/r/a' PASSING r.doc COLUMNS val NUMBER PATH '.') t",
       "Expected": "7"
     },
     "sys_remap_xmltype": {
@@ -699,11 +719,12 @@
     },
     "sys_row_etag": {
       "Kind": "Describe",
-      "Sql": "SELECT SYS_ROW_ETAG(etagval) FROM replay_typed"
+      "Sql": "SELECT SYS_ROW_ETAG(jsonval) FROM replay_typed"
     },
     "sys_sc_2_xmlt": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_SC_2_XMLT(blobval,ival) FROM replay_typed"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('/r/a/text()' PASSING XMLTYPE(TO_BLOB(HEXTORAW('3C723E3C613E373C2F613E3C2F723E')),873) RETURNING CONTENT) AS NUMBER) FROM dual",
+      "Expected": "7"
     },
     "sys_xmlcontains": {
       "Kind": "Alternative",
@@ -743,8 +764,9 @@
       "Sql": "SELECT SYS_XMLNODEID_GETPATHID(doc) FROM replay_typed"
     },
     "sys_xmlnodeid_getptrid": {
-      "Kind": "Describe",
-      "Sql": "SELECT SYS_XMLNODEID_GETPTRID(doc) FROM replay_typed"
+      "Kind": "Restricted",
+      "Reason": "The XML storage node identifier is unavailable from an ordinary XMLType value.",
+      "Guard": true
     },
     "sys_xmlnodeid_getrid": {
       "Kind": "Describe",
@@ -760,8 +782,9 @@
       "Expected": "hello"
     },
     "sys_xmltype2sql": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_XMLTYPE2SQL(elem) FROM replay_xquery"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('xs:string(/r/a)' PASSING doc RETURNING CONTENT) AS VARCHAR2(10)) FROM replay_objects",
+      "Expected": "7"
     },
     "sys_xor_etags": {
       "Kind": "Restricted",
@@ -775,28 +798,31 @@
       "Guard": true
     },
     "sys_xq_atomcnvchk": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_XQ_ATOMCNVCHK(labelval,ival,ival) FROM replay_typed"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('if (/r/a castable as xs:integer) then 1 else 0' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+      "Expected": "1"
     },
     "sys_xq_upkxml2sql": {
       "Kind": "Compare",
       "Sql": "SELECT SYS_XQ_UPKXML2SQL(aval,ival,ival) FROM replay_predicate"
     },
     "sys_xqbaseuri": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_XQBASEURI(elem) FROM replay_xquery"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('if (empty(fn:base-uri(/r))) then 1 else 0' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+      "Expected": "1"
     },
     "sys_xqcastableerrh": {
       "Kind": "Describe",
       "Sql": "SELECT SYS_XQCASTABLEERRH(doc,labelval) FROM replay_typed"
     },
     "sys_xqdocuri": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_XQDOCURI(docnode) FROM replay_xquery"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('if (empty(fn:document-uri(.))) then 1 else 0' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+      "Expected": "0"
     },
     "sys_xqerr": {
       "Kind": "Describe",
-      "Sql": "SELECT SYS_XQERR(doc,doc,doc) FROM replay_typed"
+      "Sql": "SELECT SYS_XQERR(doc,labelval,doc) FROM replay_typed"
     },
     "sys_xqerrh": {
       "Kind": "Describe",
@@ -813,7 +839,7 @@
     },
     "sys_xqextrref": {
       "Kind": "Alternative",
-      "Sql": "SELECT XMLCAST(XMLQUERY('text()' PASSING node_ref RETURNING CONTENT) AS VARCHAR2(30)) FROM replay_nodes",
+      "Sql": "SELECT XMLCAST(XMLQUERY('string(.)' PASSING node_ref RETURNING CONTENT) AS VARCHAR2(30)) FROM replay_nodes",
       "Expected": "hello"
     },
     "sys_xqfnpredtruth": {
@@ -823,8 +849,9 @@
       "Wrapper": "SELECT CASE WHEN {call} THEN 1 ELSE 0 END FROM replay_predicate"
     },
     "sys_xqfnroot": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_XQFNROOT(elem) FROM replay_xquery"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('fn:root(.)/r/a/text()' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+      "Expected": "7"
     },
     "sys_xqftcontain": {
       "Kind": "Restricted",
@@ -845,12 +872,14 @@
       "Expected": "8"
     },
     "sys_xqinspfx": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_XQINSPFX(doc,prefixval) FROM replay_typed"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('fn:count(fn:in-scope-prefixes(/*)[.=\"p\"])' PASSING nsnode RETURNING CONTENT) AS NUMBER) FROM replay_typed",
+      "Expected": "1"
     },
     "sys_xqlang": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_XQLANG(langval) FROM replay_typed"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('if (fn:lang(\"en\",/r)) then 1 else 0' PASSING XMLTYPE('<r xml:lang=\"en\"/>') RETURNING CONTENT) AS NUMBER) FROM dual",
+      "Expected": "1"
     },
     "sys_xqmknoderef": {
       "Kind": "Alternative",
@@ -858,8 +887,9 @@
       "Expected": "hello"
     },
     "sys_xqnsp4pfx": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_XQNSP4PFX(prefixval,nsnode) FROM replay_typed"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('fn:namespace-uri-for-prefix(\"p\",/*)' PASSING nsnode RETURNING CONTENT) AS VARCHAR2(30)) FROM replay_typed",
+      "Expected": "urn:test"
     },
     "sys_xqreplace": {
       "Kind": "Alternative",
@@ -867,8 +897,9 @@
       "Expected": "9"
     },
     "sys_xqrslvqnm": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_XQRSLVQNM(qnameval,nsnode) FROM replay_typed"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('fn:local-name-from-QName(fn:resolve-QName(\"p:r\",/*))' PASSING nsnode RETURNING CONTENT) AS VARCHAR2(30)) FROM replay_typed",
+      "Expected": "r"
     },
     "sys_xqryenvpget": {
       "Kind": "Restricted",
@@ -881,8 +912,9 @@
       "Guard": true
     },
     "sys_xqseqtypmatch": {
-      "Kind": "Compare",
-      "Sql": "SELECT SYS_XQSEQTYPMATCH(aval) FROM replay_predicate"
+      "Kind": "Alternative",
+      "Sql": "SELECT XMLCAST(XMLQUERY('if (/r/a instance of element()) then 1 else 0' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+      "Expected": "1"
     },
     "sys_xqxform": {
       "Kind": "Alternative",

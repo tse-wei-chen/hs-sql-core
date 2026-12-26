@@ -1,5 +1,5 @@
-import {checkRecovery} from './check-recovery.mjs'
-import {checkReplay,attachEvidence,summarizeReplay} from './check-replay.mjs'
+import {checkRecovery,summarizeChecks} from './check-recovery.mjs'
+import {checkReplay,attachEvidence,summarizeReplay,attachSqliteBuild} from './check-replay.mjs'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {reviewOracle} from './review-oracle.mjs'
@@ -172,7 +172,7 @@ writeFileSync(out+'summary.json',JSON.stringify(summary,null,2)+'\n')
 // A successful read, checked cardinality and checked scalar are distinct proofs.
 const baseline = JSON.parse(readFileSync('docs/native-inventory/live-replay.json','utf8'))
 const replayFixtures = JSON.parse(readFileSync(new URL('./replay.json',import.meta.url)))
-const replaySummary = {}, recoverySummary = {}
+const replaySummary = {}, recoverySummary = {}, checks = {}
 for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   const rows = read('artifacts/ci-live/live-'+provider+'/'+provider+'.replay.jsonl')
   checkReplay(provider,snapshot.results,replayFixtures[provider],rows)
@@ -189,14 +189,19 @@ for (const [provider, snapshot] of Object.entries(baseline.providers)) {
       {input:'Ashcraft',value:'A226'}, {input:'',value:'?000'}
     ])
     soundex.alternateBuild = alternate
+    attachSqliteBuild(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Sqlite/Sqlite.optional.json')))
   }
   const observations = read('artifacts/ci-live/live-'+provider+'/'+provider+'.recovery.jsonl')
   recoverySummary[provider] = checkRecovery(provider,replayFixtures[provider],rows,observations)
+  checks[provider] = summarizeChecks(rows)
   console.log(provider,'recovery',recoverySummary[provider])
   console.log(provider,'replay coverage',coverage)
   writeFileSync(out+provider+'.replay.jsonl',rows.map(row=>JSON.stringify(row)).join('\n')+'\n')
 }
 
+assert.equal(Object.values(checks).flatMap(Object.values).reduce((a,b)=>a+b,0),834)
+console.table(checks)
+writeFileSync(out+'checks.json',JSON.stringify(checks,null,2)+'\n')
 writeFileSync(out+'recovery-summary.json',JSON.stringify(recoverySummary,null,2)+'\n')
 writeFileSync(out+'replay-summary.json',JSON.stringify(replaySummary,null,2)+'\n')
 

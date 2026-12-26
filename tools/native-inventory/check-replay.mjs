@@ -152,3 +152,23 @@ export function summarizeReplay(provider, rows) {
   }
   return counts
 }
+
+const optional = JSON.parse(readFileSync(new URL('./sqlite-optional.json',import.meta.url)))
+export function attachSqliteBuild(rows, evidence) {
+  const source = '2024-05-23 13:25:27 96c92aba00c8375bc32fafcdf12429c58bd8aabfcadab6683e35bbb9cdebf19e'
+  assert.equal(evidence.source,source,'wrong SQLite test build')
+  const absent = rows.filter(r=>r.status==='NotInPragma')
+  const names = Object.keys(optional).sort()
+  assert.deepEqual(absent.map(r=>r.name).sort(),names,'changed SQLite registry')
+  assert.deepEqual(Object.keys(evidence.observations).sort(),names,'missing SQLite test build command')
+  for (const row of absent) {
+    const {name} = row
+    const [input,expected] = optional[name]
+    const observation = evidence.observations[name]
+    assert.equal(row.provider,'Sqlite',name)
+    assert.equal(observation.sql.replaceAll('"','').replaceAll(', ', ',').toUpperCase(),input.toUpperCase(),name)
+    assert.equal(observation.rows,1,name)
+    assert.equal(observation.actual,expected,name)
+    row.alternateBuild = {source,input,...observation}
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "affinity": ["SELECT AFFINITY(v) FROM samples", "integer"],
+  "datedebug": ["SELECT DATEDEBUG(d) FROM samples", "{iJD:212570827200000,Y:2024,M:1,D:1,h:0,m:0,tz:0,s:0.000,validJD:1,validYMS:1,validHMS:0,nFloor:0,rawS:0,isError:0,useSubsec:0,isUtc:0,isLocal:0}"],
+  "expr_compare": ["SELECT EXPR_COMPARE(v,other) FROM samples", 2],
+  "expr_implies_expr": ["SELECT EXPR_IMPLIES_EXPR(v,v) FROM samples", 1],
+  "fpdecode": ["SELECT FPDECODE(r,v,v) FROM samples", "+125/1"],
+  "implies_nonnull_row": ["SELECT IMPLIES_NONNULL_ROW(v,v) FROM samples", 1],
+  "json_parse": ["SELECT JSON_PARSE(j) FROM samples", "    0: 0c  <-- object, 0 bytes\n"],
+  "sqlite_crypt": ["SELECT LENGTH(SQLITE_CRYPT(payload,emptyval)) FROM samples", 15],
+  "sqlite_offset": ["SELECT SQLITE_OFFSET(v) FROM samples", 8156],
+  "unknown": ["SELECT UNKNOWN(v) FROM samples", null]
+}

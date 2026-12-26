@@ -33,6 +33,8 @@ Table clauses are query-only and require matching source and target dialects. Th
 
 The inventory workflow exercises the 834 historical pairs on disposable servers. Check the latest `native-comparison` artifact for `replay-summary.json` and per-name `*.replay.jsonl` results. The checked-in [snapshot](live-replay.md) records the run linked there.
 
+Use `checks.json` in the same artifact for a count of all 834 pairs after follow-up checks. Each pair appears in one category. The primary evidence and any negative controls remain in `*.replay.jsonl`. The comparator lists all failing follow-ups for a provider in a single run. Missing results, differences between literal and rendered queries, unexpected engine errors and incorrect values fail the job.
+
 | Result | What was checked |
 |---|---|
 | Verified | The compiled call returned the expected scalar. |
@@ -53,10 +55,14 @@ PostgreSQL uses a nonempty WAL summary, a collated B-tree, and one OID allocatio
 [Recovery inputs](../../tools/native-inventory/recovery.json) cover 190 Oracle, six PostgreSQL, two Firebird and one SQLite case. Compare the original and the follow-up side by side in each `*.replay.jsonl` row. The follow-up is in `recovery` and has its own `recovery-summary.json`. The original status and the exact negative controls are retained.
 
 * The target profile is checked before a diagnostic projection. A nonempty `targetRejection` means the versioned compiler and the matrix rejected the call even with its name enabled. In those cases the historical control uses an unversioned grammar profile to obtain the SQL for comparison. SQLite uses the separate SOUNDEX-enabled build profile for this projection.
-* `Compiled` checks one value, sometimes inside the required SQL context. `Compare` checks a typed projection against its direct SQL equivalent. `Describe` and `LiteralDescribe` only parse and describe. The latter admits just two fixed path-literal projections. Context, owner, and alternate build checks link to their respective evidence.
+* `Compiled` checks one value, sometimes inside the required SQL context. `Compare` checks a typed projection against its direct SQL equivalent. `Describe` and `LiteralDescribe` only parse and describe. The latter admits fixed projections listed in `OraclePairReplay.DescribeLiteral` for SQL grammar requiring literal operands. Context, owner, and alternate build checks link to their respective evidence.
 * `Alternative` and `CompiledAlternative` check a specific example with other SQL operations. These include numeric JSON arrays, unsigned 32-bit rotations over a BIGINT, and exact ACL array element changes. These examples establish neither general equivalence nor support for a missing function. No automatic substitution is performed.
 * `Restricted` requires a compiler rejection and independent server evidence. Unimplemented operations, unsupported calling conventions and missing owner contexts cannot pass as scalar values.
-* Only the disposable FREEPDB1 workflow opts into a temporary DBMS_DST prepare window. A finally block closes a window opened by this run. No upgrade is performed. For Oracle 23.26, `ORACLE_DST_PREPARE=1` attests that the window exists. For SQLite, `SQLITE_SOUNDEX=1` attests registration. Both require the individual native name setting as well.
+* The disposable Oracle 23.26.3 database supplies its newer zone file to a separate test database running Oracle 23.26.0. During the temporary DBMS_DST prepare window, `ORA_DST_AFFECTED` and `ORA_DST_ERROR` must return zero for the fixed UTC timestamp. [ORA_DST_CONVERT](https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/ORA_DST_CONVERT.html) must reject the same input with ORA-30092 during preparation. The job requires a newer zone file, verifies the actual server version and closes the window in a finally block without upgrading. These scalar checks are reported separately as `AlternateRelease`. For Oracle 23.26, `ORACLE_DST_PREPARE=1` attests that a prepare window exists. Conversion requires `ORACLE_DST_UPGRADE=1` during an actual upgrade. For SQLite, `SQLITE_SOUNDEX=1` attests registration. Both require the individual native name setting as well.
+
+### SQLite optional functions
+
+The bundled build must still reject the ten missing names. A separate [test shell](../../tools/native-inventory/build-sqlite-optional.sh) is built from the pinned SQLite 3.46.0 source revision with debug, offset, unknown-function and user-authentication options. Internal test functions are enabled only on that shell. The runner executes the [compiler projections](../../tools/native-inventory/sqlite-optional.json) on a fixed one-row database, checks the source identifier, row count and values, and records them in `Sqlite.optional.json`. The user-authentication fixture checks the result length on synthetic data. The shell is discarded at the end of the job. These ten results and the separate SOUNDEX check are grouped under `AlternateBuild`.
 
 ## Opt-in compiler coverage (2026-12-26.7)
 

@@ -34,20 +34,21 @@ internal static class RecoveryReplay
     }
 
     public static async Task Run(DbConnection db, SqlAgentToolType provider, Version release,
-        string version, Dictionary<string, Plan> plans)
+        Dictionary<string, Plan> plans)
     {
         var results = new List<string>();
-        async Task Test(string name, Plan plan, string? unavailable = null)
+        async Task Test(DbConnection target, string name, Plan plan)
         {
-            string? sql = null, executed = null, actual = null, error = unavailable;
+            string? sql = null, executed = null, actual = null, error = null;
             OraclePairReplay.Comparison? pair = null;
             OraclePairReplay.Observation? description = null;
+            int? indexId = null;
             int rows = 0;
-            if (error == null && plan.Sql is string input)
+            if (plan.Sql is string input)
             {
                 if (!input.StartsWith("SELECT ", StringComparison.Ordinal) || input.Contains(';'))
                     throw new InvalidDataException(name);
-                await using var command = db.CreateCommand();
+                await using var command = target.CreateCommand();
                 command.CommandTimeout = 15;
                 if (plan.Kind is "Compiled" or "CompiledAlternative" or "Dst" or "Compare" or "Describe")
                 {
@@ -69,18 +70,28 @@ internal static class RecoveryReplay
                     }
                 }
                 executed = Wrap(name, sql ?? input, plan.Wrapper);
+                if (name == "sys_op_lbid" && plan.Kind == "NativeContext")
+                {
+                    // The index number is a grammar literal. A bind or a scalar
+                    // subquery is rejected, and object IDs vary across installs.
+                    command.CommandText = "SELECT object_id FROM user_objects WHERE object_name='REPLAY_K_IDX' AND object_type='INDEX'";
+                    int id = Convert.ToInt32(await command.ExecuteScalarAsync(), CultureInfo.InvariantCulture);
+                    if (id <= 0 || !executed.Contains("{indexId}")) throw new InvalidDataException(name);
+                    indexId = id;
+                    executed = executed.Replace("{indexId}", id.ToString(CultureInfo.InvariantCulture));
+                }
                 if (plan.Kind is "Compare" or "Describe")
                 {
                     if (provider != SqlAgentToolType.Oracle || command.Parameters.Count != 0 || sql != executed)
                         throw new InvalidDataException(input);
-                    pair = await OraclePairReplay.Run(db, name, plan.Kind, input, executed);
+                    pair = await OraclePairReplay.Run(target, name, plan.Kind, input, executed);
                     if (pair.Direct != pair.Compiled) throw new InvalidDataException("Unequal typed projections " + name);
                     rows = pair.Compiled.Rows;
                     error = pair.Compiled.Error;
                 }
                 else if (plan.Kind == "LiteralDescribe")
                 {
-                    description = await OraclePairReplay.DescribePath(db, name, executed);
+                    description = await OraclePairReplay.DescribeLiteral(target, name, executed);
                     error = description.Error;
                 }
                 else
@@ -100,51 +111,67 @@ internal static class RecoveryReplay
                     catch (DbException e) { error = e.Message.Split('\n')[0].TrimEnd(); }
                 }
             }
-            if (db.State != System.Data.ConnectionState.Open) throw new InvalidOperationException(name);
+            if (target.State != System.Data.ConnectionState.Open) throw new InvalidOperationException(name);
             Console.WriteLine($"RECOVERY {provider} {name} {plan.Kind} {rows} {actual} {error}");
-            results.Add(JsonSerializer.Serialize(new {provider=provider.ToString(),version,name,plan,sql,executed,
-                actual,error,rows,pair,description}));
+            results.Add(JsonSerializer.Serialize(new {provider=provider.ToString(),version=target.ServerVersion,name,plan,sql,executed,
+                actual,error,rows,pair,description,indexId}));
         }
-        foreach (var (name,plan) in plans.Where(p => p.Value.Kind != "Dst")) await Test(name,plan);
+        foreach (var (name,plan) in plans.Where(p => p.Value.Kind != "Dst")) await Test(db,name,plan);
         if (provider == SqlAgentToolType.Oracle)
         {
-            // Only opt in on the disposable workflow database. No upgrade is run.
-            string? problem = null;
-            bool opened = false;
-            await using var command = db.CreateCommand();
+            // The catalog image already uses its newest zone file. Use a second
+            // disposable PDB on the same release line with an older primary file.
+            if (Environment.GetEnvironmentVariable("INVENTORY_DISPOSABLE_DST") != "1")
+                throw new InvalidOperationException("Expected disposable DST database");
+            await using var dst = new OracleConnection(Environment.GetEnvironmentVariable("INVENTORY_DST_CONNECTION"));
+            await dst.OpenAsync();
+            if (!dst.ServerVersion.StartsWith("23.26.", StringComparison.Ordinal))
+                throw new InvalidDataException(dst.ServerVersion);
+            await using var command = dst.CreateCommand();
             command.CommandTimeout = 30;
+            command.CommandText = """
+                DECLARE
+                  current_ver PLS_INTEGER;
+                  latest_ver PLS_INTEGER;
+                BEGIN
+                  IF SYS_CONTEXT('USERENV','CON_NAME') <> 'FREEPDB1' THEN
+                    RAISE_APPLICATION_ERROR(-20003,'Expected disposable FREEPDB1');
+                  END IF;
+                  SELECT version INTO current_ver FROM v$timezone_file;
+                  latest_ver := DBMS_DST.GET_LATEST_TIMEZONE_VERSION;
+                  IF latest_ver <= current_ver THEN
+                    RAISE_APPLICATION_ERROR(-20004,'A newer time zone file is required');
+                  END IF;
+                  DBMS_DST.BEGIN_PREPARE(latest_ver);
+                END;
+                """;
+            await command.ExecuteNonQueryAsync();
             try
             {
-                if (Environment.GetEnvironmentVariable("INVENTORY_DISPOSABLE_DST") != "1")
-                    problem = "No disposable DST prepare window";
-                else
+                command.CommandText = """
+                    CREATE VIEW replay_typed AS SELECT
+                      TO_TIMESTAMP_TZ('2024-01-03 12:34:56 UTC','YYYY-MM-DD HH24:MI:SS TZR') stampval FROM dual
+                    """;
+                await command.ExecuteNonQueryAsync();
+                // CONVERT is upgrade-only. Verify that prepare does not grant
+                // that capability, even though the secondary file is loaded.
+                command.CommandText = "SELECT ORA_DST_CONVERT(stampval) FROM replay_typed";
+                try
                 {
-                    command.CommandText = """
-                        DECLARE
-                          current_ver PLS_INTEGER;
-                          latest_ver PLS_INTEGER;
-                        BEGIN
-                          IF SYS_CONTEXT('USERENV','CON_NAME') <> 'FREEPDB1' THEN
-                            RAISE_APPLICATION_ERROR(-20003,'Expected disposable FREEPDB1');
-                          END IF;
-                          SELECT version INTO current_ver FROM v$timezone_file;
-                          latest_ver := DBMS_DST.GET_LATEST_TIMEZONE_VERSION;
-                          DBMS_DST.BEGIN_PREPARE(CASE WHEN latest_ver > current_ver THEN latest_ver ELSE current_ver - 1 END);
-                        END;
-                        """;
-                    try { await command.ExecuteNonQueryAsync(); opened = true; }
-                    catch (OracleException ex) { problem = ex.Message.Split('\n')[0].TrimEnd(); }
+                    await command.ExecuteScalarAsync();
+                    throw new InvalidDataException("ORA_DST_CONVERT succeeded in a prepare window");
+                }
+                catch (OracleException ex) when (ex.Number == 30092)
+                {
+                    Console.WriteLine($"DST {dst.ServerVersion} ORA_DST_CONVERT rejected during prepare (ORA-30092)");
                 }
                 foreach (var (name,plan) in plans.Where(p => p.Value.Kind == "Dst"))
-                    await Test(name,plan,problem);
+                    await Test(dst,name,plan);
             }
             finally
             {
-                if (opened)
-                {
-                    command.CommandText = "BEGIN DBMS_DST.END_PREPARE; END;";
-                    await command.ExecuteNonQueryAsync();
-                }
+                command.CommandText = "BEGIN DBMS_DST.END_PREPARE; END;";
+                await command.ExecuteNonQueryAsync();
             }
         }
         File.WriteAllLines($"artifacts/native-live/{provider}.recovery.jsonl", results);

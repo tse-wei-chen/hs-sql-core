@@ -4,7 +4,7 @@
 
 This is the regression baseline before the additional [replay fixtures](../../tools/native-inventory/replay.json). The 288 names without a scalar fixture include 10 confirmed SQLite absences and 278 pending scalar calls. Of the latter, 49 Oracle contexts and six PostgreSQL callbacks already had separate successful checks.
 
-For a newer run, use `native-comparison/replay-summary.json` and the per-provider `*.replay.jsonl` files in the same artifact. [How to interpret the results](README.md#replay-checks).
+For a newer run, use `native-comparison/checks.json` for the follow-up outcomes, `replay-summary.json` for the original controls and `*.replay.jsonl` for both results by name. [How to interpret the results](README.md#replay-checks).
 
 | Engine | Pairs | Scalar checked | Row count checked | Execution only | Attempted without passing | No fixture |
 |---|---:|---:|---:|---:|---:|---:|
@@ -27,7 +27,7 @@ Row count checks assert exact cardinality or a minimum for variable system catal
 
 SYS_ groups names by spelling only. None of these cases counts as passing. Never submit the historical assessment inputs as a batch.
 
-## Remaining failures
+## Failures at this baseline
 
 - Postgres · 0A000: aclinsert is no longer supported (1) `aclinsert`
 - Postgres · 0A000: aclremove is no longer supported (1) `aclremove`

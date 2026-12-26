@@ -356,6 +356,18 @@ internal static class NativeReplay
                   SYS.ANYDATA.ConvertNumber(7) anyval, SYS.ODCINUMBERLIST(1,2) listval,
                   MDSYS.SDO_GEOMETRY(2001,NULL,MDSYS.SDO_POINT_TYPE(1,2,NULL),NULL,NULL) geom FROM dual
                 """);
+            await Setup("""
+                CREATE VIEW replay_data AS SELECT 1 ival, CAST('abc' AS VARCHAR2(32)) txt,
+                  XMLTYPE('<a>7</a>') leaf, HEXTORAW('4142') rawval,
+                  SYS.ANYDATA.ConvertNumber(7) anyval,
+                  MDSYS.SDO_GEOMETRY(2001,NULL,MDSYS.SDO_POINT_TYPE(1,2,NULL),NULL,NULL) geom,
+                  MDSYS.SDO_DIM_ARRAY(MDSYS.SDO_DIM_ELEMENT('X',0,100,0.01),MDSYS.SDO_DIM_ELEMENT('Y',0,100,0.01)) dims
+                FROM dual
+                """);
+            await Setup("""
+                CREATE TABLE replay_physical TABLESPACE users AS SELECT DATE '2024-01-03' dval,
+                  CAST('abc' AS VARCHAR2(32)) txt, JSON('{"a":"abc"}') jval FROM dual
+                """);
             await Setup("CREATE VIEW replay_predicate AS SELECT aval,65 posval,1 ival,CAST(NULL AS VARCHAR2(1)) emptyval FROM replay_codes");
         }
         if (provider == "Firebird")
@@ -368,6 +380,22 @@ internal static class NativeReplay
         }
         if (provider == "Sqlite")
         {
+            // These names are absent from the bundled build. Compile for the
+            // exact, separately built source revision used by the test shell.
+            var optional = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+                File.ReadAllText("tools/native-inventory/sqlite-optional.json"))!;
+            var commands = new Dictionary<string, string>();
+            foreach (var (name, spec) in optional)
+            {
+                var profile = new SqlProviderCapabilityProfile(dialect, new Version(3,46,0), null, null,
+                    new Dictionary<string,string> { ["NATIVE_" + name.ToUpperInvariant()] = "1" });
+                var document = SqlDocument.ParseQuery(spec[0].GetString()!, dialect);
+                var command = SqlCoreFacade.CompileQuery(document, dialect,
+                    new SqlPlanValidationContext("sqlite-optional"), new SqlExecutionPlanPolicy(), profile);
+                if (command.Parameters.Length != 0) throw new InvalidDataException(name);
+                commands.Add(name, command.Sql);
+            }
+            File.WriteAllText("artifacts/native-live/Sqlite.optional-sql.json", JsonSerializer.Serialize(commands));
             await using (var catalog = db.CreateCommand())
             {
                 catalog.CommandText = "SELECT name FROM pragma_function_list";
@@ -627,6 +655,8 @@ internal static class NativeReplay
             await Setup("SELECT pg_drop_replication_slot('replay_slot')");
         }
         File.WriteAllLines($"artifacts/native-live/{provider}.replay.jsonl", results);
-        await RecoveryReplay.Run(db, dialect, release, version, recovery);
+        if (provider == "Oracle")
+            await Setup("CREATE SEARCH INDEX replay_json_idx ON replay_physical(jval) FOR JSON");
+        await RecoveryReplay.Run(db, dialect, release, recovery);
     }
 }

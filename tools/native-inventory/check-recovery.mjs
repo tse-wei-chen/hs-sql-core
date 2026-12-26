@@ -21,7 +21,9 @@ export function checkPlan(provider, name, plan, original) {
     assert(!wrapper && expected==null && sql!==original.Sql,id+' unchanged or wrapped projection')
     if (original.Mode==='Describe') assert.equal(kind,'Describe',id+' unsafe execution')
   } else if (kind==='LiteralDescribe') {
-    assert(['json_textcontains2','sys_ctx_contains2'].includes(name) && !wrapper && expected==null,id)
+    assert(provider==='Oracle' && original.Mode==='Describe' && !wrapper && expected==null,id)
+    assert(sql.startsWith('SELECT '+name.toUpperCase()+'('),id+' unexpected literal projection')
+    assert.equal(sql,plans.Oracle[name]?.Sql,id+' unreviewed literal projection')
   } else {
     assert.equal(typeof expected,'string',id+' missing expected result')
     if (kind.endsWith('Alternative')) {
@@ -33,11 +35,25 @@ export function checkPlan(provider, name, plan, original) {
 export function checkRecovery(provider, fixtures, rows, observations, cases=plans[provider]) {
   const result = {}, byName = new Map(rows.map(row=>[row.name,row]))
   assert.deepEqual(observations.map(r=>r.name).sort(),Object.keys(cases).sort(),provider+' recovery inventory changed')
+  const errors = []
   for (const item of observations) {
+    try { check(item) }
+    catch (e) {
+      if (!(e instanceof assert.AssertionError)) throw e
+      errors.push(e.message)
+    }
+  }
+  if (errors.length) assert.fail(provider+' recovery failures ('+errors.length+')\n'+errors.join('\n'))
+  return result
+
+  function check(item) {
     const {name,plan,sql,executed,actual,rows:count,error,pair,description} = item
     const row = byName.get(name), id=provider+'.'+name
-    assert(row && item.provider===provider && row.version===item.version,id+' mismatched target')
+    assert(row && item.provider===provider,id+' mismatched target')
     const {Kind:kind,Sql:input,Wrapper:wrapper,Expected:expected,Guard:guard} = cases[name]
+    if (kind==='Dst') {
+      assert(provider==='Oracle' && row.version==='23.26.3.0.0' && item.version==='23.26.0.0.0',id+' wrong DST target')
+    } else assert.equal(item.version,row.version,id+' mismatched release')
     checkPlan(provider,name,cases[name],fixtures[name])
     assert.deepEqual(plan,{Kind:kind,Sql:input??null,Wrapper:wrapper??null,Expected:expected??null,
       Guard:guard??false,Reason:cases[name].Reason??null},id+' stale plan')
@@ -49,7 +65,12 @@ export function checkRecovery(provider, fixtures, rows, observations, cases=plan
         assert(sql?.trim(),id+' no compiled SQL')
         if (kind!=='CompiledAlternative') assert(sql.toLowerCase().includes(name+'('),id+' lost call')
       } else assert.equal(sql,null,id+' unexpected compiled claim')
-      const base=sql??input
+      let base=sql??input
+      if (name==='sys_op_lbid' && kind==='NativeContext') {
+        assert.equal(provider,'Oracle')
+        assert(Number.isSafeInteger(item.indexId) && item.indexId>0 && base.includes('{indexId}'),id+' invalid index ID')
+        base=base.replace('{indexId}',String(item.indexId))
+      } else assert(item.indexId==null,id+' unexpected index ID')
       const start=base.toLowerCase().indexOf(name+'(')
       const call=base.slice(start,base.indexOf(')',start)+1)
       assert.equal(executed,wrapper?.replace('{sql}',base).replace('{call}',call)??base,id+' substituted command')
@@ -75,7 +96,7 @@ export function checkRecovery(provider, fixtures, rows, observations, cases=plan
         if (kind==='Compare') outcome='RowCountChecked'
         else {
           assert.equal(actual,expected,id+' wrong scalar')
-          outcome=kind==='Dst'?'Compiled':kind
+          outcome=kind==='Dst'?'AlternateRelease':kind
         }
       }
     } else {
@@ -90,5 +111,31 @@ export function checkRecovery(provider, fixtures, rows, observations, cases=plan
     row.recovery={...item,outcome}
     result[outcome]=(result[outcome]??0)+1
   }
-  return result
+}
+
+// Count each historical pair once. Keep successful alternatives, descriptions
+// and exact negative controls outside the native execution totals.
+export function summarizeChecks(rows) {
+  const counts = {}
+  for (const row of rows) {
+    const {name,provider,coverage,recovery,alternateBuild} = row
+    let check = coverage
+    if (coverage==='ExecutionFailed' || coverage==='DescribeRejected') {
+      assert(recovery?.outcome,provider+'.'+name+' missing follow-up')
+      check = recovery.outcome
+      if (check==='Compiled') check = 'Verified'
+      if (check==='Owner') check = 'OwnerVerified'
+      if (check==='Context' || check==='NativeContext') check = 'ContextVerified'
+      if (check==='NativeDescribed') check = 'Described'
+    }
+    if (check==='NotInPragma' || check==='AlternateBuild') {
+      assert(provider==='Sqlite' && alternateBuild,provider+'.'+name+' missing alternate build')
+      check = 'AlternateBuild'
+    }
+    assert(['Verified','RowCountChecked','ContextVerified','OwnerVerified','AlternateBuild',
+      'Described','Alternative','CompiledAlternative','Restricted','AlternateRelease'].includes(check),
+      provider+'.'+name+' unexpected check '+check)
+    counts[check] = (counts[check]??0)+1
+  }
+  return counts
 }

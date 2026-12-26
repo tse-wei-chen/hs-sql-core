@@ -135,7 +135,7 @@ module internal InventoryCalls =
             Oracle, [1; 2], "RETAIL_QUARTER_END_DATE RETAIL_QUARTER_OF_YEAR RETAIL_QUARTER_START_DATE RETAIL_WEEK_END_DATE RETAIL_WEEK_OF_MONTH RETAIL_WEEK_OF_QUARTER RETAIL_WEEK_OF_YEAR RETAIL_WEEK_START_DATE"
             Oracle, [2], "SDO_GEOM_KEY SHARD_CHUNK_ID SHARD_CHUNK_ID_ALL_RU SUBMULTISET SYS_CHECK_PRIVILEGE"
             Oracle, [1; 2], "RETAIL_YEAR_END_DATE RETAIL_YEAR_NUMBER RETAIL_YEAR_START_DATE"
-            Oracle, [2], "SYS_CONNECT_BY_PATH SYS_DM_RXFORM_LAB SYS_DOM_COMPARE SYS_FILTER_ACLS SYS_FNMATCHES SYS_GET_ACLIDS SYS_GETTOKENID"
+            Oracle, [2], "SYS_CONNECT_BY_PATH SYS_DOM_COMPARE SYS_FILTER_ACLS SYS_FNMATCHES SYS_GET_ACLIDS SYS_GETTOKENID"
             Oracle, [2], "SYS_OP_CEG SYS_OP_COUNTCHG SYS_OP_CSX_PATCH SYS_OP_DISTINCT SYS_OP_DV_CHECK SYS_OP_IIX SYS_OP_ITR SYS_OP_KEY_VECTOR_USE"
             Oracle, [2], "SYS_OP_NII SYS_OP_PIVOT SYS_OP_VECAND SYS_OP_VECBIT SYS_OP_VECOR SYS_OP_VECTOR_POS_GET SYS_OP_VECXOR SYS_OP_XPTHATG"
             Oracle, [2], "SYS_OP_XPTHOP SYS_OP_XTXT2SQLT SYS_REMAP_XMLTYPE SYS_SC_2_XMLT SYS_XMLINSTR SYS_XQ_NRNG SYS_XQCASTABLEERRH SYS_XQCODEPEQ"
@@ -167,7 +167,7 @@ module internal InventoryCalls =
             Oracle, [3], "SYS_ET_BLOB_TO_IMAGE SYS_GET_COL_ACLIDS SYS_OP_CONVERT SYS_OP_CSCONV SYS_OP_CSCONVTEST SYS_OP_INTERVAL_HIGH_BOUND SYS_OP_KEY_VECTOR_CREATE SYS_OP_OIDVALUE"
             Oracle, [3], "SYS_OPTXICMP SYS_XQ_ASQLCNV SYS_XQ_ATOMCNVCHK SYS_XQ_PKSQL2XML SYS_XQ_UPKXML2SQL SYS_XQERR"
             Oracle, [3], "SYS_XQINDXOF SYS_XQSEQINSB SYS_XQSEQSUB SYS_XQTOKENIZE"
-            Oracle, [2; 3], "SYS_FNREPLACE TO_TIME"
+            Oracle, [2; 3], "SYS_DM_RXFORM_LAB SYS_FNREPLACE TO_TIME"
             Oracle, [2; 3], "XMLPATCH TO_TIME_TZ"
             Oracle, [1; 2; 3], "XMLISVALID"
             Oracle, [5], "DATAOBJ_TO_MAT_PARTITION DATAOBJ_TO_PARTITION SYS_DM_RXFORM_CHR SYS_DM_RXFORM_NUM SYS_XMLCONV"
@@ -232,9 +232,10 @@ module internal InventoryCalls =
                 name + " is absent from Firebird 5.0 SQL. Use explicit shifts and a width mask."
             | SqlAgentToolType.Oracle, v, _ when v.Major = 23 && v.Minor = 26 ->
                 match name with
-                | "ORA_DST_AFFECTED" | "ORA_DST_CONVERT" | "ORA_DST_ERROR" ->
-                    if target.GetSessionSetting("ORACLE_DST_PREPARE") = "1" then null
-                    else name + " requires ORACLE_DST_PREPARE=1 during a DBMS_DST prepare window."
+                | "ORA_DST_AFFECTED" | "ORA_DST_ERROR" | "ORA_DST_CONVERT" when target.GetSessionSetting("ORACLE_DST_UPGRADE") = "1" -> null
+                | "ORA_DST_CONVERT" -> name + " requires ORACLE_DST_UPGRADE=1 during a DBMS_DST upgrade window."
+                | "ORA_DST_AFFECTED" | "ORA_DST_ERROR" when target.GetSessionSetting("ORACLE_DST_PREPARE") <> "1" ->
+                    name + " requires an active DBMS_DST prepare or upgrade window."
                 | "ARRAY_AGG" | "ARRAY_APPEND" | "ARRAY_CAT" | "ARRAY_COMPACT" | "ARRAY_COMPARE"
                 | "ARRAY_CONSTRUCT" | "ARRAY_CONSTRUCT_COMPACT" | "ARRAY_CONTAINS" | "ARRAY_DISTINCT"
                 | "ARRAY_EXCEPT" | "ARRAY_FLATTEN" | "ARRAY_GENERATE_RANGE" | "ARRAY_INSERT"
@@ -256,13 +257,12 @@ module internal InventoryCalls =
                 | "SYS_OP_PIVOT" | "SYS_OP_DENSE_RANKM" | "SYS_OP_RANKM" | "SYS_OP_PERCENT_RANKM"
                 | "SYS_OP_FIRSTM" | "SYS_OP_CUME_DISTM" | "SYS_ROW_DELTA" ->
                     name + " is not a standalone Oracle 23.26 scalar. Use the owning SQL operation."
-                | "JSON_MKMVI" | "GET_MVISPEC" | "GET_MVISPECS" | "SYS_CTX_MKIVIDX"
-                | "JSON_COMMAND" | "JSON_EXECUTE" | "ORA_CONCAT_RWKEY" | "ORA_SEARCH_RWKEY"
-                | "SHD$COL$MAP" | "ORA_END_USER_CONTEXT" | "SYS_CHECK_PRIVILEGE"
-                | "SYS_OP_KEY_VECTOR_SUCCEEDED" | "SYS_OP_PAR" | "SYS_OP_PARGID"
-                | "DATAOBJ_TO_MAT_PARTITION" | "SYS_XQRYENVPGET" | "SYS_XQRYVARGET"
-                | "WITH_EXPRESSION" | "SYS_XMLI_LOC_ISTEXT" | "SYS_XMLLOCATOR_GETSVAL"
-                | "ETAG_MATCHES" | "SYS_AGG_ETAGS" | "SYS_XOR_ETAGS" | "SYS_XQFTCONTAIN" ->
+                | "JSON_MKMVI" | "GET_MVISPEC" | "GET_MVISPECS" | "JSON_COMMAND" | "JSON_EXECUTE" | "SYS_CTX_MKIVIDX" | "SYS_CTXINFOPK"
+                | "ORA_CONCAT_RWKEY" | "ORA_SEARCH_RWKEY" | "SHD$COL$MAP" | "SYS_OP_PAR" | "SYS_OP_PARGID" | "DATAOBJ_TO_MAT_PARTITION"
+                | "ORA_END_USER_CONTEXT" | "SYS_CHECK_PRIVILEGE" | "ORA_CHECK_DATA_PRIVILEGE" | "SYS_GET_ACLIDS" | "SYS_GET_COL_ACLIDS"
+                | "SYS_OP_KEY_VECTOR_SUCCEEDED" | "SYS_OP_KEY_VECTOR_CREATE" | "SYS_OP_KEY_VECTOR_PAYLOAD" | "SYS_OP_KEY_VECTOR_USE"
+                | "SYS_XQRYENVPGET" | "SYS_XQRYVARGET" | "SYS_XQFTCONTAIN" | "SYS_XMLI_LOC_ISTEXT" | "SYS_XMLLOCATOR_GETSVAL" | "SYS_XMLNODEID_GETPTRID"
+                | "ETAG_MATCHES" | "SYS_AGG_ETAGS" | "SYS_XOR_ETAGS" | "SYS_ET_BLOB_TO_IMAGE" | "WITH_EXPRESSION" ->
                     name + " has no verified standalone signature for the modeled Oracle 23.26 arity."
                 | _ -> null
             | _ -> null

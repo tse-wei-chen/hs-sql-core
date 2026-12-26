@@ -1,7 +1,7 @@
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {checkReplay,attachEvidence,summarizeReplay} from './check-replay.mjs'
+import {checkReplay,attachEvidence,summarizeReplay,attachSqliteBuild} from './check-replay.mjs'
 
 const fixture = {Sql:'SELECT F()',Expected:'7'}
 const row = {provider:'Test',name:'f',input:fixture.Sql,sql:fixture.Sql,rows:1,status:'Verified'}
@@ -177,4 +177,18 @@ test('Oracle rejections require the exact name, input, mode, version and server 
       assert.throws(()=>run({comparison:{Mode:mode,Compiled:other,Direct:other}}),/changed column type/)
     }
   }
+})
+
+test('SQLite optional build checks exact projections, actual NULL, versions and cardinality',()=>{
+  const cases = JSON.parse(readFileSync(new URL('./sqlite-optional.json',import.meta.url)))
+  const rows = Object.keys(cases).map(name=>({provider:'Sqlite',name,status:'NotInPragma'}))
+  const source = '2024-05-23 13:25:27 96c92aba00c8375bc32fafcdf12429c58bd8aabfcadab6683e35bbb9cdebf19e'
+  const observations = Object.fromEntries(Object.entries(cases).map(([n,[sql,actual]])=>[n,{sql,actual,rows:1}]))
+  const check = patch => attachSqliteBuild(rows,{source,observations,...patch})
+  check()
+  assert(rows.every(r=>r.alternateBuild && r.status==='NotInPragma'))
+  assert.throws(()=>check({source:'other'}))
+  assert.throws(()=>check({observations:{}}))
+  for (const patch of [{sql:'SELECT NULL'},{actual:undefined},{actual:0},{rows:0}])
+    assert.throws(()=>check({observations:{...observations,unknown:{...observations.unknown,...patch}}}))
 })

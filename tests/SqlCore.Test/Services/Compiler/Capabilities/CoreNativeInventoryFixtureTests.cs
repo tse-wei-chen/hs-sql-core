@@ -326,7 +326,7 @@ public sealed class CoreNativeInventoryFixtureTests
         const SqlAgentToolType provider = SqlAgentToolType.Oracle;
         var profile = new SqlProviderCapabilityProfile(provider, new Version(23,26), null, null,
             new Dictionary<string,string> { ["NATIVE_VECTOR_ORIGIN"] = "1" });
-        var input = SqlDocument.ParseQuery($"SELECT VECTOR_ORIGIN({args}) FROM samples", provider);
+        var input = SqlDocument.ParseQuery($"SELECT VECTOR_ORIGIN({args}) FROM samples s", provider);
         Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(input, provider,
             new SqlPlanValidationContext("native"),new SqlExecutionPlanPolicy(), profile));
     }
@@ -366,6 +366,12 @@ public sealed class CoreNativeInventoryFixtureTests
         if (name == "soundex" || name.StartsWith("ora_dst_",StringComparison.Ordinal))
         {
             settings[name == "soundex" ? "SQLITE_SOUNDEX" : "ORACLE_DST_PREPARE"] = "1";
+            if (name == "ora_dst_convert")
+            {
+                Assert.Throws<SqlCompilationException>(() => Run(new SqlProviderCapabilityProfile(provider,version,null,null,settings)));
+                settings.Remove("ORACLE_DST_PREPARE");
+                settings["ORACLE_DST_UPGRADE"] = "1";
+            }
             Assert.Contains(name+"(",Run(new SqlProviderCapabilityProfile(provider,version,null,null,settings)).Sql,
                 StringComparison.OrdinalIgnoreCase);
         }
