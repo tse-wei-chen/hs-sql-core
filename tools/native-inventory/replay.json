@@ -2,7 +2,8 @@
   "Postgres": {
     "current_query": {
       "Sql": "SELECT CURRENT_QUERY()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "getpgusername": {
       "Sql": "SELECT GETPGUSERNAME()",
@@ -10,19 +11,23 @@
     },
     "icu_unicode_version": {
       "Sql": "SELECT ICU_UNICODE_VERSION()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "inet_client_addr": {
       "Sql": "SELECT INET_CLIENT_ADDR()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "inet_client_port": {
       "Sql": "SELECT INET_CLIENT_PORT()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "inet_server_addr": {
       "Sql": "SELECT INET_SERVER_ADDR()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "inet_server_port": {
       "Sql": "SELECT INET_SERVER_PORT()",
@@ -34,155 +39,192 @@
     },
     "pg_available_extension_versions": {
       "Sql": "SELECT PG_AVAILABLE_EXTENSION_VERSIONS()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_available_extensions": {
       "Sql": "SELECT PG_AVAILABLE_EXTENSIONS()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_available_wal_summaries": {
       "Sql": "SELECT PG_AVAILABLE_WAL_SUMMARIES()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_config": {
       "Sql": "SELECT PG_CONFIG()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_control_checkpoint": {
       "Sql": "SELECT PG_CONTROL_CHECKPOINT()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_control_init": {
       "Sql": "SELECT PG_CONTROL_INIT()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_control_recovery": {
       "Sql": "SELECT PG_CONTROL_RECOVERY()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_control_system": {
       "Sql": "SELECT PG_CONTROL_SYSTEM()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_cursor": {
       "Sql": "SELECT PG_CURSOR()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_get_backend_memory_contexts": {
       "Sql": "SELECT PG_GET_BACKEND_MEMORY_CONTEXTS()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_get_catalog_foreign_keys": {
       "Sql": "SELECT PG_GET_CATALOG_FOREIGN_KEYS()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_get_keywords": {
       "Sql": "SELECT PG_GET_KEYWORDS()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_get_replication_slots": {
       "Sql": "SELECT PG_GET_REPLICATION_SLOTS()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_get_shmem_allocations": {
       "Sql": "SELECT PG_GET_SHMEM_ALLOCATIONS()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_get_wait_events": {
       "Sql": "SELECT PG_GET_WAIT_EVENTS()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_get_wal_resource_managers": {
       "Sql": "SELECT PG_GET_WAL_RESOURCE_MANAGERS()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_get_wal_summarizer_state": {
       "Sql": "SELECT PG_GET_WAL_SUMMARIZER_STATE()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_hba_file_rules": {
       "Sql": "SELECT PG_HBA_FILE_RULES()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_ident_file_mappings": {
       "Sql": "SELECT PG_IDENT_FILE_MAPPINGS()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_last_committed_xact": {
       "Sql": "SELECT PG_LAST_COMMITTED_XACT()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_listening_channels": {
       "Sql": "SELECT PG_LISTENING_CHANNELS()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_lock_status": {
       "Sql": "SELECT PG_LOCK_STATUS()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_prepared_statement": {
       "Sql": "SELECT PG_PREPARED_STATEMENT()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_prepared_xact": {
       "Sql": "SELECT PG_PREPARED_XACT()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_replication_origin_session_is_setup": {
       "Sql": "SELECT PG_REPLICATION_ORIGIN_SESSION_IS_SETUP()",
-      "Expected": null
+      "Expected": "False"
     },
     "pg_show_all_file_settings": {
       "Sql": "SELECT PG_SHOW_ALL_FILE_SETTINGS()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_show_all_settings": {
       "Sql": "SELECT PG_SHOW_ALL_SETTINGS()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_show_replication_origin_status": {
       "Sql": "SELECT PG_SHOW_REPLICATION_ORIGIN_STATUS()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_stat_get_archiver": {
       "Sql": "SELECT PG_STAT_GET_ARCHIVER()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_stat_get_backend_idset": {
       "Sql": "SELECT PG_STAT_GET_BACKEND_IDSET()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_stat_get_io": {
       "Sql": "SELECT PG_STAT_GET_IO()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_stat_get_recovery_prefetch": {
       "Sql": "SELECT PG_STAT_GET_RECOVERY_PREFETCH()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_stat_get_slru": {
       "Sql": "SELECT PG_STAT_GET_SLRU()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_stat_get_wal": {
       "Sql": "SELECT PG_STAT_GET_WAL()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_stat_get_wal_receiver": {
       "Sql": "SELECT PG_STAT_GET_WAL_RECEIVER()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_stat_get_wal_senders": {
       "Sql": "SELECT PG_STAT_GET_WAL_SENDERS()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_timezone_abbrevs": {
       "Sql": "SELECT PG_TIMEZONE_ABBREVS()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_timezone_names": {
       "Sql": "SELECT PG_TIMEZONE_NAMES()",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "generate_series": {
       "Sql": "SELECT GENERATE_SERIES(i,j) FROM replay",
@@ -201,19 +243,23 @@
     },
     "cash_words": {
       "Sql": "SELECT CASH_WORDS(amount) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "date": {
       "Sql": "SELECT DATE(stamp) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "time": {
       "Sql": "SELECT TIME(stamp) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "timetz": {
       "Sql": "SELECT TIMETZ(stamp) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "enum_first": {
       "Sql": "SELECT ENUM_FIRST(lo) FROM replay",
@@ -230,11 +276,11 @@
     },
     "enum_out": {
       "Sql": "SELECT ENUM_OUT(lo) FROM replay",
-      "Expected": null
+      "Expected": "low"
     },
     "enum_send": {
       "Sql": "SELECT ENUM_SEND(lo) FROM replay",
-      "Expected": null
+      "Expected": "6C6F77"
     },
     "enum_larger": {
       "Sql": "SELECT ENUM_LARGER(lo,hi) FROM replay",
@@ -245,20 +291,20 @@
       "Expected": "low"
     },
     "hash_range": {
-      "Sql": "SELECT HASH_RANGE(rg) FROM replay",
-      "Expected": null
+      "Sql": "SELECT HASH_RANGE(rg) = HASH_RANGE(rg2) FROM replay",
+      "Expected": "True"
     },
     "hash_range_extended": {
-      "Sql": "SELECT HASH_RANGE_EXTENDED(rg,big) FROM replay",
-      "Expected": null
+      "Sql": "SELECT HASH_RANGE_EXTENDED(rg,big) = HASH_RANGE_EXTENDED(rg2,big) FROM replay",
+      "Expected": "True"
     },
     "hash_multirange": {
-      "Sql": "SELECT HASH_MULTIRANGE(mr) FROM replay",
-      "Expected": null
+      "Sql": "SELECT HASH_MULTIRANGE(mr) = HASH_MULTIRANGE(mr2) FROM replay",
+      "Expected": "True"
     },
     "hash_multirange_extended": {
-      "Sql": "SELECT HASH_MULTIRANGE_EXTENDED(mr,big) FROM replay",
-      "Expected": null
+      "Sql": "SELECT HASH_MULTIRANGE_EXTENDED(mr,big) = HASH_MULTIRANGE_EXTENDED(mr2,big) FROM replay",
+      "Expected": "True"
     },
     "json_array_elements": {
       "Sql": "SELECT JSON_ARRAY_ELEMENTS(ja) FROM replay",
@@ -326,7 +372,7 @@
     },
     "oidvectortypes": {
       "Sql": "SELECT OIDVECTORTYPES(types) FROM replay",
-      "Expected": null
+      "Expected": "integer, text"
     },
     "pg_partition_tree": {
       "Sql": "SELECT PG_PARTITION_TREE(partid) FROM replay",
@@ -340,11 +386,12 @@
     },
     "pg_sequence_last_value": {
       "Sql": "SELECT PG_SEQUENCE_LAST_VALUE(seqid) FROM replay",
-      "Expected": null
+      "Expected": "1"
     },
     "pg_sequence_parameters": {
       "Sql": "SELECT PG_SEQUENCE_PARAMETERS(seqid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "currval": {
       "Sql": "SELECT CURRVAL(seqid) FROM replay",
@@ -352,95 +399,115 @@
     },
     "pg_snapshot_xip": {
       "Sql": "SELECT PG_SNAPSHOT_XIP(snap) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "txid_snapshot_xip": {
       "Sql": "SELECT TXID_SNAPSHOT_XIP(tsnap) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_stat_get_activity": {
       "Sql": "SELECT PG_STAT_GET_ACTIVITY(pid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_stat_get_backend_activity": {
       "Sql": "SELECT PG_STAT_GET_BACKEND_ACTIVITY(i) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_stat_get_backend_client_addr": {
       "Sql": "SELECT PG_STAT_GET_BACKEND_CLIENT_ADDR(i) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_stat_get_backend_subxact": {
       "Sql": "SELECT PG_STAT_GET_BACKEND_SUBXACT(i) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_tablespace_databases": {
       "Sql": "SELECT PG_TABLESPACE_DATABASES(spaceid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "pg_tablespace_location": {
       "Sql": "SELECT PG_TABLESPACE_LOCATION(spaceid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_xact_status": {
       "Sql": "SELECT PG_XACT_STATUS(xidval) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "txid_status": {
       "Sql": "SELECT TXID_STATUS(big) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "row_to_json": {
-      "Sql": "SELECT ROW_TO_JSON(replay) FROM replay",
-      "Expected": null
+      "Sql": "SELECT ROW_TO_JSON(recval) FROM replay_lo",
+      "Expected": "{\"x\":7}"
     },
     "tidlarger": {
       "Sql": "SELECT TIDLARGER(tid1,tid2) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "tidsmaller": {
       "Sql": "SELECT TIDSMALLER(tid1,tid2) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ts_debug": {
       "Sql": "SELECT TS_DEBUG(cfg,'hello') FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ts_filter": {
       "Sql": "SELECT TS_FILTER(vec,weights) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ts_lexize": {
       "Sql": "SELECT TS_LEXIZE(dictid,'Hello') FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ts_parse": {
       "Sql": "SELECT TS_PARSE(parsername,'hello') FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ts_token_type": {
       "Sql": "SELECT TS_TOKEN_TYPE(parsername) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "MinimumRows": 1
     },
     "acldefault": {
       "Sql": "SELECT ACLDEFAULT(kindcode,roleid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "bpchar": {
       "Sql": "SELECT BPCHAR(bc) FROM replay",
-      "Expected": null
+      "Expected": "hello"
     },
     "varchar": {
       "Sql": "SELECT VARCHAR(vc) FROM replay",
-      "Expected": null
+      "Expected": "hello"
     },
     "varbit": {
       "Sql": "SELECT VARBIT(bits,i,yes) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "regclass": {
       "Sql": "SELECT REGCLASS(relname) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "int8_sum": {
       "Sql": "SELECT INT8_SUM(big,i) FROM replay",
@@ -456,11 +523,13 @@
     },
     "pg_isolation_test_session_is_blocked": {
       "Sql": "SELECT PG_ISOLATION_TEST_SESSION_IS_BLOCKED(pid,nums) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "current_setting": {
       "Sql": "SELECT CURRENT_SETTING('server_version_num')",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "like": {
       "Sql": "SELECT LIKE('abc','abc')",
@@ -487,39 +556,47 @@
     },
     "random_normal": {
       "Sql": "SELECT RANDOM_NORMAL()",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_extension_update_paths": {
       "Sql": "SELECT PG_EXTENSION_UPDATE_PATHS('plpgsql')",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_split_walfile_name": {
       "Sql": "SELECT PG_SPLIT_WALFILE_NAME('000000010000000000000001')",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_stat_get_progress_info": {
       "Sql": "SELECT PG_STAT_GET_PROGRESS_INFO('VACUUM')",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_stat_get_replication_slot": {
       "Sql": "SELECT PG_STAT_GET_REPLICATION_SLOT('inventory')",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_replication_origin_oid": {
       "Sql": "SELECT PG_REPLICATION_ORIGIN_OID('inventory')",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_stat_get_subscription": {
       "Sql": "SELECT PG_STAT_GET_SUBSCRIPTION(NULL)",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_stat_get_subscription_stats": {
       "Sql": "SELECT PG_STAT_GET_SUBSCRIPTION_STATS(NULL)",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "aclcontains": {
       "Sql": "SELECT ACLCONTAINS(aclarr,aclval) FROM replay",
-      "Expected": null
+      "Expected": "True"
     },
     "aclinsert": {
       "Sql": "SELECT ACLINSERT(aclarr,aclval) FROM replay",
@@ -531,83 +608,96 @@
     },
     "aclexplode": {
       "Sql": "SELECT ACLEXPLODE(aclarr) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "makeaclitem": {
       "Sql": "SELECT MAKEACLITEM(roleid,roleid,'SELECT',yes) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "in_range": {
       "Sql": "SELECT IN_RANGE(i,j,i,yes,yes) FROM replay",
-      "Expected": null
+      "Expected": "True"
     },
     "json_populate_record": {
-      "Sql": "SELECT JSON_POPULATE_RECORD(rec,jo) FROM replay",
-      "Expected": null
+      "Sql": "SELECT ROW_TO_JSON(JSON_POPULATE_RECORD(rec,jo)) FROM replay",
+      "Expected": "{\"x\":1}"
     },
     "json_populate_recordset": {
-      "Sql": "SELECT JSON_POPULATE_RECORDSET(rec,jas) FROM replay",
-      "Expected": null
+      "Sql": "SELECT ROW_TO_JSON(JSON_POPULATE_RECORDSET(rec,jas)) FROM replay",
+      "Expected": "{\"x\":1}"
     },
     "jsonb_populate_record": {
-      "Sql": "SELECT JSONB_POPULATE_RECORD(rec,bo) FROM replay",
-      "Expected": null
+      "Sql": "SELECT ROW_TO_JSON(JSONB_POPULATE_RECORD(rec,bo)) FROM replay",
+      "Expected": "{\"x\":1}"
     },
     "jsonb_populate_recordset": {
-      "Sql": "SELECT JSONB_POPULATE_RECORDSET(rec,jbs) FROM replay",
-      "Expected": null
+      "Sql": "SELECT ROW_TO_JSON(JSONB_POPULATE_RECORDSET(rec,jbs)) FROM replay",
+      "Expected": "{\"x\":1}"
     },
     "jsonb_populate_record_valid": {
       "Sql": "SELECT JSONB_POPULATE_RECORD_VALID(rec,bo) FROM replay",
-      "Expected": null
+      "Expected": "True"
     },
     "pg_identify_object": {
       "Sql": "SELECT PG_IDENTIFY_OBJECT(oidval,oidval,zeroid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_identify_object_as_address": {
       "Sql": "SELECT PG_IDENTIFY_OBJECT_AS_ADDRESS(oidval,oidval,zeroid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_get_object_address": {
       "Sql": "SELECT PG_GET_OBJECT_ADDRESS('table',objnames,objargs) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_options_to_table": {
       "Sql": "SELECT PG_OPTIONS_TO_TABLE(opts) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_stat_have_stats": {
       "Sql": "SELECT PG_STAT_HAVE_STATS('relation',dboid,oidval) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_current_logfile": {
       "Sql": "SELECT PG_CURRENT_LOGFILE() FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ts_rewrite": {
       "Sql": "SELECT TS_REWRITE(tsq,tsq,tsq) FROM replay",
-      "Expected": null
+      "Expected": "'hello'"
     },
     "similar_escape": {
       "Sql": "SELECT SIMILAR_ESCAPE('abc','!') FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_get_publication_tables": {
       "Sql": "SELECT PG_GET_PUBLICATION_TABLES('inventory_pub') FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 0
     },
     "pg_xact_commit_timestamp": {
       "Sql": "SELECT PG_XACT_COMMIT_TIMESTAMP(oldxid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_xact_commit_timestamp_origin": {
       "Sql": "SELECT PG_XACT_COMMIT_TIMESTAMP_ORIGIN(oldxid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "btequalimage": {
       "Sql": "SELECT BTEQUALIMAGE(oidval) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "btvarstrequalimage": {
       "Sql": "SELECT BTVARSTREQUALIMAGE(collid) FROM replay",
@@ -615,19 +705,22 @@
     },
     "btrecordimagecmp": {
       "Sql": "SELECT BTRECORDIMAGECMP(rec,rec) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "amvalidate": {
       "Sql": "SELECT AMVALIDATE(opid) FROM replay",
-      "Expected": null
+      "Expected": "True"
     },
     "mxid_age": {
       "Sql": "SELECT MXID_AGE(oldxid) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "currtid2": {
       "Sql": "SELECT CURRTID2(relname,tid1) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "xmlexists": {
       "Sql": "SELECT XMLEXISTS('/root' PASSING xmldoc) FROM replay",
@@ -635,45 +728,97 @@
     },
     "satisfies_hash_partition": {
       "Sql": "SELECT SATISFIES_HASH_PARTITION(hashid,j,i,i) FROM replay",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "pg_mcv_list_items": {
       "Sql": "SELECT PG_MCV_LIST_ITEMS(stxdmcv) FROM replay_mcv",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 3
+    },
+    "lo_get": {
+      "Sql": "SELECT LO_GET(loid) FROM replay_lo",
+      "Expected": "414243"
+    },
+    "lo_open": {
+      "Sql": "SELECT LO_OPEN(loid,modeval) >= 0 FROM replay_lo",
+      "Expected": "True"
+    },
+    "lo_tell": {
+      "Sql": "SELECT LO_TELL(fd) FROM replay_fd",
+      "Expected": "0"
+    },
+    "lo_tell64": {
+      "Sql": "SELECT LO_TELL64(fd) FROM replay_fd",
+      "Expected": "0"
+    },
+    "lo_lseek": {
+      "Sql": "SELECT LO_LSEEK(fd,i,zeroid) FROM replay_fd",
+      "Expected": "1"
+    },
+    "lo_lseek64": {
+      "Sql": "SELECT LO_LSEEK64(fd,big,zeroid) FROM replay_fd",
+      "Expected": "1"
+    },
+    "lo_close": {
+      "Sql": "SELECT LO_CLOSE(fd) FROM replay_fd",
+      "Expected": "0"
+    },
+    "loread": {
+      "Sql": "SELECT LOREAD(fd,j) FROM replay_fd",
+      "Expected": "4142"
+    },
+    "pg_current_xact_id": {
+      "Sql": "SELECT PG_CURRENT_XACT_ID() IS NOT NULL",
+      "Expected": "True"
+    },
+    "txid_current": {
+      "Sql": "SELECT TXID_CURRENT() IS NOT NULL",
+      "Expected": "True"
+    },
+    "pg_export_snapshot": {
+      "Sql": "SELECT PG_EXPORT_SNAPSHOT() IS NOT NULL",
+      "Expected": "True"
     }
   },
   "Oracle": {
     "approx_count_distinct_detail": {
       "Sql": "SELECT APPROX_COUNT_DISTINCT_DETAIL(1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "checksum": {
       "Sql": "SELECT CHECKSUM(1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "bitmap_construct_agg": {
       "Sql": "SELECT BITMAP_CONSTRUCT_AGG(1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "boolean_and_agg": {
       "Sql": "SELECT BOOLEAN_AND_AGG(flagval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "boolean_or_agg": {
       "Sql": "SELECT BOOLEAN_OR_AGG(flagval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "json_value": {
-      "Sql": "SELECT JSON_VALUE('{\"a\":[1]}','$.a') FROM dual",
-      "Expected": null
+      "Sql": "SELECT JSON_VALUE('{\"a\":7}','$.a') FROM dual",
+      "Expected": "7"
     },
     "json_query": {
       "Sql": "SELECT JSON_QUERY('{\"a\":[1]}','$.a') FROM dual",
-      "Expected": null
+      "Expected": "[1]"
     },
     "json_exists": {
       "Sql": "SELECT JSON_EXISTS('{\"a\":[1]}','$.a') FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_construct": {
       "Sql": "SELECT ARRAY_CONSTRUCT(oneval,twoval) FROM replay_objects",
@@ -689,407 +834,501 @@
     },
     "json_hash": {
       "Sql": "SELECT JSON_HASH('{\"a\":1}') FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "as_json": {
       "Sql": "SELECT AS_JSON('{\"a\":1}') FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "to_iso_string": {
       "Sql": "SELECT TO_ISO_STRING(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "timestamp_to_number": {
       "Sql": "SELECT TIMESTAMP_TO_NUMBER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_month_start_date": {
       "Sql": "SELECT CALENDAR_MONTH_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "corr_k": {
       "Sql": "SELECT CORR_K(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "corr_s": {
       "Sql": "SELECT CORR_S(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "stats_crosstab": {
       "Sql": "SELECT STATS_CROSSTAB(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "stats_ks_test": {
       "Sql": "SELECT STATS_KS_TEST(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "stats_one_way_anova": {
       "Sql": "SELECT STATS_ONE_WAY_ANOVA(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "stats_t_test_indep": {
       "Sql": "SELECT STATS_T_TEST_INDEP(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "stats_t_test_indepu": {
       "Sql": "SELECT STATS_T_TEST_INDEPU(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "stats_t_test_one": {
       "Sql": "SELECT STATS_T_TEST_ONE(val,1) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "stats_t_test_paired": {
       "Sql": "SELECT STATS_T_TEST_PAIRED(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "stats_wsr_test": {
       "Sql": "SELECT STATS_WSR_TEST(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "stats_mw_test": {
       "Sql": "SELECT STATS_MW_TEST(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "stats_f_test": {
       "Sql": "SELECT STATS_F_TEST(grp,val) FROM (SELECT 1 grp, 2 val FROM dual UNION ALL SELECT 1,4 FROM dual UNION ALL SELECT 2,5 FROM dual UNION ALL SELECT 2,8 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "stats_binomial_test": {
       "Sql": "SELECT STATS_BINOMIAL_TEST(grp,1,0.5) FROM (SELECT 1 grp FROM dual UNION ALL SELECT 2 FROM dual) t",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_add_days": {
       "Sql": "SELECT CALENDAR_ADD_DAYS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_add_months": {
       "Sql": "SELECT CALENDAR_ADD_MONTHS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_add_quarters": {
       "Sql": "SELECT CALENDAR_ADD_QUARTERS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_add_weeks": {
       "Sql": "SELECT CALENDAR_ADD_WEEKS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_add_years": {
       "Sql": "SELECT CALENDAR_ADD_YEARS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_day": {
       "Sql": "SELECT CALENDAR_DAY(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_day_of_month": {
-      "Sql": "SELECT CALENDAR_DAY_OF_MONTH(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Sql": "SELECT CALENDAR_DAY_OF_MONTH(dt) FROM replay_objects",
+      "Expected": "3"
     },
     "calendar_day_of_quarter": {
-      "Sql": "SELECT CALENDAR_DAY_OF_QUARTER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Sql": "SELECT CALENDAR_DAY_OF_QUARTER(dt) FROM replay_objects",
+      "Expected": "3"
     },
     "calendar_day_of_week": {
       "Sql": "SELECT CALENDAR_DAY_OF_WEEK(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_day_of_year": {
-      "Sql": "SELECT CALENDAR_DAY_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Sql": "SELECT CALENDAR_DAY_OF_YEAR(dt) FROM replay_objects",
+      "Expected": "3"
     },
     "calendar_month": {
       "Sql": "SELECT CALENDAR_MONTH(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_month_end_date": {
       "Sql": "SELECT CALENDAR_MONTH_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_month_of_quarter": {
-      "Sql": "SELECT CALENDAR_MONTH_OF_QUARTER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Sql": "SELECT CALENDAR_MONTH_OF_QUARTER(dt) FROM replay_objects",
+      "Expected": "1"
     },
     "calendar_month_of_year": {
-      "Sql": "SELECT CALENDAR_MONTH_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Sql": "SELECT CALENDAR_MONTH_OF_YEAR(dt) FROM replay_objects",
+      "Expected": "1"
     },
     "calendar_quarter": {
       "Sql": "SELECT CALENDAR_QUARTER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_quarter_end_date": {
       "Sql": "SELECT CALENDAR_QUARTER_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_quarter_of_year": {
-      "Sql": "SELECT CALENDAR_QUARTER_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Sql": "SELECT CALENDAR_QUARTER_OF_YEAR(dt) FROM replay_objects",
+      "Expected": "1"
     },
     "calendar_quarter_start_date": {
       "Sql": "SELECT CALENDAR_QUARTER_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_week": {
       "Sql": "SELECT CALENDAR_WEEK(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_week_end_date": {
       "Sql": "SELECT CALENDAR_WEEK_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_week_of_year": {
       "Sql": "SELECT CALENDAR_WEEK_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_week_start_date": {
       "Sql": "SELECT CALENDAR_WEEK_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_year": {
       "Sql": "SELECT CALENDAR_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_year_end_date": {
       "Sql": "SELECT CALENDAR_YEAR_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "calendar_year_number": {
-      "Sql": "SELECT CALENDAR_YEAR_NUMBER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Sql": "SELECT CALENDAR_YEAR_NUMBER(dt) FROM replay_objects",
+      "Expected": "2024"
     },
     "calendar_year_start_date": {
       "Sql": "SELECT CALENDAR_YEAR_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_add_days": {
       "Sql": "SELECT FISCAL_ADD_DAYS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_add_months": {
       "Sql": "SELECT FISCAL_ADD_MONTHS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_add_quarters": {
       "Sql": "SELECT FISCAL_ADD_QUARTERS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_add_weeks": {
       "Sql": "SELECT FISCAL_ADD_WEEKS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_add_years": {
       "Sql": "SELECT FISCAL_ADD_YEARS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_day": {
       "Sql": "SELECT FISCAL_DAY(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_day_of_month": {
       "Sql": "SELECT FISCAL_DAY_OF_MONTH(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_day_of_quarter": {
       "Sql": "SELECT FISCAL_DAY_OF_QUARTER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_day_of_week": {
       "Sql": "SELECT FISCAL_DAY_OF_WEEK(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_day_of_year": {
       "Sql": "SELECT FISCAL_DAY_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_month": {
       "Sql": "SELECT FISCAL_MONTH(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_month_end_date": {
       "Sql": "SELECT FISCAL_MONTH_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_month_of_quarter": {
       "Sql": "SELECT FISCAL_MONTH_OF_QUARTER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_month_of_year": {
       "Sql": "SELECT FISCAL_MONTH_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_month_start_date": {
       "Sql": "SELECT FISCAL_MONTH_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_quarter": {
       "Sql": "SELECT FISCAL_QUARTER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_quarter_end_date": {
       "Sql": "SELECT FISCAL_QUARTER_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_quarter_of_year": {
       "Sql": "SELECT FISCAL_QUARTER_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_quarter_start_date": {
       "Sql": "SELECT FISCAL_QUARTER_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_week": {
       "Sql": "SELECT FISCAL_WEEK(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_week_end_date": {
       "Sql": "SELECT FISCAL_WEEK_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_week_of_year": {
       "Sql": "SELECT FISCAL_WEEK_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_week_start_date": {
       "Sql": "SELECT FISCAL_WEEK_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_year": {
       "Sql": "SELECT FISCAL_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_year_end_date": {
       "Sql": "SELECT FISCAL_YEAR_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_year_number": {
       "Sql": "SELECT FISCAL_YEAR_NUMBER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fiscal_year_start_date": {
       "Sql": "SELECT FISCAL_YEAR_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_add_days": {
       "Sql": "SELECT RETAIL_ADD_DAYS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_add_months": {
       "Sql": "SELECT RETAIL_ADD_MONTHS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_add_quarters": {
       "Sql": "SELECT RETAIL_ADD_QUARTERS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_add_weeks": {
       "Sql": "SELECT RETAIL_ADD_WEEKS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_add_years": {
       "Sql": "SELECT RETAIL_ADD_YEARS(CURRENT_DATE, 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_day": {
       "Sql": "SELECT RETAIL_DAY(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_day_exists": {
       "Sql": "SELECT RETAIL_DAY_EXISTS(dt, 'RESTATED') FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_day_of_month": {
       "Sql": "SELECT RETAIL_DAY_OF_MONTH(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_day_of_quarter": {
       "Sql": "SELECT RETAIL_DAY_OF_QUARTER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_day_of_week": {
       "Sql": "SELECT RETAIL_DAY_OF_WEEK(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_day_of_year": {
       "Sql": "SELECT RETAIL_DAY_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_month": {
       "Sql": "SELECT RETAIL_MONTH(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_month_end_date": {
       "Sql": "SELECT RETAIL_MONTH_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_month_of_quarter": {
       "Sql": "SELECT RETAIL_MONTH_OF_QUARTER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_month_of_year": {
       "Sql": "SELECT RETAIL_MONTH_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_month_start_date": {
       "Sql": "SELECT RETAIL_MONTH_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_quarter": {
       "Sql": "SELECT RETAIL_QUARTER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_quarter_end_date": {
       "Sql": "SELECT RETAIL_QUARTER_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_quarter_of_year": {
       "Sql": "SELECT RETAIL_QUARTER_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_quarter_start_date": {
       "Sql": "SELECT RETAIL_QUARTER_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_week": {
       "Sql": "SELECT RETAIL_WEEK(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_week_end_date": {
       "Sql": "SELECT RETAIL_WEEK_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_week_of_month": {
       "Sql": "SELECT RETAIL_WEEK_OF_MONTH(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_week_of_quarter": {
       "Sql": "SELECT RETAIL_WEEK_OF_QUARTER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_week_of_year": {
       "Sql": "SELECT RETAIL_WEEK_OF_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_week_start_date": {
       "Sql": "SELECT RETAIL_WEEK_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_year": {
       "Sql": "SELECT RETAIL_YEAR(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_year_end_date": {
       "Sql": "SELECT RETAIL_YEAR_END_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_year_number": {
       "Sql": "SELECT RETAIL_YEAR_NUMBER(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "retail_year_start_date": {
       "Sql": "SELECT RETAIL_YEAR_START_DATE(CURRENT_DATE) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "existsnode": {
       "Sql": "SELECT EXISTSNODE(doc,'/r/a') FROM replay_objects",
@@ -1101,75 +1340,86 @@
     },
     "deletexml": {
       "Sql": "SELECT DELETEXML(doc,'/r/a') FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "appendchildxml": {
       "Sql": "SELECT APPENDCHILDXML(doc,'/r',nodeval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "insertxmlafter": {
       "Sql": "SELECT INSERTXMLAFTER(doc,'/r/a',nodeval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "insertxmlbefore": {
       "Sql": "SELECT INSERTXMLBEFORE(doc,'/r/a',nodeval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "insertchildxml": {
       "Sql": "SELECT INSERTCHILDXML(doc,'/r','b',nodeval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "insertchildxmlafter": {
       "Sql": "SELECT INSERTCHILDXMLAFTER(doc,'/r','a',nodeval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "insertchildxmlbefore": {
       "Sql": "SELECT INSERTCHILDXMLBEFORE(doc,'/r','a',nodeval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "updatexml": {
       "Sql": "SELECT UPDATEXML(doc,'/r/a',nodeval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "xmlisvalid": {
       "Sql": "SELECT XMLISVALID(doc) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sdo_geom_min_x": {
       "Sql": "SELECT SDO_GEOM_MIN_X(geom) FROM replay_spatial",
-      "Expected": null
+      "Expected": "1"
     },
     "sdo_geom_min_y": {
       "Sql": "SELECT SDO_GEOM_MIN_Y(geom) FROM replay_spatial",
-      "Expected": null
+      "Expected": "2"
     },
     "sdo_geom_min_z": {
       "Sql": "SELECT SDO_GEOM_MIN_Z(geom) FROM replay_spatial",
-      "Expected": null
+      "Expected": "3"
     },
     "sdo_geom_max_x": {
       "Sql": "SELECT SDO_GEOM_MAX_X(geom) FROM replay_spatial",
-      "Expected": null
+      "Expected": "1"
     },
     "sdo_geom_max_y": {
       "Sql": "SELECT SDO_GEOM_MAX_Y(geom) FROM replay_spatial",
-      "Expected": null
+      "Expected": "2"
     },
     "sdo_geom_max_z": {
       "Sql": "SELECT SDO_GEOM_MAX_Z(geom) FROM replay_spatial",
-      "Expected": null
+      "Expected": "3"
     },
     "sdo_geom_mbb": {
       "Sql": "SELECT SDO_GEOM_MBB(geom) FROM replay_spatial",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sdo_geom_mbr": {
       "Sql": "SELECT SDO_GEOM_MBR(geom) FROM replay_spatial",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "hamming_distance": {
       "Sql": "SELECT HAMMING_DISTANCE(va,vb) FROM replay_objects",
-      "Expected": null
+      "Expected": "2"
     },
     "jaccard_distance": {
       "Sql": "SELECT JACCARD_DISTANCE(binvec,binvec) FROM replay_binary",
@@ -1181,19 +1431,21 @@
     },
     "set": {
       "Sql": "SELECT SET(collectionval) FROM replay_sets",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "to_approx_count_distinct": {
       "Sql": "SELECT TO_APPROX_COUNT_DISTINCT(approxval) FROM replay_objects",
-      "Expected": null
+      "Expected": "1"
     },
     "bitmap_count": {
       "Sql": "SELECT BITMAP_COUNT(bitmapval) FROM replay_objects",
-      "Expected": null
+      "Expected": "1"
     },
     "bitmap_or_agg": {
       "Sql": "SELECT BITMAP_OR_AGG(bitmapval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "array_append": {
       "Sql": "SELECT ARRAY_APPEND(arr,oneval) FROM replay_objects",
@@ -1293,7 +1545,8 @@
     },
     "dateadd": {
       "Sql": "SELECT DATEADD(DAY, 2, dt) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "datediff": {
       "Sql": "SELECT DATEDIFF(DAY, dt, dt) FROM replay_objects",
@@ -1301,15 +1554,18 @@
     },
     "json_object": {
       "Sql": "SELECT JSON_OBJECT('k',1) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "json_objectagg": {
       "Sql": "SELECT JSON_OBJECTAGG('k',1) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "json_diff": {
       "Sql": "SELECT JSON_DIFF(arr,arr2) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "json_compare": {
       "Sql": "SELECT JSON_COMPARE(arr,arr2) FROM replay_objects",
@@ -1317,27 +1573,31 @@
     },
     "json_patch": {
       "Sql": "SELECT JSON_PATCH(arr, '[{\"op\":\"add\",\"path\":\"/-\",\"value\":3}]') FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "approx_count_distinct_agg": {
       "Sql": "SELECT APPROX_COUNT_DISTINCT_AGG(approxval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "powermultiset": {
       "Sql": "SELECT CARDINALITY(POWERMULTISET(collectionval)) FROM replay_sets",
-      "Expected": null
+      "Expected": "7"
     },
     "powermultiset_by_cardinality": {
       "Sql": "SELECT CARDINALITY(POWERMULTISET_BY_CARDINALITY(collectionval,2)) FROM replay_sets",
-      "Expected": null
+      "Expected": "3"
     },
     "vector_sparse_dimension_count": {
       "Sql": "SELECT VECTOR_SPARSE_DIMENSION_COUNT(sparseval) FROM replay_sparse",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "vector_sparse_max_dimension_position": {
       "Sql": "SELECT VECTOR_SPARSE_MAX_DIMENSION_POSITION(sparseval) FROM replay_sparse",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_dst_affected": {
       "Sql": "SELECT ORA_DST_AFFECTED(tsval) FROM replay_objects",
@@ -1353,35 +1613,43 @@
     },
     "ora_epoch_day": {
       "Sql": "SELECT ORA_EPOCH_DAY(tsval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_epoch_hour": {
       "Sql": "SELECT ORA_EPOCH_HOUR(tsval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_epoch_microsecond": {
       "Sql": "SELECT ORA_EPOCH_MICROSECOND(tsval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_epoch_millisecond": {
       "Sql": "SELECT ORA_EPOCH_MILLISECOND(tsval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_epoch_month": {
       "Sql": "SELECT ORA_EPOCH_MONTH(tsval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_epoch_nanosecond": {
       "Sql": "SELECT ORA_EPOCH_NANOSECOND(tsval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_epoch_second": {
       "Sql": "SELECT ORA_EPOCH_SECOND(tsval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "ora_epoch_year": {
       "Sql": "SELECT ORA_EPOCH_YEAR(tsval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "to_time": {
       "Sql": "SELECT TO_TIME('12:34:56','HH24:MI:SS') FROM replay_objects",
@@ -1397,19 +1665,22 @@
     },
     "ora_rawcompare": {
       "Sql": "SELECT ORA_RAWCOMPARE(rawval,rawval,1) FROM replay_objects",
-      "Expected": null
+      "Expected": "0"
     },
     "xmldiff": {
       "Sql": "SELECT XMLDIFF(doc,nodeval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "dbstr2utf8": {
       "Sql": "SELECT DBSTR2UTF8('abc') FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "bfilename": {
       "Sql": "SELECT BFILENAME('DATA_PUMP_DIR','fixture.txt') FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "json_id": {
       "Sql": "SELECT JSON_ID('0123456789abcdef01234567') FROM replay_objects",
@@ -1417,59 +1688,72 @@
     },
     "domain_order": {
       "Sql": "SELECT DOMAIN_ORDER(dt) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "domain_display": {
       "Sql": "SELECT DOMAIN_DISPLAY(dt) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "domain_name": {
       "Sql": "SELECT DOMAIN_NAME(dt) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_xmlgen": {
       "Sql": "SELECT SYS_XMLGEN('hello') FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_descend": {
       "Sql": "SELECT SYS_OP_DESCEND(dt) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_map_nonnull": {
       "Sql": "SELECT SYS_OP_MAP_NONNULL(dt) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_combined_hash": {
       "Sql": "SELECT SYS_OP_COMBINED_HASH(dt) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_opnsize": {
       "Sql": "SELECT SYS_OP_OPNSIZE(dt) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_undescend": {
       "Sql": "SELECT SYS_OP_UNDESCEND(descval) FROM replay_sort",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_vecand": {
       "Sql": "SELECT SYS_OP_VECAND(rawval,rawval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_vecor": {
       "Sql": "SELECT SYS_OP_VECOR(rawval,rawval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_vecxor": {
       "Sql": "SELECT SYS_OP_VECXOR(rawval,rawval) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_c2c": {
       "Sql": "SELECT SYS_OP_C2C('abc') FROM replay_objects",
-      "Expected": null
+      "Expected": "abc"
     },
     "sys_op_numtoraw": {
       "Sql": "SELECT SYS_OP_NUMTORAW(1) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_rawtonum": {
       "Sql": "SELECT SYS_OP_RAWTONUM(numraw) FROM replay_sort",
@@ -1477,35 +1761,43 @@
     },
     "sys_typeid": {
       "Sql": "SELECT SYS_TYPEID(geom) FROM replay_spatial",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "xmltransform": {
       "Sql": "SELECT XMLTRANSFORM(doc,styleval) FROM replay_transform",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "xs_sys_context": {
       "Sql": "SELECT XS_SYS_CONTEXT('XS$SESSION','USERNAME') FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "submultiset": {
       "Sql": "SELECT SUBMULTISET(collectionval,collectionval) FROM replay_sets",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sdo_tolerance": {
       "Sql": "SELECT SDO_TOLERANCE('REPLAY_SPATIAL', 'GEOM', 1) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "vector_random": {
       "Sql": "SELECT VECTOR_RANDOM(3) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "vector_random_per_row": {
       "Sql": "SELECT VECTOR_RANDOM_PER_ROW(3) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "time_bucket": {
       "Sql": "SELECT TIME_BUCKET(dt, bucketwidth, dt, 'START') FROM replay_buckets",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "fuzzy_match": {
       "Sql": "SELECT FUZZY_MATCH(LEVENSHTEIN, 'alpha', 'alpha') FROM dual",
@@ -1521,71 +1813,82 @@
     },
     "approx_percentile_detail": {
       "Sql": "SELECT APPROX_PERCENTILE_DETAIL(7) FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "approx_percentile_agg": {
       "Sql": "SELECT APPROX_PERCENTILE_AGG(detailval) FROM replay_quantiles",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "to_approx_percentile": {
       "Sql": "SELECT TO_APPROX_PERCENTILE(detailval, 0.5) FROM replay_quantiles",
-      "Expected": null
+      "Expected": "7"
     },
     "reftohex": {
       "Sql": "SELECT REFTOHEX(itemref) FROM replay_refs",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "reftoraw": {
       "Sql": "SELECT REFTORAW(itemref) FROM replay_refs",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "deref": {
       "Sql": "SELECT DEREF(itemref) FROM replay_refs",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "hextoref": {
-      "Sql": "SELECT HEXTOREF(refhex) FROM replay_refs",
-      "Expected": null
+      "Sql": "SELECT CASE WHEN REFTOHEX(HEXTOREF(refhex)) = refhex THEN 1 ELSE 0 END FROM replay_refs",
+      "Expected": "1"
     },
     "rawtoref": {
-      "Sql": "SELECT RAWTOREF(refraw) FROM replay_refs",
-      "Expected": null
+      "Sql": "SELECT CASE WHEN REFTORAW(RAWTOREF(refraw)) = refraw THEN 1 ELSE 0 END FROM replay_refs",
+      "Expected": "1"
     },
     "xmltojson": {
       "Sql": "SELECT XMLTOJSON(doc) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "xmlisnode": {
       "Sql": "SELECT XMLISNODE(doc) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "extractclobxml": {
-      "Sql": "SELECT EXTRACTCLOBXML(doc) FROM replay_objects",
+      "Sql": "SELECT EXTRACTCLOBXML(doc,'/r/a') FROM replay_objects",
       "Expected": null
     },
     "jsontoxml": {
       "Sql": "SELECT JSONTOXML(arr) FROM replay_objects",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "lobnvl": {
-      "Sql": "SELECT LOBNVL(firstval,secondval) FROM replay_lobs",
+      "Sql": "SELECT LOBNVL(firstval,payload) FROM replay_lobs",
       "Expected": null
     },
     "xmltransformblob": {
-      "Sql": "SELECT XMLTRANSFORMBLOB(doc) FROM replay_transform",
+      "Sql": "SELECT XMLTRANSFORMBLOB(doc,styleval) FROM replay_transform",
       "Expected": null
     },
     "ora_normalize": {
       "Sql": "SELECT ORA_NORMALIZE('abc') FROM dual",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_bl2r": {
       "Sql": "SELECT SYS_OP_BL2R(payload) FROM replay_lobs",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "sys_op_cl2c": {
       "Sql": "SELECT SYS_OP_CL2C(firstval) FROM replay_lobs",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     }
   },
   "Sqlite": {
@@ -1705,19 +2008,23 @@
     },
     "rdb$get_transaction_cn": {
       "Sql": "SELECT RDB$GET_TRANSACTION_CN(CAST(1 AS BIGINT)) FROM RDB$DATABASE",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "rsa_private": {
       "Sql": "SELECT RSA_PRIVATE(CAST(256 AS INTEGER)) FROM RDB$DATABASE",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "rsa_public": {
       "Sql": "SELECT RSA_PUBLIC(priv) FROM replay_keys",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "rsa_encrypt": {
       "Sql": "SELECT RSA_ENCRYPT(msg KEY pub) FROM replay_keys",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "rsa_decrypt": {
       "Sql": "SELECT RSA_DECRYPT(cipher KEY priv) FROM replay_keys",
@@ -1725,7 +2032,8 @@
     },
     "rsa_sign_hash": {
       "Sql": "SELECT RSA_SIGN_HASH(digest KEY priv) FROM replay_keys",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "rsa_verify_hash": {
       "Sql": "SELECT RSA_VERIFY_HASH(digest SIGNATURE sig KEY pub) FROM replay_keys",
@@ -1733,7 +2041,8 @@
     },
     "encrypt": {
       "Sql": "SELECT ENCRYPT(msg USING AES MODE CBC KEY k IV nonce) FROM replay_keys",
-      "Expected": null
+      "Expected": null,
+      "ExpectedRows": 1
     },
     "decrypt": {
       "Sql": "SELECT DECRYPT(blockval USING AES MODE CBC KEY k IV nonce) FROM replay_keys",

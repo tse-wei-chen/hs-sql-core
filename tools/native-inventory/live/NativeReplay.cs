@@ -16,7 +16,7 @@ using Oracle.ManagedDataAccess.Client;
 
 internal static class NativeReplay
 {
-    private sealed record Fixture(string Sql, string? Expected, int? ExpectedRows = null);
+    private sealed record Fixture(string Sql, string? Expected, int? ExpectedRows = null, int? MinimumRows = null);
     public static async Task Run(DbConnection db, SqlAgentToolType dialect, string version)
     {
         var provider = dialect.ToString();
@@ -37,6 +37,10 @@ internal static class NativeReplay
                 CREATE TEMP TABLE hash_parts(i integer) PARTITION BY HASH(i);
                 CREATE TYPE pg_temp.mood AS ENUM ('low','high');
                 CREATE TYPE pg_temp.item AS (x integer);
+                CREATE TEMP TABLE replay_lo AS SELECT lo_from_bytea(0,decode('414243','hex')) AS loid,
+                  262144 AS modeval, ROW(7)::pg_temp.item AS recval;
+                CREATE TEMP VIEW replay_fd AS SELECT lo_open(loid,modeval) AS fd,
+                  1 AS i, 2 AS j, 0 AS zeroid, 1::bigint AS big FROM replay_lo;
                 CREATE TEMP SEQUENCE replay_seq;
                 SELECT nextval('replay_seq');
                 CREATE TEMP TABLE replay_parts(i int) PARTITION BY RANGE(i);
@@ -51,6 +55,7 @@ internal static class NativeReplay
                   ARRAY[1,2] AS nums, '[1,2]'::json AS ja, '[1,2]'::jsonb AS jb,
                   '{"x":1}'::json AS jo, '{"x":1}'::jsonb AS bo,
                   '$[*]'::jsonpath AS jp, '[1,3)'::int4range AS rg, '{[1,3)}'::int4multirange AS mr,
+                  '[1,2]'::int4range AS rg2, '{[1,2)}'::int4multirange + '{[2,3)}'::int4multirange AS mr2,
                   '2024-01-02 12:00:00+00'::timestamptz AS stamp,
                   'replay_seq'::regclass AS seqid, 'replay_parts'::regclass AS partid,
                   'pg_class'::regclass::oid AS oidval, 'pg_class'::regclass AS rel,
@@ -159,6 +164,10 @@ internal static class NativeReplay
                         settings["NATIVE_GEOPOLY_AREA"] = "1";
                     if (provider == "Oracle" && name is ("powermultiset" or "powermultiset_by_cardinality"))
                         settings["NATIVE_CARDINALITY"] = "1";
+                    if (provider == "Oracle" && name is ("hextoref" or "rawtoref"))
+                        settings[name == "hextoref" ? "NATIVE_REFTOHEX" : "NATIVE_REFTORAW"] = "1";
+                    if (provider == "Postgres" && fixture.Sql.Contains("ROW_TO_JSON("))
+                        settings["NATIVE_ROW_TO_JSON"] = "1";
                     var profile = new SqlProviderCapabilityProfile(dialect, Version.Parse(
                         string.Join(".", version.Split(' ')[0].Split("-V").Last().Split('.').Take(2))), null, null, settings);
                     var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(fixture.Sql, dialect), dialect,
@@ -188,11 +197,13 @@ internal static class NativeReplay
                             scalar = reader.GetValue(0) is byte[] bytes ? Convert.ToHexString(bytes) :
                                 Convert.ToString(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture);
                     }
-                    status = fixture.ExpectedRows is int count ?
+                    status = fixture.MinimumRows is int minimum ?
+                        (rows >= minimum ? "RowCountChecked" : "Mismatch") :
+                        fixture.ExpectedRows is int count ?
                         (rows == count ? "RowCountChecked" : "Mismatch") :
                         fixture.Expected == null ? "Executed" :
                         rows == 1 && scalar == fixture.Expected ? "Verified" : "Mismatch";
-                    if (status == "Mismatch" && provider == "Sqlite")
+                    if (status == "Mismatch" && fixture.Expected != null)
                         problem = $"Expected {fixture.Expected}, observed {scalar ?? "NULL"} in {rows} row(s)";
                 }
                 catch (Exception e)

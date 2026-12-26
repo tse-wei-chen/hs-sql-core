@@ -31,7 +31,7 @@ Table clauses are query-only and require matching source and target dialects. Th
 
 ## Opt-in compiler coverage (2026-12-26.6)
 
-The 834 provider/name pairs below have an experimental native call path.
+The 834 provider/name pairs in the historical queue have an experimental opt-in native call path.
 For example, a PostgreSQL target profile with session setting
 `NATIVE_CURRENT_SETTING=1` enables `SELECT current_setting('server_version')`.
 Enable individual names only after confirming the exact overload, privileges,
@@ -50,16 +50,16 @@ to check same-provider rendering, rejection without the setting, and rejection
 on SQL Server. The probes do not establish operand types, aggregate or window
 semantics, special keyword syntax, or successful execution. Some sampled
 arities are guesses. Do not execute generated probes against a live database.
-The following queue and assessment counts describe the pre-change CI snapshot
-and remain pending for live verification.
+The queue and assessments below describe the pre-change CI snapshot. For current
+execution results, see [live replay evidence](live-replay.md).
 
-## Current review queue
+## Historical review queue
 
-The [remaining queue](review.jsonl) contains 834 provider/ID pairs. Each pair has an [offline assessment](assessments.jsonl). A zero count means the inventory has no unmatched candidates for the provider. For example, SQL Server system objects do not enumerate every scalar built-in.
+The [historical queue](historical-review.jsonl) records the provider/ID pairs awaiting review in that snapshot. Each pair has a historical [offline assessment](assessments.jsonl). A zero count means the snapshot had no unmatched candidates for the provider. For example, SQL Server system objects do not enumerate every scalar built-in.
 
 ### Changes since [the MySQL baseline](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51891861873)
 
-| Provider | Previous queue | Newly executed | Catalog roles | Excluded | Pending |
+| Provider | Previous queue | Newly executed | Catalog roles | Excluded | Pending in snapshot |
 |---|---:|---:|---:|---:|---:|
 | PostgreSQL | 497 | 216 | 0 | 82 | 199 |
 | Oracle | 1,092 | 33 | 476 | 0 | 583 |
@@ -73,14 +73,14 @@ The [audit](review-delta.json) records each newly executed ID, each exclusion, a
 
 - PostgreSQL and Oracle support single-key `PERCENTILE_CONT` and `PERCENTILE_DISC` with `WITHIN GROUP`. PostgreSQL also supports ordered-set `MODE()`.
 - SQLite `FORMAT` and `STRING_AGG` require source versions 3.38 and 3.44 respectively. `FTS5_SOURCE_ID` requires an FTS5-enabled build. `LIKELIHOOD` emits a validated decimal probability while binding the value argument.
-- Firebird supports `FIRST_DAY` and `LAST_DAY` with `OF … FROM` and native hash algorithm syntax. The [Firebird 5.0.4 job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51893053181/job/160439109795) rejected `BIN_SHL_ROT` and `BIN_SHR_ROT` as unknown functions. Both remain pending.
+- Firebird supports `FIRST_DAY` and `LAST_DAY` with `OF … FROM` and native hash algorithm syntax. The [Firebird 5.0.4 job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51893053181/job/160439109795) rejected `BIN_SHL_ROT` and `BIN_SHR_ROT` as unknown functions. Both were pending in this snapshot.
 - Oracle requires a literal `USERENV` attribute at prepare time. The compiler limits this to known attributes. `LNNVL` accepts a simple comparison.
 
-The [Oracle rejection log](oracle-rejected-examples.jsonl) records 25 array examples and two sparse vector examples from [the diagnostic run](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51333889472/job/158588623820). All 27 remain pending. Each error applies to the recorded query, including any outer wrapper. The results do not rule out other input types or server versions.
+The [Oracle rejection log](oracle-rejected-examples.jsonl) records 25 array examples and two sparse vector examples from [the diagnostic run](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/51333889472/job/158588623820). All 27 were pending in this snapshot. Each error applies to the recorded query, including any outer wrapper. The results do not rule out other input types or server versions.
 
-### Offline compiler assessment
+### Historical offline compiler assessment
 
-[Assessment totals](assessments.json) and [all inputs and outcomes](assessments.jsonl) cover 899 queries for all 834 remaining provider/ID pairs. Every row links back to its source and live evidence. These probes do not open a database connection.
+[Assessment totals](assessments.json) and [all inputs and outcomes](assessments.jsonl) record the offline results for the historical queue. Every row links back to its source and live evidence. These probes do not open a database connection; their outcomes predate the opt-in compiler coverage above.
 
 | Outcome | Pairs | Interpretation |
 |---|---:|---|
