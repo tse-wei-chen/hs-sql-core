@@ -14,7 +14,7 @@ test('permits stronger evidence but rejects weaker checks and stale inputs',()=>
   assert.throws(()=>check({Pending:['f']},{...row,input:'SELECT OLD()'}),/stale fixture/)
   assert.throws(()=>check({Pending:['f']},{...row,status:'Executed'}))
   assert.throws(()=>check({Pending:['f']},{...row,status:'Mismatch'}))
-  assert.throws(()=>checkReplay('Test',{Verified:['f']},{},[{...row,input:null,sql:null,status:'Pending'}]),/lost Verified/)
+  assert.throws(()=>checkReplay('Test',{Verified:['f']},{},[{...row,input:null,sql:null,rows:0,status:'Pending'}]),/lost Verified/)
 })
 
 test('checks zero rows and variable catalogs independently',()=>{
@@ -30,5 +30,16 @@ test('only the recorded engine error is tolerated until the fixture passes',()=>
   check(baseline)
   assert.throws(()=>check(baseline,{...failure,problem:'connection lost'}),/unexpected execution failure/)
   assert.throws(()=>check({Pending:['f']},failure),/unexpected execution failure/)
-  assert.throws(()=>checkReplay('Test',baseline,{},[{...row,input:null,sql:null,status:'Pending'}]),/removed failure probe/)
+  assert.throws(()=>checkReplay('Test',baseline,{},[{...row,input:null,sql:null,rows:0,status:'Pending'}]),/removed failure probe/)
+})
+
+test('rejects inconsistent evidence for pending and passing calls',()=>{
+  const pending = {...row,input:null,sql:null,rows:0,status:'Pending'}
+  const validate = value => checkReplay('Test',{Pending:['f']},{},[value])
+  validate(pending)
+  assert.throws(()=>validate({...pending,rows:1}),/unexpected rows/)
+  assert.throws(()=>validate({...pending,status:'NotInPragma'}),/unreviewed input/)
+  assert.throws(()=>check({Pending:['f']},{...row,problem:'failed'}),/error on passing/)
+  assert.throws(()=>check({Pending:['f']},{...row,status:'RowCountChecked',rows:-1},
+    {Sql:fixture.Sql,ExpectedRows:-1}),/invalid row count/)
 })

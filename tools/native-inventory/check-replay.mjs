@@ -14,11 +14,15 @@ export function checkReplay(provider, baseline, fixtures, rows) {
     assert.equal(row.input,fixture?.Sql ?? null,id+' stale fixture')
     if (!fixture) {
       assert(!Object.hasOwn(baseline.ExecutionFailed ?? {},name),id+' removed failure probe')
-      assert(['Pending','NotInPragma'].includes(status),id+' unreviewed input')
+      assert(status==='Pending' || (provider==='Sqlite' && status==='NotInPragma'),id+' unreviewed input')
+      assert.equal(row.rows,0,id+' unexpected rows without fixture')
+      assert(!problem,id+' unexpected error without fixture')
       assert.equal(row.sql,null,id)
       continue
     }
     assert.equal([fixture.Expected,fixture.ExpectedRows,fixture.MinimumRows].filter(v=>v!=null).length,1,id+' ambiguous check')
+    if (fixture.ExpectedRows!=null) assert(Number.isSafeInteger(fixture.ExpectedRows) && fixture.ExpectedRows>=0,id+' invalid row count')
+    if (fixture.MinimumRows!=null) assert(Number.isSafeInteger(fixture.MinimumRows) && fixture.MinimumRows>0,id+' invalid minimum')
     assert(row.sql,id+' did not compile: '+problem)
     if (status==='ExecutionFailed') {
       // Preserve known server errors as failures. An unrelated error must fail CI.
@@ -26,6 +30,7 @@ export function checkReplay(provider, baseline, fixtures, rows) {
       assert(known && known===problem,id+' unexpected execution failure: '+problem)
       continue
     }
+    assert(!problem,id+' error on passing result')
     assert.equal(status,fixture.Expected!=null?'Verified':'RowCountChecked',id+' '+(problem ?? status))
     if (fixture.Expected!=null) assert.equal(row.rows,1,id)
     else if (fixture.ExpectedRows!=null) assert.equal(row.rows,fixture.ExpectedRows,id)
