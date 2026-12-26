@@ -467,7 +467,10 @@ module internal RewriteCapabilityValidation =
                         let owner, original, counts = InventoryCalls.byCanonical[name]
                         if owner <> provider || not (List.contains call.Arguments.Length counts) then
                             "Invalid provider or argument count for " + original
-                        else InventoryCalls.targetError provider original targetProfile
+                        else
+                            match InventoryCalls.targetError provider original targetProfile with
+                            | null -> null
+                            | reason -> "SQL capability 'function." + original.ToLowerInvariant() + "' " + reason
                     elif NativeFunctionRules.contracts.ContainsKey name then NativeFunctionRules.targetError name provider targetProfile
                     elif provider = SqlAgentToolType.Sqlite && List.contains name SqlMathCapabilityRules.unary then
                         SqlMathCapabilityRules.targetError name provider targetProfile

@@ -687,7 +687,7 @@
       "Expected": null
     },
     "rsa_private": {
-      "Sql": "SELECT RSA_PRIVATE(CAST(1024 AS INTEGER)) FROM RDB$DATABASE",
+      "Sql": "SELECT RSA_PRIVATE(CAST(256 AS INTEGER)) FROM RDB$DATABASE",
       "Expected": null
     }
   }
