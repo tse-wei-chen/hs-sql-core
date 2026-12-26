@@ -185,6 +185,20 @@ internal static class NativeReplay
                   SYS_XQTOKENIZE('ab,cd',',',NULL) tokens, delimiter_val FROM replay_xquery
                 """);
             await OracleFixture("CREATE VIEW replay_nodes AS SELECT t.node_ref FROM replay_xquery r, XMLTABLE('/r' PASSING r.docnode RETURNING SEQUENCE BY REF COLUMNS node_ref XMLTYPE (SEQUENCE) BY REF PATH '.') t");
+            await OracleFixture("CREATE DOMAIN replay_positive AS NUMBER CHECK (replay_positive > 0)");
+            await OracleFixture("CREATE VIEW replay_dim AS SELECT 1 k, 'Leaf' labelval, 7 amount FROM dual");
+            await OracleFixture("""
+                CREATE ATTRIBUTE DIMENSION replay_attr USING replay_dim
+                ATTRIBUTES (k, labelval)
+                LEVEL leaf_level KEY k MEMBER NAME labelval MEMBER CAPTION labelval MEMBER DESCRIPTION labelval
+                ALL MEMBER NAME 'Total'
+                """);
+            await OracleFixture("CREATE HIERARCHY replay_h USING replay_attr (leaf_level)");
+            await OracleFixture("""
+                CREATE ANALYTIC VIEW replay_av USING replay_dim
+                DIMENSION BY (replay_attr KEY k REFERENCES k HIERARCHIES (replay_h DEFAULT))
+                MEASURES (amt FACT amount AGGREGATE BY SUM)
+                """);
             await OracleFixture("CREATE VIEW replay_training AS SELECT LEVEL id, LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y FROM dual CONNECT BY LEVEL <= 100");
             await OracleFixture("""
                 DECLARE
