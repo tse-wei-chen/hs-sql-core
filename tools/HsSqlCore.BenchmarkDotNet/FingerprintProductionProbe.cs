@@ -48,11 +48,11 @@ internal static class FingerprintProductionProbe
 
     private static Func<IEnumerable<IReadOnlyList<object?>>, string> ResolveComputeRowSetFingerprint()
     {
-        var assembly = Assembly.Load("HsSqlAgent.SqlCore");
+        var assembly = typeof(HsSqlCore.Compiler.SqlCoreFacade).Assembly;
         var serviceType = assembly
             .GetTypes()
             .FirstOrDefault(t => t.Name == "DmlFingerprintService")
-            ?? throw new InvalidOperationException("Could not locate DmlFingerprintService in HsSqlAgent.SqlCore.");
+            ?? throw new InvalidOperationException("Could not locate DmlFingerprintService in the compiler assembly.");
 
         var method = serviceType.GetMethod(
             "ComputeRowSetFingerprint",
