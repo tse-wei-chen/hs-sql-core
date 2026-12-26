@@ -391,3 +391,10 @@ async Task VerifyCompiledAsync(string id, string input)
 }
 lines.Sort(StringComparer.Ordinal);
 File.WriteAllLines($"artifacts/native-live/{provider}.jsonl",lines);
+
+if (Environment.GetEnvironmentVariable("GITHUB_WORKFLOW") == "Native SQL inventory" &&
+    provider != "Sqlite")
+{
+    await using var grammarConnection = await Connect();
+    await GrammarReplay.Run(grammarConnection,dialect);
+}

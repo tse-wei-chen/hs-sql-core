@@ -187,3 +187,67 @@ for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   }
   writeFileSync(out+provider+'.replay.jsonl',rows.map(row=>JSON.stringify(row)).join('\n')+'\n')
 }
+
+// The 38 provider/ID pairs removed from review in PR 88.
+const reviewed = [
+  "Postgres:ddl.truncate_table",
+  "MySQL:ddl.truncate_table",
+  "MsSqlServer:ddl.truncate_table",
+  "Oracle:ddl.truncate_table",
+  "Postgres:select.tablesample",
+  "MySQL:select.tablesample",
+  "MsSqlServer:select.tablesample",
+  "Oracle:select.tablesample",
+  "Postgres:function.position",
+  "MySQL:function.position",
+  "Firebird:function.position",
+  "Postgres:function.substr",
+  "MySQL:function.substr",
+  "Oracle:function.substr",
+  "MySQL:transaction.savepoint",
+  "Firebird:transaction.savepoint",
+  "Oracle:transaction.savepoint",
+  "Postgres:function.overlay",
+  "Firebird:function.overlay",
+  "Postgres:function.substring",
+  "MySQL:function.substring",
+  "MsSqlServer:select.pivot",
+  "Oracle:select.pivot",
+  "MsSqlServer:select.unpivot",
+  "Oracle:select.unpivot",
+  "Oracle:function.chartorowid",
+  "Oracle:function.from_tz",
+  "Oracle:function.nls_collation_id",
+  "Oracle:function.nls_collation_name",
+  "Oracle:function.nlssort",
+  "Postgres:function.querytree",
+  "Oracle:function.rowidtochar",
+  "Oracle:function.rowidtonchar",
+  "Postgres:function.sha224",
+  "Postgres:function.sha256",
+  "Postgres:function.sha384",
+  "Postgres:function.sha512",
+  "Postgres:function.xpath"
+]
+const evidence = []
+for (const provider of new Set(reviewed.map(pair=>pair.split(':')[0]))) {
+  const prefix = 'artifacts/ci-live/live-'+provider+'/'+provider
+  const grammar = read(prefix+'.grammar.jsonl')
+  const functions = read(prefix+'.jsonl').filter(row=>row.kind==='compiled')
+  for (const pair of reviewed.filter(pair=>pair.startsWith(provider+':'))) {
+    const id = pair.split(':')[1]
+    const fn = id.startsWith('function.')
+    const rows = (fn ? functions : grammar).filter(row=>row.provider===provider && row.id===id)
+    assert.equal(rows.length,1,pair)
+    const [row] = rows
+    if (pair==='MySQL:select.tablesample') assert.equal(row.status,'EnvironmentBlocked')
+    else {
+      assert(row.sql,pair)
+      if (fn) assert(row.value!=null,pair)
+      else assert.equal(row.status,'Verified',pair)
+    }
+    evidence.push({...row,status:row.status ?? 'Verified'})
+  }
+}
+console.log('PR88 evidence',evidence.length,'verified',evidence.filter(row=>row.status==='Verified').length)
+writeFileSync(out+'pr88.jsonl',evidence.map(row=>JSON.stringify(row)).join('\n')+'\n')
