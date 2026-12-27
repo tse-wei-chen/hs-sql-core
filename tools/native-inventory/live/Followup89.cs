@@ -74,7 +74,7 @@ internal static class Followup89
         File.WriteAllLines($"artifacts/native-live/{provider}.followup.jsonl",rows);
     }
 
-    public static async Task Arrays(DbConnection db)
+    public static async Task Arrays(DbConnection db, Version release)
     {
         const SqlAgentToolType provider = SqlAgentToolType.Oracle;
         var cases = JsonSerializer.Deserialize<Example[]>(File.ReadAllText("tools/native-inventory/oracle-array-compat.json"))!;
@@ -84,7 +84,7 @@ internal static class Followup89
             var settings = new Dictionary<string,string> {
                 ["NATIVE_"+name.ToUpperInvariant()]="1", ["ORACLE_JSON_ARRAY_COMPAT"]="1"
             };
-            var profile = new SqlProviderCapabilityProfile(provider,Version.Parse(db.ServerVersion),null,null,settings);
+            var profile = new SqlProviderCapabilityProfile(provider,release,null,null,settings);
             var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input, provider),provider,
                 new SqlPlanValidationContext("array-compat"),new SqlExecutionPlanPolicy(),profile);
             var sql = compiled.Sql;

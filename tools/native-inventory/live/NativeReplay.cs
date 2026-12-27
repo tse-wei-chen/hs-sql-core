@@ -690,7 +690,7 @@ internal static class NativeReplay
                 FROM dual
                 """);
             await Setup("CREATE VIEW replay_array_rows AS SELECT 1 ord,3 val FROM dual UNION ALL SELECT 3,2 FROM dual UNION ALL SELECT 2,1 FROM dual");
-            await Followup89.Arrays(db);
+            await Followup89.Arrays(db, release);
         }
         if (provider is "Oracle" or "Postgres") await Followup89.Native(db,provider,version);
     }
