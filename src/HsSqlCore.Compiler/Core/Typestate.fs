@@ -106,7 +106,7 @@ module internal Typestate =
         | MySqlRuntime
         | SqlServerRuntime of SqlServerConcatCapability
         | SQLiteRuntime
-        | OracleRuntime
+        | OracleRuntime of jsonArrayCompatibility: bool
         | FirebirdRuntime
 
     module TargetRuntime =
@@ -115,7 +115,7 @@ module internal Typestate =
             | MySqlRuntime -> SqlAgentToolType.MySQL
             | SqlServerRuntime _ -> SqlAgentToolType.MsSqlServer
             | SQLiteRuntime -> SqlAgentToolType.Sqlite
-            | OracleRuntime -> SqlAgentToolType.Oracle
+            | OracleRuntime _ -> SqlAgentToolType.Oracle
             | FirebirdRuntime -> SqlAgentToolType.Firebird
 
     type ParsedSql = private ParsedSql of Document

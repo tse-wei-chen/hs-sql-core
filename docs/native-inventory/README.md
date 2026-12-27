@@ -136,11 +136,48 @@ one of these compiler checks.
 The SYS_OP_CSCONV fixture uses a physical column and two literal character sets
 as in the [Oracle migration guide](https://docs.oracle.com/cd/E15847_01/doc/doc.112/e14853.pdf#page=106).
 
+### The 89 outstanding names at 29efd6f
+
+The [follow-up inputs](../../tools/native-inventory/followup-89.json) cover the
+86 Oracle and three PostgreSQL names left unresolved in that revision.
+The comparison artifact `followup-89.json` preserves each statement, mode,
+value, column type and error. Descriptions have no fetched rows. PostgreSQL 17
+must return SQLSTATE 0A000 on the schema-qualified controls. An Oracle result
+requires review and a pinned expectation in `oracle-execution.json` before
+receiving native credit.
+
+#### Oracle 23.26 numeric arrays
+
+Set `ORACLE_JSON_ARRAY_COMPAT=1` and the individual `NATIVE_ARRAY_…=1` on
+an Oracle 23.26 target to opt in. With `NATIVE_ARRAY_SIZE=1`, for example,
+`SELECT ARRAY_SIZE(arr) FROM samples` counts elements using JSON_TABLE.
+Without the compatibility setting the 23.26 native call remains rejected
+with ORA-40569. The matrix identifies the translation. These definitions
+describe the explicit profile only.
+
+* Use non-null JSON arrays of numbers with optional JSON nulls. Array results
+  are SQL/JSON text within the default VARCHAR2 limit. MAX, MIN and LISTAGG
+  ignore nulls. LISTAGG uses the session's number formatting.
+* Positions start at zero. POSITION gives the first index or SQL NULL.
+  CONTAINS, OVERLAP and COMPARE (JSON equality) return 1 or 0. REMOVE drops
+  all matches. INSERT and REMOVE_AT require literal positions.
+* SLICE and GENERATE_RANGE exclude the stop value. GENERATE_RANGE takes
+  an optional positive step. Positions, bounds and steps are integer literals
+  from 0 through 1000000, with a limit of 10000 generated elements.
+* AGG takes a value and deterministic sort key. CONSTRUCT accepts 1 to 16
+  operands. COMPACT variants omit nulls. CAT preserves order. FLATTEN handles
+  one level of nesting. INTERSECT and EXCEPT retain left-hand order and
+  multiplicity. DISTINCT and UNION sort unique values. TO_OBJECT expects
+  pairs of unique string keys and numeric values.
+* The [compiled cases](../../tools/native-inventory/oracle-array-compat.json)
+  include duplicate, empty, null, literal-bind and range tests. Translation
+  tests and original native rejections have independent assertions.
+
 ### SQLite optional functions
 
 The bundled build must still reject the ten missing names. A separate [test shell](../../tools/native-inventory/build-sqlite-optional.sh) is built from the pinned SQLite 3.46.0 source revision with debug, offset, unknown-function and user-authentication options. Internal test functions are enabled only on that shell. The runner executes the [compiler projections](../../tools/native-inventory/sqlite-optional.json) on a fixed one-row database, checks the source identifier, row count and values, and records them in `Sqlite.optional.json`. The user-authentication fixture checks the result length on synthetic data. The shell is discarded at the end of the job. These ten results and the separate SOUNDEX check are grouped under `AlternateBuild`.
 
-## Opt-in compiler coverage (2026-12-27.1)
+## Opt-in compiler coverage (2026-12-27.2)
 
 The 834 provider/name pairs in the historical queue have an experimental opt-in native call path.
 For example, a PostgreSQL target profile with session setting

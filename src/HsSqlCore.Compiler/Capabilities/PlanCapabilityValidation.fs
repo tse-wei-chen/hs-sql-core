@@ -326,7 +326,7 @@ module internal RewritePlanCapabilityValidation =
         | SqlServerRuntime _ -> "MsSqlServer"
         | PostgreSqlRuntime -> "Postgres"
         | SQLiteRuntime -> "Sqlite"
-        | OracleRuntime -> "Oracle"
+        | OracleRuntime _ -> "Oracle"
         | FirebirdRuntime -> "Firebird"
 
     let private nullOrderingCapabilityError targetRuntime =
@@ -1022,7 +1022,7 @@ module internal RewritePlanCapabilityValidation =
             | Some conflict ->
                 validatePortableConflict targetRuntime proofs insert conflict
                 match targetRuntime with
-                | PostgreSqlRuntime | SQLiteRuntime | SqlServerRuntime _ | OracleRuntime ->
+                | PostgreSqlRuntime | SQLiteRuntime | SqlServerRuntime _ | OracleRuntime _ ->
                     validateDirectConflict proofs
                 | MySqlRuntime ->
                     validateMySqlConflict proofs conflict

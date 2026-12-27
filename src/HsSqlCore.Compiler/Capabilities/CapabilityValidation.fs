@@ -43,7 +43,7 @@ module internal RewriteCapabilityValidation =
                 raise (SqlCompilationException(
                     "SQL capability 'numeric.exact_literal' cannot preserve this value "
                     + "as SQL Server DECIMAL: maximum precision 38 and scale 38."))
-        | OracleRuntime, ScalarValue.ExactNumeric number ->
+        | OracleRuntime _, ScalarValue.ExactNumeric number ->
             // Oracle NUMBER is exact up to 38 decimal digits. Never assume
             // that an unconstrained cast can carry more or silently round.
             // Oracle's independent NLS decimal parsing is explicitly fixed
@@ -470,7 +470,9 @@ module internal RewriteCapabilityValidation =
                         else
                             match InventoryCalls.targetError provider original targetProfile with
                             | null when not (List.contains call.Arguments.Length (InventoryCalls.targetCounts owner original counts targetProfile)) ->
-                                original + " has no verified Oracle 23.26 signature for this argument count."
+                                if not (InventoryCalls.jsonArrayCounts original).IsEmpty then
+                                    original + " has no signature for this argument count under the selected Oracle profile."
+                                else original + " has no verified Oracle 23.26 signature for this argument count."
                             | null -> null
                             | reason -> "SQL capability 'function." + original.ToLowerInvariant() + "' " + reason
                     elif NativeFunctionRules.contracts.ContainsKey name then NativeFunctionRules.targetError name provider targetProfile

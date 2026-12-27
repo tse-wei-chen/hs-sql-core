@@ -10,6 +10,7 @@ on:
       - 'tools/inventory.fsx'
       - 'src/HsSqlCore.Compiler/Capabilities/**'
       - 'src/HsSqlCore.Compiler/Rendering/Renderer.fs'
+      - 'src/HsSqlCore.Compiler/Rendering/OracleJsonArrays.fs'
       - 'src/HsSqlCore.Compiler/Parsing/Parser.fs'
       - 'src/HsSqlCore.Compiler/Pipeline/Stages.fs'
       - 'src/HsSqlCore.Compiler.Abstractions/**'

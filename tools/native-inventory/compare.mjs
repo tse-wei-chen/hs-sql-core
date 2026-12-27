@@ -1,3 +1,4 @@
+import {review89} from "./check-followup.mjs"
 import {attachOracleResults,attachPg74,attachRotations,nativeResults,recoveryReport} from './check-native-execution.mjs'
 import {checkRecovery,summarizeChecks,plans} from './check-recovery.mjs'
 import {checkReplay,attachEvidence,summarizeReplay,attachSqliteBuild} from './check-replay.mjs'
@@ -220,6 +221,12 @@ for (const status of ['Executed','ExecutedOtherVersion','EngineOnly','ExcludedSi
 const cohort = recoveryReport(checkedRows,plans)
 console.log('Follow-ups on the 199 rejected projections',cohort.counts)
 writeFileSync(out+'recovery-199.json',JSON.stringify(cohort,null,2)+'\n')
+const remaining=review89(cohort,{
+  Oracle:read('artifacts/ci-live/live-Oracle/Oracle.followup.jsonl'),
+  Postgres:read('artifacts/ci-live/live-Postgres/Postgres.followup.jsonl')
+},read('artifacts/ci-live/live-Oracle/Oracle.arrays.jsonl'))
+writeFileSync(out+'followup-89.json',JSON.stringify(remaining,null,2)+'\n')
+console.log('29efd6f cohort',remaining.executed,'native,',remaining.translated,'with separate SQL/JSON checks')
 writeFileSync(out+'checks.json',JSON.stringify(checks,null,2)+'\n')
 writeFileSync(out+'recovery-summary.json',JSON.stringify(recoverySummary,null,2)+'\n')
 writeFileSync(out+'replay-summary.json',JSON.stringify(replaySummary,null,2)+'\n')

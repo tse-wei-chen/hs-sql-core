@@ -40,6 +40,15 @@ internal static class OraclePairReplay
         return Observe(db, sql, "Describe");
     }
 
+    // Parse only the fixed, reviewed follow-up projections. Do not allow
+    // procedural blocks or arbitrary input to reach DBMS_SQL.PARSE.
+    public static Task<Observation> DescribeFollowup(DbConnection db, string sql)
+    {
+        if (!Regex.IsMatch(sql, @"\ASELECT CASE WHEN [A-Z0-9_$]+\([a-zA-Z0-9_.,' $\[\]*]*\) IS NOT NULL THEN 1 ELSE 0 END FROM (replay_[a-z_]+|dual)( [a-z])?\z"))
+            throw new InvalidDataException(sql);
+        return Observe(db,sql,"Describe");
+    }
+
     private static async Task<Observation> Observe(DbConnection db, string sql, string mode)
     {
         await using var command = (OracleCommand)db.CreateCommand();

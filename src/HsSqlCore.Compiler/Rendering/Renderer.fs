@@ -950,6 +950,8 @@ module internal RewriteRenderer =
             "XMLEXISTS(" + render path + " PASSING " + render value + ")"
         | PostgreSql, ("TIME" | "VARCHAR"), _ ->
             "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
+        | Oracle, name, args when ctx.TargetRuntime = OracleRuntime true && not (InventoryCalls.jsonArrayCounts name).IsEmpty ->
+            OracleJsonArrays.render ctx render name args
         | Oracle, "SYS_OP_CSCONV", [value; dest; source] ->
             // Character sets are parse-time literals, while the payload still
             // follows the usual bind path. Preserve column-only catalog probes.
@@ -2868,7 +2870,7 @@ module internal RewriteRenderer =
         | TargetRuntime.MySqlRuntime -> Provider.MySql
         | TargetRuntime.SqlServerRuntime _ -> Provider.SqlServer
         | TargetRuntime.SQLiteRuntime -> Provider.SQLite
-        | TargetRuntime.OracleRuntime -> Provider.Oracle
+        | TargetRuntime.OracleRuntime _ -> Provider.Oracle
         | TargetRuntime.FirebirdRuntime -> Provider.Firebird
 
     let render (executable: RewritePolicy.ExecutableSql) : RenderedCommand =

@@ -208,8 +208,39 @@ module internal InventoryCalls =
         | "SYS_OP_PARGID" -> Some 5
         | _ -> None
 
+    // Numeric JSON arrays are a distinct opt-in contract. The original
+    // arities stay available to diagnostics, never as implicit rewrites.
+    let jsonArrayCounts = function
+        | "ARRAY_COMPACT" | "ARRAY_DISTINCT" | "ARRAY_FLATTEN" | "ARRAY_MAX"
+        | "ARRAY_MIN" | "ARRAY_SIZE" | "ARRAY_SORT" | "ARRAY_TO_OBJECT" -> [1]
+        | "ARRAY_AGG" | "ARRAY_APPEND" | "ARRAY_CAT" | "ARRAY_COMPARE"
+        | "ARRAY_CONTAINS" | "ARRAY_EXCEPT" | "ARRAY_INTERSECT" | "ARRAY_OVERLAP"
+        | "ARRAY_POSITION" | "ARRAY_PREPEND" | "ARRAY_REMOVE" | "ARRAY_REMOVE_AT"
+        | "ARRAY_TO_STRING" | "ARRAY_UNION" -> [2]
+        | "ARRAY_INSERT" | "ARRAY_SLICE" -> [3]
+        | "ARRAY_GENERATE_RANGE" -> [2; 3]
+        | "ARRAY_CONSTRUCT" | "ARRAY_CONSTRUCT_COMPACT" -> [1..16]
+        | _ -> []
+
+    let usesJsonArrays (profile: SqlProviderCapabilityProfile | null) =
+        if isNull profile then false
+        else
+            let p = nonNull profile
+            match p.ServerVersion with
+            | null -> false
+            | v -> v.Major = 23 && v.Minor = 26 && p.GetSessionSetting("ORACLE_JSON_ARRAY_COMPAT") = "1"
+
+    let private originalCounts =
+        [ for provider, counts, names in groups do
+              for name in names.Split(' ') do
+                  yield (provider, name), counts ] |> dict
+
     let targetCounts provider name counts (profile: SqlProviderCapabilityProfile | null) =
-        if provider <> SqlAgentToolType.Oracle || isNull profile then counts
+        if provider <> SqlAgentToolType.Oracle then counts
+        elif not (jsonArrayCounts name).IsEmpty then
+            if usesJsonArrays profile then jsonArrayCounts name
+            else originalCounts[(provider, name)]
+        elif isNull profile then counts
         else
             match (nonNull profile).ServerVersion, reviewedOracleCount name with
             | null, _ -> counts
@@ -221,6 +252,7 @@ module internal InventoryCalls =
               for name in names.Split(' ') do
                   match provider, reviewedOracleCount name with
                   | SqlAgentToolType.Oracle, Some n -> yield provider, name, List.sort (n :: counts)
+                  | SqlAgentToolType.Oracle, None -> yield provider, name, (counts @ jsonArrayCounts name |> List.distinct |> List.sort)
                   | _ -> yield provider, name, counts ]
 
     let private bySource =
@@ -261,13 +293,9 @@ module internal InventoryCalls =
                 | "ORA_DST_CONVERT" -> name + " requires ORACLE_DST_UPGRADE=1 during a DBMS_DST upgrade window."
                 | "ORA_DST_AFFECTED" | "ORA_DST_ERROR" when target.GetSessionSetting("ORACLE_DST_PREPARE") <> "1" ->
                     name + " requires an active DBMS_DST prepare or upgrade window."
-                | "ARRAY_AGG" | "ARRAY_APPEND" | "ARRAY_CAT" | "ARRAY_COMPACT" | "ARRAY_COMPARE"
-                | "ARRAY_CONSTRUCT" | "ARRAY_CONSTRUCT_COMPACT" | "ARRAY_CONTAINS" | "ARRAY_DISTINCT"
-                | "ARRAY_EXCEPT" | "ARRAY_FLATTEN" | "ARRAY_GENERATE_RANGE" | "ARRAY_INSERT"
-                | "ARRAY_INTERSECT" | "ARRAY_MAX" | "ARRAY_MIN" | "ARRAY_OVERLAP" | "ARRAY_POSITION"
-                | "ARRAY_PREPEND" | "ARRAY_REMOVE" | "ARRAY_REMOVE_AT" | "ARRAY_SIZE" | "ARRAY_SLICE"
-                | "ARRAY_SORT" | "ARRAY_TO_OBJECT" | "ARRAY_TO_STRING" | "ARRAY_UNION" ->
-                    name + " is unimplemented on Oracle 23.26 (ORA-40569)."
+                | n when not (jsonArrayCounts n).IsEmpty ->
+                    if usesJsonArrays profile then null
+                    else name + " is unimplemented on Oracle 23.26 (ORA-40569)."
                 | "LOBNVL" | "SYS_EXTRACT_BINXML" | "SYS_OP_ADT2BIN" | "SYS_OP_VECTOR_POS_GET"
                 | "SYS_OP_XPTHIDX" | "SYS_OP_XPTHOP" | "SYS_XQ_ASQLCNV" ->
                     name + " is unimplemented on Oracle 23.26 (ORA-03001)."
