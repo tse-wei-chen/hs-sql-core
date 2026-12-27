@@ -880,6 +880,21 @@ module internal RewriteRenderer =
             let order = call.AggregateOrderBy |> List.collect (renderOrderBy ctx false)
             if order.Length <> 1 then fail "Ordered-set functions require a single native ordering key."
             name + "(" + direct + ") WITHIN GROUP (ORDER BY " + order.Head + ")"
+        | "IS_JSON_STRICT" when ctx.Provider = Oracle ->
+            requireCount 1
+            "(" + renderExpr ctx call.Arguments[0] + " IS JSON STRICT)"
+        | "JSON_TEXTCONTAINS" when ctx.Provider = Oracle ->
+            requireCount 3
+            let path = literalText "JSON_TEXTCONTAINS path" call.Arguments[1]
+            "JSON_TEXTCONTAINS(" + renderExpr ctx call.Arguments[0] + ", " + quoteSqlLiteral ctx path
+            + ", " + renderExpr ctx call.Arguments[2] + ")"
+        | "XMLSERIALIZE" when ctx.Provider = Oracle ->
+            requireCount 2
+            match Expr.unspan call.Arguments[1] with
+            | Literal(ScalarValue.Integer n) when n >= 1L && n <= 4000L ->
+                "XMLSERIALIZE(CONTENT " + renderExpr ctx call.Arguments[0] + " AS VARCHAR2("
+                + n.ToString(Globalization.CultureInfo.InvariantCulture) + ") NO INDENT)"
+            | _ -> fail "XMLSERIALIZE requires a literal length between 1 and 4000."
         | "USERENV" when ctx.Provider = Oracle ->
             requireCount 1
             // Oracle validates this attribute during prepare, before parameter binding.
@@ -953,11 +968,14 @@ module internal RewriteRenderer =
         | Oracle, name, args when ctx.TargetRuntime = OracleRuntime true && not (InventoryCalls.jsonArrayCounts name).IsEmpty ->
             OracleJsonArrays.render ctx render name args
         | Oracle, "SYS_XQ_ATOMCNVCHK", [value; typeCode; mode] ->
-            // Oracle resolves the type and mode at parse time. The value
-            // remains a regular expression, including ordinary data binds.
+            // Oracle 23.26 rejects even a CHAR(1) column with literal flags.
+            // Admit only a single quoted ASCII digit for this literal form.
             match Expr.unspan typeCode, Expr.unspan mode with
             | Literal(ScalarValue.Integer 2L), Literal(ScalarValue.Integer 1L) ->
-                "SYS_XQ_ATOMCNVCHK(" + render value + ", 2, 1)"
+                match Expr.unspan value with
+                | Literal(ScalarValue.Text digit) when digit.Length = 1 && digit[0] >= '0' && digit[0] <= '9' ->
+                    "SYS_XQ_ATOMCNVCHK(" + quoteSqlLiteral ctx digit + ", 2, 1)"
+                | _ -> fail "SYS_XQ_ATOMCNVCHK requires a single digit literal with type 2 and mode 1."
             | Literal _, _ | _, Literal _ -> fail "SYS_XQ_ATOMCNVCHK requires type 2 and mode 1."
             | _ ->
                 // Preserve the original column-only catalog control.
@@ -1296,7 +1314,9 @@ module internal RewriteRenderer =
 
         | ("CURRENT_USER" | "SESSION_USER" | "SYSTEM_USER") when ctx.Provider = PostgreSql -> renderNativeSyntax ctx call dispatchName
         | "PERCENTILE_CONT" | "PERCENTILE_DISC" | "MODE" | "LIKELIHOOD" | "SESSIONTIMEZONE"
+        | "IS_JSON_STRICT" | "JSON_TEXTCONTAINS" | "XMLSERIALIZE"
         | "USERENV" | "LNNVL" -> renderNativeSyntax ctx call dispatchName
+        | "ROLLUP" when ctx.Provider = Oracle -> fail "ROLLUP requires a top-level GROUP BY key."
         | "CORE_MYSQL_DATE_ADD" | "CORE_MYSQL_DATE_SUB" | "CORE_MYSQL_ANY_VALUE" | "CORE_MYSQL_SYSDATE"
         | "CORE_NATIVE_FORMAT" -> renderNativeSyntax ctx call dispatchName
         | ("FIRST_DAY" | "LAST_DAY" | "CRYPT_HASH") when ctx.Provider = Firebird ->
@@ -1630,7 +1650,12 @@ module internal RewriteRenderer =
                             String.Concat("postgres-group:", string index),
                             fun () -> renderExpr ctx expression)
                     else
-                        renderExpr ctx expression)
+                        match ctx.Provider, Expr.unspan expression with
+                        | Oracle, FunctionCall rollup when FunctionName.value rollup.Name = "ROLLUP"
+                                                          && not (FunctionName.hasQuotedParts rollup.Name)
+                                                          && not rollup.IsDistinct && rollup.Arguments.Length = 1 ->
+                            "ROLLUP(" + renderExpr ctx rollup.Arguments[0] + ")"
+                        | _ -> renderExpr ctx expression)
                 |> joinDocuments ctx ", "
             sql.Append(" GROUP BY ").Append(grouped) |> ignore
         select.Having

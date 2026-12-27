@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-27.2"
+    static member Version = "2026-12-27.3"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -60,6 +60,14 @@ type SqlCapabilityMatrix private () =
             let detail =
                 if NativeFunctionRules.isOrderedSet name then
                     "Native-only " + name + " accepts " + count + " argument(s) and requires WITHIN GROUP with one ordering expression."
+                elif name = "IS_JSON_STRICT" then
+                    "Oracle IS JSON STRICT and IS NOT JSON STRICT predicates on a single expression."
+                elif name = "JSON_TEXTCONTAINS" then
+                    "Oracle JSON_TEXTCONTAINS requires a literal path and a JSON search index."
+                elif name = "XMLSERIALIZE" then
+                    "Oracle XMLSERIALIZE accepts CONTENT with AS VARCHAR2(1..4000) NO INDENT."
+                elif name = "ROLLUP" then
+                    "Oracle GROUP BY ROLLUP accepts one grouping key at the top level."
                 elif name = "PG_GET_INDEXDEF" then
                     "Native-only PG_GET_INDEXDEF accepts one or three arguments."
                 elif name = "LIKELIHOOD" then

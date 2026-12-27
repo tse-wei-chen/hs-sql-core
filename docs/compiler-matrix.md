@@ -1,4 +1,4 @@
-# Compiler capabilities 2026-12-27.2
+# Compiler capabilities 2026-12-27.3
 
 Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no declaration. See provider details below for restrictions. Regenerate with dotnet fsi tools/inventory.fsx --write after a Debug net10.0 build.
 
@@ -549,6 +549,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.is_ipv4_compat | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.is_ipv4_mapped | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.is_ipv6 | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
+| function.is_json_strict | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.is_normalized | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.is_used_lock | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.is_uuid | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
@@ -632,6 +633,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.json_storage_free | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_storage_size | Rejected | Rejected | Supported | Rejected | Rejected | Rejected |
 | function.json_strip_nulls | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
+| function.json_textcontains | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.json_textcontains2 | - | - | - | - | Rejected | - |
 | function.json_to_record | - | Rejected | - | - | - | - |
 | function.json_to_recordset | - | Rejected | - | - | - | - |
@@ -1286,6 +1288,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.right | Rejected | Supported | Supported | Supported | Rejected | Supported |
 | function.right_shift | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.roles_graphml | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
+| function.rollup | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.round | Supported | Supported | Supported | Supported | Supported | Supported |
 | function.round.one_argument | Supported | Supported | Supported | Translated | Supported | Supported |
 | function.round_ties_to_even | Rejected | Rejected | Rejected | Rejected | Supported | Rejected |
@@ -1942,6 +1945,7 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 | function.xmlpatch | - | - | - | - | Rejected | - |
 | function.xmlquery | - | - | - | - | Rejected | - |
 | function.xmlqueryval | - | - | - | - | Rejected | - |
+| function.xmlserialize | Rejected | Rejected | Rejected | Rejected | Rejected | Rejected |
 | function.xmltext | Rejected | Supported | Rejected | Rejected | Rejected | Rejected |
 | function.xmltojson | - | - | - | - | Rejected | - |
 | function.xmltransform | - | - | - | - | Rejected | - |
@@ -2023,13 +2027,13 @@ Default target profiles from SqlCapabilityMatrix.ForProvider. A dash means no de
 
 Literal SQL capability messages in compiler source. These may describe alternate names, source syntax or statement constraints. Dynamically constructed IDs are outside this scan.
 
-- `function.current_time` [ExpressionRules.fs L1133](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1133)
-- `function.date_format` [ExpressionRules.fs L1009](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1009)
-- `function.date_parse` [ExpressionRules.fs L1013](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1013)
-- `function.json_extract` [ExpressionRules.fs L1090](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1090)
-- `function.json_set` [ExpressionRules.fs L1092](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1092)
-- `function.regex_match` [ExpressionRules.fs L986](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L986), [ExpressionRules.fs L992](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L992), [ExpressionRules.fs L993](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L993)
-- `json.path.property_chain` [Renderer.fs L1241](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L1241), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
+- `function.current_time` [ExpressionRules.fs L1136](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1136)
+- `function.date_format` [ExpressionRules.fs L1012](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1012)
+- `function.date_parse` [ExpressionRules.fs L1016](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1016)
+- `function.json_extract` [ExpressionRules.fs L1093](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1093)
+- `function.json_set` [ExpressionRules.fs L1095](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1095)
+- `function.regex_match` [ExpressionRules.fs L989](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L989), [ExpressionRules.fs L995](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L995), [ExpressionRules.fs L996](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L996)
+- `json.path.property_chain` [Renderer.fs L1259](../src/HsSqlCore.Compiler/Rendering/Renderer.fs#L1259), [SemanticValidation.fs L136](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L136)
 - `literal.time` [CapabilityContracts.fs L422](../src/HsSqlCore.Compiler/Contracts/CapabilityContracts.fs#L422)
 - `mysql.with_delete` [CompilerDialect.fs L385](../src/HsSqlCore.Compiler/Capabilities/CompilerDialect.fs#L385), [AggregateValidation.fs L645](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L645)
 - `mysql.with_delete.using` [AggregateValidation.fs L640](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L640)
@@ -2044,8 +2048,8 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `sqlserver.with_delete.from` [AggregateValidation.fs L627](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L627)
 - `sqlserver.with_mutation_cte` [QueryRules.fs L80](../src/HsSqlCore.Compiler/Capabilities/QueryRules.fs#L80)
 - `sqlserver.with_update.from` [AggregateValidation.fs L554](../src/HsSqlCore.Compiler/Validation/AggregateValidation.fs#L554)
-- `temporal.date_part.isoyear` [ExpressionRules.fs L1238](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1238), [ExpressionRules.fs L1241](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1241)
-- `temporal.firebird_time_zone_type` [ExpressionRules.fs L948](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L948), [ExpressionRules.fs L953](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L953)
+- `temporal.date_part.isoyear` [ExpressionRules.fs L1241](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1241), [ExpressionRules.fs L1244](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L1244)
+- `temporal.firebird_time_zone_type` [ExpressionRules.fs L951](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L951), [ExpressionRules.fs L956](../src/HsSqlCore.Compiler/Capabilities/ExpressionRules.fs#L956)
 - `window.groups.order_by` [SemanticValidation.fs L395](../src/HsSqlCore.Compiler/Validation/SemanticValidation.fs#L395)
 
 ## Firebird
@@ -2367,6 +2371,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.is_ipv4_compat` (Rejected) SQL capability 'function.is_ipv4_compat' is unavailable for Firebird.
 - `function.is_ipv4_mapped` (Rejected) SQL capability 'function.is_ipv4_mapped' is unavailable for Firebird.
 - `function.is_ipv6` (Rejected) SQL capability 'function.is_ipv6' is unavailable for Firebird.
+- `function.is_json_strict` (Rejected) SQL capability 'function.is_json_strict' is unavailable for Firebird.
 - `function.is_normalized` (Rejected) SQL capability 'function.is_normalized' is unavailable for Firebird.
 - `function.is_used_lock` (Rejected) SQL capability 'function.is_used_lock' is unavailable for Firebird.
 - `function.is_uuid` (Rejected) SQL capability 'function.is_uuid' is unavailable for Firebird.
@@ -2430,6 +2435,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_storage_free` (Rejected) SQL capability 'function.json_storage_free' is unavailable for Firebird.
 - `function.json_storage_size` (Rejected) SQL capability 'function.json_storage_size' is unavailable for Firebird.
 - `function.json_strip_nulls` (Rejected) SQL capability 'function.json_strip_nulls' is unavailable for Firebird.
+- `function.json_textcontains` (Rejected) SQL capability 'function.json_textcontains' is unavailable for Firebird.
 - `function.json_to_tsvector` (Rejected) SQL capability 'function.json_to_tsvector' is unavailable for Firebird.
 - `function.json_type` (Rejected) SQL capability 'function.json_type' is unavailable for Firebird.
 - `function.json_typeof` (Rejected) SQL capability 'function.json_typeof' is unavailable for Firebird.
@@ -2863,6 +2869,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.right` (Supported) Native-only RIGHT accepts 2 argument(s). Types and semantics follow the server.
 - `function.right_shift` (Rejected) SQL capability 'function.right_shift' is unavailable for Firebird.
 - `function.roles_graphml` (Rejected) SQL capability 'function.roles_graphml' is unavailable for Firebird.
+- `function.rollup` (Rejected) SQL capability 'function.rollup' is unavailable for Firebird.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Rejected) SQL capability 'function.round_ties_to_even' is unavailable for Firebird.
@@ -3183,6 +3190,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlcdata` (Rejected) SQL capability 'function.xmlcdata' is unavailable for Firebird.
 - `function.xmlcomment` (Rejected) SQL capability 'function.xmlcomment' is unavailable for Firebird.
 - `function.xmlconcat` (Rejected) SQL capability 'function.xmlconcat' is unavailable for Firebird.
+- `function.xmlserialize` (Rejected) SQL capability 'function.xmlserialize' is unavailable for Firebird.
 - `function.xmltext` (Rejected) SQL capability 'function.xmltext' is unavailable for Firebird.
 - `function.xpath` (Rejected) SQL capability 'function.xpath' is unavailable for Firebird.
 - `function.xpath_exists` (Rejected) SQL capability 'function.xpath_exists' is unavailable for Firebird.
@@ -3570,6 +3578,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.is_ipv4_compat` (Rejected) SQL capability 'function.is_ipv4_compat' is unavailable for MsSqlServer.
 - `function.is_ipv4_mapped` (Rejected) SQL capability 'function.is_ipv4_mapped' is unavailable for MsSqlServer.
 - `function.is_ipv6` (Rejected) SQL capability 'function.is_ipv6' is unavailable for MsSqlServer.
+- `function.is_json_strict` (Rejected) SQL capability 'function.is_json_strict' is unavailable for MsSqlServer.
 - `function.is_normalized` (Rejected) SQL capability 'function.is_normalized' is unavailable for MsSqlServer.
 - `function.is_used_lock` (Rejected) SQL capability 'function.is_used_lock' is unavailable for MsSqlServer.
 - `function.is_uuid` (Rejected) SQL capability 'function.is_uuid' is unavailable for MsSqlServer.
@@ -3633,6 +3642,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_storage_free` (Rejected) SQL capability 'function.json_storage_free' is unavailable for MsSqlServer.
 - `function.json_storage_size` (Rejected) SQL capability 'function.json_storage_size' is unavailable for MsSqlServer.
 - `function.json_strip_nulls` (Rejected) SQL capability 'function.json_strip_nulls' is unavailable for MsSqlServer.
+- `function.json_textcontains` (Rejected) SQL capability 'function.json_textcontains' is unavailable for MsSqlServer.
 - `function.json_to_tsvector` (Rejected) SQL capability 'function.json_to_tsvector' is unavailable for MsSqlServer.
 - `function.json_type` (Rejected) SQL capability 'function.json_type' is unavailable for MsSqlServer.
 - `function.json_typeof` (Rejected) SQL capability 'function.json_typeof' is unavailable for MsSqlServer.
@@ -4063,6 +4073,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.right` (Supported) Native-only RIGHT accepts 2 argument(s). Types and semantics follow the server.
 - `function.right_shift` (Rejected) SQL capability 'function.right_shift' requires SQL Server 2022+.
 - `function.roles_graphml` (Rejected) SQL capability 'function.roles_graphml' is unavailable for MsSqlServer.
+- `function.rollup` (Rejected) SQL capability 'function.rollup' is unavailable for MsSqlServer.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Translated) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Rejected) SQL capability 'function.round_ties_to_even' is unavailable for MsSqlServer.
@@ -4377,6 +4388,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlcdata` (Rejected) SQL capability 'function.xmlcdata' is unavailable for MsSqlServer.
 - `function.xmlcomment` (Rejected) SQL capability 'function.xmlcomment' is unavailable for MsSqlServer.
 - `function.xmlconcat` (Rejected) SQL capability 'function.xmlconcat' is unavailable for MsSqlServer.
+- `function.xmlserialize` (Rejected) SQL capability 'function.xmlserialize' is unavailable for MsSqlServer.
 - `function.xmltext` (Rejected) SQL capability 'function.xmltext' is unavailable for MsSqlServer.
 - `function.xpath` (Rejected) SQL capability 'function.xpath' is unavailable for MsSqlServer.
 - `function.xpath_exists` (Rejected) SQL capability 'function.xpath_exists' is unavailable for MsSqlServer.
@@ -4765,6 +4777,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.is_ipv4_compat` (Supported) Native-only IS_IPV4_COMPAT accepts 1 argument(s). Types and semantics follow the server.
 - `function.is_ipv4_mapped` (Supported) Native-only IS_IPV4_MAPPED accepts 1 argument(s). Types and semantics follow the server.
 - `function.is_ipv6` (Supported) Native-only IS_IPV6 accepts 1 argument(s). Types and semantics follow the server.
+- `function.is_json_strict` (Rejected) SQL capability 'function.is_json_strict' is unavailable for MySQL.
 - `function.is_normalized` (Rejected) SQL capability 'function.is_normalized' is unavailable for MySQL.
 - `function.is_used_lock` (Supported) Native-only IS_USED_LOCK accepts 1 argument(s). Types and semantics follow the server.
 - `function.is_uuid` (Supported) Native-only IS_UUID accepts 1 argument(s). Types and semantics follow the server.
@@ -4828,6 +4841,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_storage_free` (Supported) Native-only JSON_STORAGE_FREE accepts 1 argument(s). Types and semantics follow the server.
 - `function.json_storage_size` (Supported) Native-only JSON_STORAGE_SIZE accepts 1 argument(s). Types and semantics follow the server.
 - `function.json_strip_nulls` (Rejected) SQL capability 'function.json_strip_nulls' is unavailable for MySQL.
+- `function.json_textcontains` (Rejected) SQL capability 'function.json_textcontains' is unavailable for MySQL.
 - `function.json_to_tsvector` (Rejected) SQL capability 'function.json_to_tsvector' is unavailable for MySQL.
 - `function.json_type` (Supported) Native-only JSON_TYPE accepts 1 argument(s). Types and semantics follow the server.
 - `function.json_typeof` (Rejected) SQL capability 'function.json_typeof' is unavailable for MySQL.
@@ -5260,6 +5274,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.right` (Supported) Native-only RIGHT accepts 2 argument(s). Types and semantics follow the server.
 - `function.right_shift` (Rejected) SQL capability 'function.right_shift' is unavailable for MySQL.
 - `function.roles_graphml` (Rejected) SQL capability 'function.roles_graphml' requires MySQL 8.0.0+.
+- `function.rollup` (Rejected) SQL capability 'function.rollup' is unavailable for MySQL.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Rejected) SQL capability 'function.round_ties_to_even' is unavailable for MySQL.
@@ -5575,6 +5590,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlcdata` (Rejected) SQL capability 'function.xmlcdata' is unavailable for MySQL.
 - `function.xmlcomment` (Rejected) SQL capability 'function.xmlcomment' is unavailable for MySQL.
 - `function.xmlconcat` (Rejected) SQL capability 'function.xmlconcat' is unavailable for MySQL.
+- `function.xmlserialize` (Rejected) SQL capability 'function.xmlserialize' is unavailable for MySQL.
 - `function.xmltext` (Rejected) SQL capability 'function.xmltext' is unavailable for MySQL.
 - `function.xpath` (Rejected) SQL capability 'function.xpath' is unavailable for MySQL.
 - `function.xpath_exists` (Rejected) SQL capability 'function.xpath_exists' is unavailable for MySQL.
@@ -6117,6 +6133,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.is_ipv4_compat` (Rejected) SQL capability 'function.is_ipv4_compat' is unavailable for Oracle.
 - `function.is_ipv4_mapped` (Rejected) SQL capability 'function.is_ipv4_mapped' is unavailable for Oracle.
 - `function.is_ipv6` (Rejected) SQL capability 'function.is_ipv6' is unavailable for Oracle.
+- `function.is_json_strict` (Rejected) SQL capability 'function.is_json_strict' requires the tested Oracle 23.26+ profile.
 - `function.is_normalized` (Rejected) SQL capability 'function.is_normalized' is unavailable for Oracle.
 - `function.is_used_lock` (Rejected) SQL capability 'function.is_used_lock' is unavailable for Oracle.
 - `function.is_uuid` (Rejected) SQL capability 'function.is_uuid' requires the tested Oracle 23.26+ profile.
@@ -6192,6 +6209,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_storage_free` (Rejected) SQL capability 'function.json_storage_free' is unavailable for Oracle.
 - `function.json_storage_size` (Rejected) SQL capability 'function.json_storage_size' is unavailable for Oracle.
 - `function.json_strip_nulls` (Rejected) SQL capability 'function.json_strip_nulls' is unavailable for Oracle.
+- `function.json_textcontains` (Rejected) SQL capability 'function.json_textcontains' requires the tested Oracle 23.26+ profile.
 - `function.json_textcontains2` (Rejected) Native JSON_TEXTCONTAINS2 requires NATIVE_JSON_TEXTCONTAINS2=1 on the corresponding target profile.
 - `function.json_to_tsvector` (Rejected) SQL capability 'function.json_to_tsvector' is unavailable for Oracle.
 - `function.json_transform` (Rejected) Native JSON_TRANSFORM requires NATIVE_JSON_TRANSFORM=1 on the corresponding target profile.
@@ -6716,6 +6734,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.right` (Rejected) SQL capability 'function.right' is unavailable for Oracle.
 - `function.right_shift` (Rejected) SQL capability 'function.right_shift' is unavailable for Oracle.
 - `function.roles_graphml` (Rejected) SQL capability 'function.roles_graphml' is unavailable for Oracle.
+- `function.rollup` (Rejected) SQL capability 'function.rollup' requires the tested Oracle 23.26+ profile.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Supported) Native-only ROUND_TIES_TO_EVEN accepts 1 to 2 argument(s). Types and semantics follow the server.
@@ -7333,6 +7352,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlpatch` (Rejected) Native XMLPATCH requires NATIVE_XMLPATCH=1 on the corresponding target profile.
 - `function.xmlquery` (Rejected) Native XMLQUERY requires NATIVE_XMLQUERY=1 on the corresponding target profile.
 - `function.xmlqueryval` (Rejected) Native XMLQUERYVAL requires NATIVE_XMLQUERYVAL=1 on the corresponding target profile.
+- `function.xmlserialize` (Rejected) SQL capability 'function.xmlserialize' requires the tested Oracle 23.26+ profile.
 - `function.xmltext` (Rejected) SQL capability 'function.xmltext' is unavailable for Oracle.
 - `function.xmltojson` (Rejected) Native XMLTOJSON requires NATIVE_XMLTOJSON=1 on the corresponding target profile.
 - `function.xmltransform` (Rejected) Native XMLTRANSFORM requires NATIVE_XMLTRANSFORM=1 on the corresponding target profile.
@@ -7770,6 +7790,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.is_ipv4_compat` (Rejected) SQL capability 'function.is_ipv4_compat' is unavailable for Postgres.
 - `function.is_ipv4_mapped` (Rejected) SQL capability 'function.is_ipv4_mapped' is unavailable for Postgres.
 - `function.is_ipv6` (Rejected) SQL capability 'function.is_ipv6' is unavailable for Postgres.
+- `function.is_json_strict` (Rejected) SQL capability 'function.is_json_strict' is unavailable for Postgres.
 - `function.is_normalized` (Rejected) SQL capability 'function.is_normalized' requires PostgreSQL 13.0+.
 - `function.is_used_lock` (Rejected) SQL capability 'function.is_used_lock' is unavailable for Postgres.
 - `function.is_uuid` (Rejected) SQL capability 'function.is_uuid' is unavailable for Postgres.
@@ -7840,6 +7861,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_storage_free` (Rejected) SQL capability 'function.json_storage_free' is unavailable for Postgres.
 - `function.json_storage_size` (Rejected) SQL capability 'function.json_storage_size' is unavailable for Postgres.
 - `function.json_strip_nulls` (Supported) Native-only JSON_STRIP_NULLS accepts 1 argument(s). Types and semantics follow the server.
+- `function.json_textcontains` (Rejected) SQL capability 'function.json_textcontains' is unavailable for Postgres.
 - `function.json_to_record` (Rejected) Native JSON_TO_RECORD requires NATIVE_JSON_TO_RECORD=1 on the corresponding target profile.
 - `function.json_to_recordset` (Rejected) Native JSON_TO_RECORDSET requires NATIVE_JSON_TO_RECORDSET=1 on the corresponding target profile.
 - `function.json_to_tsvector` (Supported) Native-only JSON_TO_TSVECTOR accepts 2 to 3 argument(s). Types and semantics follow the server.
@@ -8392,6 +8414,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.right` (Supported) Native-only RIGHT accepts 2 argument(s). Types and semantics follow the server.
 - `function.right_shift` (Rejected) SQL capability 'function.right_shift' is unavailable for Postgres.
 - `function.roles_graphml` (Rejected) SQL capability 'function.roles_graphml' is unavailable for Postgres.
+- `function.rollup` (Rejected) SQL capability 'function.rollup' is unavailable for Postgres.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Rejected) SQL capability 'function.round_ties_to_even' is unavailable for Postgres.
@@ -8729,6 +8752,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlcomment` (Supported) Native-only XMLCOMMENT accepts 1 argument(s). Types and semantics follow the server.
 - `function.xmlconcat` (Rejected) SQL capability 'function.xmlconcat' is unavailable for Postgres.
 - `function.xmlexists` (Rejected) Native XMLEXISTS requires NATIVE_XMLEXISTS=1 on the corresponding target profile.
+- `function.xmlserialize` (Rejected) SQL capability 'function.xmlserialize' is unavailable for Postgres.
 - `function.xmltext` (Supported) Native-only XMLTEXT accepts 1 argument(s). Types and semantics follow the server.
 - `function.xmlvalidate` (Rejected) Native XMLVALIDATE requires NATIVE_XMLVALIDATE=1 on the corresponding target profile.
 - `function.xpath` (Supported) Native-only XPATH accepts 2 to 3 argument(s). Types and semantics follow the server.
@@ -9144,6 +9168,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.is_ipv4_compat` (Rejected) SQL capability 'function.is_ipv4_compat' is unavailable for Sqlite.
 - `function.is_ipv4_mapped` (Rejected) SQL capability 'function.is_ipv4_mapped' is unavailable for Sqlite.
 - `function.is_ipv6` (Rejected) SQL capability 'function.is_ipv6' is unavailable for Sqlite.
+- `function.is_json_strict` (Rejected) SQL capability 'function.is_json_strict' is unavailable for Sqlite.
 - `function.is_normalized` (Rejected) SQL capability 'function.is_normalized' is unavailable for Sqlite.
 - `function.is_used_lock` (Rejected) SQL capability 'function.is_used_lock' is unavailable for Sqlite.
 - `function.is_uuid` (Rejected) SQL capability 'function.is_uuid' is unavailable for Sqlite.
@@ -9208,6 +9233,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.json_storage_free` (Rejected) SQL capability 'function.json_storage_free' is unavailable for Sqlite.
 - `function.json_storage_size` (Rejected) SQL capability 'function.json_storage_size' is unavailable for Sqlite.
 - `function.json_strip_nulls` (Rejected) SQL capability 'function.json_strip_nulls' is unavailable for Sqlite.
+- `function.json_textcontains` (Rejected) SQL capability 'function.json_textcontains' is unavailable for Sqlite.
 - `function.json_to_tsvector` (Rejected) SQL capability 'function.json_to_tsvector' is unavailable for Sqlite.
 - `function.json_type` (Rejected) SQL capability 'function.json_type' requires SQLite 3.38+.
 - `function.json_typeof` (Rejected) SQL capability 'function.json_typeof' is unavailable for Sqlite.
@@ -9643,6 +9669,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.right` (Rejected) SQL capability 'function.right' is unavailable for Sqlite.
 - `function.right_shift` (Rejected) SQL capability 'function.right_shift' is unavailable for Sqlite.
 - `function.roles_graphml` (Rejected) SQL capability 'function.roles_graphml' is unavailable for Sqlite.
+- `function.rollup` (Rejected) SQL capability 'function.rollup' is unavailable for Sqlite.
 - `function.round` (Supported) Core models ROUND as a Scalar function with 1 to 2 arguments. Argument, window and provider restrictions still apply.
 - `function.round.one_argument` (Supported) One-argument ROUND uses an explicit zero scale on SQL Server. Numeric result types and tie handling follow the target.
 - `function.round_ties_to_even` (Rejected) SQL capability 'function.round_ties_to_even' is unavailable for Sqlite.
@@ -9966,6 +9993,7 @@ Literal SQL capability messages in compiler source. These may describe alternate
 - `function.xmlcdata` (Rejected) SQL capability 'function.xmlcdata' is unavailable for Sqlite.
 - `function.xmlcomment` (Rejected) SQL capability 'function.xmlcomment' is unavailable for Sqlite.
 - `function.xmlconcat` (Rejected) SQL capability 'function.xmlconcat' is unavailable for Sqlite.
+- `function.xmlserialize` (Rejected) SQL capability 'function.xmlserialize' is unavailable for Sqlite.
 - `function.xmltext` (Rejected) SQL capability 'function.xmltext' is unavailable for Sqlite.
 - `function.xpath` (Rejected) SQL capability 'function.xpath' is unavailable for Sqlite.
 - `function.xpath_exists` (Rejected) SQL capability 'function.xpath_exists' is unavailable for Sqlite.

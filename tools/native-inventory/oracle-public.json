@@ -3,19 +3,38 @@
     "input": "SELECT labelval FROM replay_dim WHERE k=1",
     "enable": []
   },
+  "hier_listagg": {
+    "input": "SELECT LISTAGG(memberval,',') WITHIN GROUP (ORDER BY sortval) FROM replay_members",
+    "enable": []
+  },
   "json_cast": {
     "input": "SELECT JSON_VALUE('[7]', '$[0]') FROM dual",
     "enable": [
       "JSON_VALUE"
     ]
   },
+  "json_check": {
+    "input": "SELECT CASE WHEN '{\"x\":7}' IS JSON STRICT THEN 1 ELSE 0 END FROM dual",
+    "enable": []
+  },
   "json_compare": {
     "input": "SELECT CASE WHEN JSON_EQUAL('{\"a\":1,\"b\":2}','{\"b\":2,\"a\":1}') THEN 1 ELSE 0 END FROM dual",
+    "enable": []
+  },
+  "json_textcontains2": {
+    "input": "SELECT COUNT(*) FROM replay_physical WHERE JSON_TEXTCONTAINS(jval,'$.a','abc')",
     "enable": []
   },
   "lobnvl": {
     "input": "SELECT COALESCE(TO_CLOB(NULL),secondval) FROM replay_lobs",
     "enable": []
+  },
+  "sys_op_adt2bin": {
+    "input": "SELECT XMLSERIALIZE(CONTENT XMLQUERY('/REPLAY_ITEM' PASSING OBJECT2XML(itemval) RETURNING CONTENT) AS VARCHAR2(100) NO INDENT) FROM replay_xquery",
+    "enable": [
+      "XMLQUERY",
+      "OBJECT2XML"
+    ]
   },
   "sys_op_cume_distm": {
     "input": "SELECT CUME_DIST() OVER (ORDER BY k) FROM replay_partition",
@@ -27,6 +46,10 @@
   },
   "sys_op_firstm": {
     "input": "SELECT FIRST_VALUE(k) OVER (ORDER BY k) FROM replay_partition",
+    "enable": []
+  },
+  "sys_op_grouping": {
+    "input": "SELECT COUNT(*) FROM (SELECT k, GROUPING(k) AS g FROM replay_partition GROUP BY ROLLUP(k)) d WHERE g=1 AND k IS NULL",
     "enable": []
   },
   "sys_op_percent_rankm": {
@@ -62,6 +85,10 @@
   },
   "sys_row_delta": {
     "input": "SELECT delta FROM (SELECT k, k-LAG(k) OVER (ORDER BY k) AS delta FROM replay_steps) d WHERE k=4",
+    "enable": []
+  },
+  "sys_xmlconv": {
+    "input": "SELECT XMLSERIALIZE(CONTENT elem AS VARCHAR2(100) NO INDENT) FROM replay_xquery",
     "enable": []
   },
   "sys_xmltype2sql": {

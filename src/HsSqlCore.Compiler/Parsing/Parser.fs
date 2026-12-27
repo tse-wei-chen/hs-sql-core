@@ -24,6 +24,16 @@ module internal RewriteParser =
             value.Equals("MINUS", StringComparison.OrdinalIgnoreCase)
         | _ -> false
 
+    let private acceptOracleWord (cursor: Cursor) (word: string) =
+        match cursor.Current.Kind with
+        | Identifier(raw, false) | Keyword raw when raw.Equals(word, StringComparison.OrdinalIgnoreCase) ->
+            cursor.Advance()
+            true
+        | _ -> false
+
+    let private expectOracleWord cursor word =
+        if not (acceptOracleWord cursor word) then fail cursor.Current ("Expected " + word)
+
     let rec private parseExpression (cursor: Cursor) : Expr =
         RewriteResourceBudget.checkpoint ()
         let boundary = ExpressionBoundary cursor.Position
@@ -174,6 +184,17 @@ module internal RewriteParser =
                         if negated then BinaryOperator.NotDistinctFrom
                         else BinaryOperator.DistinctFrom
                     Binary(operator, left, parseAdd cursor)
+                elif cursor.Dialect = SourceDialect.Oracle && acceptOracleWord cursor "JSON" then
+                    expectOracleWord cursor "STRICT"
+                    let predicate =
+                        FunctionCall
+                            { Name = FunctionName.create "IS_JSON_STRICT"
+                              Arguments = [left]
+                              IsDistinct = false
+                              AggregateOrderBy = []
+                              AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                              AggregateSeparator = None }
+                    if negated then Unary(UnaryOperator.Not, predicate) else predicate
                 else
                     expectKeyword "NULL" cursor
                     IsNull(left, negated)
@@ -812,6 +833,29 @@ module internal RewriteParser =
                   AggregateOrderBy = []
                   AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
                   AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.Oracle && named "IS_JSON_STRICT" then
+            fail opening "Use the Oracle IS JSON STRICT predicate"
+        elif cursor.Dialect = SourceDialect.Oracle && named "XMLSERIALIZE" then
+            expectOracleWord cursor "CONTENT"
+            let value = parseExpression cursor
+            expectKeyword "AS" cursor
+            expectOracleWord cursor "VARCHAR2"
+            expectSymbol '(' cursor
+            let length =
+                match cursor.Take().Kind with
+                | IntegerLiteral n when n >= 1L && n <= 4000L -> Literal(ScalarValue.Integer n)
+                | _ -> fail opening "XMLSERIALIZE requires a VARCHAR2 length from 1 through 4000"
+            expectSymbol ')' cursor
+            expectOracleWord cursor "NO"
+            expectOracleWord cursor "INDENT"
+            expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = [value; length]
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
         elif cursor.Dialect = SourceDialect.Oracle && named "XMLCAST" then
             let value = parseExpression cursor
             let target =
@@ -841,10 +885,7 @@ module internal RewriteParser =
                   AggregateSeparator = None }
         elif cursor.Dialect = SourceDialect.Oracle && (named "XMLQUERY" || named "XMLQUERYVAL") then
             let query = parseExpression cursor
-            let word expected =
-                match cursor.Take().Kind with
-                | Identifier(raw, false) | Keyword raw when raw.Equals(expected, StringComparison.OrdinalIgnoreCase) -> ()
-                | _ -> fail opening ("Expected " + expected + " in " + simpleName)
+            let word = expectOracleWord cursor
             let arguments =
                 if isSymbol ')' cursor.Current then [query]
                 else

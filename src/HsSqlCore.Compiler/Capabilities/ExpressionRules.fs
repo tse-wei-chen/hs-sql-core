@@ -692,7 +692,9 @@ module internal NativeFunctionRules =
                 "OVERLAPS", 4, 4, [ Postgres ]
                 "TO_TIMESTAMP_TZ", 1, 3, [ Oracle ]
                 "SYS_EXTRACT_UTC TO_UTC_TIMESTAMP_TZ TO_CLOB TO_NCLOB TO_BLOB TO_BOOLEAN JSON_SERIALIZE VECTOR_SERIALIZE", 1, 1, [ Oracle ]
-                "JSON_EQUAL", 2, 2, [ Oracle ]
+                "JSON_EQUAL XMLSERIALIZE", 2, 2, [ Oracle ]
+                "IS_JSON_STRICT ROLLUP", 1, 1, [ Oracle ]
+                "JSON_TEXTCONTAINS", 3, 3, [ Oracle ]
                 "ST_GEOMCOLLFROMTXT", 1, 3, [ MySQL ]
                 "ST_BUFFER_STRATEGY", 1, 2, [ MySQL ]
                 "NAME_CONST", 2, 2, [ MySQL ]
@@ -775,6 +777,7 @@ module internal NativeFunctionRules =
             | "NLS_COLLATION_ID" | "NLS_COLLATION_NAME" ->
                 if CapabilityProfile.profileAtLeast provider profile (Version(12,2)) then null
                 else reason () + "requires Oracle 12.2+."
+            | "IS_JSON_STRICT" | "JSON_TEXTCONTAINS" | "XMLSERIALIZE" | "ROLLUP"
             | "JSON" | "TO_BOOLEAN" | "VECTOR_SERIALIZE"
             | "UUID" | "IS_UUID" | "JSON_SCALAR"
             | "UUID_TO_RAW" | "RAW_TO_UUID" | "VECTOR" | "VECTOR_DIMENSION_COUNT" | "VECTOR_DIMENSION_FORMAT"

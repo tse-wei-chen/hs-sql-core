@@ -53,7 +53,9 @@ test('public equivalents must match the control without receiving native credit'
   const results=Object.entries(publicExamples).map(([name,{input}])=>({name,input,sql:input,version:'v',
     observation:{count:1,error:null,value:plans.Oracle[name].Expected}}))
   attachPublic(report,results,plans)
-  assert.equal(report.publicChecks,25)
+  const publicNames=Object.keys(followup.Oracle).filter(n=>plans.Oracle[n].Kind==='Alternative' && !n.startsWith('array_'))
+  assert.deepEqual(Object.keys(publicExamples).sort(),publicNames.sort())
+  assert.equal(report.publicChecks,31)
   assert.equal(report.executed,0)
   assert.equal(report.unresolved,89)
   assert.throws(()=>attachPublic(report,results.slice(1),plans))

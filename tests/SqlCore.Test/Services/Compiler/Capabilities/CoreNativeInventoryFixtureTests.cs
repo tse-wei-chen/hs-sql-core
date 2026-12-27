@@ -238,7 +238,8 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
-    [InlineData("SYS_XQ_ATOMCNVCHK", "'7',2,1", ", 2, 1)", 1)]
+    [InlineData("SYS_XQ_ATOMCNVCHK", "'7',2,1", "('7', 2, 1)", 0)]
+    [InlineData("SYS_XQ_ATOMCNVCHK", "'3',2,1", "('3', 2, 1)", 0)]
     [InlineData("SYS_OP_CSCONV", "'document','al32utf8','we8mswin1252'", ", 'AL32UTF8', 'WE8MSWIN1252')", 1)]
     [InlineData("XMLCAST", "'7' AS NUMBER", " AS NUMBER)", 1)]
     [InlineData("XMLCAST", "'hello' AS VARCHAR2(4000)", " AS VARCHAR2(4000))", 1)]
@@ -267,6 +268,11 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData("XMLSERIALIZE(CONTENT doc AS VARCHAR2(0) NO INDENT)")]
+    [InlineData("XMLSERIALIZE(CONTENT doc AS VARCHAR2(4001) NO INDENT)")]
+    [InlineData("XMLSERIALIZE(CONTENT doc AS VARCHAR2(n) NO INDENT)")]
+    [InlineData("XMLSERIALIZE(CONTENT doc AS VARCHAR2(5) INDENT)")]
+    [InlineData("XMLSERIALIZE(doc,5)")]
     [InlineData("XMLCAST(doc AS VARCHAR2(0))")]
     [InlineData("XMLCAST(doc AS VARCHAR2(4001))")]
     [InlineData("XMLCAST(doc AS VARCHAR2(n))")]
@@ -283,6 +289,10 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData("SYS_OP_CSCONV(v,'AL32UTF8',charset_column)")]
     [InlineData("SYS_OP_CSCONV(v,'AL32UTF8','not-a-character-set')")]
     [InlineData("SYS_XQ_ATOMCNVCHK(v,2,flag)")]
+    [InlineData("SYS_XQ_ATOMCNVCHK(v,2,1)")]
+    [InlineData("SYS_XQ_ATOMCNVCHK('12',2,1)")]
+    [InlineData("SYS_XQ_ATOMCNVCHK('a',2,1)")]
+    [InlineData("SYS_XQ_ATOMCNVCHK('''',2,1)")]
     [InlineData("SYS_XQ_ATOMCNVCHK(v,3,1)")]
     [InlineData("SYS_XQ_ATOMCNVCHK(v,2,0)")]
     [InlineData("SYS_OP_COUNTCHG(rid,0)")]
@@ -298,6 +308,28 @@ public sealed class CoreNativeInventoryFixtureTests
         var input = SqlDocument.ParseQuery($"SELECT {expr} FROM samples", provider);
         Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(input, provider,
             new SqlPlanValidationContext("native"),new SqlExecutionPlanPolicy(), profile));
+    }
+
+    [Fact]
+    public void OracleJsonPredicatesKeepDataBoundAndOnlyInlineThePath()
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(23,26));
+        CompiledSqlCommand CompilePredicate(string sql) =>
+            SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(sql,provider,profile),provider,
+                new SqlPlanValidationContext("oracle-predicate"),new SqlExecutionPlanPolicy(),profile);
+        var query = CompilePredicate("SELECT v FROM samples WHERE 'bad' IS NOT JSON STRICT AND JSON_TEXTCONTAINS(v,'$.a','needle')");
+        Assert.Contains("IS JSON STRICT", query.Sql);
+        Assert.Contains("NOT", query.Sql);
+        Assert.Contains("'$.a'", query.Sql);
+        Assert.DoesNotContain("needle", query.Sql);
+        Assert.DoesNotContain("bad", query.Sql);
+        Assert.Equal(2, query.Parameters.Length);
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery("SELECT v FROM samples WHERE v IS JSON LAX",provider));
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery("SELECT IS_JSON_STRICT(v) FROM samples",provider));
+        Assert.Throws<SqlCompilationException>(() => CompilePredicate("SELECT v FROM samples WHERE JSON_TEXTCONTAINS(v,pathval,'text')"));
+        Assert.Throws<SqlCompilationException>(() => CompilePredicate("SELECT ROLLUP(v) FROM samples"));
+        Assert.Throws<SqlCompilationException>(() => CompilePredicate("SELECT COUNT(*) FROM samples GROUP BY ROLLUP(v,k)"));
     }
 
     public static IEnumerable<object[]> OraclePublicQueries()
@@ -317,7 +349,7 @@ public sealed class CoreNativeInventoryFixtureTests
         const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
         var settings = enable.ToDictionary(fn => "NATIVE_"+fn, _ => "1");
         var profile = new SqlProviderCapabilityProfile(oracle,new Version(23,26),null,null,settings);
-        var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,oracle),oracle,
+        var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,oracle,profile),oracle,
             new SqlPlanValidationContext("oracle-public"),new SqlExecutionPlanPolicy(),profile);
         Assert.DoesNotContain(name+"(",command.Sql,StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("CORE_INVENTORY_",command.Sql);

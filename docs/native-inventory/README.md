@@ -147,22 +147,29 @@ requires review and a pinned expectation in `oracle-execution.json` before
 receiving native credit.
 
 [Public SQL controls](../../tools/native-inventory/oracle-public.json) also
-compile 25 alternative queries, execute the emitted SQL with its parameters
-and compare one scalar against the original expected value. These checks
-include XMLQUERY with PASSING and XMLCAST with AS NUMBER or AS VARCHAR2(n).
-They remain separate from named native executions. The `control` mode uses
+compile all 31 non-array alternative queries, execute the emitted SQL with its
+parameters and compare one scalar against the original expected value. The
+LISTAGG case reads members of the analytic hierarchy through a view. The
+object case checks serialization of the XML element, without asserting a
+binary representation. These checks include XMLQUERY with PASSING and
+XMLCAST with AS NUMBER or AS VARCHAR2(n). On the tested Oracle 23.26+
+profile the compiler also handles IS JSON STRICT, JSON_TEXTCONTAINS with
+a literal path, one top-level GROUP BY ROLLUP key, and XMLSERIALIZE with
+CONTENT, AS VARCHAR2(n) and NO INDENT. The public examples remain separate
+from named native executions. The `control` mode uses
 the current run's paired rejection and checks it against the original SQL
 and error. Do not invoke private window or pivot operators as callbacks.
 The [original Oracle attempt](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52112345041/job/161138470706)
 lost the session during the window experiment and reported an internal
 error for the hierarchy expression. The fixtures avoid both shapes.
 
-The SYS_XQ_ATOMCNVCHK control checks that a CHAR digit with type code 2
-and mode 1 returns a non-null value. The type and mode are grammar literals.
-Passing all three arguments as columns produced ORA-01760 in
-[the Oracle job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52114025897/job/161143712943).
-The live test compares direct SQL and
-the compiled expression in the same CASE. This is a nullness check only.
+The SYS_XQ_ATOMCNVCHK control checks that a quoted ASCII digit with type
+code 2 and mode 1 returns a non-null value. All three operands in this
+form are literals in the generated SQL. The test compares direct SQL and
+the compiled expression in the same CASE for '7'. This checks nullness only.
+The [all-column query](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52114025897/job/161143712943)
+and [CHAR column with literal flags](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52114689608/job/161145873161)
+both produced ORA-01760. The latter remains a separate follow-up query.
 
 #### Oracle 23.26 numeric arrays
 
@@ -197,7 +204,7 @@ describe the explicit profile only.
 
 The bundled build must still reject the ten missing names. A separate [test shell](../../tools/native-inventory/build-sqlite-optional.sh) is built from the pinned SQLite 3.46.0 source revision with debug, offset, unknown-function and user-authentication options. Internal test functions are enabled only on that shell. The runner executes the [compiler projections](../../tools/native-inventory/sqlite-optional.json) on a fixed one-row database, checks the source identifier, row count and values, and records them in `Sqlite.optional.json`. The user-authentication fixture checks the result length on synthetic data. The shell is discarded at the end of the job. These ten results and the separate SOUNDEX check are grouped under `AlternateBuild`.
 
-## Opt-in compiler coverage (2026-12-27.2)
+## Opt-in compiler coverage (2026-12-27.3)
 
 The 834 provider/name pairs in the historical queue have an experimental opt-in native call path.
 For example, a PostgreSQL target profile with session setting

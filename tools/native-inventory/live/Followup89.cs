@@ -91,7 +91,7 @@ internal static class Followup89
     {
         const SqlAgentToolType provider = SqlAgentToolType.Oracle;
         var profile = new SqlProviderCapabilityProfile(provider,release,null,null,settings);
-        var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input, provider),provider,
+        var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input, provider, profile),provider,
             new SqlPlanValidationContext("oracle-followup"),new SqlExecutionPlanPolicy(),profile);
         var sql = compiled.Sql;
         if (!sql.StartsWith("SELECT ",StringComparison.Ordinal) || sql.Contains(';') ||

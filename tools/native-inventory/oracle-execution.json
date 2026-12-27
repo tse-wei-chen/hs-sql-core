@@ -326,9 +326,9 @@
     "call": "SYS_XOR_ETAGS(etagval,etagval)"
   },
   "sys_xq_atomcnvchk": {
-    "sql": "SELECT CASE WHEN SYS_XQ_ATOMCNVCHK(atomval,2,1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_atom",
+    "sql": "SELECT CASE WHEN SYS_XQ_ATOMCNVCHK('7',2,1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
     "value": "1",
-    "call": "SYS_XQ_ATOMCNVCHK(atomval,2,1)"
+    "call": "SYS_XQ_ATOMCNVCHK('7',2,1)"
   },
   "sys_xqbaseuri": {
     "sql": "SELECT SYS_XQBASEURI(SYS_XQEXTRREF(XMLTYPE('<r xml:base=\"https://example.invalid/\"><a>1</a></r>'),'/r/a')) FROM dual",
