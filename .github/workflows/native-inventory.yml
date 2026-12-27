@@ -185,6 +185,18 @@ jobs:
           INVENTORY_CONNECTION: ${{ matrix.connection }}
           INVENTORY_DST_CONNECTION: User Id=system;Password=Inventory_123!;Data Source=127.0.0.1:1522/FREEPDB1;Pooling=false;Connection Timeout=5
           INVENTORY_DISPOSABLE_DST: ${{ matrix.provider == 'Oracle' && '1' || '0' }}
+      - name: Verify Firebird rotation callbacks with the matching client API
+        if: matrix.provider == 'Firebird'
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/firebird"
+          mkdir -p "$sdk"
+          docker cp inventory:/opt/firebird/include "$sdk/include"
+          docker cp inventory:/opt/firebird/lib "$sdk/lib"
+          cc -std=c11 -Wall -I"$sdk/include" tools/native-inventory/check-firebird-rotations.c \
+            -L"$sdk/lib" -lfbclient -Wl,-rpath,/opt/firebird/lib -Wl,--allow-shlib-undefined -o "$sdk/rotations"
+          docker cp "$sdk/rotations" inventory:/tmp/rotations
+          docker exec inventory /tmp/rotations > artifacts/native-live/Firebird.rotations.json
       - name: Execute the SYS-only ANYDATA projection in the disposable Oracle container
         if: matrix.provider == 'Oracle'
         run: python3 tools/native-inventory/check-oracle-image.py

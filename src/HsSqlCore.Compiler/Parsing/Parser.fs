@@ -812,17 +812,27 @@ module internal RewriteParser =
                   AggregateOrderBy = []
                   AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
                   AggregateSeparator = None }
-        elif cursor.Dialect = SourceDialect.Oracle && named "XMLQUERY" then
+        elif cursor.Dialect = SourceDialect.Oracle && (named "XMLQUERY" || named "XMLQUERYVAL") then
             let query = parseExpression cursor
-            if not (isSymbol ')' cursor.Current) then
-                for expected in ["RETURNING"; "CONTENT"] do
-                    match cursor.Take().Kind with
-                    | Identifier(raw, false) | Keyword raw when raw.Equals(expected, StringComparison.OrdinalIgnoreCase) -> ()
-                    | _ -> fail opening ("Expected " + expected + " in XMLQUERY")
+            let word expected =
+                match cursor.Take().Kind with
+                | Identifier(raw, false) | Keyword raw when raw.Equals(expected, StringComparison.OrdinalIgnoreCase) -> ()
+                | _ -> fail opening ("Expected " + expected + " in " + simpleName)
+            let arguments =
+                if isSymbol ')' cursor.Current then [query]
+                else
+                    let args =
+                        if named "XMLQUERYVAL" then
+                            word "PASSING"
+                            [query; parseExpression cursor]
+                        else [query]
+                    word "RETURNING"
+                    word "CONTENT"
+                    args
             expectSymbol ')' cursor
             FunctionCall
                 { Name = modeledName
-                  Arguments = [query]
+                  Arguments = arguments
                   IsDistinct = false
                   AggregateOrderBy = []
                   AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder

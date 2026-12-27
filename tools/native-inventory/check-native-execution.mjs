@@ -41,6 +41,15 @@ export function attachOracleResults(rows,results,expected=projections) {
       failures.push(name+' '+JSON.stringify({error,count,value}))
       continue
     }
+    const call = expected[name].call
+    if (call) {
+      const proof = item.compiled
+      assert.equal(proof?.input,'SELECT '+call+' FROM replay_typed',name+' missing compiler input')
+      const fragment = /^SELECT (.+) FROM "REPLAY_TYPED"$/.exec(proof.sql)?.[1]
+      assert(fragment && fragment.replaceAll('"','').replaceAll(', ', ',').toUpperCase()===call.toUpperCase(),name+' changed call')
+      assert(sql.includes(call) && proof.executed===sql.replace(call,fragment),name+' lost compiled expression')
+      assert.equal(proof.result,value,name+' compiled result mismatch')
+    }
     row.nativeExecution = item
   }
   if (failures.length) assert.fail('Oracle native execution failures\n'+failures.join('\n'))
@@ -63,12 +72,29 @@ export function attachPg74(rows,results) {
   }
 }
 
+// BLR and SQL are separate interfaces. A callback result never establishes
+// SQL syntax support or a particular rotation width.
+export function attachRotations(rows, results) {
+  assert.deepEqual(results.map(x=>x.name).sort(),['bin_shl_rot','bin_shr_rot'])
+  for (const item of results) {
+    const {name,version,api,samples}=item
+    const row=rows.find(r=>r.name===name)
+    assert(row?.provider==='Firebird' && row.version.startsWith('LI-V5.0.4.') &&
+      row.recovery?.outcome==='CompiledAlternative' && row.problem?.includes('Function unknown '+name.toUpperCase()),name)
+    assert.equal(version,'5.0.4')
+    assert.equal(api,'blr_sys_function')
+    assert.deepEqual(samples,name==='bin_shl_rot' ? [[2,1,4],[12,2,48]] : [[2,1,1],[12,2,3]])
+    row.nativeExecution=item
+  }
+}
+
 export function nativeResults(rows) {
   const results = []
   for (const row of rows.filter(isGap)) {
     const {name,provider,version,nativeExecution} = row
     const reason = provider==='Oracle' && excluded.get(name)
     const status = reason ? 'ExcludedSideEffect' : !nativeExecution ? 'Unresolved' :
+      provider==='Firebird' && nativeExecution.api==='blr_sys_function' ? 'EngineOnly' :
       nativeExecution.version===version ? 'Executed' : 'ExecutedOtherVersion'
     row.nativeStatus = status
     results.push({provider,name,version,status,reason:reason||undefined,nativeExecution,

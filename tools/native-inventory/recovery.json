@@ -504,7 +504,7 @@
       "Expected": "abc"
     },
     "sys_op_countchg": {
-      "Kind": "NativeContext",
+      "Kind": "Compiled",
       "Sql": "SELECT SYS_OP_COUNTCHG(rid,1) FROM replay_typed",
       "Expected": "1"
     },

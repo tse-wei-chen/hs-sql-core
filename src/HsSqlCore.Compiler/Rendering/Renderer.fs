@@ -950,6 +950,21 @@ module internal RewriteRenderer =
             "XMLEXISTS(" + render path + " PASSING " + render value + ")"
         | PostgreSql, ("TIME" | "VARCHAR"), _ ->
             "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
+        | Oracle, "SYS_OP_COUNTCHG", [value; blockCount] ->
+            // Oracle requires the block history size at parse time.
+            match Expr.unspan blockCount with
+            | Literal(ScalarValue.Integer 1L) -> "SYS_OP_COUNTCHG(" + render value + ", 1)"
+            | Literal _ -> fail "Only a block history size of 1 is verified for SYS_OP_COUNTCHG."
+            | _ -> "SYS_OP_COUNTCHG(" + render value + ", " + render blockCount + ")"
+        | Oracle, "XMLQUERYVAL", [query; value] ->
+            match Expr.unspan query with
+            | Literal(ScalarValue.Text path) ->
+                "XMLQUERYVAL(" + quoteSqlLiteral ctx path + " PASSING " + render value + " RETURNING CONTENT)"
+            | _ -> fail "XMLQUERYVAL requires a literal query."
+        | Oracle, ("SYS_XQEXTRACT" | "SYS_XQEXTRREF" | "SYS_PXQEXTRACT" | "SYS_XMLTRANSLATE" | "SYS_XMLEXNSURI"), [value; path] ->
+            match Expr.unspan path with
+            | Literal(ScalarValue.Text text) -> original + "(" + render value + ", " + quoteSqlLiteral ctx text + ")"
+            | _ -> fail "The Oracle XML path must be a literal."
         | Oracle, "VECTOR_ORIGIN", [dimensions; formatExpr] ->
             // Both operands are grammar tokens. Only emit a bounded integer and
             // an unquoted format from this allowlist, never arbitrary SQL text.

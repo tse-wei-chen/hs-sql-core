@@ -136,8 +136,8 @@ export function summarizeChecks(rows) {
       'Described','Alternative','CompiledAlternative','Restricted','AlternateRelease'].includes(check),
       provider+'.'+name+' unexpected check '+check)
     if (row.nativeStatus) {
-      assert(["Executed","ExecutedOtherVersion","ExcludedSideEffect","Unresolved"].includes(row.nativeStatus),name)
-      if (row.nativeStatus.startsWith("Executed")) assert(row.nativeExecution,name+" missing execution evidence")
+      assert(["Executed","ExecutedOtherVersion","EngineOnly","ExcludedSideEffect","Unresolved"].includes(row.nativeStatus),name)
+      if (row.nativeStatus.startsWith("Executed") || row.nativeStatus==="EngineOnly") assert(row.nativeExecution,name+" missing execution evidence")
       assert(['Alternative','CompiledAlternative','Described','Restricted'].includes(check),name)
       check = row.nativeStatus
     }

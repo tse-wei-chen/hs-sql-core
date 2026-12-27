@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {attachOracleResults,attachPg74,nativeResults,projections} from './check-native-execution.mjs'
+import {attachOracleResults,attachPg74,attachRotations,nativeResults,projections} from './check-native-execution.mjs'
 import {summarizeChecks} from './check-recovery.mjs'
 
 const oracle = {name:'sys_op_dsb_deserialize',version:'23.26.3.0.0',provider:'Oracle',coverage:'Described'}
@@ -50,6 +50,7 @@ test('the live Oracle manifest retains the native projections in this batch',()=
   assert(Object.keys(projections).length>=95)
   const rows=Object.keys(projections).map(name=>({...oracle,name}))
   const results=rows.map(({name,version})=>({name,version,...projections[name],count:1,error:null,
+    compiled:compilerEvidence(projections[name]),
     partId:projections[name].sql.includes(':part_id') ? 42 : null,
     user:name==='sys_et_image_to_blob'?'SYS':'SYSTEM'}))
   attachOracleResults(rows,results)
@@ -84,4 +85,35 @@ test('only the fixed query-local function can precede a metric projection',()=>{
     const item = {name,version:oracle.version,sql,value:'1',count:1,error:null}
     assert.throws(()=>attachOracleResults([{...oracle,name}],[item],plan))
   }
+})
+
+function compilerEvidence({call,sql,value}) {
+  if (!call) return null
+  const input = 'SELECT '+call+' FROM replay_typed'
+  const fragment = call.replace('doc','"DOC"')
+  return {input,sql:'SELECT '+fragment+' FROM "REPLAY_TYPED"',executed:sql.replace(call,fragment),result:value}
+}
+
+test('direct Oracle XML successes cannot stand in for a compiler execution',()=>{
+  const name='xmlqueryval',spec=projections[name]
+  const result={name,version:oracle.version,sql:spec.sql,count:1,value:spec.value,error:null}
+  const check=compiled=>attachOracleResults([{...oracle,name}],[{...result,compiled}],{[name]:spec})
+  const proof=compilerEvidence(spec)
+  check(proof)
+  for (const patch of [{result:'0'},{input:'SELECT 7'},{sql:'SELECT 7 FROM "REPLAY_TYPED"'},{executed:spec.sql}])
+    assert.throws(()=>check({...proof,...patch}))
+  assert.throws(()=>check(null))
+})
+
+test('Firebird system functions require engine results and keep the rejected DSQL status',()=>{
+  const results=['bin_shl_rot','bin_shr_rot'].map((name,i)=>({name,version:'5.0.4',
+    api:'blr_sys_function',samples:i?[[2,1,1],[12,2,3]]:[[2,1,4],[12,2,48]]}))
+  const rows=results.map(({name})=>({name,provider:'Firebird',version:'LI-V5.0.4.1812',
+    problem:'Function unknown '+name.toUpperCase(),coverage:'ExecutionFailed',recovery:{outcome:'CompiledAlternative'}}))
+  for (const patch of [{api:'SQL'},{version:'4.0.0'},{samples:[[2,1,4]]},{samples:results[1].samples}])
+    assert.throws(()=>attachRotations(rows,[{...results[0],...patch},results[1]]))
+  attachRotations(rows,results)
+  nativeResults(rows)
+  assert.deepEqual(summarizeChecks(rows),{EngineOnly:2})
+  assert(rows.every(row=>row.coverage==='ExecutionFailed'))
 })

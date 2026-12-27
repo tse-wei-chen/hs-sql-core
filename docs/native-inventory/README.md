@@ -59,6 +59,7 @@ original error, provider, release and any new native execution evidence.
 | Status | Meaning |
 |---|---|
 | Executed | The same engine release executed the named native function in a reviewed projection, fetched one row and matched the expected scalar. |
+| EngineOnly | The Firebird client API executed the registered function using BLR. The SQL parser still rejects the spelling. |
 | ExecutedOtherVersion | The native call succeeded on another release. The target release still lacks a positive result. |
 | ExcludedSideEffect | Executing this probe could change database or session state. The reason is recorded per pair. |
 | Unresolved | No verified native execution. This includes alternatives, descriptions and expected rejections. |
@@ -93,6 +94,17 @@ PostgreSQL 17 rejects both legacy ACL functions. The separate 7.4.30 job
 builds an unmodified, pinned upstream release and runs the two functions on
 in-memory ACL arrays in single-user mode. It checks membership after addition
 and removal without granting privileges or starting a network listener.
+
+For XMLQUERYVAL and the five XML path calls marked with `call`, the
+Oracle job runs the original projection and the compiler-generated expression
+in the same scalar check. Both must return the pinned value. The compiled
+SYS_OP_COUNTCHG probe retains its parse-time block history literal.
+
+The Firebird test uses the client headers and library from the same disposable
+container. Each read-only request sends two small positive integer operands
+to BIN_SHL_ROT or BIN_SHR_ROT. The two results per direction establish engine
+dispatch for those inputs only. They do not establish rotation width or DSQL
+support. The SQL tests for explicit 32-bit rotations remain separate.
 
 A missing observation, wrong version, changed projection, unexpected error,
 incorrect cardinality or incorrect result in the verified set fails CI.

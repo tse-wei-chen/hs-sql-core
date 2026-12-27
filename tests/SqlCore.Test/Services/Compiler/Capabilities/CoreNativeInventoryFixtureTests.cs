@@ -238,6 +238,12 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData("XMLQUERYVAL", "'/r/a' PASSING 'document' RETURNING CONTENT", "'/r/a' PASSING ", 1)]
+    [InlineData("SYS_XQEXTRACT", "'document','/r/a'", ", '/r/a')", 1)]
+    [InlineData("SYS_XQEXTRREF", "'document','/r/a'", ", '/r/a')", 1)]
+    [InlineData("SYS_PXQEXTRACT", "'document','/r/a'", ", '/r/a')", 1)]
+    [InlineData("SYS_XMLTRANSLATE", "'document','/r/a'", ", '/r/a')", 1)]
+    [InlineData("SYS_XMLEXNSURI", "'document','/r/a'", ", '/r/a')", 1)]
     [InlineData("XMLQUERY", "'1 + 2'", "'1 + 2' RETURNING CONTENT)", 0)]
     [InlineData("XMLQUERY", "'''abc''' RETURNING CONTENT", "'''abc''' RETURNING CONTENT)", 0)]
     [InlineData("VALIDATE_CONVERSION", "'123' AS NUMBER", " AS NUMBER)", 1)]
@@ -254,6 +260,13 @@ public sealed class CoreNativeInventoryFixtureTests
         Assert.Contains(expected, command.Sql);
         Assert.Equal(count, command.Parameters.Length);
     }
+
+    [Theory]
+    [InlineData("XMLQUERYVAL('/r' PASSING doc)")]
+    [InlineData("XMLQUERYVAL('/r',doc)")]
+    [InlineData("XMLQUERYVAL('/r' PASSING doc RETURNING NUMBER)")]
+    public void OracleQueryValueRequiresPassingAndContent(string expr) =>
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery("SELECT " + expr + " FROM samples", SqlAgentToolType.Oracle));
 
     public static IEnumerable<object[]> InventoryProbes()
     {
@@ -298,6 +311,7 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_OP_COUNTCHG(rid, 1)", "SYS_OP_COUNTCHG", 23, 26)]
     [InlineData(SqlAgentToolType.Oracle, "VECTOR_ORIGIN(3, FLOAT32)", "VECTOR_ORIGIN", 23, 26)]
     [InlineData(SqlAgentToolType.Oracle, "AV_AGGREGATE(amt)", "AV_AGGREGATE", 23, 26)]
     public void OracleReviewedOverloadsKeepGrammarTokens(SqlAgentToolType provider, string expression,
@@ -401,6 +415,13 @@ public sealed class CoreNativeInventoryFixtureTests
         InventoryProbeRequiresExplicitTargetSupport(provider, name, sql);
 
     [Theory]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_XMLCONTAINS", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_MKXMLATTR", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_OP_XPTHATG", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "ORA_CHECK_ACL", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "JSON_PROJECTPATHS", 2)]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_EXTRACT_PK_COL_FROM_OID", 3)]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_OP_MAKEOID", 2)]
     [InlineData(SqlAgentToolType.Postgres, "RANDOM_NORMAL", 0)]
     [InlineData(SqlAgentToolType.Postgres, "RANDOM_NORMAL", 1)]
     [InlineData(SqlAgentToolType.Postgres, "JSONB_PATH_QUERY", 2)]

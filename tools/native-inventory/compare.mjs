@@ -1,4 +1,4 @@
-import {attachOracleResults,attachPg74,nativeResults} from './check-native-execution.mjs'
+import {attachOracleResults,attachPg74,attachRotations,nativeResults} from './check-native-execution.mjs'
 import {checkRecovery,summarizeChecks} from './check-recovery.mjs'
 import {checkReplay,attachEvidence,summarizeReplay,attachSqliteBuild} from './check-replay.mjs'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
@@ -197,6 +197,7 @@ for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   recoverySummary[provider] = checkRecovery(provider,replayFixtures[provider],rows,observations)
   if (provider==='Oracle') attachOracleResults(rows,read('artifacts/ci-live/live-Oracle/Oracle.execution.jsonl'))
   if (provider==='Postgres') attachPg74(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Postgres/Postgres.acl.json')))
+  if (provider==='Firebird') attachRotations(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Firebird/Firebird.rotations.json')))
   followups.push(...nativeResults(rows))
   checks[provider] = summarizeChecks(rows)
   console.log(provider,'recovery',recoverySummary[provider])
@@ -209,7 +210,7 @@ assert.equal(new Set(followups.map(r=>r.provider+'.'+r.name)).size,205)
 assert.equal(followups.length,205)
 writeFileSync(out+'native-execution.json',JSON.stringify(followups,null,2)+'\n')
 console.table(checks)
-for (const status of ['Executed','ExecutedOtherVersion','ExcludedSideEffect','Unresolved']) {
+for (const status of ['Executed','ExecutedOtherVersion','EngineOnly','ExcludedSideEffect','Unresolved']) {
   const group = followups.filter(row=>row.status===status)
   console.log('Native SQL',status,group.length)
   if (status==='Unresolved' && group.length)

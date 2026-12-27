@@ -2,12 +2,48 @@ using System.Data.Common;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using HsSqlCore.Compiler;
+using HsSqlCore.Compiler.Core.Compilation;
+using HsSqlCore.Compiler.Core.Pipeline;
+using HsSqlCore.Compiler.Enums;
+using HsSqlCore.Compiler.Models;
+using HsSqlCore.Compiler.SqlParsing;
 
 // Only execute reviewed projections. No DESCRIBE fallback, exception-as-result
 // or pass on an empty result set. The comparator checks the pinned scalar.
 internal static class OracleExecution
 {
-    private sealed record Projection(string sql, string value);
+    private sealed record Projection(string sql, string value, string? call = null);
+
+    // For calls supported by Core, retain the independent direct statement
+    // and execute the rendered expression in its original scalar assertion.
+    private static async Task<object> VerifyCompiled(DbConnection db, string name, Projection projection, string call)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var settings = new Dictionary<string,string> { ["NATIVE_"+name.ToUpperInvariant()] = "1" };
+        var profile = new SqlProviderCapabilityProfile(provider,Version.Parse(
+            string.Join(".",db.ServerVersion.Split('.').Take(2))),null,null,settings);
+        var input = $"SELECT {call} FROM replay_typed";
+        var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input, provider), provider,
+            new SqlPlanValidationContext("native-xml"),new SqlExecutionPlanPolicy(),profile);
+        var sql = compiled.Sql;
+        int end = sql.IndexOf(" FROM ", StringComparison.Ordinal);
+        if (!sql.StartsWith("SELECT ",StringComparison.Ordinal) || end<=7 || compiled.Parameters.Length!=0 ||
+            !projection.sql.Contains(call,StringComparison.Ordinal))
+            throw new InvalidDataException(name);
+        var fragment = sql[7..end];
+        if (!fragment.Replace("\"", "").Replace(", ", ",").Equals(call,StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Changed expression " + sql);
+        await using var command = db.CreateCommand();
+        command.CommandTimeout = 20;
+        command.CommandText = projection.sql.Replace(call,fragment);
+        await using var reader = await command.ExecuteReaderAsync();
+        if (reader.FieldCount != 1 || !await reader.ReadAsync()) throw new InvalidDataException(name);
+        var result = Convert.ToString(reader.GetValue(0),CultureInfo.InvariantCulture);
+        if (await reader.ReadAsync() || result != projection.value)
+            throw new InvalidDataException($"Unexpected compiled result for {name}: {result}");
+        return new {input, sql, executed = command.CommandText, result};
+    }
 
     public static async Task Run(DbConnection db)
     {
@@ -63,7 +99,8 @@ internal static class OracleExecution
                 }
             }
             catch (DbException e) { error = e.Message.Split('\n')[0]; }
-            observations.Add(JsonSerializer.Serialize(new { name, version=db.ServerVersion, sql, partId, count, value, error }));
+            var compiled = projection.call == null ? null : await VerifyCompiled(db, name, projection, projection.call);
+            observations.Add(JsonSerializer.Serialize(new { name, version=db.ServerVersion, sql, partId, count, value, error, compiled }));
             Console.WriteLine($"NATIVE {name} {count} {value} {error}");
         }
         File.WriteAllLines("artifacts/native-live/Oracle.execution.jsonl", observations);
