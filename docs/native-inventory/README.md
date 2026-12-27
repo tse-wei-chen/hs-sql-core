@@ -190,7 +190,10 @@ check the following results on Oracle Free 23.26.3.
 * `JSON_TEXTCONTAINS2` runs against the JSON search index. The two score
   predicates use distinct labels and require one hit for `abc` and zero
   hits for `missingword`.
-* `SYS_OP_KEY_VECTOR_CREATE` and `SYS_OP_KEY_VECTOR_USE` project their
+* The replay gathers table and partition statistics for the one-row
+  `REPLAY_PARTITION` fixture before the key vector queries. With missing
+  statistics, all three joins raised ORA-62034 on a newly created table.
+  `SYS_OP_KEY_VECTOR_CREATE` and `SYS_OP_KEY_VECTOR_USE` project their
   grouped keys and join on the generated IDs. For the single key 7, the
   IDs are both 0 and `SYS_OP_KEY_VECTOR_SUCCEEDED` returns `01` in hex.
   `SYS_OP_KEY_VECTOR_PAYLOAD` reads slot 0 of `LOAD KEYS (k)` as a NUMBER

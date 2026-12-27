@@ -54,6 +54,20 @@ internal static class OracleExecution
         var projections = JsonSerializer.Deserialize<Dictionary<string, Projection>>(
             File.ReadAllText("tools/native-inventory/oracle-execution.json"))!;
         var observations = new List<string>();
+        // A freshly populated partition has no optimizer statistics. The
+        // resulting join plan can consume the key vector before it is built
+        // (ORA-62034). Gather only this one-row fixture, including P1.
+        await using (var stats = db.CreateCommand())
+        {
+            stats.CommandTimeout = 60;
+            stats.CommandText = """
+                BEGIN
+                  DBMS_STATS.GATHER_TABLE_STATS(USER, 'REPLAY_PARTITION',
+                    estimate_percent=>100, granularity=>'ALL', no_invalidate=>FALSE);
+                END;
+                """;
+            await stats.ExecuteNonQueryAsync();
+        }
         // DATAOBJ_TO_* requires a bound identifier or a literal. Object IDs
         // vary with the PDB, so read the actual fixture partition just once.
         await using var lookup = db.CreateCommand();
