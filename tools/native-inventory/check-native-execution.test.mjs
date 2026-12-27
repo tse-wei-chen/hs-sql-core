@@ -47,7 +47,7 @@ test('ACL tests must demonstrate both directions and retain the target rejection
 })
 
 test('the live Oracle manifest retains the native projections in this batch',()=>{
-  assert(Object.keys(projections).length>=98)
+  assert(Object.keys(projections).length>=106)
   assert.equal(Object.values(projections).filter(p=>p.call).length,30)
   const rows=Object.keys(projections).map(name=>({...oracle,name}))
   const results=rows.map(({name,version})=>({name,version,...projections[name],count:1,error:null,
@@ -56,6 +56,58 @@ test('the live Oracle manifest retains the native projections in this batch',()=
     user:name==='sys_et_image_to_blob'?'SYS':'SYSTEM'}))
   attachOracleResults(rows,results)
   assert(nativeResults(rows).every(row=>row.status==='Executed'))
+})
+
+test('Oracle JSON and XML observations preserve the original calls and complete results',()=>{
+  const controls = [
+    ['json_check','1',['0','TRUE']],
+    ['json_compare','-1/0/1',['-1','1/0/-1','0/0/0']],
+    ['json_textcontains2','1/0',['1','0/0','1/1','0/1']],
+    ['sys_xmlconv','2024-02-29T16:52:14+08:00',['1','2024-02-29T16:52:14','2024-02-29T16:52:14+00:00']]
+  ]
+  for (const [name,value,wrong] of controls) {
+    const row={...oracle,name,recovery:{outcome:'Alternative'}}
+    const plan={[name]:projections[name]}
+    const direct={name,version:row.version,sql:plan[name].sql,error:null,count:1,value}
+    const verify=patch=>attachOracleResults([row],[{...direct,...patch}],plan)
+    for (const other of wrong) assert.throws(()=>verify({value:other}))
+    assert.throws(()=>verify({sql:plans.Oracle[name].Sql}))
+    assert.equal(nativeResults([row])[0].status,'Unresolved')
+    verify({})
+    assert.equal(nativeResults([row])[0].status,'Executed')
+  }
+})
+
+test('the XMLIndex assertion retains both path names and both compiler results',()=>{
+  const name='sys_xmli_loc_istext', spec=projections[name], compiled=compilerEvidence(spec)
+  const verify=(value,result)=>attachOracleResults([{...oracle,name}],
+    [{name,version:oracle.version,sql:spec.sql,count:1,error:null,value,compiled:{...compiled,result}}],
+    {[name]:spec})
+  const both='a=1,r=0'
+  verify(both,both)
+  for (const partial of ['1','a=1','a=0,r=1']) {
+    assert.throws(()=>verify(partial,both))
+    assert.throws(()=>verify(both,partial))
+  }
+})
+
+test('key vector projections require a grouped key, a joined match, the success flag and the loaded value',()=>{
+  for (const [op,value] of Object.entries({create:'0',use:'0/0',succeeded:'0/0/01',payload:'7'})) {
+    const name='sys_op_key_vector_'+op
+    const spec=projections[name]
+    assert.match(spec.sql,/SYS_OP_KEY_VECTOR_CREATE\(1\) JOIN KEYS \(k\) GROUPING KEYS \(k\)/)
+    if (op!=='create') {
+      assert.match(spec.sql,/SYS_OP_KEY_VECTOR_USE\(1\) INNER JOIN KEYS \(k\)/)
+      assert.match(spec.sql,/ON d\.kv=f\.kv$/)
+    }
+    const row={...oracle,name,recovery:{outcome:'Restricted'}}
+    const actual={name,version:oracle.version,sql:spec.sql,count:1,value,error:null}
+    const verify=patch=>attachOracleResults([row],[{...actual,...patch}],{[name]:spec})
+    assert.throws(()=>verify({value:null,count:0}))
+    assert.throws(()=>verify({value:'1'}))
+    verify({})
+    assert.equal(nativeResults([row])[0].status,'Executed')
+  }
 })
 
 test('partition functions require evidence of a real bound object ID',()=>{

@@ -181,10 +181,27 @@ The 27 unimplemented Oracle array calls use identical SQL in 23.26.3 and
 23.26.4. The second release reads no compiler compatibility settings.
 A change from ORA-40569 requires reviewing the new result on that release.
 
+The [direct projections](../../tools/native-inventory/oracle-execution.json)
+check the following results on Oracle Free 23.26.3.
+
+* `JSON_CHECK(jval,)` uses a stored JSON object with the options slot empty.
+  `JSON_COMPARE(arr,arr2,(STRICT))` checks ascending, equal and descending
+  pairs in one row and must return `-1/0/1`.
+* `JSON_TEXTCONTAINS2` runs against the JSON search index. The two score
+  predicates use distinct labels and require one hit for `abc` and zero
+  hits for `missingword`.
+* `SYS_OP_KEY_VECTOR_CREATE` and `SYS_OP_KEY_VECTOR_USE` project their
+  grouped keys and join on the generated IDs. For the single key 7, the
+  IDs are both 0 and `SYS_OP_KEY_VECTOR_SUCCEEDED` returns `01` in hex.
+  `SYS_OP_KEY_VECTOR_PAYLOAD` reads slot 0 of `LOAD KEYS (k)` as a NUMBER
+  and must return 7.
+* `SYS_XMLCONV` converts a leap-day timestamp with a nonzero UTC offset.
+  Formatting the converted value must preserve both the time and `+08:00`.
 * `SYS_XMLI_LOC_ISTEXT` uses the paired LOCATOR and PATHID from the same
   [XMLIndex path table](https://docs.oracle.com/en/database/oracle/oracle-database/26/adxdb/XMLIndex_Unstructured_Component.html).
-  The compiler rejects a single argument on 23.26. The actual leaf and
-  two-operand call follow the [path-table predicate example](https://patents.justia.com/patent/9244979).
+  Both paths have the value `needle`. Direct and compiler-rendered calls
+  must return `a=1,r=0` in path-name order. The compiler rejects a single
+  argument on 23.26.
 * `JSON_MKMVI` is tested explicitly inside [CREATE MULTIVALUE INDEX](https://dev.to/mongodb/why-doesnt-oracle-multi-value-index-optimize-sort-like-mongodb-does-with-its-multi-key-index-2b5c).
   Index statistics must show 2 keys at build, 5 after insertion and 3 after
   update. A direct scalar call is still rejected.

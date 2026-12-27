@@ -60,7 +60,8 @@ internal static class OracleIndexReplay
         Console.WriteLine($"JSON_MKMVI entry counts {string.Join(",",counts)} {error}");
 
         // SYS_XMLI_LOC_ISTEXT requires the matched LOCATOR and PATHID, never
-        // a fabricated RAW. Filter to the single leaf with a text value.
+        // a fabricated RAW. Both the root and its child have the string
+        // value "needle". Keep both paths for the text/non-text assertion.
         await Execute("CREATE TABLE replay_xml_docs OF XMLTYPE TABLESPACE users XMLTYPE STORE AS BINARY XML");
         await Execute("INSERT INTO replay_xml_docs VALUES (XMLTYPE('<r><a>needle</a></r>'))");
         await Execute("""
