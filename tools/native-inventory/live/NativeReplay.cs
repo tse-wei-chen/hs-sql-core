@@ -457,10 +457,16 @@ internal static class NativeReplay
                         // preserve the old grammar-only projection as a negative control.
                         var entry = SqlCapabilityMatrix.ForProvider(dialect, profile).Capabilities
                             .Single(x => x.Id == "function." + name);
-                        if (entry.Status != SqlCapabilityStatus.Rejected)
+                        if (plan.VerifiedArity is int arity)
+                        {
+                            if (provider != "Oracle" || entry.Status != SqlCapabilityStatus.Supported ||
+                                !entry.Detail.Contains($"argument counts {arity}.", StringComparison.Ordinal))
+                                throw new InvalidDataException("Wrong verified arity " + name);
+                        }
+                        else if (entry.Status != SqlCapabilityStatus.Rejected)
                             throw new InvalidDataException("Unexpected native capability " + name);
                         try { Compile(profile); }
-                        catch (SqlCompilationException) { targetRejection = entry.Detail; }
+                        catch (SqlCompilationException ex) { targetRejection = plan.VerifiedArity == null ? entry.Detail : ex.Message; }
                         if (targetRejection == null) throw new InvalidDataException("Missing target rejection " + name);
                         if (provider == "Sqlite") settings["SQLITE_SOUNDEX"] = "1";
                         profile = new SqlProviderCapabilityProfile(dialect, null, null, null, settings);

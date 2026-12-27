@@ -55,7 +55,13 @@ export function checkRecovery(provider, fixtures, rows, observations, cases=plan
       assert(provider==='Oracle' && row.version==='23.26.3.0.0' && item.version==='23.26.0.0.0',id+' wrong DST target')
     } else assert.equal(item.version,row.version,id+' mismatched release')
     checkPlan(provider,name,cases[name],fixtures[name])
-    assert.deepEqual(plan,{Kind:kind,Sql:input??null,Wrapper:wrapper??null,Expected:expected??null,
+    const {VerifiedArity} = cases[name]
+    if (VerifiedArity!==undefined) {
+      assert(provider==='Oracle' && guard && kind==='Restricted' && Number.isInteger(VerifiedArity) && VerifiedArity>0,id)
+      assert(row.targetRejection?.includes('no verified Oracle 23.26 signature for this argument count'),id)
+    }
+    assert.deepEqual(plan,{...(VerifiedArity===undefined ? {} : {VerifiedArity}),
+      Kind:kind,Sql:input??null,Wrapper:wrapper??null,Expected:expected??null,
       Guard:guard??false,Reason:cases[name].Reason??null},id+' stale plan')
     assert.equal(!!row.targetRejection,!!guard,id+' unexpected target decision')
     if (guard) assert(row.targetRejection.includes(name.toUpperCase()),id+' wrong target restriction')

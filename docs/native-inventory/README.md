@@ -102,9 +102,11 @@ SYS_OP_COUNTCHG probe retains its parse-time block history literal.
 
 The Firebird test builds against the pinned 5.0.4 release and uses the client
 library in the same disposable container. Each read-only request sends two small positive integer operands
-to BIN_SHL_ROT or BIN_SHR_ROT. The two results per direction establish engine
-dispatch for those inputs only. They do not establish rotation width or DSQL
-support. The SQL tests for explicit 32-bit rotations remain separate.
+to BIN_SHL_ROT or BIN_SHR_ROT. The three samples per direction check
+[evlBinShift2 in Firebird 5.0.4](https://github.com/FirebirdSQL/firebird/blob/v5.0.4/src/jrd/SysFunction.cpp#L2287-L2314).
+It uses `sizeof(SINT64)` (8) for the complementary shift and keeps the
+high bits. For example, the right callback on (2, 1) returns (2 << 7) | (2 >> 1)
+= 257. The DSQL rejection and explicit 32-bit rotation tests remain separate.
 
 A missing observation, wrong version, changed projection, unexpected error,
 incorrect cardinality or incorrect result in the verified set fails CI.
@@ -115,7 +117,7 @@ The historical regression checks below do not establish positive native coverage
 
 [Recovery inputs](../../tools/native-inventory/recovery.json) cover 190 Oracle, six PostgreSQL, two Firebird and one SQLite case. Compare the original and the follow-up side by side in each `*.replay.jsonl` row. The follow-up is in `recovery` and has its own `recovery-summary.json`. The original status and the exact negative controls are retained.
 
-* The target profile is checked before a diagnostic projection. A nonempty `targetRejection` means the versioned compiler and the matrix rejected the call even with its name enabled. In those cases the historical control uses an unversioned grammar profile to obtain the SQL for comparison. SQLite uses the separate SOUNDEX-enabled build profile for this projection.
+* The target profile is checked before a diagnostic projection. A nonempty `targetRejection` means the versioned compiler rejected the original call even with its name enabled. A plan with `VerifiedArity` requires the matrix to expose only the verified argument count on Oracle 23.26. In the other guarded cases the matrix rejects the name. In those cases the historical control uses an unversioned grammar profile to obtain the SQL for comparison. SQLite uses the separate SOUNDEX-enabled build profile for this projection.
 * `Compiled` checks one value, sometimes inside the required SQL context. `Compare` checks a typed projection against its direct SQL equivalent. `Describe` and `LiteralDescribe` only parse and describe. The latter admits fixed projections listed in `OraclePairReplay.DescribeLiteral` for SQL grammar requiring literal operands. Context, owner, and alternate build checks link to their respective evidence.
 * `Alternative` and `CompiledAlternative` check a specific example with other SQL operations. These include numeric JSON arrays, unsigned 32-bit rotations over a BIGINT, and exact ACL array element changes. These examples establish neither general equivalence nor support for a missing function. No automatic substitution is performed.
 * `Restricted` requires a compiler rejection and independent server evidence. Unimplemented operations, unsupported calling conventions and missing owner contexts cannot pass as scalar values.
@@ -126,6 +128,11 @@ provider/name pair, the follow-up method and the evidence version. It includes
 [16 additional rejected statements](../../tools/native-inventory/oracle-rejections.json)
 from the [Oracle job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52075348925/job/161019729214)
 as historical diagnostics only. They do not count as successful calls.
+In 28 projections the live runner also compiles the marked expression against
+the same fixture and executes it inside the original result check. Both values
+must match the pinned scalar. A successful direct query alone cannot satisfy
+one of these compiler checks.
+
 The SYS_OP_CSCONV fixture uses a physical column and two literal character sets
 as in the [Oracle migration guide](https://docs.oracle.com/cd/E15847_01/doc/doc.112/e14853.pdf#page=106).
 
@@ -133,7 +140,7 @@ as in the [Oracle migration guide](https://docs.oracle.com/cd/E15847_01/doc/doc.
 
 The bundled build must still reject the ten missing names. A separate [test shell](../../tools/native-inventory/build-sqlite-optional.sh) is built from the pinned SQLite 3.46.0 source revision with debug, offset, unknown-function and user-authentication options. Internal test functions are enabled only on that shell. The runner executes the [compiler projections](../../tools/native-inventory/sqlite-optional.json) on a fixed one-row database, checks the source identifier, row count and values, and records them in `Sqlite.optional.json`. The user-authentication fixture checks the result length on synthetic data. The shell is discarded at the end of the job. These ten results and the separate SOUNDEX check are grouped under `AlternateBuild`.
 
-## Opt-in compiler coverage (2026-12-26.7)
+## Opt-in compiler coverage (2026-12-27.1)
 
 The 834 provider/name pairs in the historical queue have an experimental opt-in native call path.
 For example, a PostgreSQL target profile with session setting

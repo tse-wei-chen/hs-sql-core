@@ -469,6 +469,8 @@ module internal RewriteCapabilityValidation =
                             "Invalid provider or argument count for " + original
                         else
                             match InventoryCalls.targetError provider original targetProfile with
+                            | null when not (List.contains call.Arguments.Length (InventoryCalls.targetCounts owner original counts targetProfile)) ->
+                                original + " has no verified Oracle 23.26 signature for this argument count."
                             | null -> null
                             | reason -> "SQL capability 'function." + original.ToLowerInvariant() + "' " + reason
                     elif NativeFunctionRules.contracts.ContainsKey name then NativeFunctionRules.targetError name provider targetProfile

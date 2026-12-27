@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-26.7"
+    static member Version = "2026-12-27.1"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -45,7 +45,7 @@ type SqlCapabilityMatrix private () =
             yield entry "function.rand" "Native RAND() with no seed." null
         for owner, name, counts in InventoryCalls.entries do
             if owner = provider then
-                let arities = counts |> List.map string |> String.concat ", "
+                let arities = InventoryCalls.targetCounts owner name counts profile |> List.map string |> String.concat ", "
                 let detail = "Native-only " + name + " with argument counts " + arities + ". Offline shape only."
                 yield entry ("function." + name.ToLowerInvariant()) detail (InventoryCalls.targetError provider name profile)
         for name in NativeFunctionRules.contracts.Keys |> Seq.filter (InventoryCalls.contains provider >> not) do

@@ -374,26 +374,39 @@ public sealed class CoreNativeInventoryFixtureTests
             {
                 if (item.Value.TryGetProperty("Guard",out var guard) && guard.GetBoolean())
                     yield return [provider,item.Name,fixtures.RootElement.GetProperty(engine.Name)
-                        .GetProperty(item.Name).GetProperty("Sql").GetString()!];
+                        .GetProperty(item.Name).GetProperty("Sql").GetString()!,
+                        item.Value.TryGetProperty("VerifiedArity", out var arity) ? arity.GetInt32() : 0];
             }
         }
     }
 
     [Theory]
     [MemberData(nameof(RejectedReleaseInputs))]
-    public void ObservedReleaseRejectsInvalidScalarEvenWithOptIn(SqlAgentToolType provider,string name,string sql)
+    public void ObservedReleaseRejectsInvalidScalarEvenWithOptIn(SqlAgentToolType provider,string name,string sql,int verifiedArity)
     {
         var version = provider == SqlAgentToolType.Oracle ? new Version(23,26,3) : Profile(provider).ServerVersion!;
         var settings = new Dictionary<string,string> { ["NATIVE_"+name.ToUpperInvariant()]="1" };
         var profile = new SqlProviderCapabilityProfile(provider,version,null,null,settings);
         var entry = Assert.Single(SqlCapabilityMatrix.ForProvider(provider,profile).Capabilities,
             c => c.Id == "function."+name);
-        Assert.Equal(SqlCapabilityStatus.Rejected,entry.Status);
+        Assert.Equal(verifiedArity > 0 ? SqlCapabilityStatus.Supported : SqlCapabilityStatus.Rejected,entry.Status);
         Assert.Contains(name,entry.Detail,StringComparison.OrdinalIgnoreCase);
+        if (verifiedArity > 0)
+        {
+            Assert.Equal(SqlAgentToolType.Oracle,provider);
+            Assert.Contains($"argument counts {verifiedArity}.",entry.Detail);
+            var expression = name.ToUpperInvariant()+"("+string.Join(",",Enumerable.Range(1,verifiedArity).Select(i=>"c"+i))+")";
+            var valid = SqlDocument.ParseQuery($"SELECT {expression} FROM samples",provider);
+            var command = SqlCoreFacade.CompileQuery(valid,provider,new SqlPlanValidationContext("native"),
+                new SqlExecutionPlanPolicy(),profile);
+            Assert.Contains(expression.ToUpperInvariant(),command.Sql.Replace("\"","").Replace(", ",",").ToUpperInvariant());
+            Assert.Throws<SqlCompilationException>(() => Compile(expression,provider,provider));
+        }
         var document = SqlDocument.ParseQuery(sql,provider);
         CompiledSqlCommand Run(SqlProviderCapabilityProfile target) => SqlCoreFacade.CompileQuery(document, provider,
             new SqlPlanValidationContext("native"), new SqlExecutionPlanPolicy(), target);
-        Assert.Throws<SqlCompilationException>(() => Run(profile));
+        var rejection = Assert.Throws<SqlCompilationException>(() => Run(profile));
+        if (verifiedArity > 0) Assert.Contains("no verified Oracle 23.26 signature for this argument count",rejection.Message);
         if (name == "soundex" || name.StartsWith("ora_dst_",StringComparison.Ordinal))
         {
             settings[name == "soundex" ? "SQLITE_SOUNDEX" : "ORACLE_DST_PREPARE"] = "1";

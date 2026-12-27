@@ -67,14 +67,21 @@ int main(void)
     puts("[");
     for (int i=0; i<2; ++i) {
         char dir = i ? 'R' : 'L';
-        long long a = observe(dir,2,1);
-        long long b = observe(dir,12,2);
-        if (a != (i ? 1 : 4) || b != (i ? 3 : 48)) {
-            fprintf(stderr,"BIN_SH%c_ROT returned %lld and %lld\n",dir,a,b);
-            return 1;
+        // v5.0.4 evlBinShift2 uses sizeof(SINT64) (8) as the
+        // complementary shift base and does not mask the result.
+        const unsigned int inputs[] = {2,12,128}, shifts[] = {1,2,1};
+        long long results[3];
+        for (int j=0; j<3; ++j) {
+            unsigned int x=inputs[j], n=shifts[j];
+            results[j] = observe(dir,x,n);
+            unsigned int expected=i ? ((x << (8-n)) | (x >> n)) : ((x >> (8-n)) | (x << n));
+            if (results[j] != expected) {
+                fprintf(stderr,"BIN_SH%c_ROT(%u,%u) returned %lld, expected %u\n",dir,x,n,results[j],expected);
+                return 1;
+            }
         }
         printf("%s{\"name\":\"bin_sh%c_rot\",\"version\":\"5.0.4\",\"api\":\"blr_sys_function\","
-               "\"samples\":[[2,1,%lld],[12,2,%lld]]}\n",i ? "," : "",i?'r':'l',a,b);
+               "\"samples\":[[2,1,%lld],[12,2,%lld],[128,1,%lld]]}\n",i ? "," : "",i?'r':'l',results[0],results[1],results[2]);
     }
     check(isc_rollback_transaction(status,&tx));
     check(isc_detach_database(status,&db));

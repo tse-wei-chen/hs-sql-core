@@ -23,10 +23,13 @@ internal static class OracleExecution
         var settings = new Dictionary<string,string> { ["NATIVE_"+name.ToUpperInvariant()] = "1" };
         var profile = new SqlProviderCapabilityProfile(provider,Version.Parse(
             string.Join(".",db.ServerVersion.Split('.').Take(2))),null,null,settings);
-        var source = name == "sys_op_csconv" ? "replay_physical" : "replay_typed";
+        var relation = Regex.Match(projection.sql, @" FROM (replay_[a-z_]+)$");
+        if (!relation.Success || !call.StartsWith(name.ToUpperInvariant()+"(", StringComparison.Ordinal))
+            throw new InvalidDataException(name);
+        var source = relation.Groups[1].Value;
         var input = $"SELECT {call} FROM {source}";
         var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input, provider), provider,
-            new SqlPlanValidationContext("native-xml"),new SqlExecutionPlanPolicy(),profile);
+            new SqlPlanValidationContext("native-projection"),new SqlExecutionPlanPolicy(),profile);
         var sql = compiled.Sql;
         int end = sql.IndexOf(" FROM ", StringComparison.Ordinal);
         if (!sql.StartsWith("SELECT ",StringComparison.Ordinal) || end<=7 || compiled.Parameters.Length!=0 ||

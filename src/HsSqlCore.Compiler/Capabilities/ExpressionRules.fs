@@ -197,10 +197,31 @@ module internal InventoryCalls =
             Oracle, [2; 4], "JSON_PROJECTPATHS"
         ]
 
+    // The historical scalar controls for these names have the wrong
+    // argument count. Keep them parseable for unversioned diagnostics.
+    let private reviewedOracleCount = function
+        | "SYS_AGG_ETAGS" | "SYS_CTX_MKIVIDX" -> Some 1
+        | "ETAG_MATCHES" | "SYS_XOR_ETAGS" | "GET_MVISPEC" | "GET_MVISPECS"
+        | "DATAOBJ_TO_MAT_PARTITION" -> Some 2
+        | "SYS_CHECK_PRIVILEGE" -> Some 3
+        | "SYS_OP_PAR" -> Some 4
+        | "SYS_OP_PARGID" -> Some 5
+        | _ -> None
+
+    let targetCounts provider name counts (profile: SqlProviderCapabilityProfile | null) =
+        if provider <> SqlAgentToolType.Oracle || isNull profile then counts
+        else
+            match (nonNull profile).ServerVersion, reviewedOracleCount name with
+            | null, _ -> counts
+            | v, Some count when v.Major = 23 && v.Minor = 26 -> [count]
+            | _ -> counts
+
     let entries =
         [ for provider, counts, names in groups do
               for name in names.Split(' ') do
-                  yield provider, name, counts ]
+                  match provider, reviewedOracleCount name with
+                  | SqlAgentToolType.Oracle, Some n -> yield provider, name, List.sort (n :: counts)
+                  | _ -> yield provider, name, counts ]
 
     let private bySource =
         entries |> Seq.map (fun (provider, name, counts) -> (provider, name), counts) |> dict
@@ -261,12 +282,12 @@ module internal InventoryCalls =
                 | "SYS_OP_PIVOT" | "SYS_OP_DENSE_RANKM" | "SYS_OP_RANKM" | "SYS_OP_PERCENT_RANKM"
                 | "SYS_OP_FIRSTM" | "SYS_OP_CUME_DISTM" | "SYS_ROW_DELTA" ->
                     name + " is not a standalone Oracle 23.26 scalar. Use the owning SQL operation."
-                | "JSON_MKMVI" | "GET_MVISPEC" | "GET_MVISPECS" | "JSON_COMMAND" | "JSON_EXECUTE" | "SYS_CTX_MKIVIDX" | "SYS_CTXINFOPK"
-                | "ORA_CONCAT_RWKEY" | "ORA_SEARCH_RWKEY" | "SHD$COL$MAP" | "SYS_OP_PAR" | "SYS_OP_PARGID" | "DATAOBJ_TO_MAT_PARTITION"
-                | "ORA_END_USER_CONTEXT" | "SYS_CHECK_PRIVILEGE" | "ORA_CHECK_DATA_PRIVILEGE" | "SYS_GET_ACLIDS" | "SYS_GET_COL_ACLIDS"
+                | "JSON_MKMVI" | "JSON_COMMAND" | "JSON_EXECUTE" | "SYS_CTXINFOPK"
+                | "ORA_CONCAT_RWKEY" | "ORA_SEARCH_RWKEY" | "SHD$COL$MAP"
+                | "ORA_END_USER_CONTEXT" | "ORA_CHECK_DATA_PRIVILEGE" | "SYS_GET_ACLIDS" | "SYS_GET_COL_ACLIDS"
                 | "SYS_OP_KEY_VECTOR_SUCCEEDED" | "SYS_OP_KEY_VECTOR_CREATE" | "SYS_OP_KEY_VECTOR_PAYLOAD" | "SYS_OP_KEY_VECTOR_USE"
                 | "SYS_XQRYENVPGET" | "SYS_XQRYVARGET" | "SYS_XQFTCONTAIN" | "SYS_XMLI_LOC_ISTEXT" | "SYS_XMLLOCATOR_GETSVAL" | "SYS_XMLNODEID_GETPTRID"
-                | "ETAG_MATCHES" | "SYS_AGG_ETAGS" | "SYS_XOR_ETAGS" | "SYS_ET_BLOB_TO_IMAGE" | "WITH_EXPRESSION" ->
+                | "SYS_ET_BLOB_TO_IMAGE" | "WITH_EXPRESSION" ->
                     name + " has no verified standalone signature for the modeled Oracle 23.26 arity."
                 | _ -> null
             | _ -> null

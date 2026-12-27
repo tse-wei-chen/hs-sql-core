@@ -48,7 +48,7 @@ test('ACL tests must demonstrate both directions and retain the target rejection
 
 test('the live Oracle manifest retains the native projections in this batch',()=>{
   assert(Object.keys(projections).length>=96)
-  assert.equal(Object.values(projections).filter(p=>p.call).length,7)
+  assert.equal(Object.values(projections).filter(p=>p.call).length,28)
   const rows=Object.keys(projections).map(name=>({...oracle,name}))
   const results=rows.map(({name,version})=>({name,version,...projections[name],count:1,error:null,
     compiled:compilerEvidence(projections[name]),
@@ -90,9 +90,10 @@ test('only the fixed query-local function can precede a metric projection',()=>{
 
 function compilerEvidence({call,sql,value}) {
   if (!call) return null
-  const source=call.startsWith('SYS_OP_CSCONV(')?'replay_physical':'replay_typed'
+  const source=/ FROM (replay_[a-z_]+)$/.exec(sql)[1]
   const input = 'SELECT '+call+' FROM '+source
-  const fragment = call.replace('doc','"DOC"')
+  const fragment = call.replace(/'[^']*'|\b[a-z][a-z_0-9]*\b/g,
+    value=>value.startsWith("'")?value:'"'+value.toUpperCase()+'"')
   return {input,sql:'SELECT '+fragment+' FROM "'+source.toUpperCase()+'"',executed:sql.replace(call,fragment),result:value}
 }
 
@@ -109,11 +110,13 @@ test('direct Oracle XML successes cannot stand in for a compiler execution',()=>
 
 test('Firebird system functions require engine results and keep the rejected DSQL status',()=>{
   const results=['bin_shl_rot','bin_shr_rot'].map((name,i)=>({name,version:'5.0.4',
-    api:'blr_sys_function',samples:i?[[2,1,1],[12,2,3]]:[[2,1,4],[12,2,48]]}))
+    api:'blr_sys_function',samples:i?[[2,1,257],[12,2,771],[128,1,16448]]:[[2,1,4],[12,2,48],[128,1,257]]}))
   const rows=results.map(({name})=>({name,provider:'Firebird',version:'LI-V5.0.4.1812',
     problem:'Function unknown '+name.toUpperCase(),coverage:'ExecutionFailed',recovery:{outcome:'CompiledAlternative'}}))
   for (const patch of [{api:'SQL'},{version:'4.0.0'},{samples:[[2,1,4]]},{samples:results[1].samples}])
     assert.throws(()=>attachRotations(rows,[{...results[0],...patch},results[1]]))
+  // Reject ordinary right shifts even if the left-shift samples pass.
+  assert.throws(()=>attachRotations(rows,[results[0],{...results[1],samples:[[2,1,1],[12,2,3],[128,1,64]]}]))
   attachRotations(rows,results)
   nativeResults(rows)
   assert.deepEqual(summarizeChecks(rows),{EngineOnly:2})
@@ -129,4 +132,31 @@ test('the 199-case report never credits an alternative or drops an unresolved pa
   assert.throws(()=>recoveryReport([...rows.slice(1),rows[1]],plans))
   delete rows[0].nativeStatus
   assert.throws(()=>recoveryReport(rows,plans))
+})
+
+test('reviewed Oracle overloads preserve the historical rejection and use the verified argument count',()=>{
+  const cases=Object.entries(plans.Oracle).filter(([,plan])=>plan.VerifiedArity)
+  assert.equal(cases.length,10)
+  for (const [name,{VerifiedArity,Guard}] of cases) {
+    assert(Guard)
+    const sql=projections[name].sql
+    const offset=sql.indexOf(name.toUpperCase()+'(')
+    assert(offset>=0,name)
+    let depth=0,count=1
+    for (const c of sql.slice(offset+name.length)) {
+      if (c==='(') depth++
+      if (c===',' && depth===1) count++
+      if (c===')' && --depth===0) break
+    }
+    assert.equal(count,VerifiedArity,name)
+  }
+})
+
+test('the typed Oracle wrapper must use the same relation and function as the compiled call',()=>{
+  const name='sys_op_ceg',spec=projections[name],compiled=compilerEvidence(spec)
+  const item={name,version:oracle.version,sql:spec.sql,count:1,value:spec.value,error:null,compiled}
+  const check=proof=>attachOracleResults([{...oracle,name}],[{...item,compiled:proof}],{[name]:spec})
+  check(compiled)
+  assert.throws(()=>check({...compiled,sql:compiled.sql.replace('REPLAY_COLLECTIONS','REPLAY_TYPED')}))
+  assert.throws(()=>check({...compiled,executed:spec.sql}))
 })

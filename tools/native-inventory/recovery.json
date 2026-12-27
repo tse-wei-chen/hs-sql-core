@@ -206,8 +206,9 @@
     },
     "dataobj_to_mat_partition": {
       "Kind": "Restricted",
-      "Reason": "No standalone partition operator signature for the reviewed arity.",
-      "Guard": true
+      "Reason": "The historical DATAOBJ_TO_MAT_PARTITION input has the wrong argument count. Oracle 23.26 verified 2 arguments.",
+      "Guard": true,
+      "VerifiedArity": 2
     },
     "dataobj_to_partition": {
       "Kind": "Alternative",
@@ -216,8 +217,9 @@
     },
     "etag_matches": {
       "Kind": "Restricted",
-      "Reason": "No verified ETAG operand contract for this arity.",
-      "Guard": true
+      "Reason": "The historical ETAG_MATCHES input has the wrong argument count. Oracle 23.26 verified 2 arguments.",
+      "Guard": true,
+      "VerifiedArity": 2
     },
     "feature_compare": {
       "Kind": "Context",
@@ -225,13 +227,15 @@
     },
     "get_mvispec": {
       "Kind": "Restricted",
-      "Reason": "Index definition or maintenance metadata has no verified scalar signature.",
-      "Guard": true
+      "Reason": "The historical GET_MVISPEC input has the wrong argument count. Oracle 23.26 verified 2 arguments.",
+      "Guard": true,
+      "VerifiedArity": 2
     },
     "get_mvispecs": {
       "Kind": "Restricted",
-      "Reason": "Index definition or maintenance metadata has no verified scalar signature.",
-      "Guard": true
+      "Reason": "The historical GET_MVISPECS input has the wrong argument count. Oracle 23.26 verified 2 arguments.",
+      "Guard": true,
+      "VerifiedArity": 2
     },
     "hier_column": {
       "Kind": "Alternative",
@@ -384,13 +388,15 @@
     },
     "sys_agg_etags": {
       "Kind": "Restricted",
-      "Reason": "No verified ETAG operand contract for this arity.",
-      "Guard": true
+      "Reason": "The historical SYS_AGG_ETAGS input has the wrong argument count. Oracle 23.26 verified 1 argument.",
+      "Guard": true,
+      "VerifiedArity": 1
     },
     "sys_check_privilege": {
       "Kind": "Restricted",
-      "Reason": "No safe scalar contract for this session or privilege operation.",
-      "Guard": true
+      "Reason": "The historical SYS_CHECK_PRIVILEGE input has the wrong argument count. Oracle 23.26 verified 3 arguments.",
+      "Guard": true,
+      "VerifiedArity": 3
     },
     "sys_checkacl": {
       "Kind": "LiteralDescribe",
@@ -402,8 +408,9 @@
     },
     "sys_ctx_mkividx": {
       "Kind": "Restricted",
-      "Reason": "Index definition or maintenance metadata has no verified scalar signature.",
-      "Guard": true
+      "Reason": "The historical SYS_CTX_MKIVIDX input has the wrong argument count. Oracle 23.26 verified 1 argument.",
+      "Guard": true,
+      "VerifiedArity": 1
     },
     "sys_ctxinfopk": {
       "Kind": "Restricted",
@@ -593,13 +600,15 @@
     },
     "sys_op_par": {
       "Kind": "Restricted",
-      "Reason": "No standalone partition operator signature for the reviewed arity.",
-      "Guard": true
+      "Reason": "The historical SYS_OP_PAR input has the wrong argument count. Oracle 23.26 verified 4 arguments.",
+      "Guard": true,
+      "VerifiedArity": 4
     },
     "sys_op_pargid": {
       "Kind": "Restricted",
-      "Reason": "No standalone partition operator signature for the reviewed arity.",
-      "Guard": true
+      "Reason": "The historical SYS_OP_PARGID input has the wrong argument count. Oracle 23.26 verified 5 arguments.",
+      "Guard": true,
+      "VerifiedArity": 5
     },
     "sys_op_part_id": {
       "Kind": "Alternative",
@@ -788,8 +797,9 @@
     },
     "sys_xor_etags": {
       "Kind": "Restricted",
-      "Reason": "No verified ETAG operand contract for this arity.",
-      "Guard": true
+      "Reason": "The historical SYS_XOR_ETAGS input has the wrong argument count. Oracle 23.26 verified 2 arguments.",
+      "Guard": true,
+      "VerifiedArity": 2
     },
     "sys_xq_asqlcnv": {
       "Kind": "Alternative",

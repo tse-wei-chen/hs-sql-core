@@ -1,7 +1,8 @@
 {
   "co_auth_ind": {
     "sql": "SELECT CO_AUTH_IND(item_id) FROM replay_pk",
-    "value": "1"
+    "value": "1",
+    "call": "CO_AUTH_IND(item_id)"
   },
   "dataobj_to_mat_partition": {
     "sql": "SELECT DATAOBJ_TO_MAT_PARTITION(replay_partition,:part_id) FROM dual",
@@ -13,7 +14,8 @@
   },
   "etag_matches": {
     "sql": "SELECT CASE WHEN ETAG_MATCHES(etagval,etagval) THEN 1 ELSE 0 END FROM replay_typed",
-    "value": "1"
+    "value": "1",
+    "call": "ETAG_MATCHES(etagval,etagval)"
   },
   "get_mvispec": {
     "sql": "SELECT JSON_VALUE(GET_MVISPEC('SYSTEM','REPLAY_MVI'),'$.indexName') FROM dual",
@@ -57,7 +59,8 @@
   },
   "sys_agg_etags": {
     "sql": "SELECT RAWTOHEX(SYS_AGG_ETAGS(etagval)) FROM replay_typed",
-    "value": "0123456789ABCDEF0123456789ABCDEF"
+    "value": "0123456789ABCDEF0123456789ABCDEF",
+    "call": "SYS_AGG_ETAGS(etagval)"
   },
   "sys_check_privilege": {
     "sql": "SELECT SYS_CHECK_PRIVILEGE(TO_ACLID('SYS.SYSTEMACL'),1,TO_ACLID('SYS.SYSTEMACL')) FROM dual",
@@ -73,19 +76,23 @@
   },
   "sys_ctx_mkividx": {
     "sql": "SELECT DBMS_LOB.GETLENGTH(SYS_CTX_MKIVIDX(blobval)) FROM replay_typed",
-    "value": "68"
+    "value": "68",
+    "call": "SYS_CTX_MKIVIDX(blobval)"
   },
   "sys_dm_rxform_chr": {
     "sql": "SELECT SYS_DM_RXFORM_CHR(replay_glm,txt,ival,ival,ival) FROM replay_data",
-    "value": "1"
+    "value": "1",
+    "call": "SYS_DM_RXFORM_CHR(replay_glm,txt,ival,ival,ival)"
   },
   "sys_dm_rxform_lab": {
     "sql": "SELECT SYS_DM_RXFORM_LAB(replay_glm,ival,ival) FROM replay_data",
-    "value": "1"
+    "value": "1",
+    "call": "SYS_DM_RXFORM_LAB(replay_glm,ival,ival)"
   },
   "sys_dm_rxform_num": {
     "sql": "SELECT SYS_DM_RXFORM_NUM(replay_glm,ival,ival,ival,ival) FROM replay_data",
-    "value": "1"
+    "value": "1",
+    "call": "SYS_DM_RXFORM_NUM(replay_glm,ival,ival,ival,ival)"
   },
   "sys_et_bfile_to_raw": {
     "sql": "SELECT RAWTOHEX(SYS_ET_BFILE_TO_RAW(fileval)) FROM replay_inputs",
@@ -113,7 +120,8 @@
   },
   "sys_get_privileges": {
     "sql": "SELECT CASE WHEN SYS_GET_PRIVILEGES(doc) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
-    "value": "0"
+    "value": "0",
+    "call": "SYS_GET_PRIVILEGES(doc)"
   },
   "sys_get_scn_from_etag": {
     "sql": "SELECT RAWTOHEX(SYS_GET_SCN_FROM_ETAG(etagval)) FROM replay_typed",
@@ -121,11 +129,13 @@
   },
   "sys_gettokenid": {
     "sql": "SELECT UTL_RAW.LENGTH(SYS_GETTOKENID(labelval,labelval)) FROM replay_typed",
-    "value": "8"
+    "value": "8",
+    "call": "SYS_GETTOKENID(labelval,labelval)"
   },
   "sys_make_oid_from_pk": {
     "sql": "SELECT RAWTOHEX(SYS_MAKE_OID_FROM_PK(item_id)) FROM replay_pk",
-    "value": "FB03C10800"
+    "value": "FB03C10800",
+    "call": "SYS_MAKE_OID_FROM_PK(item_id)"
   },
   "sys_make_xmlnodeid": {
     "sql": "SELECT CASE WHEN SYS_XMLNODEID_GETRID(SYS_MAKE_XMLNODEID(1,1,rid,rawval,rawval,rawval,rawval))=rid AND SYS_XMLNODEID_GETOKEY(SYS_MAKE_XMLNODEID(1,1,rid,rawval,rawval,rawval,rawval))=rawval THEN 1 ELSE 0 END FROM replay_typed",
@@ -141,11 +151,13 @@
   },
   "sys_obj_etag": {
     "sql": "SELECT RAWTOHEX(SYS_OBJ_ETAG(etagval)) FROM replay_typed",
-    "value": "0123456789ABCDEF0123456789ABCDEF"
+    "value": "0123456789ABCDEF0123456789ABCDEF",
+    "call": "SYS_OBJ_ETAG(etagval)"
   },
   "sys_op_ceg": {
     "sql": "SELECT SYS_OP_CEG(listval,ival) FROM replay_collections",
-    "value": "1"
+    "value": "1",
+    "call": "SYS_OP_CEG(listval,ival)"
   },
   "sys_op_csconv": {
     "sql": "SELECT SYS_OP_CSCONV(txt,'AL32UTF8','WE8MSWIN1252') FROM replay_physical",
@@ -202,15 +214,18 @@
   },
   "sys_op_rpb": {
     "sql": "SELECT SYS_OP_RPB(rid) FROM replay_typed",
-    "value": "0"
+    "value": "0",
+    "call": "SYS_OP_RPB(rid)"
   },
   "sys_op_tosetid": {
     "sql": "SELECT CASE WHEN SYS_OP_TOSETID(collectionval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_sets",
-    "value": "0"
+    "value": "0",
+    "call": "SYS_OP_TOSETID(collectionval)"
   },
   "sys_op_user_ctx_jtrans": {
     "sql": "SELECT CASE WHEN LENGTH(RAWTOHEX(SYS_OP_USER_CTX_JTRANS(jsonval)))>0 THEN 1 ELSE 0 END FROM replay_typed",
-    "value": "1"
+    "value": "1",
+    "call": "SYS_OP_USER_CTX_JTRANS(jsonval)"
   },
   "sys_op_xpthatg": {
     "sql": "SELECT CASE WHEN SYS_OP_XPTHATG(doc,'a','b') IS NULL THEN 1 ELSE 0 END FROM replay_typed",
@@ -255,7 +270,8 @@
   },
   "sys_row_etag": {
     "sql": "SELECT RAWTOHEX(SYS_ROW_ETAG(jsonval)) FROM replay_typed",
-    "value": "D04BAF49369FAB1B2F62A4E3C82172C8"
+    "value": "D04BAF49369FAB1B2F62A4E3C82172C8",
+    "call": "SYS_ROW_ETAG(jsonval)"
   },
   "sys_sc_2_xmlt": {
     "sql": "SELECT XMLCAST(XMLQUERY('/r/a/text()' PASSING SYS_SC_2_XMLT(SYS_XMLT_2_SC(doc),1) RETURNING CONTENT) AS NUMBER) FROM replay_typed",
@@ -296,7 +312,8 @@
   },
   "sys_xmlnodeid_getsval": {
     "sql": "SELECT CASE WHEN SYS_XMLNODEID_GETSVAL(doc) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
-    "value": "0"
+    "value": "0",
+    "call": "SYS_XMLNODEID_GETSVAL(doc)"
   },
   "sys_xmltranslate": {
     "sql": "SELECT CASE WHEN SYS_XMLTRANSLATE(doc,'/r/a') IS NULL THEN 1 ELSE 0 END FROM replay_typed",
@@ -305,7 +322,8 @@
   },
   "sys_xor_etags": {
     "sql": "SELECT RAWTOHEX(SYS_XOR_ETAGS(etagval,etagval)) FROM replay_typed",
-    "value": "00000000000000000000000000000000"
+    "value": "00000000000000000000000000000000",
+    "call": "SYS_XOR_ETAGS(etagval,etagval)"
   },
   "sys_xqbaseuri": {
     "sql": "SELECT SYS_XQBASEURI(SYS_XQEXTRREF(XMLTYPE('<r xml:base=\"https://example.invalid/\"><a>1</a></r>'),'/r/a')) FROM dual",
@@ -313,7 +331,8 @@
   },
   "sys_xqcastableerrh": {
     "sql": "SELECT SYS_XQCASTABLEERRH(doc,labelval) FROM replay_typed",
-    "value": "1"
+    "value": "1",
+    "call": "SYS_XQCASTABLEERRH(doc,labelval)"
   },
   "sys_xqdelete": {
     "sql": "SELECT CASE WHEN SYS_XQDELETE(doc) IS NOT NULL THEN 1 ELSE 0 END FROM replay_inputs",
@@ -329,7 +348,8 @@
   },
   "sys_xqerrh": {
     "sql": "SELECT CAST(SYS_XQERRH(dblval) AS NUMBER) FROM replay_typed",
-    "value": "1"
+    "value": "1",
+    "call": "SYS_XQERRH(dblval)"
   },
   "sys_xqextract": {
     "sql": "SELECT XMLCAST(SYS_XQEXTRACT(doc,'/r/a') AS NUMBER) FROM replay_typed",
@@ -351,7 +371,8 @@
   },
   "sys_xqfuncr": {
     "sql": "SELECT CASE WHEN SYS_XQFUNCR(doc) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
-    "value": "0"
+    "value": "0",
+    "call": "SYS_XQFUNCR(doc)"
   },
   "sys_xqinspfx": {
     "sql": "SELECT CASE WHEN SYS_XQINSPFX(SYS_XQEXTRREF(doc,'/r/a'),1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_inputs",

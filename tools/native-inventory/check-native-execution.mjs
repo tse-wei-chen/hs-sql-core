@@ -45,9 +45,10 @@ export function attachOracleResults(rows,results,expected=projections) {
     const call = expected[name].call
     if (call) {
       const proof = item.compiled
-      const source=name==='sys_op_csconv'?'replay_physical':'replay_typed'
+      const source=/ FROM (replay_[a-z_]+)$/.exec(sql)?.[1]
+      assert(source && call.startsWith(name.toUpperCase()+'('),name+' unknown expression source')
       assert.equal(proof?.input,'SELECT '+call+' FROM '+source,name+' missing compiler input')
-      const fragment = /^SELECT (.+) FROM "REPLAY_(?:TYPED|PHYSICAL)"$/.exec(proof.sql)?.[1]
+      const fragment = /^SELECT (.+) FROM "REPLAY_[A-Z_]+"$/.exec(proof.sql)?.[1]
       assert(proof.sql.endsWith(' FROM "'+source.toUpperCase()+'"'),name+' changed table')
       assert(fragment && fragment.replaceAll('"','').replaceAll(', ', ',').toUpperCase()===call.toUpperCase(),name+' changed call')
       assert(sql.includes(call) && proof.executed===sql.replace(call,fragment),name+' lost compiled expression')
@@ -86,7 +87,7 @@ export function attachRotations(rows, results) {
       row.recovery?.outcome==='CompiledAlternative' && row.problem?.includes('Function unknown '+name.toUpperCase()),name)
     assert.equal(version,'5.0.4')
     assert.equal(api,'blr_sys_function')
-    assert.deepEqual(samples,name==='bin_shl_rot' ? [[2,1,4],[12,2,48]] : [[2,1,1],[12,2,3]])
+    assert.deepEqual(samples,name==='bin_shl_rot' ? [[2,1,4],[12,2,48],[128,1,257]] : [[2,1,257],[12,2,771],[128,1,16448]])
     row.nativeExecution=item
   }
 }

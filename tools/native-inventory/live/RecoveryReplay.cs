@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using HsSqlCore.Compiler;
 using HsSqlCore.Compiler.Core.Compilation;
 using HsSqlCore.Compiler.Core.Pipeline;
@@ -14,7 +15,8 @@ using Oracle.ManagedDataAccess.Client;
 internal static class RecoveryReplay
 {
     internal sealed record Plan(string Kind, string? Sql = null, string? Expected = null,
-        string? Wrapper = null, bool Guard = false, string? Reason = null);
+        string? Wrapper = null, bool Guard = false, string? Reason = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? VerifiedArity = null);
 
     public static Dictionary<string, Plan> Cases(string provider) =>
         JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, Plan>>>(
