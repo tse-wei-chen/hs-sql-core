@@ -128,7 +128,7 @@ provider/name pair, the follow-up method and the evidence version. It includes
 [16 additional rejected statements](../../tools/native-inventory/oracle-rejections.json)
 from the [Oracle job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52075348925/job/161019729214)
 as historical diagnostics only. They do not count as successful calls.
-In 28 projections the live runner also compiles the marked expression against
+In 29 projections the live runner also compiles the marked expression against
 the same fixture and executes it inside the original result check. Both values
 must match the pinned scalar. A successful direct query alone cannot satisfy
 one of these compiler checks.
@@ -157,6 +157,10 @@ The [original Oracle attempt](https://github.com/tse-wei-chen/hs-sql-core/action
 lost the session during the window experiment and reported an internal
 error for the hierarchy expression. The fixtures avoid both shapes.
 
+The SYS_XQ_ATOMCNVCHK control checks that a CHAR digit with type code 2
+and mode 1 returns a non-null value. The live test compares direct SQL and
+the compiled expression in the same CASE. This is a nullness check only.
+
 #### Oracle 23.26 numeric arrays
 
 Set `ORACLE_JSON_ARRAY_COMPAT=1` and the individual `NATIVE_ARRAY_…=1` on
@@ -168,7 +172,9 @@ describe the explicit profile only.
 
 * Use non-null JSON arrays of numbers with optional JSON nulls. Array results
   are SQL/JSON text within the default VARCHAR2 limit. MAX, MIN and LISTAGG
-  ignore nulls. LISTAGG uses the session's number formatting.
+  ignore nulls. LISTAGG uses the session's number formatting. JSON_TABLE
+  uses NULL ON ERROR on numeric columns so JSON nulls retain their ordinal.
+  Other nonnumeric elements are outside this profile and can map to SQL NULL.
 * Positions start at zero. POSITION gives the first index or SQL NULL.
   CONTAINS, OVERLAP and COMPARE (JSON equality) return 1 or 0. REMOVE drops
   all matches. INSERT and REMOVE_AT require literal positions.

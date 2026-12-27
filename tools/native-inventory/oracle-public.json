@@ -10,7 +10,7 @@
     ]
   },
   "json_compare": {
-    "input": "SELECT CASE WHEN JSON_EQUAL(arr,arr) THEN 1 ELSE 0 END FROM replay_objects",
+    "input": "SELECT CASE WHEN JSON_EQUAL('{\"a\":1,\"b\":2}','{\"b\":2,\"a\":1}') THEN 1 ELSE 0 END FROM dual",
     "enable": []
   },
   "lobnvl": {

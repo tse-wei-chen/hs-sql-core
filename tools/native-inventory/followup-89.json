@@ -190,6 +190,10 @@
       {
         "sql": "SELECT JSON_SERIALIZE(JSON_CAST(7, JSON, NULL, NULL)) FROM dual",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(7 AS JSON,0,0,0) IS NOT NULL THEN 1 ELSE 0 END FROM dual",
+        "mode": "fetch"
       }
     ],
     "json_check": [
@@ -203,6 +207,14 @@
       },
       {
         "sql": "SELECT CASE WHEN JSON_CHECK(jval,1,1,1) THEN 1 ELSE 0 END FROM replay_physical",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CHECK(jval,1) THEN 1 ELSE 0 END FROM replay_physical",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CHECK(jval,'strict') THEN 1 ELSE 0 END FROM replay_physical",
         "mode": "fetch"
       }
     ],
@@ -444,6 +456,14 @@
       {
         "sql": "SELECT SYS_OPTXICMP(doc,doc,'BINARY') FROM replay_typed",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_OPTXICMP(seven,seven,2) FROM replay_xquery",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_OPTXICMP(leaf,leaf,2) FROM replay_data",
+        "mode": "fetch"
       }
     ],
     "sys_row_delta": [
@@ -464,6 +484,14 @@
       {
         "sql": "SELECT CASE WHEN SYS_XMLCONV(doc,1,1,1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XMLCONV(xmltext) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XMLCONV(seven) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xquery",
+        "mode": "fetch"
       }
     ],
     "sys_xmli_loc_istext": [
@@ -473,6 +501,14 @@
       },
       {
         "sql": "SELECT CASE WHEN SYS_XMLI_LOC_ISTEXT(SYS_XQEXTRREF(doc,'/r/a'),1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XMLI_LOC_ISTEXT(rawval,1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XMLI_LOC_ISTEXT(rawval,rawval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
         "mode": "fetch"
       }
     ],
@@ -484,6 +520,10 @@
       {
         "sql": "SELECT CASE WHEN SYS_XMLLOCATOR_GETSVAL(SYS_XQEXTRREF(doc,'/r/a'),1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XMLLOCATOR_GETSVAL(doc,rawval,1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
+        "mode": "fetch"
       }
     ],
     "sys_xmltype2sql": [
@@ -493,6 +533,10 @@
       },
       {
         "sql": "SELECT CASE WHEN SYS_XMLTYPE2SQL(SYS_XQEXTRACT(doc,'/r/a/text()')) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XMLTYPE2SQL(seven) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xquery",
         "mode": "fetch"
       }
     ],
@@ -581,6 +625,10 @@
       },
       {
         "sql": "SELECT CASE WHEN SYS_XQSEQTYPMATCH(SYS_XQEXTRACT(doc,'/r/a')) THEN 1 ELSE 0 END FROM replay_typed",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XQSEQTYPMATCH(seven) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xquery",
         "mode": "fetch"
       }
     ],

@@ -26,11 +26,12 @@ module internal OracleJsonArrays =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
         let render expr : RenderSupport.SqlDocument = renderExpr expr
         // Keep projected columns out of the caller's unquoted identifier space.
-        // JSON null has no numeric match. NULL ON EMPTY preserves its
-        // ordinal while ERROR ON ERROR still rejects conversion failures.
+        // Oracle 23.26 treats a JSON null as a numeric conversion error.
+        // Keep the row and its ordinal. As in the independent JSON_TABLE
+        // reference queries, this profile accepts numeric arrays with nulls.
         let elements expr path =
             "JSON_TABLE(" + render expr + ", '" + path +
-            "' COLUMNS (\"_hs_i\" FOR ORDINALITY, \"_hs_v\" NUMBER PATH '$.numberOnly()' ERROR ON ERROR NULL ON EMPTY))"
+            "' COLUMNS (\"_hs_i\" FOR ORDINALITY, \"_hs_v\" NUMBER PATH '$' NULL ON ERROR))"
         let items expr = elements expr "$[*]"
         let collect source order =
             "(SELECT COALESCE(JSON_ARRAYAGG(\"_hs_v\" ORDER BY " + order + " NULL ON NULL), '[]') FROM " + source + ")"
@@ -63,7 +64,7 @@ module internal OracleJsonArrays =
         | "ARRAY_GENERATE_RANGE", [first; stop] -> generate first stop 1L
         | "ARRAY_GENERATE_RANGE", [first; stop; step] -> generate first stop (index step)
         | "ARRAY_CAT", [a; b] ->
-            collect ("(SELECT 1 \"_hs_g\", t.* FROM " + items a + " t UNION ALL SELECT 2, t.* FROM " + items b + " t)") "\"_hs_g\", \"_hs_i\""
+            collect ("(SELECT 1 \"_hs_g\", \"_hs_l\".* FROM " + items a + " \"_hs_l\" UNION ALL SELECT 2, \"_hs_r\".* FROM " + items b + " \"_hs_r\")") "\"_hs_g\", \"_hs_i\""
         | "ARRAY_FLATTEN", [a] -> inOrder (elements a "$[*][*]")
         | "ARRAY_COMPACT", [a] -> inOrder (items a + " WHERE \"_hs_v\" IS NOT NULL")
         | "ARRAY_SORT", [a] -> sorted (items a)
@@ -72,7 +73,7 @@ module internal OracleJsonArrays =
             sorted ("(SELECT \"_hs_v\" FROM " + items a + " UNION SELECT \"_hs_v\" FROM " + items b + ")")
         | ("ARRAY_EXCEPT" | "ARRAY_INTERSECT" | "ARRAY_OVERLAP"), [a; b] ->
             let op = if name = "ARRAY_EXCEPT" then " WHERE NOT EXISTS " else " WHERE EXISTS "
-            let matches = items a + " x" + op + "(SELECT 1 FROM " + items b + " y WHERE DECODE(x.\"_hs_v\",y.\"_hs_v\",1,0)=1)"
+            let matches = items a + " \"_hs_l\"" + op + "(SELECT 1 FROM " + items b + " \"_hs_r\" WHERE DECODE(\"_hs_l\".\"_hs_v\",\"_hs_r\".\"_hs_v\",1,0)=1)"
             if name = "ARRAY_OVERLAP" then "(SELECT SIGN(COUNT(*)) FROM " + matches + ")"
             else inOrder matches
         | "ARRAY_COMPARE", [a; b] -> "(CASE WHEN JSON_EQUAL(" + render a + ", " + render b + ") THEN 1 ELSE 0 END)"
@@ -90,5 +91,5 @@ module internal OracleJsonArrays =
             "(SELECT LISTAGG(\"_hs_v\", " + render separator + ") WITHIN GROUP (ORDER BY \"_hs_i\") FROM " + items a + ")"
         | "ARRAY_TO_OBJECT", [a] ->
             "(SELECT COALESCE(JSON_OBJECTAGG(KEY \"_hs_k\" VALUE \"_hs_v\" WITH UNIQUE KEYS), '{}') FROM JSON_TABLE(" +
-            render a + ", '$[*]' COLUMNS (\"_hs_k\" VARCHAR2(128) PATH '$[0]' ERROR ON ERROR, \"_hs_v\" NUMBER PATH '$[1].numberOnly()' ERROR ON ERROR NULL ON EMPTY)))"
+            render a + ", '$[*]' COLUMNS (\"_hs_k\" VARCHAR2(128) PATH '$[0]' ERROR ON ERROR, \"_hs_v\" NUMBER PATH '$[1]' NULL ON ERROR)))"
         | _ -> raise (SqlCompilationException("Unsupported Oracle SQL/JSON array shape."))

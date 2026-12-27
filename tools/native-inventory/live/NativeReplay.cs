@@ -681,6 +681,7 @@ internal static class NativeReplay
                     data_query=>'SELECT id,x,z FROM replay_training', case_id_column_name=>'ID', set_list=>settings);
                 END;
                 """);
+            await Setup("CREATE VIEW replay_atom AS SELECT CAST('7' AS CHAR(1)) atomval, 2 typecodeval, 1 modeval FROM dual");
             await OracleExecution.Run(db);
             await Setup("""
                 CREATE VIEW replay_arrays AS SELECT

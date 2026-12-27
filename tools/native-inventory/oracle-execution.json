@@ -325,6 +325,11 @@
     "value": "00000000000000000000000000000000",
     "call": "SYS_XOR_ETAGS(etagval,etagval)"
   },
+  "sys_xq_atomcnvchk": {
+    "sql": "SELECT CASE WHEN SYS_XQ_ATOMCNVCHK(atomval,typecodeval,modeval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_atom",
+    "value": "1",
+    "call": "SYS_XQ_ATOMCNVCHK(atomval,typecodeval,modeval)"
+  },
   "sys_xqbaseuri": {
     "sql": "SELECT SYS_XQBASEURI(SYS_XQEXTRREF(XMLTYPE('<r xml:base=\"https://example.invalid/\"><a>1</a></r>'),'/r/a')) FROM dual",
     "value": "https://example.invalid/"
