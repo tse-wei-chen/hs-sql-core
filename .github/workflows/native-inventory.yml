@@ -185,6 +185,12 @@ jobs:
           INVENTORY_CONNECTION: ${{ matrix.connection }}
           INVENTORY_DST_CONNECTION: User Id=system;Password=Inventory_123!;Data Source=127.0.0.1:1522/FREEPDB1;Pooling=false;Connection Timeout=5
           INVENTORY_DISPOSABLE_DST: ${{ matrix.provider == 'Oracle' && '1' || '0' }}
+      - name: Execute the SYS-only ANYDATA projection in the disposable Oracle container
+        if: matrix.provider == 'Oracle'
+        run: python3 tools/native-inventory/check-oracle-image.py
+      - name: Execute ACL array functions on single-user PostgreSQL 7.4
+        if: matrix.provider == 'Postgres'
+        run: bash tools/native-inventory/check-pg74.sh
       - if: matrix.provider == 'Sqlite'
         run: |
           python3 tools/native-inventory/check-soundex.py

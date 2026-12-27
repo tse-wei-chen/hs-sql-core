@@ -135,6 +135,12 @@ export function summarizeChecks(rows) {
     assert(['Verified','RowCountChecked','ContextVerified','OwnerVerified','AlternateBuild',
       'Described','Alternative','CompiledAlternative','Restricted','AlternateRelease'].includes(check),
       provider+'.'+name+' unexpected check '+check)
+    if (row.nativeStatus) {
+      assert(["Executed","ExecutedOtherVersion","ExcludedSideEffect","Unresolved"].includes(row.nativeStatus),name)
+      if (row.nativeStatus.startsWith("Executed")) assert(row.nativeExecution,name+" missing execution evidence")
+      assert(['Alternative','CompiledAlternative','Described','Restricted'].includes(check),name)
+      check = row.nativeStatus
+    }
     counts[check] = (counts[check]??0)+1
   }
   return counts

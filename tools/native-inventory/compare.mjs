@@ -1,3 +1,4 @@
+import {attachOracleResults,attachPg74,nativeResults} from './check-native-execution.mjs'
 import {checkRecovery,summarizeChecks} from './check-recovery.mjs'
 import {checkReplay,attachEvidence,summarizeReplay,attachSqliteBuild} from './check-replay.mjs'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
@@ -173,6 +174,7 @@ writeFileSync(out+'summary.json',JSON.stringify(summary,null,2)+'\n')
 const baseline = JSON.parse(readFileSync('docs/native-inventory/live-replay.json','utf8'))
 const replayFixtures = JSON.parse(readFileSync(new URL('./replay.json',import.meta.url)))
 const replaySummary = {}, recoverySummary = {}, checks = {}
+const followups = []
 for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   const rows = read('artifacts/ci-live/live-'+provider+'/'+provider+'.replay.jsonl')
   checkReplay(provider,snapshot.results,replayFixtures[provider],rows)
@@ -193,6 +195,9 @@ for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   }
   const observations = read('artifacts/ci-live/live-'+provider+'/'+provider+'.recovery.jsonl')
   recoverySummary[provider] = checkRecovery(provider,replayFixtures[provider],rows,observations)
+  if (provider==='Oracle') attachOracleResults(rows,read('artifacts/ci-live/live-Oracle/Oracle.execution.jsonl'))
+  if (provider==='Postgres') attachPg74(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Postgres/Postgres.acl.json')))
+  followups.push(...nativeResults(rows))
   checks[provider] = summarizeChecks(rows)
   console.log(provider,'recovery',recoverySummary[provider])
   console.log(provider,'replay coverage',coverage)
@@ -200,7 +205,16 @@ for (const [provider, snapshot] of Object.entries(baseline.providers)) {
 }
 
 assert.equal(Object.values(checks).flatMap(Object.values).reduce((a,b)=>a+b,0),834)
+assert.equal(new Set(followups.map(r=>r.provider+'.'+r.name)).size,205)
+assert.equal(followups.length,205)
+writeFileSync(out+'native-execution.json',JSON.stringify(followups,null,2)+'\n')
 console.table(checks)
+for (const status of ['Executed','ExecutedOtherVersion','ExcludedSideEffect','Unresolved']) {
+  const group = followups.filter(row=>row.status===status)
+  console.log('Native SQL',status,group.length)
+  if (status==='Unresolved' && group.length)
+    console.warn('::warning::Native SQL still unresolved for '+group.map(r=>r.provider+'.'+r.name).join(', '))
+}
 writeFileSync(out+'checks.json',JSON.stringify(checks,null,2)+'\n')
 writeFileSync(out+'recovery-summary.json',JSON.stringify(recoverySummary,null,2)+'\n')
 writeFileSync(out+'replay-summary.json',JSON.stringify(replaySummary,null,2)+'\n')

@@ -658,5 +658,24 @@ internal static class NativeReplay
         if (provider == "Oracle")
             await Setup("CREATE SEARCH INDEX replay_json_idx ON replay_physical(jval) FOR JSON");
         await RecoveryReplay.Run(db, dialect, release, recovery);
+        if (provider == "Oracle")
+        {
+            await Setup("CREATE TABLE replay_multi_json (id NUMBER, parts JSON) TABLESPACE users");
+            await Setup("INSERT INTO replay_multi_json VALUES (1,JSON('{\"a\":[1,2]}'))");
+            await Setup("CREATE MULTIVALUE INDEX replay_mvi ON replay_multi_json d (d.parts.a.numberOnly())");
+            // Keep both principal components. The orthonormal transform
+            // preserves the distance between the two test inputs (3,4 delta).
+            await Setup("""
+                DECLARE
+                  settings DBMS_DATA_MINING.SETTING_LIST;
+                BEGIN
+                  settings('ALGO_NAME') := 'ALGO_SINGULAR_VALUE_DECOMP';
+                  settings('SVDS_SCORING_MODE') := 'SVDS_SCORING_PCA';
+                  DBMS_DATA_MINING.CREATE_MODEL2(model_name=>'REPLAY_PCA', mining_function=>'FEATURE_EXTRACTION',
+                    data_query=>'SELECT id,x,z FROM replay_training', case_id_column_name=>'ID', set_list=>settings);
+                END;
+                """);
+            await OracleExecution.Run(db);
+        }
     }
 }

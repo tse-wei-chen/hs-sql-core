@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+
+// Keep the historical comparisons for regression checking. A successful
+// alternative, descriptor or negative control leaves a gap in native coverage.
+const gaps = new Set(['Alternative','CompiledAlternative','Described','NativeDescribed','Restricted'])
+export const projections = JSON.parse(readFileSync(new URL('./oracle-execution.json',import.meta.url)))
+const excluded = new Map([
+  ['audit_data_share','Potential audit write'],
+  ['ora_dst_convert','Requires a database time zone upgrade'],
+  ['ora_end_user_context','Ends a user context'],
+  ['json_command','Command dispatch'],
+  ['json_execute','Command execution'],
+  ['sys_op_cycled_seq','Potential sequence state change']
+])
+
+function isGap(row) {
+  return gaps.has(row.recovery?.outcome??row.coverage)
+}
+
+export function attachOracleResults(rows,results,expected=projections) {
+  assert.deepEqual(results.map(r=>r.name).sort(),Object.keys(expected).sort())
+  const lookup = new Map(rows.map(row=>[row.name,row]))
+  const failures = []
+  for (const item of results) {
+    const {name,version,sql,value,count,error} = item
+    const row = lookup.get(name)
+    assert(row?.provider==='Oracle' && row.version===version && isGap(row) && !excluded.has(name),name)
+    if (name==='sys_et_image_to_blob') assert.equal(item.user,'SYS')
+    if (name==='dataobj_to_partition' || name==='dataobj_to_mat_partition') {
+      assert(sql.includes(':part_id') && Number.isSafeInteger(item.partId) && item.partId>0,name+' missing partition ID')
+    }
+    assert.equal(sql,expected[name].sql,name+' changed SQL')
+    const local = 'WITH FUNCTION replay_double(i NUMBER) RETURN NUMBER IS BEGIN RETURN i*2; END;\n'
+    const select = sql.startsWith(local) ? sql.slice(local.length) : sql
+    const statement = select.replace(/'(?:''|[^'])*'/g,'')
+    assert(/^SELECT /.test(statement) && !/;|--|\/\*/.test(statement),name+' invalid projection')
+    const calls = statement.match(/[a-z_][a-z0-9_$]*(?=\()/gi)??[]
+    assert(calls.some(fn=>fn.toLowerCase()===name),name+' lost native call')
+    if (error!==null || typeof value!=='string' || !value || count!==1 || value!==expected[name].value) {
+      failures.push(name+' '+JSON.stringify({error,count,value}))
+      continue
+    }
+    row.nativeExecution = item
+  }
+  if (failures.length) assert.fail('Oracle native execution failures\n'+failures.join('\n'))
+}
+
+export function attachPg74(rows,results) {
+  assert.deepEqual(results.map(r=>r.name).sort(),['aclinsert','aclremove'])
+  for (const item of results) {
+    const {name,sql,version,present} = item
+    const row = rows.find(r=>r.name===name)
+    assert(row?.provider==='Postgres' && row.version.startsWith('17.') && isGap(row) &&
+      row.problem?.includes('no longer supported'),name)
+    const owner = "makeaclitem(1,0,1,'SELECT',false)"
+    const grant = "makeaclitem(0,0,1,'SELECT',false)"
+    const entries = name==='aclinsert' ? owner : owner+','+grant
+    assert.equal(sql,`SELECT version(), ACLCONTAINS(${name.toUpperCase()}(ARRAY[${entries}],${grant}),${grant}) AS present`)
+    assert.equal(version,'7.4.30')
+    assert.equal(present,name==='aclinsert')
+    row.nativeExecution = item
+  }
+}
+
+export function nativeResults(rows) {
+  const results = []
+  for (const row of rows.filter(isGap)) {
+    const {name,provider,version,nativeExecution} = row
+    const reason = provider==='Oracle' && excluded.get(name)
+    const status = reason ? 'ExcludedSideEffect' : !nativeExecution ? 'Unresolved' :
+      nativeExecution.version===version ? 'Executed' : 'ExecutedOtherVersion'
+    row.nativeStatus = status
+    results.push({provider,name,version,status,reason:reason||undefined,nativeExecution,
+      originalError:row.problem,originalSql:row.input})
+  }
+  return results
+}

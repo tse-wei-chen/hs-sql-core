@@ -50,6 +50,55 @@ For the 278 scalar gaps in run 51952751014, 223 additional compiler inputs compl
 
 PostgreSQL uses a nonempty WAL summary, a collated B-tree, and one OID allocation in the disposable cluster. SQLite logging and debug checks run only in the inventory process. The alternate SOUNDEX build is reported independently. Existing positive results cannot regress to rejections or weaker checks. A missing fixture requires verified context or owner evidence, or a confirmed SQLite absence.
 
+### Native execution for the 205 outstanding pairs at 3030d60
+
+Read `native-execution.json` in the comparison artifact for the original SQL,
+original error, provider, release and any new native execution evidence.
+`checks.json` includes these outcomes exactly once across all 834 pairs.
+
+| Status | Meaning |
+|---|---|
+| Executed | The same engine release executed the named native function in a reviewed projection, fetched one row and matched the expected scalar. |
+| ExecutedOtherVersion | The native call succeeded on another release. The target release still lacks a positive result. |
+| ExcludedSideEffect | Executing this probe could change database or session state. The reason is recorded per pair. |
+| Unresolved | No verified native execution. This includes alternatives, descriptions and expected rejections. |
+
+The Oracle runner uses the fixtures in `NativeReplay.cs` and the exact queries
+in [oracle-execution.json](../../tools/native-inventory/oracle-execution.json).
+Some results are opaque to the client. SQL checks their content, length or
+nullness on the server. A scalar check on nullness demonstrates execution
+only, without asserting the full value. The XML DB checks return the root
+element name and the URI of the built-in configuration document. The file
+locator round trip never opens a file.
+
+The two DATAOBJ projections bind the live data object ID of the P1 partition
+from USER_OBJECTS and check its position. Each observation records the bound
+ID as partId. The ACL checks read SYSTEMACL and SESSIONACL in the disposable
+PDB without granting privileges. SYS_OP_IIX is checked on the server for
+the encoded test key. Returning its opaque object directly to SQL*Plus can
+terminate that client. XML2OBJECT is checked by reading the resulting ITEM_ID.
+
+The disposable PDB contains a multivalue index and a two-component PCA model
+trained on replay_training. VECTOR_EMBEDDING maps (4,5) and (1,1) into that
+basis. Their Euclidean distance must remain five to six decimal places.
+Three SYS_PLSQL probes use a query-local function on five rows. Each checks
+the sum of the doubled inputs and observes function slot zero for the call
+count (five), CPU or I/O (nonnegative, since resource usage may vary).
+Only SYS_ET_IMAGE_TO_BLOB requires a separate SYS session. SYSTEM receives
+ORA-03001 on this build. The container runs one fixed projection in SQL*Plus
+as SYS and records the user and server release alongside the observed length.
+This does not establish availability for an ordinary database user.
+
+PostgreSQL 17 rejects both legacy ACL functions. The separate 7.4.30 job
+builds an unmodified, pinned upstream release and runs the two functions on
+in-memory ACL arrays in single-user mode. It checks membership after addition
+and removal without granting privileges or starting a network listener.
+
+A missing observation, wrong version, changed projection, unexpected error,
+incorrect cardinality or incorrect result in the verified set fails CI.
+Unresolved cases emit a workflow warning and stay outside both execution counts.
+The historical regression checks below do not establish positive native coverage.
+
 ### Follow-up checks for the 199 rejections on 4594fc0
 
 [Recovery inputs](../../tools/native-inventory/recovery.json) cover 190 Oracle, six PostgreSQL, two Firebird and one SQLite case. Compare the original and the follow-up side by side in each `*.replay.jsonl` row. The follow-up is in `recovery` and has its own `recovery-summary.json`. The original status and the exact negative controls are retained.
