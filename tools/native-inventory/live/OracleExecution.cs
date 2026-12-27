@@ -23,7 +23,8 @@ internal static class OracleExecution
         var settings = new Dictionary<string,string> { ["NATIVE_"+name.ToUpperInvariant()] = "1" };
         var profile = new SqlProviderCapabilityProfile(provider,Version.Parse(
             string.Join(".",db.ServerVersion.Split('.').Take(2))),null,null,settings);
-        var input = $"SELECT {call} FROM replay_typed";
+        var source = name == "sys_op_csconv" ? "replay_physical" : "replay_typed";
+        var input = $"SELECT {call} FROM {source}";
         var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input, provider), provider,
             new SqlPlanValidationContext("native-xml"),new SqlExecutionPlanPolicy(),profile);
         var sql = compiled.Sql;

@@ -23,25 +23,9 @@
     "sql": "SELECT JSON_VALUE(GET_MVISPECS('SYSTEM','REPLAY_MULTI_JSON'),'$.count' RETURNING NUMBER) FROM dual",
     "value": "1"
   },
-  "json_cast": {
-    "sql": "SELECT JSON_CAST(7 AS JSON) FROM dual",
-    "value": "7"
-  },
-  "json_check": {
-    "sql": "SELECT CASE WHEN JSON_CHECK('{\"a\":1}',STRICT) THEN 1 ELSE 0 END FROM dual",
-    "value": "1"
-  },
-  "json_compare": {
-    "sql": "SELECT JSON_COMPARE(JSON('[1]'),JSON('[1]') RETURNING NUMBER) FROM dual",
-    "value": "0"
-  },
   "json_projectpaths": {
     "sql": "SELECT JSON_VALUE(JSON_PROJECTPATHS(arr,JSON('{}')),'$[1]' RETURNING NUMBER) FROM replay_objects",
     "value": "2"
-  },
-  "json_textcontains2": {
-    "sql": "SELECT COUNT(*) FROM replay_physical WHERE JSON_TEXTCONTAINS2(jval,'$.a','abc',1)",
-    "value": "1"
   },
   "merge$actions": {
     "sql": "SELECT MERGE$ACTIONS(ival,jval) FROM replay_inputs",
@@ -115,10 +99,6 @@
     "sql": "SELECT RAWTOHEX(SYS_ET_BFILE_TO_RAW(SYS_ET_RAW_TO_BFILE(SYS_ET_BFILE_TO_RAW(BFILENAME('REPLAY_UNUSED','fixture'))))) FROM dual",
     "value": "000D5245504C41595F554E55534544000766697874757265"
   },
-  "sys_extpdtxt": {
-    "sql": "SELECT CASE WHEN SYS_EXTPDTXT(SYS.ODCIVARCHAR2LIST('abc')) IS NOT NULL THEN 1 ELSE 0 END FROM dual",
-    "value": "1"
-  },
   "sys_extract_pk_col_from_oid": {
     "sql": "SELECT RAWTOHEX(SYS_EXTRACT_PK_COL_FROM_OID(SYS_MAKE_OID_FROM_PK(item_id),1,2)) FROM replay_pk",
     "value": "C108"
@@ -142,10 +122,6 @@
   "sys_gettokenid": {
     "sql": "SELECT UTL_RAW.LENGTH(SYS_GETTOKENID(labelval,labelval)) FROM replay_typed",
     "value": "8"
-  },
-  "sys_getxtival": {
-    "sql": "SELECT CASE WHEN DBMS_LOB.GETLENGTH(SYS_GETXTIVAL(SYS_XMLT_2_SC(doc)))>0 THEN 1 ELSE 0 END FROM replay_typed",
-    "value": "1"
   },
   "sys_make_oid_from_pk": {
     "sql": "SELECT RAWTOHEX(SYS_MAKE_OID_FROM_PK(item_id)) FROM replay_pk",
@@ -173,7 +149,8 @@
   },
   "sys_op_csconv": {
     "sql": "SELECT SYS_OP_CSCONV(txt,'AL32UTF8','WE8MSWIN1252') FROM replay_physical",
-    "value": "abc"
+    "value": "abc",
+    "call": "SYS_OP_CSCONV(txt,'AL32UTF8','WE8MSWIN1252')"
   },
   "sys_op_csx_patch": {
     "sql": "SELECT XMLCAST(XMLQUERY('/r/a/text()' PASSING SYS_OP_CSX_PATCH(doc,doc) RETURNING CONTENT) AS NUMBER) FROM replay_inputs",
@@ -187,10 +164,6 @@
     "sql": "SELECT CASE WHEN SYS_OP_DV_CHECK(ownername,ival) IN (0,1) THEN 1 ELSE 0 END FROM replay_inputs",
     "value": "1"
   },
-  "sys_op_grouping": {
-    "sql": "SELECT MAX(SYS_OP_GROUPING(k,1,1,1)) FROM replay_partition",
-    "value": "1"
-  },
   "sys_op_iix": {
     "sql": "SELECT CASE WHEN INSTR(RAWTOHEX(SYS_OP_IIX(itemval,1)),RAWTOHEX(UTL_RAW.CAST_FROM_NUMBER(7)))>0 THEN 1 ELSE 0 END FROM replay_collections",
     "value": "1"
@@ -198,10 +171,6 @@
   "sys_op_interval_high_bound": {
     "sql": "SELECT SYS_OP_INTERVAL_HIGH_BOUND(ival,jval,ival) FROM replay_inputs",
     "value": "3"
-  },
-  "sys_op_itr": {
-    "sql": "SELECT CASE WHEN SYS_OP_ITR(itemval,1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_collections",
-    "value": "1"
   },
   "sys_op_makeoid": {
     "sql": "SELECT CASE WHEN UTL_RAW.LENGTH(SYS_OP_MAKEOID(replay_pk,7))>0 THEN 1 ELSE 0 END FROM replay_pk t",
@@ -246,10 +215,6 @@
   "sys_op_xpthatg": {
     "sql": "SELECT CASE WHEN SYS_OP_XPTHATG(doc,'a','b') IS NULL THEN 1 ELSE 0 END FROM replay_typed",
     "value": "1"
-  },
-  "sys_optxicmp": {
-    "sql": "SELECT SYS_OPTXICMP(doc,doc,0) FROM replay_typed",
-    "value": "0"
   },
   "sys_orderkey_depth": {
     "sql": "SELECT SYS_ORDERKEY_DEPTH(SYS_ORDERKEY_MAXCHILD(rawval)) FROM replay_typed",
@@ -299,10 +264,6 @@
   "sys_xmlcontains": {
     "sql": "SELECT SYS_XMLCONTAINS('a','b') FROM replay_typed",
     "value": "0"
-  },
-  "sys_xmlconv": {
-    "sql": "SELECT CASE WHEN SYS_XMLCONV(doc,1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
-    "value": "1"
   },
   "sys_xmlexnsuri": {
     "sql": "SELECT SYS_XMLEXNSURI(doc,'/r/a') FROM replay_typed",
@@ -392,20 +353,8 @@
     "sql": "SELECT CASE WHEN SYS_XQFUNCR(doc) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
     "value": "0"
   },
-  "sys_xqinsert": {
-    "sql": "SELECT CASE WHEN SYS_XQINSERT(doc,nodeval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
-    "value": "1"
-  },
   "sys_xqinspfx": {
     "sql": "SELECT CASE WHEN SYS_XQINSPFX(SYS_XQEXTRREF(doc,'/r/a'),1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_inputs",
-    "value": "1"
-  },
-  "sys_xqlang": {
-    "sql": "SELECT CASE WHEN SYS_XQLANG('en',SYS_XQEXTRREF(XMLTYPE('<r xml:lang=\"en\"/>'),'/r')) THEN 1 ELSE 0 END FROM dual",
-    "value": "1"
-  },
-  "sys_xqmknoderef": {
-    "sql": "SELECT CASE WHEN SYS_XQMKNODEREF(doc,'/r/a',1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
     "value": "1"
   },
   "sys_xqnsp4pfx": {
@@ -416,21 +365,9 @@
     "sql": "SELECT CASE WHEN SYS_XQRENAME(doc) IS NOT NULL THEN 1 ELSE 0 END FROM replay_inputs",
     "value": "0"
   },
-  "sys_xqreplace": {
-    "sql": "SELECT CASE WHEN SYS_XQREPLACE(SYS_XQEXTRREF(doc,'/r/a'),nodeval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
-    "value": "1"
-  },
   "sys_xqrslvqnm": {
     "sql": "SELECT SYS_XQNSPFRMQNM(SYS_XQRSLVQNM('p:a',SYS_XQEXTRREF(doc,'/r/a'))) FROM replay_inputs",
     "value": "urn:test"
-  },
-  "sys_xqseqtypmatch": {
-    "sql": "SELECT CASE WHEN SYS_XQSEQTYPMATCH(SYS_XQEXTRREF(doc,'/r/a'),doc) THEN 1 ELSE 0 END FROM replay_typed",
-    "value": "1"
-  },
-  "sys_xqxform": {
-    "sql": "SELECT CASE WHEN SYS_XQXFORM(doc,styleval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_transform",
-    "value": "1"
   },
   "sys_xsid_to_raw": {
     "sql": "SELECT RAWTOHEX(SYS_XSID_TO_RAW(1)) FROM replay_typed",

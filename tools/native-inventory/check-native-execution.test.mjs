@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {attachOracleResults,attachPg74,attachRotations,nativeResults,projections} from './check-native-execution.mjs'
-import {summarizeChecks} from './check-recovery.mjs'
+import {attachOracleResults,attachPg74,attachRotations,nativeResults,projections,recoveryReport} from './check-native-execution.mjs'
+import {summarizeChecks,plans} from './check-recovery.mjs'
 
 const oracle = {name:'sys_op_dsb_deserialize',version:'23.26.3.0.0',provider:'Oracle',coverage:'Described'}
 const sql='SELECT SYS_OP_DSB_DESERIALIZE(SYS_OP_DSB_SERIALIZE(7)) FROM dual'
@@ -47,7 +47,8 @@ test('ACL tests must demonstrate both directions and retain the target rejection
 })
 
 test('the live Oracle manifest retains the native projections in this batch',()=>{
-  assert(Object.keys(projections).length>=95)
+  assert(Object.keys(projections).length>=96)
+  assert.equal(Object.values(projections).filter(p=>p.call).length,7)
   const rows=Object.keys(projections).map(name=>({...oracle,name}))
   const results=rows.map(({name,version})=>({name,version,...projections[name],count:1,error:null,
     compiled:compilerEvidence(projections[name]),
@@ -89,9 +90,10 @@ test('only the fixed query-local function can precede a metric projection',()=>{
 
 function compilerEvidence({call,sql,value}) {
   if (!call) return null
-  const input = 'SELECT '+call+' FROM replay_typed'
+  const source=call.startsWith('SYS_OP_CSCONV(')?'replay_physical':'replay_typed'
+  const input = 'SELECT '+call+' FROM '+source
   const fragment = call.replace('doc','"DOC"')
-  return {input,sql:'SELECT '+fragment+' FROM "REPLAY_TYPED"',executed:sql.replace(call,fragment),result:value}
+  return {input,sql:'SELECT '+fragment+' FROM "'+source.toUpperCase()+'"',executed:sql.replace(call,fragment),result:value}
 }
 
 test('direct Oracle XML successes cannot stand in for a compiler execution',()=>{
@@ -116,4 +118,15 @@ test('Firebird system functions require engine results and keep the rejected DSQ
   nativeResults(rows)
   assert.deepEqual(summarizeChecks(rows),{EngineOnly:2})
   assert(rows.every(row=>row.coverage==='ExecutionFailed'))
+})
+
+test('the 199-case report never credits an alternative or drops an unresolved pair',()=>{
+  const rows=Object.entries(plans).flatMap(([provider,group])=>
+    Object.entries(group).map(([name,plan])=>({provider,name,version:'1',nativeStatus:'Unresolved',
+      recovery:{plan,version:'1',outcome:'Alternative'}})))
+  assert.deepEqual(recoveryReport(rows,plans).counts,{Unresolved:199})
+  assert.throws(()=>recoveryReport(rows.slice(1),plans))
+  assert.throws(()=>recoveryReport([...rows.slice(1),rows[1]],plans))
+  delete rows[0].nativeStatus
+  assert.throws(()=>recoveryReport(rows,plans))
 })

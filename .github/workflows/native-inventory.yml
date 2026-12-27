@@ -191,10 +191,14 @@ jobs:
           set -euo pipefail
           sdk="$RUNNER_TEMP/firebird"
           mkdir -p "$sdk"
-          docker cp inventory:/opt/firebird/include "$sdk/include"
-          docker cp inventory:/opt/firebird/lib "$sdk/lib"
-          cc -std=c11 -Wall -I"$sdk/include" tools/native-inventory/check-firebird-rotations.c \
-            -L"$sdk/lib" -lfbclient -Wl,-rpath,/opt/firebird/lib -Wl,--allow-shlib-undefined -o "$sdk/rotations"
+          # The slim container removes the client headers. Use the same
+          # upstream Linux x64 archive and checksum as its pinned Dockerfile.
+          curl --retry 3 -fsSL https://github.com/FirebirdSQL/firebird/releases/download/v5.0.4/Firebird-5.0.4.1812-0-linux-x64.tar.gz -o "$sdk/firebird.tar.gz"
+          echo "ab6a15a0258f38b022be496bb5e038c14e8628ce9acd0f9a06288a3baedd917b  $sdk/firebird.tar.gz" | sha256sum -c -
+          tar -xzf "$sdk/firebird.tar.gz" -C "$sdk" --strip-components=1
+          tar -xf "$sdk/buildroot.tar.gz" -C "$sdk"
+          cc -std=c11 -Wall -I"$sdk/opt/firebird/include" tools/native-inventory/check-firebird-rotations.c \
+            -L"$sdk/opt/firebird/lib" -lfbclient -Wl,-rpath,/opt/firebird/lib -Wl,--allow-shlib-undefined -o "$sdk/rotations"
           docker cp "$sdk/rotations" inventory:/tmp/rotations
           docker exec inventory /tmp/rotations > artifacts/native-live/Firebird.rotations.json
       - name: Execute the SYS-only ANYDATA projection in the disposable Oracle container

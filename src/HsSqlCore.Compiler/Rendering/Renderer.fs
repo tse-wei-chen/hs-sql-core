@@ -950,6 +950,18 @@ module internal RewriteRenderer =
             "XMLEXISTS(" + render path + " PASSING " + render value + ")"
         | PostgreSql, ("TIME" | "VARCHAR"), _ ->
             "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
+        | Oracle, "SYS_OP_CSCONV", [value; dest; source] ->
+            // Character sets are parse-time literals, while the payload still
+            // follows the usual bind path. Preserve column-only catalog probes.
+            match Expr.unspan dest, Expr.unspan source with
+            | Literal(ScalarValue.Text d), Literal(ScalarValue.Text s) ->
+                let charset (token: string) =
+                    match token.ToUpperInvariant() with
+                    | ("AL32UTF8" | "WE8MSWIN1252") as known -> quoteSqlLiteral ctx known
+                    | _ -> fail "Unsupported SYS_OP_CSCONV character set."
+                "SYS_OP_CSCONV(" + render value + ", " + charset d + ", " + charset s + ")"
+            | Literal _, _ | _, Literal _ -> fail "SYS_OP_CSCONV needs two character set literals."
+            | _ -> "SYS_OP_CSCONV(" + render value + ", " + render dest + ", " + render source + ")"
         | Oracle, "SYS_OP_COUNTCHG", [value; blockCount] ->
             // Oracle requires the block history size at parse time.
             match Expr.unspan blockCount with

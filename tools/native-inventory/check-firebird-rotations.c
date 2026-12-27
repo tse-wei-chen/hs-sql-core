@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static ISC_STATUS status[20];
+static ISC_STATUS_ARRAY status;
 static isc_db_handle db;
 static isc_tr_handle tx;
 
@@ -44,7 +44,10 @@ static long long observe(char direction, unsigned char value, unsigned char shif
 int main(void)
 {
     const char *password = getenv("FIREBIRD_ROOT_PASSWORD");
-    if (!password || !*password || strlen(password)>255) return 1;
+    if (!password || !*password || strlen(password)>255) {
+        fputs("Missing disposable database configuration\n",stderr);
+        return 1;
+    }
     unsigned char dpb[12+255] = {
         isc_dpb_version1, isc_dpb_user_name, 6, 'S','Y','S','D','B','A',
         isc_dpb_password, (unsigned char)strlen(password)
@@ -55,15 +58,21 @@ int main(void)
     const unsigned char tpb[] = {isc_tpb_version3, isc_tpb_read, isc_tpb_concurrency, isc_tpb_wait};
     check(isc_start_transaction(status, &tx, 1, &db, (int)sizeof tpb, tpb));
     const char info[] = {isc_info_firebird_version, isc_info_end};
-    char reply[256] = {0};
-    check(isc_database_info(status, &db, sizeof info, info, sizeof reply, reply));
-    if (reply[0] != isc_info_firebird_version || !strstr(reply+5, "V5.0.4.")) return 1;
+    char reply[257] = {0};
+    check(isc_database_info(status, &db, sizeof info, info, sizeof reply - 1, reply));
+    if (reply[0] != isc_info_firebird_version || !strstr(reply+5, "5.0.4.")) {
+        fputs("Expected Firebird server 5.0.4\n",stderr);
+        return 1;
+    }
     puts("[");
     for (int i=0; i<2; ++i) {
         char dir = i ? 'R' : 'L';
         long long a = observe(dir,2,1);
         long long b = observe(dir,12,2);
-        if (a != (i ? 1 : 4) || b != (i ? 3 : 48)) return 1;
+        if (a != (i ? 1 : 4) || b != (i ? 3 : 48)) {
+            fprintf(stderr,"BIN_SH%c_ROT returned %lld and %lld\n",dir,a,b);
+            return 1;
+        }
         printf("%s{\"name\":\"bin_sh%c_rot\",\"version\":\"5.0.4\",\"api\":\"blr_sys_function\","
                "\"samples\":[[2,1,%lld],[12,2,%lld]]}\n",i ? "," : "",i?'r':'l',a,b);
     }

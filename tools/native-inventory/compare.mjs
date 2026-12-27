@@ -1,5 +1,5 @@
-import {attachOracleResults,attachPg74,attachRotations,nativeResults} from './check-native-execution.mjs'
-import {checkRecovery,summarizeChecks} from './check-recovery.mjs'
+import {attachOracleResults,attachPg74,attachRotations,nativeResults,recoveryReport} from './check-native-execution.mjs'
+import {checkRecovery,summarizeChecks,plans} from './check-recovery.mjs'
 import {checkReplay,attachEvidence,summarizeReplay,attachSqliteBuild} from './check-replay.mjs'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -174,7 +174,7 @@ writeFileSync(out+'summary.json',JSON.stringify(summary,null,2)+'\n')
 const baseline = JSON.parse(readFileSync('docs/native-inventory/live-replay.json','utf8'))
 const replayFixtures = JSON.parse(readFileSync(new URL('./replay.json',import.meta.url)))
 const replaySummary = {}, recoverySummary = {}, checks = {}
-const followups = []
+const followups = [], checkedRows = []
 for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   const rows = read('artifacts/ci-live/live-'+provider+'/'+provider+'.replay.jsonl')
   checkReplay(provider,snapshot.results,replayFixtures[provider],rows)
@@ -200,6 +200,7 @@ for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   if (provider==='Firebird') attachRotations(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Firebird/Firebird.rotations.json')))
   followups.push(...nativeResults(rows))
   checks[provider] = summarizeChecks(rows)
+  checkedRows.push(...rows)
   console.log(provider,'recovery',recoverySummary[provider])
   console.log(provider,'replay coverage',coverage)
   writeFileSync(out+provider+'.replay.jsonl',rows.map(row=>JSON.stringify(row)).join('\n')+'\n')
@@ -216,6 +217,9 @@ for (const status of ['Executed','ExecutedOtherVersion','EngineOnly','ExcludedSi
   if (status==='Unresolved' && group.length)
     console.warn('::warning::Native SQL still unresolved for '+group.map(r=>r.provider+'.'+r.name).join(', '))
 }
+const cohort = recoveryReport(checkedRows,plans)
+console.log('Follow-ups on the 199 rejected projections',cohort.counts)
+writeFileSync(out+'recovery-199.json',JSON.stringify(cohort,null,2)+'\n')
 writeFileSync(out+'checks.json',JSON.stringify(checks,null,2)+'\n')
 writeFileSync(out+'recovery-summary.json',JSON.stringify(recoverySummary,null,2)+'\n')
 writeFileSync(out+'replay-summary.json',JSON.stringify(replaySummary,null,2)+'\n')

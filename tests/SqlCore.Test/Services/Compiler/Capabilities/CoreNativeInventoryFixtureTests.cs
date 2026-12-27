@@ -238,6 +238,7 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData("SYS_OP_CSCONV", "'document','al32utf8','we8mswin1252'", ", 'AL32UTF8', 'WE8MSWIN1252')", 1)]
     [InlineData("XMLQUERYVAL", "'/r/a' PASSING 'document' RETURNING CONTENT", "'/r/a' PASSING ", 1)]
     [InlineData("SYS_XQEXTRACT", "'document','/r/a'", ", '/r/a')", 1)]
     [InlineData("SYS_XQEXTRREF", "'document','/r/a'", ", '/r/a')", 1)]
@@ -267,6 +268,22 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData("XMLQUERYVAL('/r' PASSING doc RETURNING NUMBER)")]
     public void OracleQueryValueRequiresPassingAndContent(string expr) =>
         Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery("SELECT " + expr + " FROM samples", SqlAgentToolType.Oracle));
+
+    [Theory]
+    [InlineData("SYS_OP_CSCONV(v,'AL32UTF8',charset_column)")]
+    [InlineData("SYS_OP_CSCONV(v,'AL32UTF8','not-a-character-set')")]
+    [InlineData("SYS_OP_COUNTCHG(rid,0)")]
+    [InlineData("SYS_XQEXTRREF(doc,path_column)")]
+    [InlineData("XMLQUERYVAL(path_column PASSING doc RETURNING CONTENT)")]
+    public void OracleRejectsUnverifiedSyntaxOperands(string expr)
+    {
+        const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(provider, new Version(23,26), null, null,
+            new Dictionary<string,string> { ["NATIVE_" + expr.Split('(')[0]] = "1" });
+        var input = SqlDocument.ParseQuery($"SELECT {expr} FROM samples", provider);
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(input, provider,
+            new SqlPlanValidationContext("native"),new SqlExecutionPlanPolicy(), profile));
+    }
 
     public static IEnumerable<object[]> InventoryProbes()
     {

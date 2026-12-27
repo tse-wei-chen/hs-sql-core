@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 // alternative, descriptor or negative control leaves a gap in native coverage.
 const gaps = new Set(['Alternative','CompiledAlternative','Described','NativeDescribed','Restricted'])
 export const projections = JSON.parse(readFileSync(new URL('./oracle-execution.json',import.meta.url)))
+const rejected = JSON.parse(readFileSync(new URL('./oracle-rejections.json',import.meta.url)))
 const excluded = new Map([
   ['audit_data_share','Potential audit write'],
   ['ora_dst_convert','Requires a database time zone upgrade'],
@@ -44,8 +45,10 @@ export function attachOracleResults(rows,results,expected=projections) {
     const call = expected[name].call
     if (call) {
       const proof = item.compiled
-      assert.equal(proof?.input,'SELECT '+call+' FROM replay_typed',name+' missing compiler input')
-      const fragment = /^SELECT (.+) FROM "REPLAY_TYPED"$/.exec(proof.sql)?.[1]
+      const source=name==='sys_op_csconv'?'replay_physical':'replay_typed'
+      assert.equal(proof?.input,'SELECT '+call+' FROM '+source,name+' missing compiler input')
+      const fragment = /^SELECT (.+) FROM "REPLAY_(?:TYPED|PHYSICAL)"$/.exec(proof.sql)?.[1]
+      assert(proof.sql.endsWith(' FROM "'+source.toUpperCase()+'"'),name+' changed table')
       assert(fragment && fragment.replaceAll('"','').replaceAll(', ', ',').toUpperCase()===call.toUpperCase(),name+' changed call')
       assert(sql.includes(call) && proof.executed===sql.replace(call,fragment),name+' lost compiled expression')
       assert.equal(proof.result,value,name+' compiled result mismatch')
@@ -101,4 +104,26 @@ export function nativeResults(rows) {
       originalError:row.problem,originalSql:row.input})
   }
   return results
+}
+
+// This subset predates the separate group of 205 execution checks. Derive it
+// from the actual 199 plans so new evidence cannot silently change its size.
+export function recoveryReport(rows, plans) {
+  const expected = Object.entries(plans).flatMap(([p,entries])=>
+    Object.keys(entries).map(name=>p+'.'+name)).sort()
+  const cases = rows.filter(row=>row.recovery).map(row=>{
+    const {provider,name,version,nativeStatus,nativeExecution,recovery} = row
+    const status = nativeStatus ?? recovery.outcome
+    assert(!gaps.has(status),provider+'.'+name+' missing native decision')
+    const prior=provider==='Oracle' ? rejected.observations[name] : null
+    return {provider,name,version,status,check:recovery.outcome,
+      evidenceVersion:nativeExecution?.version??row.alternateBuild?.version??recovery.version,
+      reason:excluded.get(name)??recovery.plan.Reason??undefined,
+      priorRejection:prior ? {...prior,version:rejected.version,job:rejected.job,run:rejected.run} : undefined}
+  })
+  assert.equal(expected.length,199)
+  assert.deepEqual(cases.map(c=>c.provider+'.'+c.name).sort(),expected)
+  const counts = {}
+  for (const {status} of cases) counts[status]=(counts[status]??0)+1
+  return {counts,cases}
 }

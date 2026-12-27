@@ -1,0 +1,72 @@
+{
+  "run": 52075348925,
+  "job": 161019729214,
+  "commit": "460634edf442b9e45bc99bf046eaaa83763b6f60",
+  "version": "23.26.3.0.0",
+  "observations": {
+    "json_cast": {
+      "sql": "SELECT JSON_CAST(7 AS JSON) FROM dual",
+      "error": "ORA-02000: missing , keyword"
+    },
+    "json_check": {
+      "sql": "SELECT CASE WHEN JSON_CHECK('{\"a\":1}',STRICT) THEN 1 ELSE 0 END FROM dual",
+      "error": "ORA-00907: missing right parenthesis"
+    },
+    "json_compare": {
+      "sql": "SELECT JSON_COMPARE(JSON('[1]'),JSON('[1]') RETURNING NUMBER) FROM dual",
+      "error": "ORA-00906: missing left parenthesis"
+    },
+    "json_textcontains2": {
+      "sql": "SELECT COUNT(*) FROM replay_physical WHERE JSON_TEXTCONTAINS2(jval,'$.a','abc',1)",
+      "error": "ORA-40467: JSON_TEXTCONTAINS() cannot be evaluated without a JSON-enabled context index"
+    },
+    "sys_extpdtxt": {
+      "sql": "SELECT CASE WHEN SYS_EXTPDTXT(SYS.ODCIVARCHAR2LIST('abc')) IS NOT NULL THEN 1 ELSE 0 END FROM dual",
+      "error": "ORA-01038: cannot write database file version 9201 with Oracle version 9202"
+    },
+    "sys_getxtival": {
+      "sql": "SELECT CASE WHEN DBMS_LOB.GETLENGTH(SYS_GETXTIVAL(SYS_XMLT_2_SC(doc)))>0 THEN 1 ELSE 0 END FROM replay_typed",
+      "error": "ORA-40216: feature not supported"
+    },
+    "sys_op_grouping": {
+      "sql": "SELECT MAX(SYS_OP_GROUPING(k,1,1,1)) FROM replay_partition",
+      "error": "ORA-00932: expression (1) is of data type NUMBER, which is incompatible with expected data type NUMBER"
+    },
+    "sys_op_itr": {
+      "sql": "SELECT CASE WHEN SYS_OP_ITR(itemval,1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_collections",
+      "error": "ORA-00932: expression is of data type SYSTEM.REPLAY_ITEM, which is incompatible with expected data type ANYDATA"
+    },
+    "sys_optxicmp": {
+      "sql": "SELECT SYS_OPTXICMP(doc,doc,0) FROM replay_typed",
+      "error": "ORA-03089: invalid number containing '0x0'"
+    },
+    "sys_xmlconv": {
+      "sql": "SELECT CASE WHEN SYS_XMLCONV(doc,1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
+      "error": "ORA-00909: invalid number of arguments"
+    },
+    "sys_xqinsert": {
+      "sql": "SELECT CASE WHEN SYS_XQINSERT(doc,nodeval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+      "error": "ORA-00909: invalid number of arguments"
+    },
+    "sys_xqlang": {
+      "sql": "SELECT CASE WHEN SYS_XQLANG('en',SYS_XQEXTRREF(XMLTYPE('<r xml:lang=\"en\"/>'),'/r')) THEN 1 ELSE 0 END FROM dual",
+      "error": "ORA-00909: invalid number of arguments"
+    },
+    "sys_xqmknoderef": {
+      "sql": "SELECT CASE WHEN SYS_XQMKNODEREF(doc,'/r/a',1) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xqreplace": {
+      "sql": "SELECT CASE WHEN SYS_XQREPLACE(SYS_XQEXTRREF(doc,'/r/a'),nodeval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+      "error": "ORA-00909: invalid number of arguments"
+    },
+    "sys_xqseqtypmatch": {
+      "sql": "SELECT CASE WHEN SYS_XQSEQTYPMATCH(SYS_XQEXTRREF(doc,'/r/a'),doc) THEN 1 ELSE 0 END FROM replay_typed",
+      "error": "ORA-00939: too many arguments for function"
+    },
+    "sys_xqxform": {
+      "sql": "SELECT CASE WHEN SYS_XQXFORM(doc,styleval) IS NOT NULL THEN 1 ELSE 0 END FROM replay_transform",
+      "error": "ORA-00909: invalid number of arguments"
+    }
+  }
+}

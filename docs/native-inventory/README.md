@@ -95,13 +95,13 @@ builds an unmodified, pinned upstream release and runs the two functions on
 in-memory ACL arrays in single-user mode. It checks membership after addition
 and removal without granting privileges or starting a network listener.
 
-For XMLQUERYVAL and the five XML path calls marked with `call`, the
+For SYS_OP_CSCONV, XMLQUERYVAL and the five XML path calls marked with `call`, the
 Oracle job runs the original projection and the compiler-generated expression
 in the same scalar check. Both must return the pinned value. The compiled
 SYS_OP_COUNTCHG probe retains its parse-time block history literal.
 
-The Firebird test uses the client headers and library from the same disposable
-container. Each read-only request sends two small positive integer operands
+The Firebird test builds against the pinned 5.0.4 release and uses the client
+library in the same disposable container. Each read-only request sends two small positive integer operands
 to BIN_SHL_ROT or BIN_SHR_ROT. The two results per direction establish engine
 dispatch for those inputs only. They do not establish rotation width or DSQL
 support. The SQL tests for explicit 32-bit rotations remain separate.
@@ -120,6 +120,14 @@ The historical regression checks below do not establish positive native coverage
 * `Alternative` and `CompiledAlternative` check a specific example with other SQL operations. These include numeric JSON arrays, unsigned 32-bit rotations over a BIGINT, and exact ACL array element changes. These examples establish neither general equivalence nor support for a missing function. No automatic substitution is performed.
 * `Restricted` requires a compiler rejection and independent server evidence. Unimplemented operations, unsupported calling conventions and missing owner contexts cannot pass as scalar values.
 * The disposable Oracle 23.26.3 database supplies its newer zone file to a separate test database running Oracle 23.26.0. During the temporary DBMS_DST prepare window, `ORA_DST_AFFECTED` and `ORA_DST_ERROR` must return zero for the fixed UTC timestamp. [ORA_DST_CONVERT](https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/ORA_DST_CONVERT.html) must reject the same input with ORA-30092 during preparation. The job requires a newer zone file, verifies the actual server version and closes the window in a finally block without upgrading. These scalar checks are reported separately as `AlternateRelease`. For Oracle 23.26, `ORACLE_DST_PREPARE=1` attests that a prepare window exists. Conversion requires `ORACLE_DST_UPGRADE=1` during an actual upgrade. For SQLite, `SQLITE_SOUNDEX=1` attests registration. Both require the individual native name setting as well.
+
+For this cohort alone, `recovery-199.json` records a single status for every
+provider/name pair, the follow-up method and the evidence version. It includes
+[16 additional rejected statements](../../tools/native-inventory/oracle-rejections.json)
+from the [Oracle job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52075348925/job/161019729214)
+as historical diagnostics only. They do not count as successful calls.
+The SYS_OP_CSCONV fixture uses a physical column and two literal character sets
+as in the [Oracle migration guide](https://docs.oracle.com/cd/E15847_01/doc/doc.112/e14853.pdf#page=106).
 
 ### SQLite optional functions
 
