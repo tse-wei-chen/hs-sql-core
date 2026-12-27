@@ -20,6 +20,14 @@ if (provider == "--assess")
     return;
 }
 var connectionString = Environment.GetEnvironmentVariable("INVENTORY_CONNECTION");
+if (provider == "oracle-array-release")
+{
+    using var oracle = new OracleConnection(connectionString);
+    await oracle.OpenAsync();
+    Directory.CreateDirectory("artifacts/native-live");
+    await Followup89.NativeArrayRelease(oracle);
+    return;
+}
 if (provider is "pgvector" or "postgres-extensions")
 {
     await VectorExample.Run(connectionString);

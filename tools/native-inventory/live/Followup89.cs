@@ -139,6 +139,53 @@ internal static class Followup89
         File.WriteAllLines("artifacts/native-live/Oracle.public.jsonl",rows);
     }
 
+    public static async Task ArrayFixture(DbConnection db)
+    {
+        await using var cmd = db.CreateCommand();
+        cmd.CommandText = """
+                CREATE VIEW replay_arrays AS SELECT
+                  JSON('[3,1,2]') numbers, JSON('[2,4]') otherarr, JSON('[1,2]') pairval,
+                  JSON('[1,3]') gapval, JSON('[1,2,1]') dups, JSON('[3,null,1]') withnull,
+                  JSON('[[3,1],[2]]') nestedarr, JSON('[["b",2]]') keypairs, JSON('[]') emptyarr
+                FROM dual
+                """;
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    // Check the same native SQL against a second patch release. Keep it
+    // entirely separate from the opt-in SQL/JSON translations below.
+    public static async Task NativeArrayRelease(DbConnection db)
+    {
+        if (!db.ServerVersion.StartsWith("23.26.4.",StringComparison.Ordinal))
+            throw new InvalidDataException("Unexpected Oracle release " + db.ServerVersion);
+        await using var setup = db.CreateCommand();
+        setup.CommandText = """
+            CREATE VIEW replay_objects AS SELECT JSON('1') oneval, JSON('2') twoval,
+                JSON('{}') opts FROM dual
+            """;
+        await setup.ExecuteNonQueryAsync();
+        await ArrayFixture(db);
+        var group = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Candidate[]>>>(
+            File.ReadAllText("tools/native-inventory/followup-89.json"))!["Oracle"];
+        var rows = new List<string>();
+        foreach (var (name,candidates) in group)
+        {
+            if (!name.StartsWith("array_",StringComparison.Ordinal)) continue;
+            foreach (var (sql,mode) in candidates)
+            {
+                if (mode!="fetch" || !sql.StartsWith("SELECT "+name.ToUpperInvariant()+"(",StringComparison.Ordinal)
+                    || sql.Contains(';') || sql.Contains("--") || sql.Contains("/*"))
+                    throw new InvalidDataException(name);
+                await using var cmd = db.CreateCommand();
+                cmd.CommandText = sql;
+                var observation = await Fetch(cmd);
+                rows.Add(JsonSerializer.Serialize(new {name,version=db.ServerVersion,sql,observation}));
+                Console.WriteLine($"NATIVE ARRAY {name} {db.ServerVersion} {observation}");
+            }
+        }
+        File.WriteAllLines("artifacts/native-live/Oracle.native-arrays.jsonl",rows);
+    }
+
     public static async Task Arrays(DbConnection db, Version release)
     {
         var cases = JsonSerializer.Deserialize<Example[]>(File.ReadAllText("tools/native-inventory/oracle-array-compat.json"))!;

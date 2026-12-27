@@ -17,7 +17,7 @@ export function review89(cohort,probes,arrays) {
       const prior=cohort.cases.filter(c=>c.provider===provider && c.name===name)
       assert.equal(prior.length,1,name)
       const {version,status}=prior[0]
-      assert(['Executed','Unresolved'].includes(status),name)
+      assert(['Executed','ExecutedDDL','Unresolved'].includes(status),name)
       const actual=observations.filter(o=>o.name===name)
       assert(queries.length && actual.length===queries.length,name+' missing candidate')
       assert.deepEqual(actual.map(({sql,mode})=>({sql,mode})),queries,name+' candidate changed')
@@ -61,7 +61,8 @@ export function review89(cohort,probes,arrays) {
   assert.equal(arrays.length,examples.length)
   assert.equal(cases.length,89)
   const executed=cases.filter(c=>c.status==='Executed').length
-  return {executed,unresolved:89-executed,translated:cases.filter(c=>c.compatibility.length).length,cases}
+  const ddl=cases.filter(c=>c.status==='ExecutedDDL').length
+  return {executed,ddl,unresolved:89-executed-ddl,translated:cases.filter(c=>c.compatibility.length).length,cases}
 }
 
 export const publicExamples=read('./oracle-public.json')

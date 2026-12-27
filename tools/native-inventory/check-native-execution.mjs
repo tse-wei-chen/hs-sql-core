@@ -99,7 +99,8 @@ export function nativeResults(rows) {
     const reason = provider==='Oracle' && excluded.get(name)
     const status = reason ? 'ExcludedSideEffect' : !nativeExecution ? 'Unresolved' :
       provider==='Firebird' && nativeExecution.api==='blr_sys_function' ? 'EngineOnly' :
-      nativeExecution.version===version ? 'Executed' : 'ExecutedOtherVersion'
+      nativeExecution.version!==version ? 'ExecutedOtherVersion' :
+      nativeExecution.context==='CREATE MULTIVALUE INDEX' ? 'ExecutedDDL' : 'Executed'
     row.nativeStatus = status
     results.push({provider,name,version,status,reason:reason||undefined,nativeExecution,
       originalError:row.problem,originalSql:row.input})

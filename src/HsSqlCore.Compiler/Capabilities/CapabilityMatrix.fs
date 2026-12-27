@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-27.3"
+    static member Version = "2026-12-27.4"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =

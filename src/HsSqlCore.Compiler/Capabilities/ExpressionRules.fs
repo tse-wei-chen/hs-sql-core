@@ -202,7 +202,7 @@ module internal InventoryCalls =
     let private reviewedOracleCount = function
         | "SYS_AGG_ETAGS" | "SYS_CTX_MKIVIDX" -> Some 1
         | "ETAG_MATCHES" | "SYS_XOR_ETAGS" | "GET_MVISPEC" | "GET_MVISPECS"
-        | "DATAOBJ_TO_MAT_PARTITION" -> Some 2
+        | "DATAOBJ_TO_MAT_PARTITION" | "SYS_XMLI_LOC_ISTEXT" -> Some 2
         | "SYS_CHECK_PRIVILEGE" -> Some 3
         | "SYS_OP_PAR" -> Some 4
         | "SYS_OP_PARGID" -> Some 5
@@ -314,7 +314,7 @@ module internal InventoryCalls =
                 | "ORA_CONCAT_RWKEY" | "ORA_SEARCH_RWKEY" | "SHD$COL$MAP"
                 | "ORA_END_USER_CONTEXT" | "ORA_CHECK_DATA_PRIVILEGE" | "SYS_GET_ACLIDS" | "SYS_GET_COL_ACLIDS"
                 | "SYS_OP_KEY_VECTOR_SUCCEEDED" | "SYS_OP_KEY_VECTOR_CREATE" | "SYS_OP_KEY_VECTOR_PAYLOAD" | "SYS_OP_KEY_VECTOR_USE"
-                | "SYS_XQRYENVPGET" | "SYS_XQRYVARGET" | "SYS_XQFTCONTAIN" | "SYS_XMLI_LOC_ISTEXT" | "SYS_XMLLOCATOR_GETSVAL" | "SYS_XMLNODEID_GETPTRID"
+                | "SYS_XQRYENVPGET" | "SYS_XQRYVARGET" | "SYS_XQFTCONTAIN" | "SYS_XMLLOCATOR_GETSVAL" | "SYS_XMLNODEID_GETPTRID"
                 | "SYS_ET_BLOB_TO_IMAGE" | "WITH_EXPRESSION" ->
                     name + " has no verified standalone signature for the modeled Oracle 23.26 arity."
                 | _ -> null

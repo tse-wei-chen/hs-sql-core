@@ -1,3 +1,4 @@
+import {attachMultivalueIndex,native88} from './check-native-88.mjs'
 import {review89,attachPublic} from "./check-followup.mjs"
 import {attachOracleResults,attachPg74,attachRotations,nativeResults,recoveryReport} from './check-native-execution.mjs'
 import {checkRecovery,summarizeChecks,plans} from './check-recovery.mjs'
@@ -197,6 +198,7 @@ for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   const observations = read('artifacts/ci-live/live-'+provider+'/'+provider+'.recovery.jsonl')
   recoverySummary[provider] = checkRecovery(provider,replayFixtures[provider],rows,observations)
   if (provider==='Oracle') attachOracleResults(rows,read('artifacts/ci-live/live-Oracle/Oracle.execution.jsonl'))
+  if (provider==='Oracle') attachMultivalueIndex(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Oracle/Oracle.mvi.json')))
   if (provider==='Postgres') attachPg74(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Postgres/Postgres.acl.json')))
   if (provider==='Firebird') attachRotations(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Firebird/Firebird.rotations.json')))
   followups.push(...nativeResults(rows))
@@ -212,7 +214,7 @@ assert.equal(new Set(followups.map(r=>r.provider+'.'+r.name)).size,205)
 assert.equal(followups.length,205)
 writeFileSync(out+'native-execution.json',JSON.stringify(followups,null,2)+'\n')
 console.table(checks)
-for (const status of ['Executed','ExecutedOtherVersion','EngineOnly','ExcludedSideEffect','Unresolved']) {
+for (const status of ['Executed','ExecutedDDL','ExecutedOtherVersion','EngineOnly','ExcludedSideEffect','Unresolved']) {
   const group = followups.filter(row=>row.status===status)
   console.log('Native SQL',status,group.length)
   if (status==='Unresolved' && group.length)
@@ -225,6 +227,9 @@ const remaining=review89(cohort,{
   Oracle:read('artifacts/ci-live/live-Oracle/Oracle.followup.jsonl'),
   Postgres:read('artifacts/ci-live/live-Postgres/Postgres.followup.jsonl')
 },read('artifacts/ci-live/live-Oracle/Oracle.arrays.jsonl'))
+const direct=native88(remaining,checkedRows,read('artifacts/ci-live/live-OracleArrays/Oracle.native-arrays.jsonl'))
+writeFileSync(out+'native-88.json',JSON.stringify(direct,null,2)+'\n')
+console.log('cd3424b cohort',direct.executed,'scalar,',direct.ddl,'DDL,',direct.unresolved,'unresolved')
 attachPublic(remaining,read("artifacts/ci-live/live-Oracle/Oracle.public.jsonl"),plans)
 writeFileSync(out+'followup-89.json',JSON.stringify(remaining,null,2)+'\n')
 console.log('29efd6f cohort',remaining.executed,'native,',remaining.translated,'with separate SQL/JSON checks')

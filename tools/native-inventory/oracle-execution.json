@@ -290,6 +290,11 @@
     "sql": "SELECT SYS_XMLI_LOC_ISNODE(rawval) FROM replay_inputs",
     "value": "1"
   },
+  "sys_xmli_loc_istext": {
+    "sql": "SELECT SYS_XMLI_LOC_ISTEXT(locval,pathval) FROM replay_locators",
+    "value": "1",
+    "call": "SYS_XMLI_LOC_ISTEXT(locval,pathval)"
+  },
   "sys_xmlnodeid_getlocator": {
     "sql": "SELECT RAWTOHEX(SYS_XMLNODEID_GETLOCATOR(SYS_MAKE_XMLNODEID(1,1,rid,rawval,rawval,rawval,rawval))) FROM replay_typed",
     "value": "4142"

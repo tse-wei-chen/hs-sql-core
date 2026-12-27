@@ -59,6 +59,7 @@ original error, provider, release and any new native execution evidence.
 | Status | Meaning |
 |---|---|
 | Executed | The same engine release executed the named native function in a reviewed projection, fetched one row and matched the expected scalar. |
+| ExecutedDDL | The named operation ran in DDL. Physical index entries are checked after creation and two DML operations. This does not establish a scalar signature. |
 | EngineOnly | The Firebird client API executed the registered function using BLR. The SQL parser still rejects the spelling. |
 | ExecutedOtherVersion | The native call succeeded on another release. The target release still lacks a positive result. |
 | ExcludedSideEffect | Executing this probe could change database or session state. The reason is recorded per pair. |
@@ -128,7 +129,7 @@ provider/name pair, the follow-up method and the evidence version. It includes
 [16 additional rejected statements](../../tools/native-inventory/oracle-rejections.json)
 from the [Oracle job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52075348925/job/161019729214)
 as historical diagnostics only. They do not count as successful calls.
-In 29 projections the live runner also compiles the marked expression against
+In 30 projections the live runner also compiles the marked expression against
 the same fixture and executes it inside the original result check. Both values
 must match the pinned scalar. A successful direct query alone cannot satisfy
 one of these compiler checks.
@@ -171,6 +172,27 @@ The [all-column query](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/
 and [CHAR column with literal flags](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52114689608/job/161145873161)
 both produced ORA-01760. The latter remains a separate follow-up query.
 
+### Native SQL checks for the 88 unresolved names at cd3424b
+
+The comparison file `native-88.json` includes only the original names. It
+keeps scalar executions, index DDL, unresolved entries and the separate
+patch release identifiable. The candidate queries alone do not confer credit.
+The 27 unimplemented Oracle array calls use identical SQL in 23.26.3 and
+23.26.4. The second release reads no compiler compatibility settings.
+A change from ORA-40569 requires reviewing the new result on that release.
+
+* `SYS_XMLI_LOC_ISTEXT` uses the paired LOCATOR and PATHID from the same
+  [XMLIndex path table](https://docs.oracle.com/en/database/oracle/oracle-database/26/adxdb/XMLIndex_Unstructured_Component.html).
+  The compiler rejects a single argument on 23.26. The actual leaf and
+  two-operand call follow the [path-table predicate example](https://patents.justia.com/patent/9244979).
+* `JSON_MKMVI` is tested explicitly inside [CREATE MULTIVALUE INDEX](https://dev.to/mongodb/why-doesnt-oracle-multi-value-index-optimize-sort-like-mongodb-does-with-its-multi-key-index-2b5c).
+  Index statistics must show 2 keys at build, 5 after insertion and 3 after
+  update. A direct scalar call is still rejected.
+* PostgreSQL 17.12 raises feature-not-supported in the bodies of
+  [both shell handlers](https://github.com/postgres/postgres/blob/REL_17_12/src/backend/utils/adt/pseudotypes.c#L303-L320)
+  and [xmlvalidate](https://github.com/postgres/postgres/blob/REL_17_12/src/backend/utils/adt/xml.c#L1120-L1127).
+  The native calls stay in the replay and receive no execution credit.
+
 #### Oracle 23.26 numeric arrays
 
 Set `ORACLE_JSON_ARRAY_COMPAT=1` and the individual `NATIVE_ARRAY_…=1` on
@@ -204,7 +226,7 @@ describe the explicit profile only.
 
 The bundled build must still reject the ten missing names. A separate [test shell](../../tools/native-inventory/build-sqlite-optional.sh) is built from the pinned SQLite 3.46.0 source revision with debug, offset, unknown-function and user-authentication options. Internal test functions are enabled only on that shell. The runner executes the [compiler projections](../../tools/native-inventory/sqlite-optional.json) on a fixed one-row database, checks the source identifier, row count and values, and records them in `Sqlite.optional.json`. The user-authentication fixture checks the result length on synthetic data. The shell is discarded at the end of the job. These ten results and the separate SOUNDEX check are grouped under `AlternateBuild`.
 
-## Opt-in compiler coverage (2026-12-27.3)
+## Opt-in compiler coverage (2026-12-27.4)
 
 The 834 provider/name pairs in the historical queue have an experimental opt-in native call path.
 For example, a PostgreSQL target profile with session setting
@@ -307,7 +329,7 @@ A [separate PostgreSQL extensions job](https://github.com/tse-wei-chen/hs-sql-co
 
 ## Reproduce
 
-Run the [workflow](../../.github/workflows/native-inventory.yml) on a branch by pushing a change to its watched files. The workflow uses independent disposable server containers and in-memory SQLite. It publishes `native-sources`, six `live-*` archives and `native-comparison`. Use Node 24, GitHub CLI and an empty destination. Choose a successful run for the exact fixture revision being reviewed.
+Run the [workflow](../../.github/workflows/native-inventory.yml) on a branch by pushing a change to its watched files. The workflow uses independent disposable server containers and in-memory SQLite. It publishes `native-sources`, six catalog archives, `live-OracleArrays` and `native-comparison`. Use Node 24, GitHub CLI and an empty destination. Choose a successful run for the exact fixture revision being reviewed.
 
 ### Refresh live evidence
 

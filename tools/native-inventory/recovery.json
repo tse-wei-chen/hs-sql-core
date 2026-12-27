@@ -752,8 +752,9 @@
     },
     "sys_xmli_loc_istext": {
       "Kind": "Restricted",
-      "Reason": "No verified XML locator constructor or argument contract.",
-      "Guard": true
+      "Reason": "The one-argument projection lacks the PATHID paired with its XMLIndex locator.",
+      "Guard": true,
+      "VerifiedArity": 2
     },
     "sys_xmllocator_getsval": {
       "Kind": "Restricted",

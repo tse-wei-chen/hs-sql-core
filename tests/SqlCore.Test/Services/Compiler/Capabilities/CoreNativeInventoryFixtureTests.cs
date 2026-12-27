@@ -401,6 +401,7 @@ public sealed class CoreNativeInventoryFixtureTests
     [Theory]
     [InlineData(SqlAgentToolType.Oracle, "SYS_OP_COUNTCHG(rid, 1)", "SYS_OP_COUNTCHG", 23, 26)]
     [InlineData(SqlAgentToolType.Oracle, "VECTOR_ORIGIN(3, FLOAT32)", "VECTOR_ORIGIN", 23, 26)]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_XMLI_LOC_ISTEXT(locval, pathval)", "SYS_XMLI_LOC_ISTEXT", 23, 26)]
     [InlineData(SqlAgentToolType.Oracle, "AV_AGGREGATE(amt)", "AV_AGGREGATE", 23, 26)]
     public void OracleReviewedOverloadsKeepGrammarTokens(SqlAgentToolType provider, string expression,
         string name, int major, int minor)

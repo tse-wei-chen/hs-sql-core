@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict'
+import {followup} from './check-followup.mjs'
+
+// A successful scalar substitute or the pre-existing dotted-path index
+// cannot attest this DDL. Require an explicit invocation and DML evidence.
+const indexSql = `CREATE MULTIVALUE INDEX replay_direct_mvi ON replay_direct_json (
+  JSON_MKMVI(JSON_TABLE(parts, '$' COLUMNS (
+    NESTED PATH '$.a[*]' COLUMNS (
+      k0 ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH
+    )
+  )))
+)`
+
+export function attachMultivalueIndex(rows, item) {
+  const row = rows.find(r=>r.provider==='Oracle' && r.name==='json_mkmvi')
+  assert(row && row.recovery?.outcome==='Restricted' && !row.nativeExecution)
+  assert.equal(item.name,row.name)
+  assert.equal(item.version,row.version)
+  assert.equal(item.sql,indexSql)
+  assert.equal(item.error,null,'JSON_MKMVI: '+item.error)
+  assert.deepEqual(item.counts,[2,5,3],'missing index keys on build, insert or update')
+  row.nativeExecution={...item,context:'CREATE MULTIVALUE INDEX'}
+}
+
+// Never assign native credit across releases. A new result requires a
+// reviewed value and documentation before updating the release contract.
+export function native88(report,rows,patch) {
+  const cases = []
+  const arrays=Object.keys(followup.Oracle).filter(n=>n.startsWith('array_'))
+  assert.equal(arrays.length,27)
+  assert.deepEqual(patch.map(r=>r.name).sort(),arrays.sort())
+  for (const {name,provider,version,status,attempts} of report.cases) {
+    if(provider==='Oracle' && name==='sys_xq_atomcnvchk') {
+      assert.equal(status,'Executed')
+      continue
+    }
+    const row=rows.find(r=>r.provider===provider && r.name===name)
+    assert(row && row.version===version && row.nativeStatus===status,name)
+    assert.equal(status==='Executed' || status==='ExecutedDDL',!!row.nativeExecution,name)
+    if (status==='ExecutedDDL') assert(name==='json_mkmvi' && row.nativeExecution.context==='CREATE MULTIVALUE INDEX')
+    const item={name,provider,version,status,attempts,nativeExecution:row.nativeExecution}
+    if (arrays.includes(name)) {
+      const next=patch.find(r=>r.name===name)
+      assert.equal(next.version,'23.26.4.0.0')
+      assert.equal(attempts.length,1)
+      assert.equal(next.sql,attempts[0].sql)
+      assert(next.sql.startsWith('SELECT '+name.toUpperCase()+'('))
+      for (const attempt of [attempts[0],next.observation]) {
+        assert.equal(attempt.error,'ORA-40569: Unimplemented JSON feature.',name+' review new native result '+JSON.stringify(attempt))
+        assert.equal(attempt.count,0)
+        assert.equal(attempt.value,null)
+        assert.equal(attempt.type,null)
+      }
+      item.otherRelease=next
+    }
+    cases.push(item)
+  }
+  assert.equal(cases.length,88)
+  assert.equal(new Set(cases.map(c=>c.provider+'.'+c.name)).size,88)
+  const executed=cases.filter(c=>c.status==='Executed').length
+  const ddl=cases.filter(c=>c.status==='ExecutedDDL').length
+  return {base:'cd3424b',executed,ddl,unresolved:88-executed-ddl,cases}
+}

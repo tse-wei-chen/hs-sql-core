@@ -221,8 +221,39 @@ jobs:
           name: live-${{ matrix.provider }}
           path: artifacts/native-live
           if-no-files-found: error
+  oracle-array-release:
+    name: Oracle 23.26.4 native arrays
+    needs: compiler
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-live-build
+          path: tools/native-inventory/live/bin/Debug/net10.0
+      - name: Start separate Oracle patch release
+        run: |
+          set -euo pipefail
+          docker run -d --name arrays -p 127.0.0.1:1521:1521 -e ORACLE_PASSWORD=Inventory_123! gvenzl/oracle-free:23.26.4-faststart
+          for i in {1..90}; do
+            if docker exec arrays healthcheck.sh >/dev/null; then break; fi
+            sleep 2
+          done
+          docker exec arrays healthcheck.sh
+      - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll oracle-array-release
+        env:
+          INVENTORY_CONNECTION: User Id=system;Password=Inventory_123!;Data Source=127.0.0.1:1521/FREEPDB1;Pooling=false;Connection Timeout=5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-OracleArrays
+          path: artifacts/native-live
+          if-no-files-found: error
   compare:
-    needs: [sources, live]
+    needs: [sources, live, oracle-array-release]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

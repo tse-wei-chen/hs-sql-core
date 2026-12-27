@@ -47,8 +47,8 @@ test('ACL tests must demonstrate both directions and retain the target rejection
 })
 
 test('the live Oracle manifest retains the native projections in this batch',()=>{
-  assert(Object.keys(projections).length>=97)
-  assert.equal(Object.values(projections).filter(p=>p.call).length,29)
+  assert(Object.keys(projections).length>=98)
+  assert.equal(Object.values(projections).filter(p=>p.call).length,30)
   const rows=Object.keys(projections).map(name=>({...oracle,name}))
   const results=rows.map(({name,version})=>({name,version,...projections[name],count:1,error:null,
     compiled:compilerEvidence(projections[name]),
@@ -136,7 +136,7 @@ test('the 199-case report never credits an alternative or drops an unresolved pa
 
 test('reviewed Oracle overloads preserve the historical rejection and use the verified argument count',()=>{
   const cases=Object.entries(plans.Oracle).filter(([,plan])=>plan.VerifiedArity)
-  assert.equal(cases.length,10)
+  assert.equal(cases.length,11)
   for (const [name,{VerifiedArity,Guard}] of cases) {
     assert(Guard)
     const sql=projections[name].sql

@@ -1,0 +1,42 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {attachMultivalueIndex,native88} from './check-native-88.mjs'
+import {nativeResults} from './check-native-execution.mjs'
+import {followup} from './check-followup.mjs'
+
+test('a dotted path index or a stale multivalue index does not count as JSON_MKMVI',()=>{
+  const file=readFileSync(new URL('./live/OracleIndexReplay.cs',import.meta.url),'utf8')
+  const sql=/const string ddl = """\r?\n([\s\S]*?)\r?\n +""";/.exec(file)[1].replace(/^ {12}/gm,'').replaceAll('\r','')
+  const name='json_mkmvi',version='23.26.3.0.0'
+  const row={provider:'Oracle',name,version,recovery:{outcome:'Restricted'}}
+  const item={name,version,sql,error:null,counts:[2,5,3]}
+  for (const patch of [{counts:[2,5]},{counts:[2,5,5]},{version:'23.26.4.0.0'},{error:'rejected'},
+    {sql:'CREATE MULTIVALUE INDEX ix ON tbl t (t.doc.a.numberOnly())'},{sql:sql.replace('JSON_MKMVI','JSON_TABLE')}])
+    assert.throws(()=>attachMultivalueIndex([row],{...item,...patch}))
+  attachMultivalueIndex([row],item)
+  assert.equal(row.nativeExecution.sql,sql)
+  assert.equal(nativeResults([row])[0].status,'ExecutedDDL')
+  assert.throws(()=>attachMultivalueIndex([row],item))
+})
+
+test('88-name scope excludes the earlier native success and all compatibility paths',()=>{
+  const cases=[],patch=[]
+  const rejected={error:'ORA-40569: Unimplemented JSON feature.',count:0,value:null,type:null}
+  for (const [provider,group] of Object.entries(followup))
+    for (const [name,[{sql}]] of Object.entries(group)) {
+      const status=name==='sys_xq_atomcnvchk'?'Executed':'Unresolved'
+      cases.push({provider,name,status,version:'v',nativeStatus:status,attempts:[{sql,...rejected}],
+        publicQuery:{value:'1'},compatibility:[{value:'1'}]})
+      if(name.startsWith('array_')) patch.push({version:'23.26.4.0.0',name,sql,observation:rejected})
+    }
+  const run=p=>native88({cases},cases,p)
+  const result=run(patch)
+  assert.equal(result.unresolved,88)
+  assert.equal(result.executed,0)
+  assert(!JSON.stringify(result).match(/publicQuery|compatibility|sys_xq_atomcnvchk/))
+  for (const change of [{version:'23.26.3.0.0'},{name:patch[1].name},{sql:'SELECT 1 FROM dual'},
+    {observation:{...rejected,error:null,value:'1'}},{observation:{...rejected,error:'ORA-00942: missing table'}}])
+    assert.throws(()=>run([{...patch[0],...change},...patch.slice(1)]))
+  assert.throws(()=>run(patch.slice(1)))
+})

@@ -682,19 +682,14 @@ internal static class NativeReplay
                 END;
                 """);
             await Setup("CREATE VIEW replay_atom AS SELECT CAST('7' AS CHAR(1)) atomval FROM dual");
+            await OracleIndexReplay.Run(db);
             await OracleExecution.Run(db);
             await Setup("""
                 CREATE VIEW replay_members AS
                   SELECT replay_h.member_name memberval, replay_h.hier_order sortval
                   FROM replay_av HIERARCHIES(replay_h) WHERE replay_h.level_name='LEAF_LEVEL'
                 """);
-            await Setup("""
-                CREATE VIEW replay_arrays AS SELECT
-                  JSON('[3,1,2]') numbers, JSON('[2,4]') otherarr, JSON('[1,2]') pairval,
-                  JSON('[1,3]') gapval, JSON('[1,2,1]') dups, JSON('[3,null,1]') withnull,
-                  JSON('[[3,1],[2]]') nestedarr, JSON('[["b",2]]') keypairs, JSON('[]') emptyarr
-                FROM dual
-                """);
+            await Followup89.ArrayFixture(db);
             await Setup("CREATE VIEW replay_array_rows AS SELECT 1 ord,3 val FROM dual UNION ALL SELECT 3,2 FROM dual UNION ALL SELECT 2,1 FROM dual");
             await Followup89.Arrays(db, release);
             await Setup("CREATE VIEW replay_steps AS SELECT 1 k FROM dual UNION ALL SELECT 4 FROM dual");
