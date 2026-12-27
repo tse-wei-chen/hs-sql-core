@@ -238,6 +238,7 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData("SYS_XQ_ATOMCNVCHK", "'7',2,1", ", 2, 1)", 1)]
     [InlineData("SYS_OP_CSCONV", "'document','al32utf8','we8mswin1252'", ", 'AL32UTF8', 'WE8MSWIN1252')", 1)]
     [InlineData("XMLCAST", "'7' AS NUMBER", " AS NUMBER)", 1)]
     [InlineData("XMLCAST", "'hello' AS VARCHAR2(4000)", " AS VARCHAR2(4000))", 1)]
@@ -281,6 +282,9 @@ public sealed class CoreNativeInventoryFixtureTests
     [Theory]
     [InlineData("SYS_OP_CSCONV(v,'AL32UTF8',charset_column)")]
     [InlineData("SYS_OP_CSCONV(v,'AL32UTF8','not-a-character-set')")]
+    [InlineData("SYS_XQ_ATOMCNVCHK(v,2,flag)")]
+    [InlineData("SYS_XQ_ATOMCNVCHK(v,3,1)")]
+    [InlineData("SYS_XQ_ATOMCNVCHK(v,2,0)")]
     [InlineData("SYS_OP_COUNTCHG(rid,0)")]
     [InlineData("XMLQUERY(path_column PASSING doc RETURNING CONTENT)")]
     [InlineData("XMLCAST(doc,'VARCHAR2(10) EXTRA')")]

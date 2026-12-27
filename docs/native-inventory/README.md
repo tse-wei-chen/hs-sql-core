@@ -158,7 +158,10 @@ lost the session during the window experiment and reported an internal
 error for the hierarchy expression. The fixtures avoid both shapes.
 
 The SYS_XQ_ATOMCNVCHK control checks that a CHAR digit with type code 2
-and mode 1 returns a non-null value. The live test compares direct SQL and
+and mode 1 returns a non-null value. The type and mode are grammar literals.
+Passing all three arguments as columns produced ORA-01760 in
+[the Oracle job](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52114025897/job/161143712943).
+The live test compares direct SQL and
 the compiled expression in the same CASE. This is a nullness check only.
 
 #### Oracle 23.26 numeric arrays

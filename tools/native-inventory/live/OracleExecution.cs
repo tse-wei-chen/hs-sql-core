@@ -103,7 +103,14 @@ internal static class OracleExecution
                 }
             }
             catch (DbException e) { error = e.Message.Split('\n')[0]; }
-            var compiled = projection.call == null ? null : await VerifyCompiled(db, name, projection, projection.call);
+            // Keep the remaining cases observable after a SQL rejection. The
+            // comparator fails the run for any error or missing compiler proof.
+            object? compiled = null;
+            if (projection.call != null && error == null)
+            {
+                try { compiled = await VerifyCompiled(db, name, projection, projection.call); }
+                catch (DbException e) { error = "Compiled query: " + e.Message.Split('\n')[0]; }
+            }
             observations.Add(JsonSerializer.Serialize(new { name, version=db.ServerVersion, sql, partId, count, value, error, compiled }));
             Console.WriteLine($"NATIVE {name} {count} {value} {error}");
         }

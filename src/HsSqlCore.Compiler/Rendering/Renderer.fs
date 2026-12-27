@@ -952,6 +952,16 @@ module internal RewriteRenderer =
             "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
         | Oracle, name, args when ctx.TargetRuntime = OracleRuntime true && not (InventoryCalls.jsonArrayCounts name).IsEmpty ->
             OracleJsonArrays.render ctx render name args
+        | Oracle, "SYS_XQ_ATOMCNVCHK", [value; typeCode; mode] ->
+            // Oracle resolves the type and mode at parse time. The value
+            // remains a regular expression, including ordinary data binds.
+            match Expr.unspan typeCode, Expr.unspan mode with
+            | Literal(ScalarValue.Integer 2L), Literal(ScalarValue.Integer 1L) ->
+                "SYS_XQ_ATOMCNVCHK(" + render value + ", 2, 1)"
+            | Literal _, _ | _, Literal _ -> fail "SYS_XQ_ATOMCNVCHK requires type 2 and mode 1."
+            | _ ->
+                // Preserve the original column-only catalog control.
+                original + "(" + render value + ", " + render typeCode + ", " + render mode + ")"
         | Oracle, "SYS_OP_CSCONV", [value; dest; source] ->
             // Character sets are parse-time literals, while the payload still
             // follows the usual bind path. Preserve column-only catalog probes.
