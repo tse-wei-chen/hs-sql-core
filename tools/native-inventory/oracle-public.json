@@ -1,0 +1,139 @@
+{
+  "hier_column": {
+    "input": "SELECT labelval FROM replay_dim WHERE k=1",
+    "enable": []
+  },
+  "json_cast": {
+    "input": "SELECT JSON_VALUE('[7]', '$[0]') FROM dual",
+    "enable": [
+      "JSON_VALUE"
+    ]
+  },
+  "json_compare": {
+    "input": "SELECT CASE WHEN JSON_EQUAL(arr,arr) THEN 1 ELSE 0 END FROM replay_objects",
+    "enable": []
+  },
+  "lobnvl": {
+    "input": "SELECT COALESCE(TO_CLOB(NULL),secondval) FROM replay_lobs",
+    "enable": []
+  },
+  "sys_op_cume_distm": {
+    "input": "SELECT CUME_DIST() OVER (ORDER BY k) FROM replay_partition",
+    "enable": []
+  },
+  "sys_op_dense_rankm": {
+    "input": "SELECT DENSE_RANK() OVER (ORDER BY k) FROM replay_partition",
+    "enable": []
+  },
+  "sys_op_firstm": {
+    "input": "SELECT FIRST_VALUE(k) OVER (ORDER BY k) FROM replay_partition",
+    "enable": []
+  },
+  "sys_op_percent_rankm": {
+    "input": "SELECT PERCENT_RANK() OVER (ORDER BY k) FROM replay_partition",
+    "enable": []
+  },
+  "sys_op_pivot": {
+    "input": "SELECT amount FROM replay_values PIVOT (SUM(v) FOR k IN (1 AS amount))",
+    "enable": []
+  },
+  "sys_op_rankm": {
+    "input": "SELECT RANK() OVER (ORDER BY k) FROM replay_partition",
+    "enable": []
+  },
+  "sys_op_xpthop": {
+    "input": "SELECT EXISTSNODE(doc,'/r/a') FROM replay_objects",
+    "enable": [
+      "EXISTSNODE"
+    ]
+  },
+  "sys_op_xtrowidtoobj": {
+    "input": "SELECT CASE WHEN SYS_OP_ROWIDTOOBJ(rid)=expected_id THEN 1 ELSE 0 END FROM replay_rowids",
+    "enable": [
+      "SYS_OP_ROWIDTOOBJ"
+    ]
+  },
+  "sys_optxicmp": {
+    "input": "SELECT XMLCAST(XMLQUERY('if (fn:deep-equal(/r/a,/r/a)) then 1 else 0' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+    "enable": [
+      "XMLCAST",
+      "XMLQUERY"
+    ]
+  },
+  "sys_row_delta": {
+    "input": "SELECT delta FROM (SELECT k, k-LAG(k) OVER (ORDER BY k) AS delta FROM replay_steps) d WHERE k=4",
+    "enable": []
+  },
+  "sys_xmltype2sql": {
+    "input": "SELECT XMLCAST(XMLQUERY('xs:string(/r/a)' PASSING doc RETURNING CONTENT) AS VARCHAR2(10)) FROM replay_objects",
+    "enable": [
+      "XMLCAST",
+      "XMLQUERY"
+    ]
+  },
+  "sys_xq_asqlcnv": {
+    "input": "SELECT XMLCAST(seven AS NUMBER) FROM replay_xquery",
+    "enable": [
+      "XMLCAST"
+    ]
+  },
+  "sys_xq_atomcnvchk": {
+    "input": "SELECT XMLCAST(XMLQUERY('if (/r/a castable as xs:integer) then 1 else 0' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+    "enable": [
+      "XMLCAST",
+      "XMLQUERY"
+    ]
+  },
+  "sys_xqinsert": {
+    "input": "SELECT XMLCAST(XMLQUERY('/r/b/text()' PASSING APPENDCHILDXML(doc,'/r',nodeval) RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+    "enable": [
+      "XMLCAST",
+      "XMLQUERY",
+      "APPENDCHILDXML"
+    ]
+  },
+  "sys_xqlang": {
+    "input": "SELECT XMLCAST(XMLQUERY('if (fn:lang(\"en\",/r)) then 1 else 0' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_language",
+    "enable": [
+      "XMLCAST",
+      "XMLQUERY"
+    ]
+  },
+  "sys_xqmknoderef": {
+    "input": "SELECT XMLCAST(node_ref AS VARCHAR2(30)) FROM replay_nodes",
+    "enable": [
+      "XMLCAST"
+    ]
+  },
+  "sys_xqreplace": {
+    "input": "SELECT XMLCAST(XMLQUERY('/r/a/text()' PASSING UPDATEXML(doc,'/r/a/text()','9') RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+    "enable": [
+      "XMLCAST",
+      "XMLQUERY",
+      "UPDATEXML"
+    ]
+  },
+  "sys_xqseqtypmatch": {
+    "input": "SELECT XMLCAST(XMLQUERY('if (/r/a instance of element()) then 1 else 0' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
+    "enable": [
+      "XMLCAST",
+      "XMLQUERY"
+    ]
+  },
+  "sys_xqxform": {
+    "input": "SELECT XMLCAST(XMLQUERY('/out/text()' PASSING XMLTRANSFORM(doc,styleval) RETURNING CONTENT) AS VARCHAR2(20)) FROM replay_transform",
+    "enable": [
+      "XMLCAST",
+      "XMLQUERY",
+      "XMLTRANSFORM"
+    ]
+  },
+  "to_time": {
+    "input": "SELECT TO_CHAR(TO_TIMESTAMP('12:34:56','HH24:MI:SS'),'HH24:MI:SS') FROM dual",
+    "enable": []
+  },
+  "to_time_tz": {
+    "input": "SELECT TO_CHAR(TO_TIMESTAMP_TZ('12:34:56 +08:00','HH24:MI:SS TZH:TZM'),'HH24:MI:SS TZH:TZM') FROM dual",
+    "enable": []
+  }
+}

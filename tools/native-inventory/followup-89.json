@@ -2,7 +2,7 @@
   "Oracle": {
     "array_agg": [
       {
-        "sql": "SELECT ARRAY_AGG(val,ord) FROM replay_array_rows",
+        "sql": "SELECT ARRAY_AGG(oneval,opts) FROM replay_objects",
         "mode": "fetch"
       }
     ],
@@ -32,13 +32,13 @@
     ],
     "array_construct": [
       {
-        "sql": "SELECT ARRAY_CONSTRUCT(1,2,NULL) FROM replay_arrays",
+        "sql": "SELECT ARRAY_CONSTRUCT(oneval,twoval) FROM replay_objects",
         "mode": "fetch"
       }
     ],
     "array_construct_compact": [
       {
-        "sql": "SELECT ARRAY_CONSTRUCT_COMPACT(1,NULL,2) FROM replay_arrays",
+        "sql": "SELECT ARRAY_CONSTRUCT_COMPACT(oneval,twoval) FROM replay_objects",
         "mode": "fetch"
       }
     ],
@@ -68,7 +68,7 @@
     ],
     "array_generate_range": [
       {
-        "sql": "SELECT ARRAY_GENERATE_RANGE(2,6) FROM replay_arrays",
+        "sql": "SELECT ARRAY_GENERATE_RANGE(oneval,twoval) FROM replay_objects",
         "mode": "fetch"
       }
     ],
@@ -163,10 +163,6 @@
       }
     ],
     "hier_column": [
-      {
-        "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_COLUMN(replay_h)))) WHERE replay_h.level_name='LEAF_LEVEL'",
-        "mode": "fetch"
-      },
       {
         "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_COLUMN(CURRENT MEMBER WITHIN HIERARCHY replay_h)))) WHERE replay_h.level_name='LEAF_LEVEL'",
         "mode": "fetch"
@@ -338,20 +334,20 @@
     ],
     "sys_op_cume_distm": [
       {
-        "sql": "SELECT SYS_OP_CUME_DISTM(k) OVER (ORDER BY k) FROM replay_partition",
-        "mode": "fetch"
+        "sql": "SELECT SYS_OP_CUME_DISTM(ival) FROM replay_inputs",
+        "mode": "control"
       }
     ],
     "sys_op_dense_rankm": [
       {
-        "sql": "SELECT SYS_OP_DENSE_RANKM(k) OVER (ORDER BY k) FROM replay_partition",
-        "mode": "fetch"
+        "sql": "SELECT SYS_OP_DENSE_RANKM(ival) FROM replay_inputs",
+        "mode": "control"
       }
     ],
     "sys_op_firstm": [
       {
-        "sql": "SELECT SYS_OP_FIRSTM(k) OVER (ORDER BY k) FROM replay_partition",
-        "mode": "fetch"
+        "sql": "SELECT SYS_OP_FIRSTM(ival) FROM replay_inputs",
+        "mode": "control"
       }
     ],
     "sys_op_grouping": [
@@ -396,20 +392,20 @@
     ],
     "sys_op_percent_rankm": [
       {
-        "sql": "SELECT SYS_OP_PERCENT_RANKM(k) OVER (ORDER BY k) FROM replay_partition",
-        "mode": "fetch"
+        "sql": "SELECT SYS_OP_PERCENT_RANKM(ival) FROM replay_inputs",
+        "mode": "control"
       }
     ],
     "sys_op_pivot": [
       {
-        "sql": "SELECT v FROM (SELECT k FROM replay_partition) PIVOT (SYS_OP_PIVOT(k,1) FOR k IN (1 AS v))",
-        "mode": "fetch"
+        "sql": "SELECT SYS_OP_PIVOT(ival,jval) FROM replay_inputs",
+        "mode": "control"
       }
     ],
     "sys_op_rankm": [
       {
-        "sql": "SELECT SYS_OP_RANKM(k) OVER (ORDER BY k) FROM replay_partition",
-        "mode": "fetch"
+        "sql": "SELECT SYS_OP_RANKM(ival) FROM replay_inputs",
+        "mode": "control"
       }
     ],
     "sys_op_vector_pos_get": [
@@ -452,8 +448,8 @@
     ],
     "sys_row_delta": [
       {
-        "sql": "SELECT SYS_ROW_DELTA(k) OVER (ORDER BY k) FROM replay_partition",
-        "mode": "fetch"
+        "sql": "SELECT SYS_ROW_DELTA(ival) FROM replay_inputs",
+        "mode": "control"
       }
     ],
     "sys_xmlconv": [

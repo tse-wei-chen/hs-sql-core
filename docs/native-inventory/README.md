@@ -146,6 +146,17 @@ must return SQLSTATE 0A000 on the schema-qualified controls. An Oracle result
 requires review and a pinned expectation in `oracle-execution.json` before
 receiving native credit.
 
+[Public SQL controls](../../tools/native-inventory/oracle-public.json) also
+compile 25 alternative queries, execute the emitted SQL with its parameters
+and compare one scalar against the original expected value. These checks
+include XMLQUERY with PASSING and XMLCAST with AS NUMBER or AS VARCHAR2(n).
+They remain separate from named native executions. The `control` mode uses
+the current run's paired rejection and checks it against the original SQL
+and error. Do not invoke private window or pivot operators as callbacks.
+The [original Oracle attempt](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52112345041/job/161138470706)
+lost the session during the window experiment and reported an internal
+error for the hierarchy expression. The fixtures avoid both shapes.
+
 #### Oracle 23.26 numeric arrays
 
 Set `ORACLE_JSON_ARRAY_COMPAT=1` and the individual `NATIVE_ARRAY_…=1` on

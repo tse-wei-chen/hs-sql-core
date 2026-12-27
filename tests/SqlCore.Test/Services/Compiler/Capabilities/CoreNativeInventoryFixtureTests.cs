@@ -239,6 +239,9 @@ public sealed class CoreNativeInventoryFixtureTests
 
     [Theory]
     [InlineData("SYS_OP_CSCONV", "'document','al32utf8','we8mswin1252'", ", 'AL32UTF8', 'WE8MSWIN1252')", 1)]
+    [InlineData("XMLCAST", "'7' AS NUMBER", " AS NUMBER)", 1)]
+    [InlineData("XMLCAST", "'hello' AS VARCHAR2(4000)", " AS VARCHAR2(4000))", 1)]
+    [InlineData("XMLQUERY", "'/r/a' PASSING 'document' RETURNING CONTENT", "'/r/a' PASSING ", 1)]
     [InlineData("XMLQUERYVAL", "'/r/a' PASSING 'document' RETURNING CONTENT", "'/r/a' PASSING ", 1)]
     [InlineData("SYS_XQEXTRACT", "'document','/r/a'", ", '/r/a')", 1)]
     [InlineData("SYS_XQEXTRREF", "'document','/r/a'", ", '/r/a')", 1)]
@@ -263,16 +266,24 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Theory]
+    [InlineData("XMLCAST(doc AS VARCHAR2(0))")]
+    [InlineData("XMLCAST(doc AS VARCHAR2(4001))")]
+    [InlineData("XMLCAST(doc AS VARCHAR2(n))")]
+    [InlineData("XMLCAST(doc AS unknown_type)")]
+    [InlineData("XMLQUERY('/r' PASSING doc)")]
+    [InlineData("XMLQUERY('/r' PASSING doc RETURNING NUMBER)")]
     [InlineData("XMLQUERYVAL('/r' PASSING doc)")]
     [InlineData("XMLQUERYVAL('/r',doc)")]
     [InlineData("XMLQUERYVAL('/r' PASSING doc RETURNING NUMBER)")]
-    public void OracleQueryValueRequiresPassingAndContent(string expr) =>
+    public void OracleRejectsMalformedXmlGrammar(string expr) =>
         Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery("SELECT " + expr + " FROM samples", SqlAgentToolType.Oracle));
 
     [Theory]
     [InlineData("SYS_OP_CSCONV(v,'AL32UTF8',charset_column)")]
     [InlineData("SYS_OP_CSCONV(v,'AL32UTF8','not-a-character-set')")]
     [InlineData("SYS_OP_COUNTCHG(rid,0)")]
+    [InlineData("XMLQUERY(path_column PASSING doc RETURNING CONTENT)")]
+    [InlineData("XMLCAST(doc,'VARCHAR2(10) EXTRA')")]
     [InlineData("SYS_XQEXTRREF(doc,path_column)")]
     [InlineData("XMLQUERYVAL(path_column PASSING doc RETURNING CONTENT)")]
     public void OracleRejectsUnverifiedSyntaxOperands(string expr)
@@ -283,6 +294,30 @@ public sealed class CoreNativeInventoryFixtureTests
         var input = SqlDocument.ParseQuery($"SELECT {expr} FROM samples", provider);
         Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(input, provider,
             new SqlPlanValidationContext("native"),new SqlExecutionPlanPolicy(), profile));
+    }
+
+    public static IEnumerable<object[]> OraclePublicQueries()
+    {
+        using var resource = typeof(CoreNativeInventoryFixtureTests).Assembly
+            .GetManifestResourceStream("SqlCore.Test.NativeInventory.oracle-public.json")!;
+        using var doc = JsonDocument.Parse(resource);
+        foreach (var item in doc.RootElement.EnumerateObject())
+            yield return [item.Name, item.Value.GetProperty("input").GetString()!,
+                item.Value.GetProperty("enable").EnumerateArray().Select(fn => fn.GetString()!).ToArray()];
+    }
+
+    [Theory]
+    [MemberData(nameof(OraclePublicQueries))]
+    public void OraclePublicQueryCompilesWithoutTheUnavailableFunction(string name, string input, string[] enable)
+    {
+        const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
+        var settings = enable.ToDictionary(fn => "NATIVE_"+fn, _ => "1");
+        var profile = new SqlProviderCapabilityProfile(oracle,new Version(23,26),null,null,settings);
+        var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,oracle),oracle,
+            new SqlPlanValidationContext("oracle-public"),new SqlExecutionPlanPolicy(),profile);
+        Assert.DoesNotContain(name+"(",command.Sql,StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("CORE_INVENTORY_",command.Sql);
+        foreach (var fn in enable) Assert.Contains(fn+"(",command.Sql);
     }
 
     public static IEnumerable<object[]> InventoryProbes()

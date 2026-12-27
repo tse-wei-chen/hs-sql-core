@@ -24,6 +24,7 @@
     <None Update="SyntaxCorpus/*.json" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="../../docs/native-inventory/assessments.jsonl" LogicalName="SqlCore.Test.NativeInventory.assessments.jsonl" />
     <EmbeddedResource Include="../../tools/native-inventory/replay.json" LogicalName="SqlCore.Test.NativeInventory.replay.json" />
+    <EmbeddedResource Include="../../tools/native-inventory/oracle-public.json" LogicalName="SqlCore.Test.NativeInventory.oracle-public.json" />
     <EmbeddedResource Include="../../tools/native-inventory/oracle-array-compat.json" LogicalName="SqlCore.Test.NativeInventory.oracle-array-compat.json" />
     <EmbeddedResource Include="../../tools/native-inventory/recovery.json" LogicalName="SqlCore.Test.NativeInventory.recovery.json" />
     <EmbeddedResource Include="../../tools/native-inventory/translated.json" LogicalName="SqlCore.Test.NativeInventory.translated.json" />

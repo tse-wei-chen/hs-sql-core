@@ -691,7 +691,12 @@ internal static class NativeReplay
                 """);
             await Setup("CREATE VIEW replay_array_rows AS SELECT 1 ord,3 val FROM dual UNION ALL SELECT 3,2 FROM dual UNION ALL SELECT 2,1 FROM dual");
             await Followup89.Arrays(db, release);
+            await Setup("CREATE VIEW replay_steps AS SELECT 1 k FROM dual UNION ALL SELECT 4 FROM dual");
+            await Setup("CREATE VIEW replay_values AS SELECT 1 k, 7 v FROM dual");
+            await Setup("CREATE VIEW replay_rowids AS SELECT rid, DBMS_ROWID.ROWID_OBJECT(rid) expected_id FROM replay_typed");
+            await Setup("CREATE VIEW replay_language AS SELECT XMLTYPE('<r xml:lang=\"en\"/>') doc FROM dual");
+            await Followup89.PublicQueries(db, release);
         }
-        if (provider is "Oracle" or "Postgres") await Followup89.Native(db,provider,version);
+        if (provider is "Oracle" or "Postgres") await Followup89.Native(db,provider,version,results);
     }
 }

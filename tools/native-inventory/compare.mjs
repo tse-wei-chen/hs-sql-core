@@ -1,4 +1,4 @@
-import {review89} from "./check-followup.mjs"
+import {review89,attachPublic} from "./check-followup.mjs"
 import {attachOracleResults,attachPg74,attachRotations,nativeResults,recoveryReport} from './check-native-execution.mjs'
 import {checkRecovery,summarizeChecks,plans} from './check-recovery.mjs'
 import {checkReplay,attachEvidence,summarizeReplay,attachSqliteBuild} from './check-replay.mjs'
@@ -225,6 +225,7 @@ const remaining=review89(cohort,{
   Oracle:read('artifacts/ci-live/live-Oracle/Oracle.followup.jsonl'),
   Postgres:read('artifacts/ci-live/live-Postgres/Postgres.followup.jsonl')
 },read('artifacts/ci-live/live-Oracle/Oracle.arrays.jsonl'))
+attachPublic(remaining,read("artifacts/ci-live/live-Oracle/Oracle.public.jsonl"),plans)
 writeFileSync(out+'followup-89.json',JSON.stringify(remaining,null,2)+'\n')
 console.log('29efd6f cohort',remaining.executed,'native,',remaining.translated,'with separate SQL/JSON checks')
 writeFileSync(out+'checks.json',JSON.stringify(checks,null,2)+'\n')

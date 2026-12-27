@@ -812,6 +812,33 @@ module internal RewriteParser =
                   AggregateOrderBy = []
                   AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
                   AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.Oracle && named "XMLCAST" then
+            let value = parseExpression cursor
+            let target =
+                // Keep the original two-expression diagnostic form available.
+                if acceptSymbol ',' cursor then parseExpression cursor
+                else
+                    expectKeyword "AS" cursor
+                    match cursor.Take().Kind with
+                    | Identifier(raw, false) | Keyword raw when raw.Equals("NUMBER", StringComparison.OrdinalIgnoreCase) ->
+                        Literal(ScalarValue.Text "NUMBER")
+                    | Identifier(raw, false) | Keyword raw when raw.Equals("VARCHAR2", StringComparison.OrdinalIgnoreCase) ->
+                        expectSymbol '(' cursor
+                        let length =
+                            match cursor.Take().Kind with
+                            | IntegerLiteral n when n >= 1L && n <= 4000L -> n
+                            | _ -> fail opening "XMLCAST VARCHAR2 length must be an integer from 1 through 4000"
+                        expectSymbol ')' cursor
+                        Literal(ScalarValue.Text ("VARCHAR2(" + length.ToString(CultureInfo.InvariantCulture) + ")"))
+                    | _ -> fail opening "XMLCAST requires AS NUMBER or AS VARCHAR2(length)"
+            expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = [value; target]
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
         elif cursor.Dialect = SourceDialect.Oracle && (named "XMLQUERY" || named "XMLQUERYVAL") then
             let query = parseExpression cursor
             let word expected =
@@ -821,8 +848,12 @@ module internal RewriteParser =
             let arguments =
                 if isSymbol ')' cursor.Current then [query]
                 else
+                    let passing =
+                        match cursor.Current.Kind with
+                        | Identifier(raw, false) | Keyword raw -> raw.Equals("PASSING", StringComparison.OrdinalIgnoreCase)
+                        | _ -> false
                     let args =
-                        if named "XMLQUERYVAL" then
+                        if named "XMLQUERYVAL" || passing then
                             word "PASSING"
                             [query; parseExpression cursor]
                         else [query]

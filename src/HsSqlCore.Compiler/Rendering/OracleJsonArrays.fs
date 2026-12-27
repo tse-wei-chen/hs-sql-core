@@ -26,9 +26,11 @@ module internal OracleJsonArrays =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
         let render expr : RenderSupport.SqlDocument = renderExpr expr
         // Keep projected columns out of the caller's unquoted identifier space.
+        // JSON null has no numeric match. NULL ON EMPTY preserves its
+        // ordinal while ERROR ON ERROR still rejects conversion failures.
         let elements expr path =
             "JSON_TABLE(" + render expr + ", '" + path +
-            "' COLUMNS (\"_hs_i\" FOR ORDINALITY, \"_hs_v\" NUMBER PATH '$' ERROR ON ERROR))"
+            "' COLUMNS (\"_hs_i\" FOR ORDINALITY, \"_hs_v\" NUMBER PATH '$.numberOnly()' ERROR ON ERROR NULL ON EMPTY))"
         let items expr = elements expr "$[*]"
         let collect source order =
             "(SELECT COALESCE(JSON_ARRAYAGG(\"_hs_v\" ORDER BY " + order + " NULL ON NULL), '[]') FROM " + source + ")"
@@ -88,5 +90,5 @@ module internal OracleJsonArrays =
             "(SELECT LISTAGG(\"_hs_v\", " + render separator + ") WITHIN GROUP (ORDER BY \"_hs_i\") FROM " + items a + ")"
         | "ARRAY_TO_OBJECT", [a] ->
             "(SELECT COALESCE(JSON_OBJECTAGG(KEY \"_hs_k\" VALUE \"_hs_v\" WITH UNIQUE KEYS), '{}') FROM JSON_TABLE(" +
-            render a + ", '$[*]' COLUMNS (\"_hs_k\" VARCHAR2(128) PATH '$[0]' ERROR ON ERROR, \"_hs_v\" NUMBER PATH '$[1]' ERROR ON ERROR)))"
+            render a + ", '$[*]' COLUMNS (\"_hs_k\" VARCHAR2(128) PATH '$[0]' ERROR ON ERROR, \"_hs_v\" NUMBER PATH '$[1].numberOnly()' ERROR ON ERROR NULL ON EMPTY)))"
         | _ -> raise (SqlCompilationException("Unsupported Oracle SQL/JSON array shape."))

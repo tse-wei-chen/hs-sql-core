@@ -12,8 +12,10 @@ using Oracle.ManagedDataAccess.Client;
 
 internal static class Followup89
 {
+    private sealed record Replay(string name, string? input, string? problem, string? nativeProblem);
     private sealed record Candidate(string sql, string mode);
     private sealed record Example(string id, string name, string input, string expected);
+    private sealed record PublicQuery(string input, string[] enable);
     private sealed record Result(int count, string? value, string? error, string? type);
 
     private static async Task<Result> Fetch(DbCommand cmd)
@@ -42,11 +44,12 @@ internal static class Followup89
 
     // Collect candidate signatures separately. Only a reviewed, pinned
     // projection in OracleExecution can promote a candidate to Executed.
-    public static async Task Native(DbConnection db, string provider, string version)
+    public static async Task Native(DbConnection db, string provider, string version, List<string> replay)
     {
         var cases = JsonSerializer.Deserialize<Dictionary<string,Dictionary<string,Candidate[]>>>(
             File.ReadAllText("tools/native-inventory/followup-89.json"))![provider];
         var rows = new List<string>();
+        var controls = replay.Select(row => JsonSerializer.Deserialize<Replay>(row)!).ToDictionary(row => row.name);
         foreach (var (name, candidates) in cases)
         foreach (var (sql, mode) in candidates)
         {
@@ -55,7 +58,16 @@ internal static class Followup89
                 sql.Contains(';') || sql.Contains("--") || sql.Contains("/*"))
                 throw new InvalidDataException(name);
             Result observation;
-            if (provider == "Oracle" && mode == "describe")
+            if (provider == "Oracle" && mode == "control")
+            {
+                // Use the fresh scalar rejection for internal operators. Do
+                // not try to invoke their callbacks with an OVER/PIVOT clause.
+                var control = controls[name];
+                if (control.input != sql || control.problem == null || control.nativeProblem != control.problem)
+                    throw new InvalidDataException("Missing paired control for "+name);
+                observation = new(0,null,control.problem,null);
+            }
+            else if (provider == "Oracle" && mode == "describe")
             {
                 var column = await OraclePairReplay.DescribeFollowup(db,sql);
                 observation = new(0,null,column.Error,column.Type);
@@ -74,9 +86,61 @@ internal static class Followup89
         File.WriteAllLines($"artifacts/native-live/{provider}.followup.jsonl",rows);
     }
 
-    public static async Task Arrays(DbConnection db, Version release)
+    private static async Task<(string Sql, Result Observation)> ExecuteCompiled(DbConnection db,
+        Version release, string id, string name, string input, Dictionary<string,string> settings)
     {
         const SqlAgentToolType provider = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(provider,release,null,null,settings);
+        var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input, provider),provider,
+            new SqlPlanValidationContext("oracle-followup"),new SqlExecutionPlanPolicy(),profile);
+        var sql = compiled.Sql;
+        if (!sql.StartsWith("SELECT ",StringComparison.Ordinal) || sql.Contains(';') ||
+            sql.Contains(name+"(",StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(id);
+        await using var cmd = (OracleCommand)db.CreateCommand();
+        cmd.BindByName = true;
+        cmd.CommandText = sql;
+        foreach (var binding in compiled.Parameters)
+        {
+            var parameter = cmd.CreateParameter();
+            parameter.ParameterName = binding.Name;
+            parameter.Value = binding.Value ?? DBNull.Value;
+            cmd.Parameters.Add(parameter);
+        }
+        var observation = await Fetch(cmd);
+        return (sql, observation);
+    }
+
+    // Public SQL expressions exercise the supported compiler path separately
+    // from the originally rejected implementation names.
+    public static async Task PublicQueries(DbConnection db, Version release)
+    {
+        var cases = JsonSerializer.Deserialize<Dictionary<string,PublicQuery>>(
+            File.ReadAllText("tools/native-inventory/oracle-public.json"))!;
+        var rows = new List<string>();
+        foreach (var (name, (input,enable)) in cases)
+        {
+            var settings = enable.ToDictionary(fn => "NATIVE_"+fn, _ => "1");
+            string sql;
+            Result observation;
+            try
+            {
+                (sql,observation) = await ExecuteCompiled(db,release,name,name,input,settings);
+            }
+            catch (Exception ex) when (ex is SqlCompilationException or SqlParseException)
+            {
+                // Retain all other observations. Comparison rejects every
+                // missing command and reports the errors together.
+                sql = "";
+                observation = new(0,null,ex.Message,null);
+            }
+            rows.Add(JsonSerializer.Serialize(new {name,input,sql,version=db.ServerVersion,observation}));
+            Console.WriteLine($"PUBLIC {name} {observation}");
+        }
+        File.WriteAllLines("artifacts/native-live/Oracle.public.jsonl",rows);
+    }
+
+    public static async Task Arrays(DbConnection db, Version release)
+    {
         var cases = JsonSerializer.Deserialize<Example[]>(File.ReadAllText("tools/native-inventory/oracle-array-compat.json"))!;
         var rows = new List<string>();
         foreach (var (id,name,input,expected) in cases)
@@ -84,23 +148,7 @@ internal static class Followup89
             var settings = new Dictionary<string,string> {
                 ["NATIVE_"+name.ToUpperInvariant()]="1", ["ORACLE_JSON_ARRAY_COMPAT"]="1"
             };
-            var profile = new SqlProviderCapabilityProfile(provider,release,null,null,settings);
-            var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input, provider),provider,
-                new SqlPlanValidationContext("array-compat"),new SqlExecutionPlanPolicy(),profile);
-            var sql = compiled.Sql;
-            if (!sql.StartsWith("SELECT ",StringComparison.Ordinal) || sql.Contains(';') ||
-                sql.Contains(name+"(",StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(id);
-            await using var cmd = (OracleCommand)db.CreateCommand();
-            cmd.BindByName = true;
-            cmd.CommandText = sql;
-            foreach (var binding in compiled.Parameters)
-            {
-                var parameter = cmd.CreateParameter();
-                parameter.ParameterName = binding.Name;
-                parameter.Value = binding.Value ?? DBNull.Value;
-                cmd.Parameters.Add(parameter);
-            }
-            var observation = await Fetch(cmd);
+            var (sql,observation) = await ExecuteCompiled(db,release,id,name,input,settings);
             rows.Add(JsonSerializer.Serialize(new {id,name,input,sql,version=db.ServerVersion,observation}));
             Console.WriteLine($"ARRAY-COMPAT {id} expected {expected} {observation}");
         }

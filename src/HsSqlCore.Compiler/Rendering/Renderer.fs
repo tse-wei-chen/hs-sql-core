@@ -970,11 +970,19 @@ module internal RewriteRenderer =
             | Literal(ScalarValue.Integer 1L) -> "SYS_OP_COUNTCHG(" + render value + ", 1)"
             | Literal _ -> fail "Only a block history size of 1 is verified for SYS_OP_COUNTCHG."
             | _ -> "SYS_OP_COUNTCHG(" + render value + ", " + render blockCount + ")"
-        | Oracle, "XMLQUERYVAL", [query; value] ->
+        | Oracle, ("XMLQUERY" | "XMLQUERYVAL"), [query; value] ->
             match Expr.unspan query with
             | Literal(ScalarValue.Text path) ->
-                "XMLQUERYVAL(" + quoteSqlLiteral ctx path + " PASSING " + render value + " RETURNING CONTENT)"
-            | _ -> fail "XMLQUERYVAL requires a literal query."
+                original + "(" + quoteSqlLiteral ctx path + " PASSING " + render value + " RETURNING CONTENT)"
+            | _ -> fail (original + " requires a literal query.")
+        | Oracle, "XMLCAST", [value; target] ->
+            // Recheck the target at emission, including programmatically built expressions.
+            match Expr.unspan target with
+            | Literal(ScalarValue.Text "NUMBER") -> "XMLCAST(" + render value + " AS NUMBER)"
+            | Literal(ScalarValue.Text t) when Regex.IsMatch(t, @"\AVARCHAR2\(([1-9][0-9]{0,2}|[1-3][0-9]{3}|4000)\)\z") ->
+                "XMLCAST(" + render value + " AS " + t + ")"
+            | Literal _ -> fail "Invalid Oracle XMLCAST target."
+            | _ -> "XMLCAST(" + render value + ", " + render target + ")"
         | Oracle, ("SYS_XQEXTRACT" | "SYS_XQEXTRREF" | "SYS_PXQEXTRACT" | "SYS_XMLTRANSLATE" | "SYS_XMLEXNSURI"), [value; path] ->
             match Expr.unspan path with
             | Literal(ScalarValue.Text text) -> original + "(" + render value + ", " + quoteSqlLiteral ctx text + ")"
