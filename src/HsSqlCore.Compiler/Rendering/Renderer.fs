@@ -1016,6 +1016,12 @@ module internal RewriteRenderer =
             | (Column _ | BoundColumn _), _, _ ->
                 original + "(" + joinDocuments ctx ", " (List.map column call.Arguments) + ")"
             | _ -> fail ("Unsupported " + name + " key vector clause.")
+        | Oracle, "SYS_OPTXICMP", [left; right; mode] ->
+            match Expr.unspan mode with
+            | Literal(ScalarValue.Integer 2L) ->
+                "SYS_OPTXICMP(" + render left + ", " + render right + ", 2)"
+            | Literal _ -> fail "Only node comparison mode 2 is verified for SYS_OPTXICMP."
+            | _ -> original + "(" + joinDocuments ctx ", " (List.map render call.Arguments) + ")"
         | Oracle, "SYS_XQ_ATOMCNVCHK", [value; typeCode; mode] ->
             // Oracle 23.26 rejects even a CHAR(1) column with literal flags.
             // Admit only a single quoted ASCII digit for this literal form.

@@ -282,6 +282,34 @@
       {
         "sql": "SELECT CASE WHEN JSON_CAST(oneval, '$' RETURNING NUMBER) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT JSON_CAST(oneval, '$' RETURNING NUMBER) FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT JSON_CAST(oneval, '$' RETURNING NUMBER ERROR ON ERROR) FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT JSON_CAST(oneval, '$' RETURNING VARCHAR2(32)) FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT JSON_CAST(oneval, '$' FORMAT JSON) FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT JSON_CAST(oneval, (RETURNING NUMBER)) FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT JSON_CAST(oneval, (AS NUMBER)) FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT JSON_CAST(oneval, (NUMBER, STRICT)) FROM replay_objects",
+        "mode": "fetch"
       }
     ],
     "json_check": [
@@ -402,6 +430,22 @@
       {
         "sql": "SELECT CASE WHEN ORA_CHECK_DATA_PRIVILEGE(t,'SELECT','K') IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN ORA_CHECK_DATA_PRIVILEGE(t,'SELECT') THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN ORA_CHECK_DATA_PRIVILEGE(t,'SELECT',k) THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN ORA_CHECK_DATA_PRIVILEGE(t,'SELECT',t.k) THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN ORA_CHECK_DATA_PRIVILEGE(SYSTEM.REPLAY_PARTITION,'SELECT',k) THEN 1 ELSE 0 END FROM replay_partition",
+        "mode": "fetch"
       }
     ],
     "ora_concat_rwkey": [
@@ -413,6 +457,18 @@
     "ora_is_column_authorized": [
       {
         "sql": "SELECT CASE WHEN ORA_IS_COLUMN_AUTHORIZED(t,'K') IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN ORA_IS_COLUMN_AUTHORIZED(k) THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN ORA_IS_COLUMN_AUTHORIZED(t.k,'SELECT') THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN ORA_IS_COLUMN_AUTHORIZED(t.k,'UPDATE') THEN 1 ELSE 0 END FROM replay_partition t",
         "mode": "fetch"
       }
     ],
@@ -432,6 +488,22 @@
       {
         "sql": "SELECT CASE WHEN SYS_CTXINFOPK('a','b','c','d','e','f','g','h','i','j') IS NOT NULL THEN 1 ELSE 0 END FROM dual",
         "mode": "describe"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_CTXINFOPK('SYSTEM','REPLAY_PARTITION','K',k,0,0,0,0,0,0) IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_CTXINFOPK('SYSTEM','REPLAY_PARTITION',k,0,0,0,0,0,0,0) IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_CTXINFOPK('K',k,'K',k,'K',k,'K',k,'K',k) IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_CTXINFOPK('SYSTEM','REPLAY_PARTITION','K','NUMBER','K','NUMBER','K','NUMBER','K',k) IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
       }
     ],
     "sys_et_blob_to_image": [
@@ -456,11 +528,31 @@
       {
         "sql": "SELECT CASE WHEN SYS_GET_ACLIDS(t,'SELECT') IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_GET_ACLIDS(SYSTEM.REPLAY_PARTITION,'SELECT') IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_GET_ACLIDS(t,'UPDATE') IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
       }
     ],
     "sys_get_col_aclids": [
       {
         "sql": "SELECT CASE WHEN SYS_GET_COL_ACLIDS(t,'K','SELECT') IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_GET_COL_ACLIDS(t,'SELECT',k) IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_GET_COL_ACLIDS(t,'SELECT',t.k) IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_GET_COL_ACLIDS(t,k,'SELECT') IS NOT NULL THEN 1 ELSE 0 END FROM replay_partition t",
         "mode": "fetch"
       }
     ],
@@ -636,6 +728,10 @@
       {
         "sql": "SELECT CASE WHEN SYS_OPTXICMP(SYS_XQEXTRREF(doc,'/r/a'),SYS_XQEXTRREF(doc,'/r/a'),2) THEN 1 ELSE 0 END FROM replay_typed",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_OPTXICMP(SYS_XQEXTRREF(doc,'/r'),SYS_XQEXTRREF(doc,'/r/a'),2) FROM replay_typed",
+        "mode": "fetch"
       }
     ],
     "sys_row_delta": [
@@ -716,6 +812,14 @@
       {
         "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(d.object_value,p.locator,p.pathid,p.order_key,p.rid) FROM replay_xml_docs d JOIN replay_path p ON d.rowid=p.rid WHERE p.value='needle'",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(d.object_value,l.locval,l.pathval,1) FROM replay_xml_docs d CROSS JOIN replay_locators l",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(d.object_value,l.locval,l.pathval,1,1) FROM replay_xml_docs d CROSS JOIN replay_locators l",
+        "mode": "fetch"
       }
     ],
     "sys_xmltype2sql": [
@@ -749,6 +853,10 @@
       },
       {
         "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQEXTRACT(doc,'/r/a/text()') AS NUMBER) FROM replay_typed",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XMLTYPE2SQL(SYS_XQEXTRREF(d.object_value,'/r/a')) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xml_docs d",
         "mode": "fetch"
       }
     ],
@@ -790,6 +898,10 @@
       {
         "sql": "SELECT CASE WHEN SYS_XQINSERT(node_ref) IS NOT NULL THEN 1 ELSE 0 END FROM replay_nodes",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XQINSERT(SYS_XQEXTRREF(d.object_value,'/r/a')) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xml_docs d",
+        "mode": "fetch"
       }
     ],
     "sys_xqlang": [
@@ -823,6 +935,10 @@
       },
       {
         "sql": "SELECT CASE WHEN SYS_XQREPLACE(node_ref) IS NOT NULL THEN 1 ELSE 0 END FROM replay_nodes",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XQREPLACE(SYS_XQEXTRREF(d.object_value,'/r/a')) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xml_docs d",
         "mode": "fetch"
       }
     ],
@@ -866,6 +982,14 @@
       {
         "sql": "SELECT CASE WHEN SYS_XQSEQTYPMATCH(d.object_value) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xml_docs d",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_XQSEQTYPMATCH(d.object_value) FROM replay_xml_docs d",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XQSEQTYPMATCH(SYS_XQEXTRREF(d.object_value,'/r/a')) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xml_docs d",
+        "mode": "fetch"
       }
     ],
     "sys_xqxform": [
@@ -879,6 +1003,10 @@
       },
       {
         "sql": "SELECT CASE WHEN SYS_XQXFORM(node_ref) IS NOT NULL THEN 1 ELSE 0 END FROM replay_nodes",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XQXFORM(SYS_XQEXTRREF(d.object_value,'/r/a')) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xml_docs d",
         "mode": "fetch"
       }
     ],

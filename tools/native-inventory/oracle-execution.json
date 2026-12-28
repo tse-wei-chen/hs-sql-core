@@ -285,6 +285,14 @@
     "sql": "SELECT CASE WHEN SYS_OP_XPTHATG(doc,'a','b') IS NULL THEN 1 ELSE 0 END FROM replay_typed",
     "value": "1"
   },
+  "sys_optxicmp": {
+    "sql": "SELECT SYS_OPTXICMP(SYS_XQEXTRREF(doc,'/r/a'),SYS_XQEXTRREF(doc,'/r/a'),2) FROM replay_typed",
+    "value": "1",
+    "verifyQuery": [
+      "SYS_OPTXICMP",
+      "SYS_XQEXTRREF"
+    ]
+  },
   "sys_orderkey_depth": {
     "sql": "SELECT SYS_ORDERKEY_DEPTH(SYS_ORDERKEY_MAXCHILD(rawval)) FROM replay_typed",
     "value": "2"
@@ -460,6 +468,14 @@
   "sys_xqrslvqnm": {
     "sql": "SELECT SYS_XQNSPFRMQNM(SYS_XQRSLVQNM('p:a',SYS_XQEXTRREF(doc,'/r/a'))) FROM replay_inputs",
     "value": "urn:test"
+  },
+  "sys_xqseqtypmatch": {
+    "sql": "SELECT CASE WHEN d.object_value IS NULL THEN -1 WHEN SYS_XQSEQTYPMATCH(d.object_value) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xml_docs d",
+    "value": "0",
+    "verifyQuery": [
+      "SYS_XQSEQTYPMATCH"
+    ],
+    "nullCheck": true
   },
   "sys_xsid_to_raw": {
     "sql": "SELECT RAWTOHEX(SYS_XSID_TO_RAW(1)) FROM replay_typed",

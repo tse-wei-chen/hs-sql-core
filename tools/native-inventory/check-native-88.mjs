@@ -23,6 +23,11 @@ export function attachNativeQueries(rows,queries) {
       const required=calls(input).filter(k=>k===fn).length
       assert(required>0 && names.filter(k=>k===fn).length===required,name+' changed native call '+fn)
     }
+    if (plan.nullCheck) {
+      assert.equal(value,'0')
+      assert.match(sql,/IS NULL.*SYS_XQSEQTYPMATCH\(.*IS NOT NULL/i)
+      direct.nullCheck=true
+    }
     direct.compiledQuery={input,sql,count,value}
   }
   assert.equal(failures.length,0,'Oracle compiled native queries failed\n'+failures.join('\n'))
@@ -86,5 +91,7 @@ export function native88(report,rows,patch) {
   assert.equal(new Set(cases.map(c=>c.provider+'.'+c.name)).size,88)
   const executed=cases.filter(c=>c.status==='Executed').length
   const ddl=cases.filter(c=>c.status==='ExecutedDDL').length
-  return {base:'cd3424b',executed,ddl,unresolved:88-executed-ddl,cases}
+  // The statement succeeds, but a NULL check is not a non-NULL scalar result.
+  const nullChecks=cases.filter(c=>c.nativeExecution?.nullCheck===true).length
+  return {base:'cd3424b',executed,nullChecks,ddl,unresolved:88-executed-ddl,cases}
 }

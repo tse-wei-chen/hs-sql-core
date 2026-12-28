@@ -291,6 +291,8 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData("SYS_OP_KEY_VECTOR_SUCCEEDED(1,1)")]
     [InlineData("SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (k) GROUPING KEYS (k)")]
     [InlineData("SYS_OP_KEY_VECTOR_USE(1) INNER JOIN KEYS (k)")]
+    [InlineData("SYS_OPTXICMP(a,b,0)")]
+    [InlineData("SYS_OPTXICMP(a,b,1)")]
     [InlineData("SYS_XMLCONV(v,3,8,0,0,flag)")]
     [InlineData("SYS_XMLCONV(v,3,8,0,0,182)")]
     [InlineData("JSON_TEXTCONTAINS2(v,pathval,'term',1)")]
@@ -369,6 +371,12 @@ public sealed class CoreNativeInventoryFixtureTests
             Assert.Throws<SqlCompilationException>(() => Run(enable.Where(f => f != fn)));
         }
         Assert.DoesNotContain("CORE_INVENTORY_",cmd.Sql);
+        if (enable.Contains("SYS_OPTXICMP"))
+        {
+            Assert.Empty(cmd.Parameters);
+            Assert.Contains(", 2)",cmd.Sql);
+            Assert.Equal(2,cmd.Sql.Split("SYS_XQEXTRREF(").Length-1);
+        }
         Assert.DoesNotContain("missingword",cmd.Sql);
         Assert.DoesNotContain("2024-02-29",cmd.Sql);
         foreach (var token in new[] { "(STRICT)", " JOIN KEYS ", " GROUPING KEYS ", " LOAD KEYS ", " LOAD (0 NUMBER)" })

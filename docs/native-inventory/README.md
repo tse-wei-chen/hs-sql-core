@@ -188,6 +188,11 @@ The live job executes the resulting command with its parameters and records
 it in `Oracle.queries.jsonl`. The comparison checks the count of each native
 call, server release, single row and exact scalar against the direct query.
 
+The [Oracle access check examples](https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/use-access-check-functions.html)
+pass column references to `ORA_IS_COLUMN_AUTHORIZED` and the optional
+third argument of `ORA_CHECK_DATA_PRIVILEGE`. Their row and column forms
+are checked separately against the same one-row partition.
+
 For key vectors the modeled form uses literal ID 1, one column per key clause
 and an identical GROUP BY expression for each projected key. A payload
 requires LOAD KEYS and slot 0 of type NUMBER. The original column-only
@@ -210,6 +215,12 @@ and 2 are literals. Search terms and XML timestamp input remain parameters.
   and must return 7.
 * `SYS_XMLCONV` converts a leap-day timestamp with a nonzero UTC offset.
   Formatting the converted value must preserve both the time and `+08:00`.
+* `SYS_OPTXICMP` compares two native node references for the same element
+  using mode 2. The direct scalar and the compiled query must both return 1.
+* `SYS_XQSEQTYPMATCH` is checked on an XMLType table. The CASE statement
+  distinguishes absent input (-1), non-null output (1) and null output (0).
+  The latter is a null check only. `native-88.json` includes `nullChecks`
+  as a subset of executed projections so they can be reported separately.
 * `SYS_XMLI_LOC_ISTEXT` uses the paired LOCATOR and PATHID from the same
   [XMLIndex path table](https://docs.oracle.com/en/database/oracle/oracle-database/26/adxdb/XMLIndex_Unstructured_Component.html).
   Both paths have the value `needle`. Direct and compiler-rendered calls
