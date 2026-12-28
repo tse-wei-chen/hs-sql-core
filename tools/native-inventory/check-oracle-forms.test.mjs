@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {forms,attachForms} from './check-oracle-forms.mjs'
+import {forms,attachForms,native41} from './check-oracle-forms.mjs'
 import {followup} from './check-followup.mjs'
 import {values,native78} from './check-native-78.mjs'
 
@@ -14,7 +14,8 @@ const baseline=()=>native78({
       status:name==='json_mkmvi'?'ExecutedDDL':'Unresolved',nativeExecution:{nullCheck:true}
     })))},values.map(({name,sql})=>({name,sql,provider:'Oracle',version:v,mode:'fetch',observation:error})))
 const hit=(value)=>({value,count:1,type:'Decimal',error:null})
-const samples=version=>forms.map(({name,sql,compile})=>({name,version,sql,mode:'fetch',observation:error,
+const samples=version=>forms.map(({name,sql,compile,externalTable})=>({name,version,sql,mode:'fetch',observation:error,
+  ...(externalTable?{objectId:externalTable==='replay_xt_one'?'20001':'20002'}:{}),
   compiled:compile?{sql,observation:error}:null}))
 const run=(a=samples(v),b=samples(patch))=>attachForms(baseline(),a,b)
 test('the checked-in manifest covers all 75 Oracle names without the incident or private callbacks',()=>{
@@ -22,10 +23,11 @@ test('the checked-in manifest covers all 75 Oracle names without the incident or
   assert.equal(report.remaining,78)
   assert.equal(report.cases.filter(x=>x.forms?.length).length,75)
   const live=readFileSync(new URL('./live/OracleNativeForms.cs',import.meta.url),'utf8')
-  for (const {sql} of forms) {
+  for (const {sql,measure} of forms) {
     assert(!sql.includes('index_id') && !sql.includes('HIER_COLUMN(replay_h)'))
     assert.doesNotMatch(sql,/\b(?:OVER|PIVOT|WITHIN)\b|\bCASE\b|\bIS NULL\b/i)
-    assert(live.includes(sql.match(/ FROM (replay_\w+)/)[1]),sql)
+    if (measure) assert(live.includes('"'+measure+'"'),sql)
+    else assert(live.includes(sql.match(/ FROM (replay_\w+)/)[1]),sql)
   }
   assert.equal(report.formRuns[1].executed,forms.length)
   assert.throws(()=>run(samples(v).slice(1)))
@@ -73,15 +75,13 @@ test('CLOB setup failures remain explicit, and internal errors still fail the ru
   assert.throws(()=>run(a))
 })
 
-test('leaf and parent CLOB paths are independent and require the exact fetched text',()=>{
+test('short and long CLOB paths are independent and require the exact fetched text',()=>{
   const a=samples(v)
-  const [short,long,parent]=a.filter(r=>r.name==='sys_xmllocator_getsval')
+  const [short,long]=a.filter(r=>r.name==='sys_xmllocator_getsval')
   assert.match(short.sql,/doc_no=1$/)
   assert.match(long.sql,/doc_no=2$/)
-  assert.match(parent.sql,/doc_no=3$/)
   const i=a.indexOf(short)
   a[i]={name:short.name,sql:short.sql,version:v,fixtureError:'No unique CLOB path: short=0 long=1'}
-  parent.observation=hit('nee')
   long.observation=hit('needle')
   const report=run(a)
   assert.equal(report.formRuns[0].blocked,1)
@@ -91,8 +91,26 @@ test('leaf and parent CLOB paths are independent and require the exact fetched t
     long.observation=hit(value)
     assert.equal(run(a).passed,0)
   }
-  parent.observation=hit('needle')
-  assert.equal(run(a).passed,1)
+})
+
+test('the parent incident is history only and cannot be dispatched or count as a pass',()=>{
+  const report=run()
+  const target=report.cases.find(t=>t.name==='sys_xmllocator_getsval')
+  const incident=target.priorParentIncident
+  assert.equal(incident.run,52328952987)
+  assert.match(incident.target.error,/Lost connection/)
+  assert.match(incident.secondary.error,/ORA-00600/)
+  assert.match(incident.sql,/doc_no=3$/)
+  assert(!forms.some(plan=>plan.sql===incident.sql))
+  assert.equal(target.proof,undefined)
+  assert.equal(target.secondProof,undefined)
+  assert.equal(report.remaining,78)
+  const live=readFileSync(new URL('./live/OracleNativeForms.cs',import.meta.url),'utf8')
+  assert(live.includes('WHERE doc_no=[12]\\z'))
+  assert(!live.includes('<b>nee</b><c>dle</c>'))
+  const rows=samples(v)
+  rows.find(r=>r.name===target.name).sql=incident.sql
+  assert.throws(()=>run(rows))
 })
 
 test('materialized payloads must match both preselected bytes on the same release',()=>{
@@ -158,4 +176,84 @@ test('inspect CLOB matches through the validated view without a direct path tabl
   assert.doesNotMatch(check,/FROM replay_clob_path/i)
   assert.match(live,/WHERE stream_diff=0 AND locval IS NOT NULL AND leaf_name='a'/)
   assert.match(live,/k JSON, n1 JSON, n2 JSON, n4 JSON/)
+})
+
+test('the 41-name result uses only the target release and keeps every unresolved name',()=>{
+  const a=samples(v),b=samples(patch)
+  const find=(rows,name)=>rows.find(r=>r.name===name)
+  find(a,'array_size').observation=hit('2')
+  find(b,'json_cast').observation=hit('7')
+  const initial=native41(run(a,b))
+  assert.equal(initial.remaining,41)
+  assert.equal(initial.passed,0)
+  assert.equal(initial.cases.find(c=>c.name==='json_cast').secondProof.value,'7')
+  find(a,'json_cast').observation=hit('7')
+  const report=run(a,b)
+  assert.equal(report.remaining,76)
+  assert.equal(native41(report).remaining,40)
+  const cases=report.cases.filter(c=>c.name!=='json_mkmvi')
+  assert.throws(()=>native41({cases}))
+})
+
+test('both end-user columns must return the actual complementary Booleans, directly and compiled',()=>{
+  const a=samples(v)
+  for (const name of ['ora_check_data_privilege','ora_is_column_authorized']) {
+    const [open,restricted]=a.filter(r=>r.name===name && r.sql.includes('replay_app.'))
+    open.observation=open.compiled.observation=hit('True')
+    restricted.observation=restricted.compiled.observation=hit('True')
+    assert.equal(native41(run(a)).passed,0)
+    restricted.observation=restricted.compiled.observation=error
+    assert.equal(native41(run(a)).passed,0)
+    restricted.observation=hit('False')
+    assert.throws(()=>run(a))
+    restricted.compiled.observation=hit('False')
+    assert.equal(native41(run(a)).passed,1)
+    open.observation=open.compiled.observation=error
+  }
+})
+
+test('two distinct dictionary IDs must match the direct external ROWID projections',()=>{
+  const a=samples(v)
+  const [one,two]=a.filter(r=>r.objectId)
+  one.observation=two.observation=hit(one.objectId)
+  assert.equal(native41(run(a)).passed,0)
+  two.observation=hit(two.objectId)
+  assert.equal(native41(run(a)).passed,1)
+  two.objectId=one.objectId
+  assert.throws(()=>run(a))
+})
+
+test('missing fixture access never supplies a result, and fatal errors propagate',()=>{
+  const a=samples(v)
+  for (const [i,row] of a.entries()) {
+    const {name,version,sql}=row
+    if (forms[i].fixture==='endUser')
+      a[i]={name,version,sql,fixtureError:'ORA-01031: Deep Sec setup (data grant)'}
+    if (forms[i].externalTable)
+      a[i]={name,version,sql,fixtureError:'ORA-01031: external table setup'}
+  }
+  const report=run(a)
+  assert.equal(report.formRuns[0].blocked,6)
+  assert.equal(native41(report).remaining,41)
+  a.find(x=>x.fixtureError).fixtureError='ORA-00600: Deep Sec setup (login)'
+  assert.throws(()=>run(a))
+})
+
+test('measure results cannot be replaced by a literal or wrapper',()=>{
+  const a=samples(v)
+  const row=a.find(x=>x.name==='hier_listagg' && x.sql.startsWith('SELECT observed '))
+  row.observation=hit('7')
+  assert.equal(native41(run(a)).passed,1)
+  row.sql=row.sql.replace('SELECT observed','SELECT 7')
+  assert.throws(()=>run(a))
+})
+
+test('the native XML projection must read the two distinct stored values',()=>{
+  const a=samples(v)
+  const pair=a.filter(x=>x.sql.startsWith('SELECT SYS_XMLTYPE2SQL(SYS_XQSEQ2CON('))
+  assert.equal(pair.length,2)
+  pair[0].observation=pair[1].observation=hit('7')
+  assert.equal(native41(run(a)).passed,0)
+  pair[1].observation=hit('8')
+  assert.equal(native41(run(a)).passed,1)
 })

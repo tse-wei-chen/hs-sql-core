@@ -49,13 +49,8 @@ internal static partial class Followup89
                 FROM (SELECT TO_CLOB('<r><padding>') || RPAD('p',3000,'p') || RPAD('p',3000,'p')
                     || '</padding><a>needle</a></r>' payload FROM dual)
                 """);
-            // A leaf can be cached in VALUE without a locator. Include a
-            // non-leaf whose ordered descendant text has the same value.
-            await setup("""
-                INSERT INTO replay_clob_docs
-                SELECT 3, payload, XMLTYPE(payload)
-                FROM (SELECT TO_CLOB('<r><a><b>nee</b><c>dle</c></a></r>') payload FROM dual)
-                """);
+            // Do not create or query the two-child parent. Run 52328952987
+            // lost the target session and hit ORA-00600 on the second release.
             stage = "index";
             await setup("""
                 CREATE INDEX replay_clob_idx ON replay_clob_docs(doc)
@@ -87,15 +82,15 @@ internal static partial class Followup89
             await using var check = db.CreateCommand();
             check.CommandText = "SELECT doc_no FROM replay_clob_keys";
             await using var rd = await check.ExecuteReaderAsync();
-            var counts = new int[3];
+            var counts = new int[2];
             while (await rd.ReadAsync())
             {
                 var docNo = Convert.ToInt32(rd.GetValue(0));
-                if (docNo is < 1 or > 3)
+                if (docNo is < 1 or > 2)
                     throw new InvalidDataException("Unknown indexed document");
                 counts[docNo-1]++;
             }
-            var detail = $"short={counts[0]} long={counts[1]} parent={counts[2]}";
+            var detail = $"short={counts[0]} long={counts[1]}";
             Console.WriteLine("CLOB "+detail);
             string? Problem(int matches) => matches==1 ? null : "No unique CLOB path: "+detail;
             return counts.Select(Problem).ToArray();
@@ -103,8 +98,138 @@ internal static partial class Followup89
         catch (OracleException e) when (e.Number is not (600 or 7445 or 3113 or 3114 or 1013))
         {
             var error = e.Message.Split('\n')[0].TrimEnd()+" ("+stage+")";
-            return [error,error,error];
+            return [error,error];
         }
+    }
+
+    private const string FixtureSource = "127.0.0.1:1521/FREEPDB1";
+
+    private static bool DisposableOracle(DbConnection db) =>
+        Environment.GetEnvironmentVariable("INVENTORY_ORACLE_FIXTURES")=="1" &&
+        string.Equals(new OracleConnectionStringBuilder(db.ConnectionString).DataSource,
+            FixtureSource,StringComparison.OrdinalIgnoreCase);
+
+    // A heap ROWID previously raised ORA-01410. Use two external tables
+    // over identical data and independently read their distinct object IDs.
+    private static async Task<(Dictionary<string,string> Ids,string? Problem)> ExternalFixture(
+        DbConnection db, Func<string,Task> setup)
+    {
+        var ids = new Dictionary<string,string>();
+        if (!DisposableOracle(db)) return (ids,"Disposable Oracle fixture disabled");
+        try
+        {
+            await setup("CREATE DIRECTORY replay_xt_files AS '/tmp/replay_xt'");
+            foreach (string table in new[] { "replay_xt_one", "replay_xt_two" })
+            {
+                await setup($"""
+                    CREATE TABLE {table} (k NUMBER)
+                    ORGANIZATION EXTERNAL (
+                      TYPE ORACLE_LOADER DEFAULT DIRECTORY replay_xt_files
+                      ACCESS PARAMETERS (
+                        RECORDS DELIMITED BY NEWLINE
+                        NOBADFILE NODISCARDFILE NOLOGFILE
+                        FIELDS TERMINATED BY ',' (k CHAR(1))
+                      )
+                      LOCATION ('row.csv')
+                    )
+                    """);
+                await using var check = db.CreateCommand();
+                check.CommandText = $"""
+                    SELECT o.object_id FROM user_objects o
+                    JOIN user_external_tables x ON x.table_name=o.object_name
+                    WHERE o.object_type='TABLE' AND o.object_name='{table.ToUpperInvariant()}'
+                    AND (SELECT k FROM {table})=7
+                    """;
+                var id = Convert.ToInt64(await check.ExecuteScalarAsync());
+                if (id<=0 || ids.ContainsValue(id.ToString()))
+                    throw new InvalidDataException("Missing or duplicate external table ID");
+                ids.Add(table,id.ToString());
+            }
+            return (ids,null);
+        }
+        catch (OracleException e) when (e.Number is not (600 or 7445 or 3113 or 3114 or 1013))
+        {
+            return (ids,$"ORA-{e.Number:D5}: external table setup");
+        }
+    }
+
+    // A normal schema login does not establish an end-user security context.
+    // Provision only inside the disposable Oracle Free CI containers. Neither
+    // the application schema nor the data role has general table privileges.
+    private static async Task<(OracleConnection? Session,string? Problem)> EndUserFixture(
+        DbConnection admin, Func<string,Task> setup)
+    {
+        if (!DisposableOracle(admin))
+            return (null,"Disposable Oracle fixture disabled");
+
+        string stage = "schema";
+        OracleConnection? session = null;
+        try
+        {
+            await setup("CREATE USER replay_app NO AUTHENTICATION DEFAULT TABLESPACE users QUOTA 2M ON users");
+            await setup("CREATE TABLE replay_app.replay_acl (k NUMBER, masked NUMBER) TABLESPACE users");
+            await setup("INSERT INTO replay_app.replay_acl VALUES (7,70)");
+            await setup("INSERT INTO replay_app.replay_acl VALUES (8,80)");
+            stage = "data role";
+            await setup("CREATE DATA ROLE replay_read_data");
+            await setup("CREATE ROLE replay_login");
+            await setup("GRANT CREATE SESSION TO replay_login");
+            await setup("GRANT replay_login TO replay_read_data");
+            stage = "end user";
+            var password = "Ax9_"+Guid.NewGuid().ToString("N")[..20];
+            await setup($"CREATE END USER replay_reader IDENTIFIED BY \"{password}\"");
+            await setup("GRANT DATA ROLE replay_read_data TO replay_reader");
+            stage = "data grant";
+            await setup("""
+                CREATE DATA GRANT replay_app.replay_visible
+                AS SELECT (ALL COLUMNS EXCEPT masked)
+                ON replay_app.replay_acl WHERE k=7 TO replay_read_data
+                """);
+            stage = "login";
+            var options = new OracleConnectionStringBuilder {
+                DataSource=FixtureSource, UserID="REPLAY_READER", Password=password, Pooling=false, ConnectionTimeout=10
+            };
+            session = new OracleConnection(options.ConnectionString);
+            await session.OpenAsync();
+            stage = "end-user context";
+            await using var identity = session.CreateCommand();
+            identity.CommandText = "SELECT ORA_END_USER_CONTEXT.username FROM dual";
+            var user = Convert.ToString(await identity.ExecuteScalarAsync());
+            if (user?.Trim('"')!="REPLAY_READER")
+                throw new InvalidDataException("Unexpected Deep Sec end user");
+            stage = "visible rows";
+            await using var visible = session.CreateCommand();
+            visible.CommandText = "SELECT k, masked FROM replay_app.replay_acl";
+            await using var rows = await visible.ExecuteReaderAsync();
+            if (!await rows.ReadAsync() || Convert.ToInt32(rows.GetValue(0))!=7 ||
+                !rows.IsDBNull(1) || await rows.ReadAsync())
+                throw new InvalidDataException("Deep Sec fixture did not limit rows and columns");
+            return (session,null);
+        }
+        catch (OracleException e) when (e.Number is not (600 or 7445 or 3113 or 3114 or 1013))
+        {
+            session?.Dispose();
+            // Capture the setup stage and code only. Never log connection details.
+            return (null,$"ORA-{e.Number:D5}: Deep Sec setup ({stage})");
+        }
+        catch
+        {
+            session?.Dispose();
+            throw;
+        }
+    }
+
+    // No outer expression may change the result of an analytic measure.
+    private static bool IsMeasure(string name, string sql, string? measure)
+    {
+        if (measure is not ("HIER_COLUMN(replay_h.member_name)" or "HIER_COLUMN(replay_h.labelval)"
+            or "HIER_LISTAGG(amt[replay_h])" or "HIER_LISTAGG(amt[replay_h], ',')"
+            or "HIER_LISTAGG(amt[replay_h = CURRENT MEMBER])"
+            or "HIER_LISTAGG(amt[replay_h = HIER_MEMBER_SET(CURRENT MEMBER)])"))
+            return false;
+        return measure.StartsWith(name.ToUpperInvariant()+"(",StringComparison.Ordinal)
+            && sql=="SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) "+
+                $"ADD MEASURES (observed AS ({measure}))) WHERE replay_h.level_name='LEAF_LEVEL'";
     }
 
     internal static async Task NativeForms(DbConnection db, bool secondRelease)
@@ -146,21 +271,24 @@ internal static partial class Followup89
             // Materialize the actual varrays before calling SYS_OP_ADT2BIN.
             // A transient ODCINUMBERLIST constructor previously fetched NULL.
             await Setup("CREATE TYPE replay_octets AS VARRAY(4) OF RAW(32)");
+            await Setup("CREATE TYPE replay_raw_item AS OBJECT (payload RAW(32))");
             await Setup("""
                 CREATE TABLE replay_stored (
                     k NUMBER PRIMARY KEY, num_list SYS.ODCINUMBERLIST,
-                    text_list SYS.ODCIVARCHAR2LIST, octets replay_octets, doc XMLTYPE
+                    text_list SYS.ODCIVARCHAR2LIST, octets replay_octets, item replay_raw_item, doc XMLTYPE
                 ) TABLESPACE users XMLTYPE COLUMN doc STORE AS BINARY XML
                 """);
             await Setup("""
                 INSERT INTO replay_stored VALUES (
                     1, SYS.ODCINUMBERLIST(7), SYS.ODCIVARCHAR2LIST('row-seven'),
-                    replay_octets(HEXTORAW('726F772D736576656E')), XMLTYPE('<r><a>7</a></r>'))
+                    replay_octets(HEXTORAW('726F772D736576656E')),
+                    replay_raw_item(HEXTORAW('726F772D736576656E')), XMLTYPE('<r><a>7</a></r>'))
                 """);
             await Setup("""
                 INSERT INTO replay_stored VALUES (
                     2, SYS.ODCINUMBERLIST(8), SYS.ODCIVARCHAR2LIST('row-eight'),
-                    replay_octets(HEXTORAW('726F772D6569676874')), XMLTYPE('<r><a>8</a></r>'))
+                    replay_octets(HEXTORAW('726F772D6569676874')),
+                    replay_raw_item(HEXTORAW('726F772D6569676874')), XMLTYPE('<r><a>8</a></r>'))
                 """);
         }
         catch (OracleException e) when (e.Number is not (600 or 7445 or 3113 or 3114 or 1013))
@@ -176,30 +304,49 @@ internal static partial class Followup89
             FROM replay_access GROUP BY ROLLUP(k)
             """);
         var clobProblem = await ClobFixture(db,Setup);
+        var external = await ExternalFixture(db,Setup);
+        var access = await EndUserFixture(db,Setup);
+        await using var readerSession = access.Session;
         var version = db.ServerVersion;
         var release = Version.Parse(string.Join(".",version.Split('.').Take(3)));
         using var forms = JsonDocument.Parse(File.ReadAllText("tools/native-inventory/oracle-native-forms.json"));
         using var writer = new StreamWriter("artifacts/native-live/Oracle.forms.jsonl");
+        // The job stops before artifact upload on a lost session. Preserve
+        // completed observations in the log without changing the verdict.
+        void Record(object data)
+        {
+            string line = JsonSerializer.Serialize(data);
+            writer.WriteLine(line);
+            Console.WriteLine("NATIVE FORM "+line);
+        }
         foreach (var entry in forms.RootElement.EnumerateArray())
         {
             string name = entry.GetProperty("name").GetString()!;
             string sql = entry.GetProperty("sql").GetString()!;
-            if (!Regex.IsMatch(name, @"\A[a-z][a-z0-9_$]+\z") ||
-                !sql.StartsWith("SELECT "+name.ToUpperInvariant()+"(",StringComparison.Ordinal) ||
-                !sql.Contains(") FROM replay_",StringComparison.Ordinal) ||
+            var projection = entry.TryGetProperty("measure",out var measure)
+                ? IsMeasure(name,sql,measure.GetString())
+                : sql.StartsWith("SELECT "+name.ToUpperInvariant()+"(",StringComparison.Ordinal)
+                    && sql.Contains(") FROM replay_",StringComparison.Ordinal);
+            if (!projection || !Regex.IsMatch(name, @"\A[a-z][a-z0-9_$]+\z") ||
                 Regex.IsMatch(sql, @"(?i);|--|/\*|\b(?:INSERT|UPDATE|DELETE|MERGE|EXECUTE|UNION|NEXTVAL|INTO|OVER|PIVOT|WITHIN)\b") ||
                 name=="sys_xmllocator_getsval" && !Regex.IsMatch(sql,
-                    @"\ASELECT SYS_XMLLOCATOR_GETSVAL\(table_id,column_id,doc_rid,locval\) FROM replay_clob_keys WHERE doc_no=[123]\z"))
+                    @"\ASELECT SYS_XMLLOCATOR_GETSVAL\(table_id,column_id,doc_rid,locval\) FROM replay_clob_keys WHERE doc_no=[12]\z"))
                 throw new InvalidDataException("Unexpected native SQL for "+name);
-            string? fixtureError = name=="sys_xmllocator_getsval"
+            string? xt = entry.TryGetProperty("externalTable",out var table) ? table.GetString() : null;
+            if (xt!=null && (xt is not ("replay_xt_one" or "replay_xt_two") ||
+                sql!=$"SELECT SYS_OP_XTROWIDTOOBJ(a.rowid) FROM {xt} a"))
+                throw new InvalidDataException("Unexpected external table query");
+            bool endUser = sql.EndsWith(" FROM replay_app.replay_acl a",StringComparison.Ordinal);
+            string? fixtureError = xt!=null ? external.Problem : endUser ? access.Problem : name=="sys_xmllocator_getsval"
                 ? clobProblem[sql[^1]-'1']
                 : sql.Contains(" FROM replay_stored ",StringComparison.Ordinal) ? storedProblem : null;
             if (fixtureError!=null)
             {
-                writer.WriteLine(JsonSerializer.Serialize(new {name,version,sql,fixtureError}));
+                Record(new {name,version,sql,fixtureError});
                 continue;
             }
-            await using var cmd = db.CreateCommand();
+            var session = endUser ? readerSession ?? throw new InvalidDataException("No end-user session") : db;
+            await using var cmd = session.CreateCommand();
             cmd.CommandText = sql;
             Result observation;
             try
@@ -217,7 +364,7 @@ internal static partial class Followup89
                     ["ORACLE_DEEP_SEC"]="1", ["NATIVE_"+name.ToUpperInvariant()]="1" };
                 try
                 {
-                    var (rendered, fetched) = await ExecuteCompiled(db,release,name,name,sql,settings,native:true);
+                    var (rendered, fetched) = await ExecuteCompiled(session,release,name,name,sql,settings,native:true);
                     compiled = new {sql=rendered, observation=fetched};
                 }
                 catch (Exception e) when (e is SqlCompilationException or SqlParseException)
@@ -226,8 +373,11 @@ internal static partial class Followup89
                     compiled = new {problem=e.Message};
                 }
             }
-            writer.WriteLine(JsonSerializer.Serialize(new {name,version,sql,mode="fetch",observation,compiled}));
-            if (db.State != System.Data.ConnectionState.Open)
+            if (xt!=null)
+                Record(new {name,version,sql,mode="fetch",observation,compiled,objectId=external.Ids[xt]});
+            else
+                Record(new {name,version,sql,mode="fetch",observation,compiled});
+            if (session.State != System.Data.ConnectionState.Open)
                 throw new InvalidDataException("Lost connection at "+name);
         }
     }

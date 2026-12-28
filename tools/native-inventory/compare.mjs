@@ -3,7 +3,7 @@ import {review89,attachPublic} from "./check-followup.mjs"
 import {attachOracleResults,attachPg74,attachRotations,nativeResults,recoveryReport} from './check-native-execution.mjs'
 import {checkRecovery,summarizeChecks,plans} from './check-recovery.mjs'
 import {checkReplay,attachEvidence,summarizeReplay,attachSqliteBuild} from './check-replay.mjs'
-import {attachForms} from './check-oracle-forms.mjs'
+import {attachForms,native41} from './check-oracle-forms.mjs'
 import {native78} from './check-native-78.mjs'
 import {appendFileSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -237,10 +237,13 @@ const strict=native78(direct,read('artifacts/ci-live/live-Oracle/Oracle.values.j
 attachForms(strict,read('artifacts/ci-live/live-Oracle/Oracle.forms.jsonl'),
   read('artifacts/ci-live/live-OracleArrays/Oracle.forms.jsonl'))
 writeFileSync(out+'native-78.json',JSON.stringify(strict,null,2)+'\n')
-const result='Native SQL on the 93fa2be cohort — '+strict.passed+' of '+strict.total+' verified, '+strict.remaining+' remaining.'+
+const focus=native41(strict)
+writeFileSync(out+'native-41.json',JSON.stringify(focus,null,2)+'\n')
+const result='Oracle 23.26.3 (171371c) — '+focus.passed+' of 41 verified, '+focus.remaining+' remaining.'+
+  '\n\nNative SQL on the 93fa2be cohort — '+strict.passed+' of '+strict.total+' verified, '+strict.remaining+' remaining.'+
   '\n\n'+strict.formRuns.map(r=>'Oracle '+r.version+' paired-release suite — '+r.executed+' direct queries, '+
     r.blocked+' blocked, '+r.passed+' of 75 names verified.').join('\n\n')+
-  '\n\nOne unsafe SYS_XMLLOCATOR_GETSVAL call from run 52223572754 was not repeated (ORA-00600 [16608]).'
+  '\n\nTwo prior SYS_XMLLOCATOR_GETSVAL incidents (runs 52223572754 and 52328952987) are excluded from dispatch and earn no credit.'
 console.log(result)
 if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+result+'\n\nOnly direct non-null scalar results count. See `native-78.json` for each query and server response.\n')

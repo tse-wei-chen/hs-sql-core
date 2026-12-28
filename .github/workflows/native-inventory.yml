@@ -181,10 +181,14 @@ jobs:
               { cat /tmp/recovery.log; exit 1; }
             test "$(psql -p 5433 -Atc "SELECT pg_is_in_recovery()")" = t
           '
+      - name: Provide one local row for the external table checks
+        if: matrix.provider == 'Oracle'
+        run: docker exec inventory sh -ec 'mkdir /tmp/replay_xt && echo 7 > /tmp/replay_xt/row.csv'
       - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll ${{ matrix.provider }}
         env:
           INVENTORY_CONNECTION: ${{ matrix.connection }}
           INVENTORY_DST_CONNECTION: User Id=system;Password=Inventory_123!;Data Source=127.0.0.1:1522/FREEPDB1;Pooling=false;Connection Timeout=5
+          INVENTORY_ORACLE_FIXTURES: ${{ matrix.provider == 'Oracle' && '1' || '0' }}
           INVENTORY_DISPOSABLE_DST: ${{ matrix.provider == 'Oracle' && '1' || '0' }}
       - name: Verify Firebird rotation callbacks with the matching client API
         if: matrix.provider == 'Firebird'
@@ -217,6 +221,7 @@ jobs:
           fi
           bash tools/native-inventory/build-sqlite-optional.sh
       - uses: actions/upload-artifact@v4
+        if: success() || (failure() && matrix.provider == 'Oracle')
         with:
           name: live-${{ matrix.provider }}
           path: artifacts/native-live
@@ -244,10 +249,14 @@ jobs:
             sleep 2
           done
           docker exec arrays healthcheck.sh
+      - name: Provide one local row for the external table checks
+        run: docker exec arrays sh -ec 'mkdir /tmp/replay_xt && echo 7 > /tmp/replay_xt/row.csv'
       - run: dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll oracle-array-release
         env:
+          INVENTORY_ORACLE_FIXTURES: '1'
           INVENTORY_CONNECTION: User Id=system;Password=Inventory_123!;Data Source=127.0.0.1:1521/FREEPDB1;Pooling=false;Connection Timeout=5
       - uses: actions/upload-artifact@v4
+        if: success() || failure()
         with:
           name: live-OracleArrays
           path: artifacts/native-live

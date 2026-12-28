@@ -451,12 +451,6 @@
     "fixture": "clob"
   },
   {
-    "name": "sys_xmllocator_getsval",
-    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(table_id,column_id,doc_rid,locval) FROM replay_clob_keys WHERE doc_no=3",
-    "expected": "needle",
-    "fixture": "clob"
-  },
-  {
     "name": "sys_xmltype2sql",
     "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQEXTRACT(xdoc,'/r/a/text()')) FROM replay_scalar",
     "expected": "7"
@@ -994,5 +988,209 @@
     "sql": "SELECT ARRAY_TO_STRING(s.text_list,',') FROM replay_stored s WHERE s.k=1",
     "expected": "row-seven",
     "fixture": "stored"
+  },
+  {
+    "name": "ora_is_column_authorized",
+    "sql": "SELECT ORA_IS_COLUMN_AUTHORIZED(a.k) FROM replay_app.replay_acl a",
+    "expected": "True",
+    "fixture": "endUser",
+    "pair": "access",
+    "compile": true
+  },
+  {
+    "name": "ora_is_column_authorized",
+    "sql": "SELECT ORA_IS_COLUMN_AUTHORIZED(a.masked) FROM replay_app.replay_acl a",
+    "expected": "False",
+    "fixture": "endUser",
+    "pair": "access",
+    "compile": true
+  },
+  {
+    "name": "ora_check_data_privilege",
+    "sql": "SELECT ORA_CHECK_DATA_PRIVILEGE(a,'SELECT',k) FROM replay_app.replay_acl a",
+    "expected": "True",
+    "fixture": "endUser",
+    "pair": "access",
+    "compile": true
+  },
+  {
+    "name": "ora_check_data_privilege",
+    "sql": "SELECT ORA_CHECK_DATA_PRIVILEGE(a,'SELECT',masked) FROM replay_app.replay_acl a",
+    "expected": "False",
+    "fixture": "endUser",
+    "pair": "access",
+    "compile": true
+  },
+  {
+    "name": "sys_op_xtrowidtoobj",
+    "sql": "SELECT SYS_OP_XTROWIDTOOBJ(a.rowid) FROM replay_xt_one a",
+    "expected": null,
+    "externalTable": "replay_xt_one",
+    "pair": "external"
+  },
+  {
+    "name": "sys_op_xtrowidtoobj",
+    "sql": "SELECT SYS_OP_XTROWIDTOOBJ(a.rowid) FROM replay_xt_two a",
+    "expected": null,
+    "externalTable": "replay_xt_two",
+    "pair": "external"
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQSEQ2CON(SYS_XQEXTRACT(s.doc,'/r/a/text()'))) FROM replay_stored s WHERE s.k=1",
+    "expected": "7",
+    "fixture": "stored",
+    "pair": "SYS_XQSEQ2CON"
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQSEQ2CON(SYS_XQEXTRACT(s.doc,'/r/a/text()'))) FROM replay_stored s WHERE s.k=2",
+    "expected": "8",
+    "fixture": "stored",
+    "pair": "SYS_XQSEQ2CON"
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQSEQ2CON4XC(SYS_XQEXTRACT(s.doc,'/r/a/text()'))) FROM replay_stored s WHERE s.k=1",
+    "expected": "7",
+    "fixture": "stored",
+    "pair": "SYS_XQSEQ2CON4XC"
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQSEQ2CON4XC(SYS_XQEXTRACT(s.doc,'/r/a/text()'))) FROM replay_stored s WHERE s.k=2",
+    "expected": "8",
+    "fixture": "stored",
+    "pair": "SYS_XQSEQ2CON4XC"
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQEXVAL(SYS_XQEXTRACT(s.doc,'/r/a'))) FROM replay_stored s WHERE s.k=1",
+    "expected": "7",
+    "fixture": "stored",
+    "pair": "elementValue"
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQEXVAL(SYS_XQEXTRACT(s.doc,'/r/a'))) FROM replay_stored s WHERE s.k=2",
+    "expected": "8",
+    "fixture": "stored",
+    "pair": "elementValue"
+  },
+  {
+    "name": "hier_listagg",
+    "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_LISTAGG(amt[replay_h])))) WHERE replay_h.level_name='LEAF_LEVEL'",
+    "expected": "7",
+    "measure": "HIER_LISTAGG(amt[replay_h])"
+  },
+  {
+    "name": "hier_listagg",
+    "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_LISTAGG(amt[replay_h], ',')))) WHERE replay_h.level_name='LEAF_LEVEL'",
+    "expected": "7",
+    "measure": "HIER_LISTAGG(amt[replay_h], ',')"
+  },
+  {
+    "name": "hier_listagg",
+    "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_LISTAGG(amt[replay_h = CURRENT MEMBER])))) WHERE replay_h.level_name='LEAF_LEVEL'",
+    "expected": "7",
+    "measure": "HIER_LISTAGG(amt[replay_h = CURRENT MEMBER])"
+  },
+  {
+    "name": "hier_listagg",
+    "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_LISTAGG(amt[replay_h = HIER_MEMBER_SET(CURRENT MEMBER)])))) WHERE replay_h.level_name='LEAF_LEVEL'",
+    "expected": "7",
+    "measure": "HIER_LISTAGG(amt[replay_h = HIER_MEMBER_SET(CURRENT MEMBER)])"
+  },
+  {
+    "name": "hier_column",
+    "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_COLUMN(replay_h.member_name)))) WHERE replay_h.level_name='LEAF_LEVEL'",
+    "expected": "Leaf",
+    "measure": "HIER_COLUMN(replay_h.member_name)"
+  },
+  {
+    "name": "hier_column",
+    "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_COLUMN(replay_h.labelval)))) WHERE replay_h.level_name='LEAF_LEVEL'",
+    "expected": "Leaf",
+    "measure": "HIER_COLUMN(replay_h.labelval)"
+  },
+  {
+    "name": "sys_op_adt2bin",
+    "sql": "SELECT SYS_OP_ADT2BIN(s.item) FROM replay_stored s WHERE s.k=1",
+    "expected": "726F772D736576656E",
+    "fixture": "stored",
+    "pair": "object"
+  },
+  {
+    "name": "sys_xqxform",
+    "sql": "SELECT SYS_XQXFORM(s.doc,XMLTYPE('<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" version=\"1.0\"><xsl:output method=\"xml\" omit-xml-declaration=\"yes\" indent=\"no\"/><xsl:template match=\"/\"><out><xsl:value-of select=\"r/a\"/></out></xsl:template></xsl:stylesheet>')) FROM replay_stored s WHERE s.k=1",
+    "expected": "<out>7</out>",
+    "fixture": "stored",
+    "pair": "transform"
+  },
+  {
+    "name": "sys_xqreplace",
+    "sql": "SELECT SYS_XQREPLACE(SYS_XQEXTRREF(s.doc,'/r/a'),XMLTYPE('<b>9</b>')) FROM replay_stored s WHERE s.k=1",
+    "expected": "<r><b>9</b></r>",
+    "fixture": "stored",
+    "pair": "replace"
+  },
+  {
+    "name": "sys_xqinsert",
+    "sql": "SELECT SYS_XQINSERT(SYS_XQEXTRREF(s.doc,'/r'),XMLTYPE('<b>9</b>')) FROM replay_stored s WHERE s.k=1",
+    "expected": "<r><a>7</a><b>9</b></r>",
+    "fixture": "stored",
+    "pair": "append"
+  },
+  {
+    "name": "sys_op_adt2bin",
+    "sql": "SELECT SYS_OP_ADT2BIN(s.item) FROM replay_stored s WHERE s.k=2",
+    "expected": "726F772D6569676874",
+    "fixture": "stored",
+    "pair": "object"
+  },
+  {
+    "name": "sys_xqxform",
+    "sql": "SELECT SYS_XQXFORM(s.doc,XMLTYPE('<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" version=\"1.0\"><xsl:output method=\"xml\" omit-xml-declaration=\"yes\" indent=\"no\"/><xsl:template match=\"/\"><out><xsl:value-of select=\"r/a\"/></out></xsl:template></xsl:stylesheet>')) FROM replay_stored s WHERE s.k=2",
+    "expected": "<out>8</out>",
+    "fixture": "stored",
+    "pair": "transform"
+  },
+  {
+    "name": "sys_xqreplace",
+    "sql": "SELECT SYS_XQREPLACE(SYS_XQEXTRREF(s.doc,'/r/a'),XMLTYPE('<b>10</b>')) FROM replay_stored s WHERE s.k=2",
+    "expected": "<r><b>10</b></r>",
+    "fixture": "stored",
+    "pair": "replace"
+  },
+  {
+    "name": "sys_xqinsert",
+    "sql": "SELECT SYS_XQINSERT(SYS_XQEXTRREF(s.doc,'/r'),XMLTYPE('<b>9</b>')) FROM replay_stored s WHERE s.k=2",
+    "expected": "<r><a>8</a><b>9</b></r>",
+    "fixture": "stored",
+    "pair": "append"
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(group_bits,'0',1,k) FROM replay_group_bits WHERE level_bit=0",
+    "expected": "0",
+    "pair": "literal-0"
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(group_bits,'0',1,k) FROM replay_group_bits WHERE level_bit=1",
+    "expected": "1",
+    "pair": "literal-0"
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(group_bits,'1',1,k) FROM replay_group_bits WHERE level_bit=0",
+    "expected": "0",
+    "pair": "literal-1"
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(group_bits,'1',1,k) FROM replay_group_bits WHERE level_bit=1",
+    "expected": "1",
+    "pair": "literal-1"
   }
 ]

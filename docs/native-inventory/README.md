@@ -215,20 +215,54 @@ detail and subtotal rows of a materialized rollup.
 The XMLIndex path table RID must match the row containing both the indexed
 XMLType and its original CLOB. The query compares their character streams
 and checks the table segment before using the owning table number, named
-CLOB column number, ROWID and locator. The short leaf, long document and
-parent with two children each require a unique matching path and the
-exact string `needle`. A missing path blocks only that query. A failed
+CLOB column number, ROWID and locator. Both the short and long documents
+require a unique matching leaf path and the exact string `needle`.
+A missing path blocks only that query. A failed
 collection setup blocks only the queries that read that table. These
 records have a `fixtureError` and receive no execution credit.
+
+[Run 52328952987](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52328952987)
+lost the 23.26.3 session at the two-child parent locator query. On 23.26.4
+the same query returned ORA-00600 [qmixpmSetMarkOffsetInLocator:1].
+The runner omits that document and rejects its query before dispatch.
+The report retains both outcomes as `priorParentIncident`. The function
+stays in the original cohort. Neither incident supplies a passing result.
+Completed observations are logged individually in case a session failure
+prevents artifact upload.
 
 The two [Deep Security access predicates](https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/use-access-check-functions.html)
 require a host that supports them. To opt in on Oracle 23.26.2 or later in
 the 23.26 line, set `ORACLE_DEEP_SEC=1` and the individual `NATIVE_` setting.
 This controls compilation only. It neither configures the database nor
 grants any privileges. The compiler preserves direct references and the
-literal `'SELECT'` in the row and column forms. The inventory runs four
-forms both directly and through the compiler. Both must fetch the pinned
-Boolean for credit. A catalog entry alone cannot establish availability.
+literal `'SELECT'` in the row and column forms. Both direct and compiled
+queries must fetch the expected Boolean.
+
+#### The 41 Oracle names at 171371c
+
+`native-41.json` is a fixed subset of `native-78.json`. It uses the same
+proofs and reports 23.26.4 separately. A failed setup is listed as blocked.
+An error, an empty result, a type description, a null value, or a query
+without an independently determined answer gives no credit.
+
+In the two disposable Oracle Free containers, `INVENTORY_ORACLE_FIXTURES=1`
+enables additional tests only for the loopback FREEPDB1 service.
+
+* The [local Deep Sec tutorial](https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/oracle-deep-data-security-guide.pdf)
+  describes the end-user setup. A schema without login credentials owns
+  two rows. A local end user has a session role and a data grant limited
+  to one row with one masked column. The runner verifies the identity and
+  visible data before calling each predicate on both columns. Both
+  Boolean results must match for each direct and compiled pair.
+* Two Oracle Loader external tables point at the same disposable file.
+  The two `SYS_OP_XTROWIDTOOBJ` results must equal the distinct table IDs
+  read from the Oracle dictionary independently of the calls.
+
+The analytic view cases project the exact named measure with a single
+`ADD MEASURES` expression. The only filter selects the leaf level. XML
+cases read two distinct stored documents and compare the returned values
+against the checked-in text. The comparison never executes a translation
+to determine an expected answer.
 
 #### Compiling an Oracle multivalue index
 
