@@ -295,6 +295,7 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData("SYS_OPTXICMP(a,b,1)")]
     [InlineData("SYS_XMLCONV(v,3,8,0,0,flag)")]
     [InlineData("SYS_XMLCONV(v,3,8,0,0,182)")]
+    [InlineData("JSON_TEXTCONTAINS2(v,pathval,'term')")]
     [InlineData("JSON_TEXTCONTAINS2(v,pathval,'term',1)")]
     [InlineData("JSON_TEXTCONTAINS2(v,'$.a','term',labelval)")]
     [InlineData("SYS_XQ_ATOMCNVCHK(v,2,flag)")]
@@ -341,6 +342,20 @@ public sealed class CoreNativeInventoryFixtureTests
         Assert.Throws<SqlCompilationException>(() => CompilePredicate("SELECT COUNT(*) FROM samples GROUP BY ROLLUP(v,k)"));
     }
 
+    [Fact]
+    public void OracleNativeTextSearchKeepsTheUnlabelledFormAndBindsTheTerm()
+    {
+        const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(oracle,new Version(23,26),null,null,
+            new Dictionary<string,string> { ["NATIVE_JSON_TEXTCONTAINS2"]="1" });
+        var input = "SELECT COUNT(*) FROM replay_physical p WHERE JSON_TEXTCONTAINS2(p.jval,'$.a','abc')=1";
+        var cmd = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,oracle,profile),oracle,
+            new SqlPlanValidationContext("native-text"),new SqlExecutionPlanPolicy(),profile);
+        Assert.Contains("JSON_TEXTCONTAINS2(\"P\".\"JVAL\", '$.a', :p0)",cmd.Sql);
+        Assert.DoesNotContain("abc",cmd.Sql);
+        Assert.Equal("abc",cmd.Parameters[0].Value);
+    }
+
     public static IEnumerable<object[]> NativeOracleStatements()
     {
         using var resource = typeof(CoreNativeInventoryFixtureTests).Assembly
@@ -374,6 +389,9 @@ public sealed class CoreNativeInventoryFixtureTests
         if (enable.Contains("SYS_OPTXICMP"))
         {
             Assert.Empty(cmd.Parameters);
+            Assert.Contains("ABS(SYS_OPTXICMP(",cmd.Sql);
+            Assert.Contains("'/r'",cmd.Sql);
+            Assert.Contains("'/r/a'",cmd.Sql);
             Assert.Contains(", 2)",cmd.Sql);
             Assert.Equal(2,cmd.Sql.Split("SYS_XQEXTRREF(").Length-1);
         }
@@ -524,7 +542,9 @@ public sealed class CoreNativeInventoryFixtureTests
         var entry = Assert.Single(SqlCapabilityMatrix.ForProvider(provider,profile).Capabilities,
             c => c.Id == "function."+name);
         bool keyVector = provider == SqlAgentToolType.Oracle && name.StartsWith("sys_op_key_vector_",StringComparison.Ordinal);
-        Assert.Equal(verifiedArity > 0 || keyVector ? SqlCapabilityStatus.Supported : SqlCapabilityStatus.Rejected,entry.Status);
+        bool nativeQuery = provider == SqlAgentToolType.Oracle &&
+            NativeOracleStatements().Any(args => ((string[])args[1]).Contains(name.ToUpperInvariant()));
+        Assert.Equal(verifiedArity > 0 || nativeQuery ? SqlCapabilityStatus.Supported : SqlCapabilityStatus.Rejected,entry.Status);
         if (keyVector) Assert.Contains("grouped key vector",entry.Detail);
         Assert.Contains(name,entry.Detail,StringComparison.OrdinalIgnoreCase);
         if (verifiedArity > 0)

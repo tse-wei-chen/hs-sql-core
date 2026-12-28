@@ -820,6 +820,30 @@
       {
         "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(d.object_value,l.locval,l.pathval,1,1) FROM replay_xml_docs d CROSS JOIN replay_locators l",
         "mode": "fetch"
+      },
+      {
+        "mode": "fetch",
+        "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(1,l.locval,l.pathval,d.object_value) FROM replay_xml_docs d CROSS JOIN replay_locators l WHERE SYS_PATHID_LASTNAME(l.pathval)='a'"
+      },
+      {
+        "mode": "fetch",
+        "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(1,d.object_value,l.locval,l.pathval) FROM replay_xml_docs d CROSS JOIN replay_locators l WHERE SYS_PATHID_LASTNAME(l.pathval)='a'"
+      },
+      {
+        "mode": "fetch",
+        "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(1,l.pathval,l.locval,d.object_value) FROM replay_xml_docs d CROSS JOIN replay_locators l WHERE SYS_PATHID_LASTNAME(l.pathval)='a'"
+      },
+      {
+        "mode": "fetch",
+        "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(1,l.locval,l.pathval,d.rowid) FROM replay_xml_docs d CROSS JOIN replay_locators l WHERE SYS_PATHID_LASTNAME(l.pathval)='a'"
+      },
+      {
+        "mode": "fetch",
+        "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(DBMS_ROWID.ROWID_OBJECT(d.rowid),d.rowid,l.pathval,l.locval) FROM replay_xml_docs d CROSS JOIN replay_locators l WHERE SYS_PATHID_LASTNAME(l.pathval)='a'"
+      },
+      {
+        "mode": "fetch",
+        "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(DBMS_ROWID.ROWID_OBJECT(d.rowid),d.rowid,l.locval,l.pathval) FROM replay_xml_docs d CROSS JOIN replay_locators l WHERE SYS_PATHID_LASTNAME(l.pathval)='a'"
       }
     ],
     "sys_xmltype2sql": [

@@ -204,7 +204,8 @@ and 2 are literals. Search terms and XML timestamp input remain parameters.
   pairs in one row and must return `-1/0/1`.
 * `JSON_TEXTCONTAINS2` runs against the JSON search index. The two score
   predicates use distinct labels and require one hit for `abc` and zero
-  hits for `missingword`.
+  hits for `missingword`. A three-argument predicate without a score
+  label is also supported. Paths are literals in both forms.
 * The replay gathers table and partition statistics for the one-row
   `REPLAY_PARTITION` fixture before the key vector queries. With missing
   statistics, all three joins raised ORA-62034 on a newly created table.
@@ -215,8 +216,15 @@ and 2 are literals. Search terms and XML timestamp input remain parameters.
   and must return 7.
 * `SYS_XMLCONV` converts a leap-day timestamp with a nonzero UTC offset.
   Formatting the converted value must preserve both the time and `+08:00`.
-* `SYS_OPTXICMP` compares two native node references for the same element
-  using mode 2. The direct scalar and the compiled query must both return 1.
+* On a 23.26 target, the compiler rejects the original wrong arities
+  for `JSON_CHECK`, `JSON_COMPARE` and `SYS_XMLCONV`. It also rejects a
+  column where the search path, label or node comparison mode must be a
+  literal. Unversioned replay retains the original negative controls.
+* `SYS_OPTXICMP` compares the root element and its child using mode 2.
+  Separate reference evaluations have produced both -1 and 1, even for
+  the same path. Verify only the difference between distinct nodes with
+  `ABS` in both statements. A zero result, NULL or any magnitude other
+  than 1 fails. The raw signed comparisons remain in the follow-up log.
 * `SYS_XQSEQTYPMATCH` is checked on an XMLType table. The CASE statement
   distinguishes absent input (-1), non-null output (1) and null output (0).
   The latter is a null check only. `native-88.json` includes `nullChecks`

@@ -60,6 +60,11 @@ test('native statements need the exact direct input, all named operations and th
     const modify=patch=>verify(queries.map(x=>x===q?{...x,...patch}:x))
     assert.throws(()=>modify({input:'SELECT 1 FROM dual'}))
     assert.throws(()=>modify({version:'other'}))
+    if (q.name==='sys_optxicmp') {
+      assert.throws(()=>modify({sql:q.sql.replace('ABS(', 'SIGN(')}))
+      assert.throws(()=>modify({sql:q.sql.replace("'/r'", "'/r/a'")}))
+      assert.throws(()=>modify({observation:{count:1,value:'0',error:null}}))
+    }
     if (q.name==='sys_xqseqtypmatch')
       assert.throws(()=>modify({sql:q.sql.replace('IS NOT NULL','IS NULL')}))
     for (const fn of projections[q.name].verifyQuery)

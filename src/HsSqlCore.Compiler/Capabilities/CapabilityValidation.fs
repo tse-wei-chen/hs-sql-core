@@ -469,6 +469,15 @@ module internal RewriteCapabilityValidation =
                             "Invalid provider or argument count for " + original
                         else
                             match InventoryCalls.targetError provider original targetProfile with
+                            | null when provider = SqlAgentToolType.Oracle && InventoryCalls.oracle2326 targetProfile
+                                        && (original = "JSON_TEXTCONTAINS2" || original = "SYS_OPTXICMP") ->
+                                // The historical all-column calls are diagnostics only.
+                                match original, List.map Expr.unspan call.Arguments with
+                                | "SYS_OPTXICMP", [_; _; Literal(ScalarValue.Integer 2L)] -> null
+                                | "SYS_OPTXICMP", _ -> original + " requires literal node comparison mode 2."
+                                | _, [_; Literal(ScalarValue.Text _); _] -> null
+                                | _, [_; Literal(ScalarValue.Text _); _; Literal(ScalarValue.Integer n)] when n = 1L || n = 2L -> null
+                                | _ -> original + " requires a literal path and an optional literal label 1 or 2."
                             | null when not (InventoryCalls.keyVectorCounts original).IsEmpty && InventoryCalls.oracle2326 targetProfile ->
                                 match call.Arguments with
                                 | id::_ ->

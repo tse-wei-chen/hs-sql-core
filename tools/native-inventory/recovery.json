@@ -269,7 +269,8 @@
     "json_check": {
       "Kind": "Alternative",
       "Sql": "SELECT CASE WHEN '{\"x\":7}' IS JSON STRICT THEN 1 ELSE 0 END FROM dual",
-      "Expected": "1"
+      "Expected": "1",
+      "Guard": true
     },
     "json_command": {
       "Kind": "Restricted",
@@ -279,7 +280,8 @@
     "json_compare": {
       "Kind": "Alternative",
       "Sql": "SELECT CASE WHEN JSON_EQUAL('{\"a\":1,\"b\":2}','{\"b\":2,\"a\":1}') THEN 1 ELSE 0 END FROM dual",
-      "Expected": "1"
+      "Expected": "1",
+      "Guard": true
     },
     "json_execute": {
       "Kind": "Restricted",
@@ -299,7 +301,8 @@
     "json_textcontains2": {
       "Kind": "Alternative",
       "Sql": "SELECT COUNT(*) FROM replay_physical WHERE JSON_TEXTCONTAINS(jval,'$.a','abc')",
-      "Expected": "1"
+      "Expected": "1",
+      "Guard": true
     },
     "lobnvl": {
       "Kind": "Alternative",
@@ -688,7 +691,8 @@
     "sys_optxicmp": {
       "Kind": "Alternative",
       "Sql": "SELECT XMLCAST(XMLQUERY('if (fn:deep-equal(/r/a,/r/a)) then 1 else 0' PASSING doc RETURNING CONTENT) AS NUMBER) FROM replay_objects",
-      "Expected": "1"
+      "Expected": "1",
+      "Guard": true
     },
     "sys_path_reverse": {
       "Kind": "Alternative",
@@ -743,7 +747,8 @@
     "sys_xmlconv": {
       "Kind": "Alternative",
       "Sql": "SELECT XMLSERIALIZE(CONTENT elem AS VARCHAR2(100) NO INDENT) FROM replay_xquery",
-      "Expected": "<r>hello</r>"
+      "Expected": "<r>hello</r>",
+      "Guard": true
     },
     "sys_xmlexnsuri": {
       "Kind": "Alternative",

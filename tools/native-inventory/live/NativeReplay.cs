@@ -34,6 +34,9 @@ internal static class NativeReplay
                 throw new InvalidDataException($"Expected exactly one valid result check for {provider}.{name}");
         }
         var recovery = RecoveryReplay.Cases(provider);
+        using var projections = provider == "Oracle"
+            ? JsonDocument.Parse(File.ReadAllText("tools/native-inventory/oracle-execution.json"))
+            : null;
         var release = Version.Parse(string.Join(".", version.Split(' ')[0].Split("-V").Last().Split('.').Take(2)));
         var results = new List<string>();
         var available = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -467,6 +470,12 @@ internal static class NativeReplay
                         {
                             if (entry.Status != SqlCapabilityStatus.Supported || !entry.Detail.Contains("grouped key vector"))
                                 throw new InvalidDataException("Missing key vector grammar " + name);
+                        }
+                        else if (projections != null && projections.RootElement.TryGetProperty(name, out var projection)
+                                 && projection.TryGetProperty("verifyQuery", out _))
+                        {
+                            if (entry.Status != SqlCapabilityStatus.Supported)
+                                throw new InvalidDataException("Missing native query grammar " + name);
                         }
                         else if (entry.Status != SqlCapabilityStatus.Rejected)
                             throw new InvalidDataException("Unexpected native capability " + name);

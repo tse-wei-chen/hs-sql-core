@@ -23,6 +23,12 @@ export function attachNativeQueries(rows,queries) {
       const required=calls(input).filter(k=>k===fn).length
       assert(required>0 && names.filter(k=>k===fn).length===required,name+' changed native call '+fn)
     }
+    if (name==='sys_optxicmp') {
+      for (const statement of [input,sql]) {
+        assert.match(statement,/ABS\(SYS_OPTXICMP\(/)
+        assert(statement.includes("'/r'") && statement.includes("'/r/a'"))
+      }
+    }
     if (plan.nullCheck) {
       assert.equal(value,'0')
       assert.match(sql,/IS NULL.*SYS_XQSEQTYPMATCH\(.*IS NOT NULL/i)

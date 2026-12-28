@@ -974,6 +974,11 @@ module internal RewriteRenderer =
             | Literal(ScalarValue.Text "STRICT") ->
                 "JSON_COMPARE(" + render left + ", " + render right + ", (STRICT))"
             | _ -> fail "JSON_COMPARE requires (STRICT) as its options clause."
+        | Oracle, "JSON_TEXTCONTAINS2", [value; path; term] ->
+            match Expr.unspan path with
+            | Literal(ScalarValue.Text text) ->
+                "JSON_TEXTCONTAINS2(" + render value + ", " + quoteSqlLiteral ctx text + ", " + render term + ")"
+            | _ -> fail "JSON_TEXTCONTAINS2 requires a literal path."
         | Oracle, "JSON_TEXTCONTAINS2", [value; path; term; label] ->
             match Expr.unspan path, Expr.unspan label with
             | Literal(ScalarValue.Text text), Literal(ScalarValue.Integer n) when n = 1L || n = 2L ->

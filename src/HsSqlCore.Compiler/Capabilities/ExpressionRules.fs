@@ -174,14 +174,15 @@ module internal InventoryCalls =
             Oracle, [2; 4], "FISCAL_ADD_DAYS FISCAL_ADD_MONTHS FISCAL_ADD_QUARTERS FISCAL_ADD_WEEKS FISCAL_ADD_YEARS"
             Oracle, [1; 4], "FISCAL_DAY FISCAL_DAY_OF_WEEK FISCAL_MONTH"
             Oracle, [4], "GET_MVISPEC GET_MVISPECS JSON_CAST"
-            Oracle, [1; 4], "JSON_CHECK"
-            Oracle, [2; 3; 4], "JSON_COMPARE"
-            Oracle, [5; 6], "SYS_XMLCONV"
+            Oracle, [4], "JSON_CHECK"
+            Oracle, [2; 4], "JSON_COMPARE"
+            Oracle, [5], "SYS_XMLCONV"
             Oracle, [1; 4], "FISCAL_MONTH_OF_YEAR FISCAL_QUARTER FISCAL_WEEK FISCAL_YEAR"
             Oracle, [4], "JSON_COMMAND JSON_EXECUTE JSON_MKMVI"
             Oracle, [2; 4], "JSON_DIFF JSON_OBJECT JSON_OBJECTAGG"
             Oracle, [2; 4], "JSON_EXISTS"
-            Oracle, [4], "JSON_TEXTCONTAINS2 JSON_TRANSFORM"
+            Oracle, [3; 4], "JSON_TEXTCONTAINS2"
+            Oracle, [4], "JSON_TRANSFORM"
             Oracle, [2; 4], "JSON_PATCH"
             Oracle, [1; 4], "OSON RETAIL_DAY SYS_CONS_ANY_SCALAR"
             Oracle, [2; 4], "JSON_QUERY JSON_VALUE"
@@ -203,12 +204,13 @@ module internal InventoryCalls =
     // The historical scalar controls for these names have the wrong
     // argument count. Keep them parseable for unversioned diagnostics.
     let private reviewedOracleCount = function
-        | "SYS_AGG_ETAGS" | "SYS_CTX_MKIVIDX" -> Some 1
+        | "SYS_AGG_ETAGS" | "SYS_CTX_MKIVIDX" | "JSON_CHECK" -> Some 1
         | "ETAG_MATCHES" | "SYS_XOR_ETAGS" | "GET_MVISPEC" | "GET_MVISPECS"
         | "DATAOBJ_TO_MAT_PARTITION" | "SYS_XMLI_LOC_ISTEXT" -> Some 2
-        | "SYS_CHECK_PRIVILEGE" -> Some 3
+        | "SYS_CHECK_PRIVILEGE" | "JSON_COMPARE" -> Some 3
         | "SYS_OP_PAR" -> Some 4
         | "SYS_OP_PARGID" -> Some 5
+        | "SYS_XMLCONV" -> Some 6
         | _ -> None
 
     // Numeric JSON arrays are a distinct opt-in contract. The original

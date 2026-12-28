@@ -286,7 +286,7 @@
     "value": "1"
   },
   "sys_optxicmp": {
-    "sql": "SELECT SYS_OPTXICMP(SYS_XQEXTRREF(doc,'/r/a'),SYS_XQEXTRREF(doc,'/r/a'),2) FROM replay_typed",
+    "sql": "SELECT ABS(SYS_OPTXICMP(SYS_XQEXTRREF(doc,'/r'),SYS_XQEXTRREF(doc,'/r/a'),2)) FROM replay_typed",
     "value": "1",
     "verifyQuery": [
       "SYS_OPTXICMP",
