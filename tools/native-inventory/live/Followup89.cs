@@ -42,6 +42,35 @@ internal static class Followup89
         }
     }
 
+    // Only the original function can occupy the top-level projection.
+    // Store returned values independently of all expected values and of
+    // the compatibility queries. Comparison owns the verdict.
+    internal static async Task NativeValues(DbConnection db)
+    {
+        using var plan = JsonDocument.Parse(File.ReadAllText("tools/native-inventory/oracle-values.json"));
+        var rows = new List<string>();
+        foreach (var entry in plan.RootElement.EnumerateArray())
+        {
+            var name = entry.GetProperty("name").GetString()!;
+            var sql = entry.GetProperty("sql").GetString()!;
+            if (!Regex.IsMatch(name, @"\A[a-z][a-z0-9_]+\z") ||
+                !sql.StartsWith("SELECT " + name.ToUpperInvariant() + "(", StringComparison.Ordinal) ||
+                !sql.Contains(") FROM replay_", StringComparison.Ordinal) ||
+                sql.Contains(';') || sql.Contains("--") || sql.Contains("/*") ||
+                Regex.IsMatch(sql, @"(?i)\b(?:INSERT|UPDATE|DELETE|MERGE|EXECUTE|UNION|NEXTVAL|INTO)\b"))
+                throw new InvalidDataException("Invalid Oracle value query " + name);
+            await using var cmd = db.CreateCommand();
+            cmd.CommandText = sql;
+            var observation = await Fetch(cmd);
+            if (db.State != System.Data.ConnectionState.Open)
+                throw new InvalidDataException("Session lost at " + name);
+            rows.Add(JsonSerializer.Serialize(new {provider = "Oracle", version = db.ServerVersion,
+                name, sql, mode = "fetch", observation}));
+            Console.WriteLine($"NATIVE VALUE {name} {observation}");
+        }
+        File.WriteAllLines("artifacts/native-live/Oracle.values.jsonl", rows);
+    }
+
     // Collect candidate signatures separately. Only a reviewed, pinned
     // projection in OracleExecution can promote a candidate to Executed.
     public static async Task Native(DbConnection db, string provider, string version, List<string> replay)

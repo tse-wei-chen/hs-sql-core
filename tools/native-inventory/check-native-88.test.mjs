@@ -10,7 +10,12 @@ test('a dotted path index or a stale multivalue index does not count as JSON_MKM
   const sql=/const string ddl = """\r?\n([\s\S]*?)\r?\n +""";/.exec(file)[1].replace(/^ {12}/gm,'').replaceAll('\r','')
   const name='json_mkmvi',version='23.26.3.0.0'
   const row={provider:'Oracle',name,version,recovery:{outcome:'Restricted'}}
-  const item={name,version,sql,error:null,counts:[2,5,3]}
+  const compiled={input:sql.replaceAll('replay_direct_', 'replay_compiled_'),
+    sql:/const string expected = "{3}\r?\n +(.+)\r?\n/.exec(file)[1].trim(),counts:[2,5,3]}
+  const item={name,version,sql,error:null,counts:[2,5,3],compiled}
+  for (const change of [undefined, {...compiled,input:sql}, {...compiled,sql}, {...compiled,counts:[2,5,5]},
+    {...compiled,sql:compiled.sql.replace('$.a[*]','$.b[*]')}])
+    assert.throws(()=>attachMultivalueIndex([row],{...item,compiled:change}))
   for (const patch of [{counts:[2,5]},{counts:[2,5,5]},{version:'23.26.4.0.0'},{error:'rejected'},
     {sql:'CREATE MULTIVALUE INDEX ix ON tbl t (t.doc.a.numberOnly())'},{sql:sql.replace('JSON_MKMVI','JSON_TABLE')}])
     assert.throws(()=>attachMultivalueIndex([row],{...item,...patch}))

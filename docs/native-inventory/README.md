@@ -172,6 +172,45 @@ The [all-column query](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/
 and [CHAR column with literal flags](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52114689608/job/161145873161)
 both produced ORA-01760. The latter remains a separate follow-up query.
 
+### Direct scalar checks for the 78 names at 93fa2be
+
+`native-78.json` records the 75 Oracle and three PostgreSQL names remaining
+at this revision. Its denominator is independent of current outcomes.
+Each [new query](../../tools/native-inventory/oracle-values.json) selects the
+named function directly on a fixture. For credit, the live provider and
+release, statement, single fetched row and non-null scalar must all match
+a checked-in expectation. Unpinned observations are available for review.
+Descriptions, expected errors, wrappers that only check for NULL, DDL and
+compatibility queries cannot decrease the outstanding count. A completed
+inventory run can still have unresolved names. The comparison job reports
+both counts in its step summary.
+
+The Oracle XMLIndex tests read the actual locator, path ID, object and
+column numbers from a single document and its index in the disposable PDB.
+The original window and pivot negative controls remain unchanged.
+
+#### Compiling an Oracle multivalue index
+
+`CompileDdl` accepts the following form for Oracle 23.26 with
+`NATIVE_JSON_MKMVI=1` on the target profile.
+
+```sql
+CREATE MULTIVALUE INDEX ix_lines ON orders (
+  JSON_MKMVI(JSON_TABLE(payload, '$' COLUMNS (
+    NESTED PATH '$.LineItems[*]' COLUMNS (
+      itemkey ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH
+    )
+  )))
+)
+```
+
+The compiler preserves JSON member case and quotes SQL identifiers.
+This grammar permits a local table, one array member and one raw comparison
+key. It grants no scalar capability. Schema preview keeps the expression
+index unverified. The inventory executes the original and compiled DDL on
+separate tables, then checks 2, 5 and 3 physical keys respectively after
+creation, insertion and update for each index.
+
 ### Native SQL checks for the 88 unresolved names at cd3424b
 
 The comparison file `native-88.json` includes only the original names. It

@@ -89,6 +89,12 @@ module internal RewriteDdlCompiler =
             ensureIdentity table
             boundedColumns [column]
             BoundDdl operation
+        | CreateJsonMultivalueIndex(table, indexName, column, field, alias) ->
+            ensureIdentity table
+            if table.Parts.Count <> 1 || not (validMultivalueField field) then
+                policy "Multivalue indexes require a local table and a single JSON array field."
+            for name in [indexName; column; alias] do ensureSimpleName name |> ignore
+            BoundDdl operation
         | CreateIndex(table, indexName, columns, false) ->
             ensureIdentity table
             ensureSimpleName indexName |> ignore
@@ -126,6 +132,11 @@ module internal RewriteDdlCompiler =
            && (isNull targetVersion || (nonNull targetVersion).CompareTo(sourceVersion) < 0) then
             capability "Source-version-dependent DDL cannot be lowered without an equal or newer verified target profile."
         match operation with
+        | CreateJsonMultivalueIndex _ ->
+            if options.TargetDialect <> SqlAgentToolType.Oracle
+               || isNull targetVersion || (nonNull targetVersion).Major <> 23 || (nonNull targetVersion).Minor <> 26
+               || isNull options.TargetProfile || (nonNull options.TargetProfile).GetSessionSetting("NATIVE_JSON_MKMVI") <> "1" then
+                capability "Oracle 23.26 multivalue index DDL requires NATIVE_JSON_MKMVI=1."
         | Drop _ when options.SourceDialect <> SqlAgentToolType.Postgres ->
             capability "Destructive DROP TABLE requires PostgreSQL-specific transactional proof."
         | _ -> ()
@@ -173,6 +184,15 @@ module internal RewriteDdlCompiler =
             sql, table, DdlSchemaOperation.AddNullableColumn,
             DdlPrecondition.RequireTablePresentAndColumnAbsent,
             [column.Name], null, DdlExecutionRisk.PotentialLock, DdlSchemaImpact(true, false), [column]
+        | CreateJsonMultivalueIndex(table, indexName, column, field, alias) ->
+            let sql =
+                "CREATE MULTIVALUE INDEX " + q indexName + " ON " + qualified table
+                + " (JSON_MKMVI(JSON_TABLE(" + q column + ", '$' COLUMNS (NESTED PATH '$." + field
+                + "[*]' COLUMNS (" + q alias
+                + " ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH)))))"
+            sql, table, DdlSchemaOperation.CreateIndex,
+            DdlPrecondition.RequireTableAndColumnsPresentAndIndexAbsent,
+            [column], (indexName : string | null), DdlExecutionRisk.PotentialLock, DdlSchemaImpact(true, false), []
         | CreateIndex(table, indexName, columns, false) ->
             // SQLite: schema-qualified ON table is syntactically illegal.
             // The index itself must carry the database schema; ON uses the
@@ -237,11 +257,15 @@ module internal RewriteDdlCompiler =
             let fingerprint =
                 SHA256.HashData(Encoding.UTF8.GetBytes(fingerprintInput))
                 |> Convert.ToHexString
+            let expressionIndex =
+                match authorized with
+                | PolicyCheckedDdl (CreateJsonMultivalueIndex _) -> true
+                | _ -> false
             let changes : IReadOnlyList<DdlSchemaChange> =
                 Array.AsReadOnly([|DdlSchemaChange(
                     identity, operation, precondition,
                     Array.AsReadOnly(List.toArray columns), indexName,
-                    Array.AsReadOnly(List.toArray definitions))|])
+                    Array.AsReadOnly(List.toArray definitions), expressionIndex)|])
             let transaction =
                 match options.TargetDialect with
                 | SqlAgentToolType.MySQL | SqlAgentToolType.Oracle ->

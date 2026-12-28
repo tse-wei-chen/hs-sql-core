@@ -696,7 +696,7 @@ internal static class NativeReplay
                 END;
                 """);
             await Setup("CREATE VIEW replay_atom AS SELECT CAST('7' AS CHAR(1)) atomval FROM dual");
-            await OracleIndexReplay.Run(db);
+            await OracleIndexReplay.Run(db, release);
             await OracleExecution.Run(db);
             await Followup89.NativeQueries(db, release);
             await Setup("""
@@ -711,6 +711,7 @@ internal static class NativeReplay
             await Setup("CREATE VIEW replay_values AS SELECT 1 k, 7 v FROM dual");
             await Setup("CREATE VIEW replay_rowids AS SELECT rid, DBMS_ROWID.ROWID_OBJECT(rid) expected_id FROM replay_typed");
             await Setup("CREATE VIEW replay_language AS SELECT XMLTYPE('<r xml:lang=\"en\"/>') doc FROM dual");
+            await Followup89.NativeValues(db);
             await Followup89.PublicQueries(db, release);
         }
         if (provider is "Oracle" or "Postgres") await Followup89.Native(db,provider,version,results);

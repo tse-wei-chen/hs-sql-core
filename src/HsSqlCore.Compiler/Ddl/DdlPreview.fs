@@ -131,6 +131,10 @@ module internal RewriteDdlPreview =
                     if missingColumn || localCollision then
                         DdlPreviewPreconditionStatus.ContradictedByCallerCatalog,
                         projected DdlObjectPresence.Present before.Columns before.Indexes
+                    elif change.IsExpressionIndex then
+                        // Do not represent JSON path keys as ordinary column indexes.
+                        DdlPreviewPreconditionStatus.Unverified,
+                        projected DdlObjectPresence.Present before.Columns before.Indexes
                     else
                         // A local Catalog index list does not prove namespace-wide
                         // absence of index names (Postgres/Oracle/SQL Server etc).
@@ -184,6 +188,8 @@ module internal RewriteDdlPreview =
             warnings.Add("Unqualified object identity may resolve differently under the live session/schema search path.")
         if change.Operation = DdlSchemaOperation.CreateIndex then
             warnings.Add("Index names may occupy a wider physical namespace than the modeled table indexes.")
+        if change.IsExpressionIndex then
+            warnings.Add("The catalog cannot project a multivalue JSON expression index. Check the JSON column and path on the server.")
         match status with
         | DdlPreviewPreconditionStatus.ContradictedByCallerCatalog ->
             warnings.Add("A required DDL precondition is contradicted by the caller-provided Catalog.")

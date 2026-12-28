@@ -57,6 +57,11 @@ export function attachMultivalueIndex(rows, item) {
   assert.equal(item.sql,indexSql)
   assert.equal(item.error,null,'JSON_MKMVI: '+item.error)
   assert.deepEqual(item.counts,[2,5,3],'missing index keys on build, insert or update')
+  const compiledSql = `CREATE MULTIVALUE INDEX "REPLAY_COMPILED_MVI" ON "REPLAY_COMPILED_JSON" (JSON_MKMVI(JSON_TABLE("PARTS", '$' COLUMNS (NESTED PATH '$.a[*]' COLUMNS ("K0" ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH)))))`
+  assert.deepEqual(item.compiled,{
+    input:indexSql.replaceAll('replay_direct_', 'replay_compiled_'),
+    sql:compiledSql,counts:[2,5,3]
+  },'missing or mismatched compiler-created index')
   row.nativeExecution={...item,context:'CREATE MULTIVALUE INDEX'}
 }
 

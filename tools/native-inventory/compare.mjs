@@ -3,7 +3,8 @@ import {review89,attachPublic} from "./check-followup.mjs"
 import {attachOracleResults,attachPg74,attachRotations,nativeResults,recoveryReport} from './check-native-execution.mjs'
 import {checkRecovery,summarizeChecks,plans} from './check-recovery.mjs'
 import {checkReplay,attachEvidence,summarizeReplay,attachSqliteBuild} from './check-replay.mjs'
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {native78} from './check-native-78.mjs'
+import {appendFileSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {reviewOracle} from './review-oracle.mjs'
 import {reviewMySql} from './review-mysql.mjs'
@@ -230,7 +231,13 @@ const remaining=review89(cohort,{
 },read('artifacts/ci-live/live-Oracle/Oracle.arrays.jsonl'))
 const direct=native88(remaining,checkedRows,read('artifacts/ci-live/live-OracleArrays/Oracle.native-arrays.jsonl'))
 writeFileSync(out+'native-88.json',JSON.stringify(direct,null,2)+'\n')
-console.log('cd3424b cohort',direct.executed,'scalar,',direct.ddl,'DDL,',direct.unresolved,'unresolved')
+console.log('cd3424b cohort',direct.executed-direct.nullChecks,'scalar,',direct.nullChecks,'null only,',direct.ddl,'DDL,',direct.unresolved,'unresolved')
+const strict=native78(direct,read('artifacts/ci-live/live-Oracle/Oracle.values.jsonl'))
+writeFileSync(out+'native-78.json',JSON.stringify(strict,null,2)+'\n')
+const result='Native SQL on the 93fa2be cohort — '+strict.passed+' of '+strict.total+' verified, '+strict.remaining+' remaining.'
+console.log(result)
+if (process.env.GITHUB_STEP_SUMMARY)
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+result+'\n\nOnly direct non-null scalar results count. See `native-78.json` for each query and server response.\n')
 attachPublic(remaining,read("artifacts/ci-live/live-Oracle/Oracle.public.jsonl"),plans)
 writeFileSync(out+'followup-89.json',JSON.stringify(remaining,null,2)+'\n')
 console.log('29efd6f cohort',remaining.executed,'native,',remaining.translated,'with separate SQL/JSON checks')
