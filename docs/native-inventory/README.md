@@ -187,7 +187,39 @@ both counts in its step summary.
 
 The Oracle XMLIndex tests read the actual locator, path ID, object and
 column numbers from a single document and its index in the disposable PDB.
+[Run 52223572754](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52223572754)
+recorded ORA-00600 [16608] for one SYS_XMLLOCATOR_GETSVAL call using
+the index object ID and document ROWID. This call is retained as
+`priorIncident` outside the active query list. It supplies no value or
+credit. The other 11 locator queries still run. New internal errors fail
+the comparison.
 The original window and pivot negative controls remain unchanged.
+
+#### Direct queries on both Oracle patches
+
+The two Oracle jobs each run the same [native statements](../../tools/native-inventory/oracle-native-forms.json)
+on separate disposable databases. Each writes `Oracle.forms.jsonl`. These
+cases cover all 75 Oracle names, including read-only scalar calls for the
+seven private operators. No window or pivot callback is invoked. A
+failed query remains failed even when the comparison job succeeds.
+`native-78.json` groups the results in `forms`. Each name can earn at most
+one `proof` on 23.26.3. Results on 23.26.4 are stored as `secondProof`
+and counted separately in `formRuns`. PostgreSQL 17.12 is unchanged.
+
+For the CLOB locator case the path table RID must join to the XMLType
+row. Only the owning table's object number, its physical CLOB column
+number and the locator for that row's child text are used. If the server
+cannot create this storage or supply one matching path, the record has
+a `fixtureError` and no execution credit.
+
+The two [Deep Security access predicates](https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/use-access-check-functions.html)
+require a host that supports them. To opt in on Oracle 23.26.2 or later in
+the 23.26 line, set `ORACLE_DEEP_SEC=1` and the individual `NATIVE_` setting.
+This controls compilation only. It neither configures the database nor
+grants any privileges. The compiler preserves direct references and the
+literal `'SELECT'` in the row and column forms. The inventory runs four
+forms both directly and through the compiler. Both must fetch the pinned
+Boolean for credit. A catalog entry alone cannot establish availability.
 
 #### Compiling an Oracle multivalue index
 

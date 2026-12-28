@@ -31,11 +31,6 @@
   },
   {
     "name": "sys_xmllocator_getsval",
-    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(index_id,column_id,doc_rid,locval) FROM replay_xml_keys",
-    "expected": "needle"
-  },
-  {
-    "name": "sys_xmllocator_getsval",
     "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(index_id,column_id,locval,doc_rid) FROM replay_xml_keys",
     "expected": "needle"
   },

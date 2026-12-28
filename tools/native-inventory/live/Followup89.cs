@@ -10,7 +10,7 @@ using HsSqlCore.Compiler.Models;
 using HsSqlCore.Compiler.SqlParsing;
 using Oracle.ManagedDataAccess.Client;
 
-internal static class Followup89
+internal static partial class Followup89
 {
     private sealed record Replay(string name, string? input, string? problem, string? nativeProblem);
     private sealed record Candidate(string sql, string mode);
@@ -18,7 +18,7 @@ internal static class Followup89
     private sealed record PublicQuery(string input, string[] enable);
     private sealed record Result(int count, string? value, string? error, string? type);
 
-    private static async Task<Result> Fetch(DbCommand cmd)
+    private static async Task<Result> Fetch(DbCommand cmd, bool readBinary = false)
     {
         cmd.CommandTimeout = 15;
         try
@@ -32,7 +32,12 @@ internal static class Followup89
             {
                 count++;
                 if (count == 1 && !reader.IsDBNull(0))
-                    value = Convert.ToString(reader.GetValue(0),CultureInfo.InvariantCulture);
+                {
+                    var scalar = reader.GetValue(0);
+                    value = readBinary && scalar is byte[] bytes
+                        ? Convert.ToHexString(bytes)
+                        : Convert.ToString(scalar,CultureInfo.InvariantCulture);
+                }
             }
             return new(count,value,null,type);
         }
@@ -59,6 +64,11 @@ internal static class Followup89
                 sql.Contains(';') || sql.Contains("--") || sql.Contains("/*") ||
                 Regex.IsMatch(sql, @"(?i)\b(?:INSERT|UPDATE|DELETE|MERGE|EXECUTE|UNION|NEXTVAL|INTO)\b"))
                 throw new InvalidDataException("Invalid Oracle value query " + name);
+            // An XMLIndex's object number is not the owning table's object
+            // number. This specific call raised ORA-00600 [16608] on 23.26.3.
+            // Fail before dispatch if the unsafe fixture is reintroduced.
+            if (Regex.IsMatch(sql, @"(?i)\bSYS_XMLLOCATOR_GETSVAL\s*\(\s*index_id\s*,\s*column_id\s*,\s*doc_rid\s*,\s*locval\s*\)"))
+                throw new InvalidDataException("Unsafe XMLIndex locator query (run 52223572754)");
             await using var cmd = db.CreateCommand();
             cmd.CommandText = sql;
             var observation = await Fetch(cmd);
@@ -242,6 +252,7 @@ internal static class Followup89
             }
         }
         File.WriteAllLines("artifacts/native-live/Oracle.native-arrays.jsonl",rows);
+        await NativeForms(db, secondRelease:true);
     }
 
     public static async Task Arrays(DbConnection db, Version release)

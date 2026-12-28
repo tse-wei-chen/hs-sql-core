@@ -233,19 +233,7 @@ internal static class NativeReplay
                 """);
             await OracleFixture("CREATE VIEW replay_nodes AS SELECT t.node_ref FROM replay_xquery r, XMLTABLE('/r' PASSING r.docnode RETURNING SEQUENCE BY REF COLUMNS node_ref XMLTYPE (SEQUENCE) BY REF PATH '.') t");
             await OracleFixture("CREATE DOMAIN replay_positive AS NUMBER CHECK (replay_positive > 0)");
-            await OracleFixture("CREATE VIEW replay_dim AS SELECT 1 k, 'Leaf' labelval, 7 amount FROM dual");
-            await OracleFixture("""
-                CREATE ATTRIBUTE DIMENSION replay_attr USING replay_dim
-                ATTRIBUTES (k, labelval)
-                LEVEL leaf_level KEY k MEMBER NAME labelval MEMBER CAPTION labelval MEMBER DESCRIPTION labelval
-                ALL MEMBER NAME 'Total'
-                """);
-            await OracleFixture("CREATE HIERARCHY replay_h USING replay_attr (leaf_level)");
-            await OracleFixture("""
-                CREATE ANALYTIC VIEW replay_av USING replay_dim
-                DIMENSION BY (replay_attr KEY k REFERENCES k HIERARCHIES (replay_h DEFAULT))
-                MEASURES (amt FACT amount AGGREGATE BY SUM)
-                """);
+            await Followup89.AnalyticFixture(OracleFixture);
             foreach (var measure in new[] { "hier_caption", "hier_child_count", "hier_depth", "hier_description", "hier_level", "hier_member_name", "hier_member_unique_name", "hier_order", "hier_has_children" })
                 await OracleFixture($"""
                     CREATE ANALYTIC VIEW av_{measure} USING replay_dim
@@ -712,6 +700,7 @@ internal static class NativeReplay
             await Setup("CREATE VIEW replay_rowids AS SELECT rid, DBMS_ROWID.ROWID_OBJECT(rid) expected_id FROM replay_typed");
             await Setup("CREATE VIEW replay_language AS SELECT XMLTYPE('<r xml:lang=\"en\"/>') doc FROM dual");
             await Followup89.NativeValues(db);
+            await Followup89.NativeForms(db, secondRelease:false);
             await Followup89.PublicQueries(db, release);
         }
         if (provider is "Oracle" or "Postgres") await Followup89.Native(db,provider,version,results);

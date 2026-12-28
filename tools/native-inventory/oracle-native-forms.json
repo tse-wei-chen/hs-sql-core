@@ -1,0 +1,687 @@
+[
+  {
+    "name": "array_agg",
+    "sql": "SELECT ARRAY_AGG(k) FROM replay_scalar",
+    "expected": "[7]"
+  },
+  {
+    "name": "array_append",
+    "sql": "SELECT ARRAY_APPEND(nums,three_json) FROM replay_scalar",
+    "expected": "[1,2,3]"
+  },
+  {
+    "name": "array_cat",
+    "sql": "SELECT ARRAY_CAT(nums,nums) FROM replay_scalar",
+    "expected": "[1,2,1,2]"
+  },
+  {
+    "name": "array_compact",
+    "sql": "SELECT ARRAY_COMPACT(nully) FROM replay_scalar",
+    "expected": "[1,2]"
+  },
+  {
+    "name": "array_compare",
+    "sql": "SELECT ARRAY_COMPARE(nums,nums) FROM replay_scalar",
+    "expected": "1"
+  },
+  {
+    "name": "array_construct",
+    "sql": "SELECT ARRAY_CONSTRUCT(1,2) FROM replay_scalar",
+    "expected": "[1,2]"
+  },
+  {
+    "name": "array_construct_compact",
+    "sql": "SELECT ARRAY_CONSTRUCT_COMPACT(1,NULL,2) FROM replay_scalar",
+    "expected": "[1,2]"
+  },
+  {
+    "name": "array_contains",
+    "sql": "SELECT ARRAY_CONTAINS(two_json,nums) FROM replay_scalar",
+    "expected": "True"
+  },
+  {
+    "name": "array_distinct",
+    "sql": "SELECT ARRAY_DISTINCT(dups) FROM replay_scalar",
+    "expected": "[1,2]"
+  },
+  {
+    "name": "array_except",
+    "sql": "SELECT ARRAY_EXCEPT(nums,tailval) FROM replay_scalar",
+    "expected": "[1]"
+  },
+  {
+    "name": "array_flatten",
+    "sql": "SELECT ARRAY_FLATTEN(nestedval) FROM replay_scalar",
+    "expected": "[1,2,3]"
+  },
+  {
+    "name": "array_generate_range",
+    "sql": "SELECT ARRAY_GENERATE_RANGE(1,4,1) FROM replay_scalar",
+    "expected": "[1,2,3]"
+  },
+  {
+    "name": "array_insert",
+    "sql": "SELECT ARRAY_INSERT(nums,1,three_json) FROM replay_scalar",
+    "expected": "[1,3,2]"
+  },
+  {
+    "name": "array_intersect",
+    "sql": "SELECT ARRAY_INTERSECT(nums,tailval) FROM replay_scalar",
+    "expected": "[2]"
+  },
+  {
+    "name": "array_max",
+    "sql": "SELECT ARRAY_MAX(JSON('[1,2]')) FROM replay_scalar",
+    "expected": "2"
+  },
+  {
+    "name": "array_min",
+    "sql": "SELECT ARRAY_MIN(JSON('[1,2]')) FROM replay_scalar",
+    "expected": "1"
+  },
+  {
+    "name": "array_overlap",
+    "sql": "SELECT ARRAY_OVERLAP(nums,nums) FROM replay_scalar",
+    "expected": "True"
+  },
+  {
+    "name": "array_position",
+    "sql": "SELECT ARRAY_POSITION(two_json,nums) FROM replay_scalar",
+    "expected": "1"
+  },
+  {
+    "name": "array_prepend",
+    "sql": "SELECT ARRAY_PREPEND(nums,three_json) FROM replay_scalar",
+    "expected": "[3,1,2]"
+  },
+  {
+    "name": "array_remove",
+    "sql": "SELECT ARRAY_REMOVE(nums,two_json) FROM replay_scalar",
+    "expected": "[1]"
+  },
+  {
+    "name": "array_remove_at",
+    "sql": "SELECT ARRAY_REMOVE_AT(nums,0) FROM replay_scalar",
+    "expected": "[2]"
+  },
+  {
+    "name": "array_size",
+    "sql": "SELECT ARRAY_SIZE(JSON('[1,2]')) FROM replay_scalar",
+    "expected": "2"
+  },
+  {
+    "name": "array_slice",
+    "sql": "SELECT ARRAY_SLICE(nums,0,1) FROM replay_scalar",
+    "expected": "[1]"
+  },
+  {
+    "name": "array_sort",
+    "sql": "SELECT ARRAY_SORT(nums,TRUE) FROM replay_scalar",
+    "expected": "[1,2]"
+  },
+  {
+    "name": "array_to_object",
+    "sql": "SELECT ARRAY_TO_OBJECT(kvpairs) FROM replay_scalar",
+    "expected": "{\"k\":7}"
+  },
+  {
+    "name": "array_to_string",
+    "sql": "SELECT ARRAY_TO_STRING(nums,'|') FROM replay_scalar",
+    "expected": "1|2"
+  },
+  {
+    "name": "array_union",
+    "sql": "SELECT ARRAY_UNION(nums,nums) FROM replay_scalar",
+    "expected": "[1,2]"
+  },
+  {
+    "name": "ora_is_column_authorized",
+    "sql": "SELECT ORA_IS_COLUMN_AUTHORIZED(k) FROM replay_access a",
+    "expected": "True",
+    "compile": true
+  },
+  {
+    "name": "ora_is_column_authorized",
+    "sql": "SELECT ORA_IS_COLUMN_AUTHORIZED(a.k,'SELECT') FROM replay_access a",
+    "expected": "True",
+    "compile": true
+  },
+  {
+    "name": "ora_check_data_privilege",
+    "sql": "SELECT ORA_CHECK_DATA_PRIVILEGE(a,'SELECT') FROM replay_access a",
+    "expected": "True",
+    "compile": true
+  },
+  {
+    "name": "ora_check_data_privilege",
+    "sql": "SELECT ORA_CHECK_DATA_PRIVILEGE(a,'SELECT',k) FROM replay_access a",
+    "expected": "True",
+    "compile": true
+  },
+  {
+    "name": "ora_is_column_authorized",
+    "sql": "SELECT ORA_IS_COLUMN_AUTHORIZED(a.k) FROM replay_access a",
+    "expected": "True"
+  },
+  {
+    "name": "ora_is_column_authorized",
+    "sql": "SELECT ORA_IS_COLUMN_AUTHORIZED(a.k,SELECT) FROM replay_access a",
+    "expected": "True"
+  },
+  {
+    "name": "ora_check_data_privilege",
+    "sql": "SELECT ORA_CHECK_DATA_PRIVILEGE(a,SELECT) FROM replay_access a",
+    "expected": "True"
+  },
+  {
+    "name": "ora_check_data_privilege",
+    "sql": "SELECT ORA_CHECK_DATA_PRIVILEGE(a,SELECT,k) FROM replay_access a",
+    "expected": "True"
+  },
+  {
+    "name": "ora_check_data_privilege",
+    "sql": "SELECT ORA_CHECK_DATA_PRIVILEGE(replay_access,'SELECT') FROM replay_access",
+    "expected": "True"
+  },
+  {
+    "name": "ora_is_column_authorized",
+    "sql": "SELECT ORA_IS_COLUMN_AUTHORIZED(replay_access.k) FROM replay_access",
+    "expected": "True"
+  },
+  {
+    "name": "sys_get_aclids",
+    "sql": "SELECT SYS_GET_ACLIDS(a,'SELECT') FROM replay_access a",
+    "expected": null
+  },
+  {
+    "name": "sys_get_aclids",
+    "sql": "SELECT SYS_GET_ACLIDS(a,SELECT) FROM replay_access a",
+    "expected": null
+  },
+  {
+    "name": "sys_get_col_aclids",
+    "sql": "SELECT SYS_GET_COL_ACLIDS(a,'SELECT',k) FROM replay_access a",
+    "expected": null
+  },
+  {
+    "name": "sys_get_col_aclids",
+    "sql": "SELECT SYS_GET_COL_ACLIDS(a,SELECT,k) FROM replay_access a",
+    "expected": null
+  },
+  {
+    "name": "sys_get_col_aclids",
+    "sql": "SELECT SYS_GET_COL_ACLIDS(a,'SELECT','K') FROM replay_access a",
+    "expected": null
+  },
+  {
+    "name": "hier_column",
+    "sql": "SELECT HIER_COLUMN(replay_h.member_name) FROM replay_av HIERARCHIES(replay_h) WHERE replay_h.level_name='LEAF_LEVEL'",
+    "expected": "Leaf"
+  },
+  {
+    "name": "hier_listagg",
+    "sql": "SELECT HIER_LISTAGG(replay_h.member_name) FROM replay_av HIERARCHIES(replay_h) WHERE replay_h.level_name='LEAF_LEVEL'",
+    "expected": "Leaf"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(doc_json, '$.k') FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(seven_json, '$') FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(seven_json, '$', NULL, NULL) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(seven_json, '$', (RETURNING NUMBER)) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(doc_json, JSON_VALUE(doc_json, '$.k')) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(seven_json, '$' RETURNING NUMBER NULL ON EMPTY NULL ON ERROR) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(txt, '$' RETURNING NUMBER) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(txt, '$' AS NUMBER) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(doc_json, '$.k', (RETURNING NUMBER NULL ON ERROR)) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "json_mkmvi",
+    "sql": "SELECT JSON_MKMVI(JSON_TABLE(a.doc_json, '$' COLUMNS (NESTED PATH '$.keys[*]' COLUMNS (keyval ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH)))) FROM replay_scalar a",
+    "expected": null
+  },
+  {
+    "name": "lobnvl",
+    "sql": "SELECT LOBNVL(txt,lob_text) FROM replay_access",
+    "expected": "7"
+  },
+  {
+    "name": "lobnvl",
+    "sql": "SELECT LOBNVL(CAST(NULL AS CHAR(1)),lob_text) FROM replay_access",
+    "expected": "two"
+  },
+  {
+    "name": "optcnvtlab",
+    "sql": "SELECT OPTCNVTLAB('Leaf') FROM replay_scalar",
+    "expected": "Leaf"
+  },
+  {
+    "name": "optterr",
+    "sql": "SELECT OPTTERR() FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "ora_concat_rwkey",
+    "sql": "SELECT ORA_CONCAT_RWKEY(a.rowid,1,1) FROM replay_access a",
+    "expected": null
+  },
+  {
+    "name": "ora_concat_rwkey",
+    "sql": "SELECT ORA_CONCAT_RWKEY(a.rowid,0,a.rowid) FROM replay_access a",
+    "expected": null
+  },
+  {
+    "name": "ora_search_rwkey",
+    "sql": "SELECT ORA_SEARCH_RWKEY(a.rowid,1,1) FROM replay_access a",
+    "expected": null
+  },
+  {
+    "name": "ora_search_rwkey",
+    "sql": "SELECT ORA_SEARCH_RWKEY(a.rowid,0,a.rowid) FROM replay_access a",
+    "expected": null
+  },
+  {
+    "name": "shd$col$map",
+    "sql": "SELECT SHD$COL$MAP(a.rowid,k,1) FROM replay_access a",
+    "expected": null
+  },
+  {
+    "name": "sys_ctxinfopk",
+    "sql": "SELECT SYS_CTXINFOPK('SYSTEM','REPLAY_ACCESS','K',1,k,1,k,1,k,1) FROM replay_access",
+    "expected": null
+  },
+  {
+    "name": "sys_ctxinfopk",
+    "sql": "SELECT SYS_CTXINFOPK('SYSTEM','REPLAY_ACCESS','K',1,1,1,1,1,1,1) FROM replay_access",
+    "expected": null
+  },
+  {
+    "name": "sys_et_blob_to_image",
+    "sql": "SELECT SYS_ET_BLOB_TO_IMAGE(SYS_ET_IMAGE_TO_BLOB(SYS.ANYDATA.ConvertNumber(k)),'SYS','ANYDATA') FROM replay_access",
+    "expected": null
+  },
+  {
+    "name": "sys_extpdtxt",
+    "sql": "SELECT SYS_EXTPDTXT(SYS.ODCIVARCHAR2LIST('K','TXT')) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_extract_binxml",
+    "sql": "SELECT SYS_EXTRACT_BINXML(a.xdoc) FROM replay_scalar a",
+    "expected": null
+  },
+  {
+    "name": "sys_getxtival",
+    "sql": "SELECT SYS_GETXTIVAL(SYS_XMLT_2_SC(a.xdoc)) FROM replay_scalar a",
+    "expected": null
+  },
+  {
+    "name": "sys_op_adt2bin",
+    "sql": "SELECT SYS_OP_ADT2BIN(SYS.ODCINUMBERLIST(k)) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_op_cume_distm",
+    "sql": "SELECT SYS_OP_CUME_DISTM(k) FROM replay_access",
+    "expected": "1"
+  },
+  {
+    "name": "sys_op_dense_rankm",
+    "sql": "SELECT SYS_OP_DENSE_RANKM(k) FROM replay_access",
+    "expected": "1"
+  },
+  {
+    "name": "sys_op_firstm",
+    "sql": "SELECT SYS_OP_FIRSTM(k) FROM replay_access",
+    "expected": "7"
+  },
+  {
+    "name": "sys_op_percent_rankm",
+    "sql": "SELECT SYS_OP_PERCENT_RANKM(k) FROM replay_access",
+    "expected": "0"
+  },
+  {
+    "name": "sys_op_rankm",
+    "sql": "SELECT SYS_OP_RANKM(k) FROM replay_access",
+    "expected": "1"
+  },
+  {
+    "name": "sys_op_pivot",
+    "sql": "SELECT SYS_OP_PIVOT(k,k) FROM replay_access",
+    "expected": "7"
+  },
+  {
+    "name": "sys_row_delta",
+    "sql": "SELECT SYS_ROW_DELTA(k) FROM replay_access",
+    "expected": null
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(k,k,k,k) FROM replay_access",
+    "expected": null
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(k,1,1,k) FROM replay_access",
+    "expected": null
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(k,0,1,k) FROM replay_access",
+    "expected": null
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(k,k,1,1) FROM replay_access",
+    "expected": null
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(k,k,1,k) FROM replay_access",
+    "expected": null
+  },
+  {
+    "name": "sys_op_itr",
+    "sql": "SELECT SYS_OP_ITR(SYS.ANYDATA.ConvertVarchar2(txt),1) FROM replay_access",
+    "expected": "7"
+  },
+  {
+    "name": "sys_op_vector_pos_get",
+    "sql": "SELECT SYS_OP_VECTOR_POS_GET(TO_VECTOR('[4,[1,3],[7,8]]',4,FLOAT32,SPARSE),1) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "sys_op_xpthidx",
+    "sql": "SELECT SYS_OP_XPTHIDX(SYS_XQEXTRACT(xdoc,'/r/a')) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_op_xpthop",
+    "sql": "SELECT SYS_OP_XPTHOP(xdoc,'/r/a/text()') FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "sys_op_xtrowidtoobj",
+    "sql": "SELECT SYS_OP_XTROWIDTOOBJ(a.rowid) FROM replay_access a",
+    "expected": null
+  },
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(table_id,column_id,doc_rid,locval) FROM replay_clob_keys",
+    "expected": "needle",
+    "fixture": "clob"
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQEXTRACT(xdoc,'/r/a/text()')) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(xdoc) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(XMLTYPE('<a>7</a>')) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "sys_xq_asqlcnv",
+    "sql": "SELECT SYS_XQ_ASQLCNV(XMLTYPE('<a>7</a>'),2,1) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "sys_xqerr",
+    "sql": "SELECT SYS_XQERR(xdoc,'fixture',xdoc) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqinsert",
+    "sql": "SELECT SYS_XQINSERT(xdoc,XMLTYPE('<b>8</b>'),'/r') FROM replay_scalar",
+    "expected": "<r><a>7</a><b>8</b></r>"
+  },
+  {
+    "name": "sys_xqreplace",
+    "sql": "SELECT SYS_XQREPLACE(xdoc,'/r/a',XMLTYPE('<a>9</a>')) FROM replay_scalar",
+    "expected": "<r><a>9</a></r>"
+  },
+  {
+    "name": "sys_xqlang",
+    "sql": "SELECT SYS_XQLANG('en') FROM replay_scalar a, XMLTABLE('/r' PASSING a.langdoc COLUMNS node_ref XMLTYPE PATH '.') x",
+    "expected": "1"
+  },
+  {
+    "name": "sys_xqmknoderef",
+    "sql": "SELECT SYS_XQMKNODEREF(xdoc,'/r/a',1,1,1,1) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqryenvpget",
+    "sql": "SELECT SYS_XQRYENVPGET(\"K\") FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqryenvpget",
+    "sql": "SELECT SYS_XQRYENVPGET(k) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqryenvpget",
+    "sql": "SELECT SYS_XQRYENVPGET('k' AS NUMBER) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqryvarget",
+    "sql": "SELECT SYS_XQRYVARGET(\"K\") FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqryvarget",
+    "sql": "SELECT SYS_XQRYVARGET(k) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqryvarget",
+    "sql": "SELECT SYS_XQRYVARGET('k' AS NUMBER) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqseqtypmatch",
+    "sql": "SELECT SYS_XQSEQTYPMATCH(xdoc) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqseqtypmatch",
+    "sql": "SELECT SYS_XQSEQTYPMATCH(XMLTYPE('<a>7</a>')) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqseqtypmatch",
+    "sql": "SELECT SYS_XQSEQTYPMATCH(SYS_XQEXTRACT(xdoc,'/r/a')) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqxform",
+    "sql": "SELECT SYS_XQXFORM(xdoc,'/r/a',XMLTYPE('<a>9</a>')) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "to_time",
+    "sql": "SELECT TO_TIME('12:34:56') FROM replay_scalar",
+    "expected": "12:34:56"
+  },
+  {
+    "name": "to_time",
+    "sql": "SELECT TO_TIME('12:34:56','HH24:MI:SS') FROM replay_scalar",
+    "expected": "12:34:56"
+  },
+  {
+    "name": "to_time_tz",
+    "sql": "SELECT TO_TIME_TZ('12:34:56 +08:00') FROM replay_scalar",
+    "expected": "12:34:56 +08:00"
+  },
+  {
+    "name": "to_time_tz",
+    "sql": "SELECT TO_TIME_TZ('12:34:56 +08:00','HH24:MI:SS TZH:TZM') FROM replay_scalar",
+    "expected": "12:34:56 +08:00"
+  },
+  {
+    "name": "with_expression",
+    "sql": "SELECT WITH_EXPRESSION(k,k+1) FROM replay_access",
+    "expected": "8"
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(GROUPING_ID(k),GROUPING(k),1,k) FROM replay_access GROUP BY ROLLUP(k) HAVING GROUPING(k)=0",
+    "expected": "0"
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(GROUPING_ID(k),GROUPING_ID(k),1,k) FROM replay_access GROUP BY ROLLUP(k) HAVING GROUPING(k)=0",
+    "expected": "0"
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(GROUPING_ID(k),GROUPING(k),1,1) FROM replay_access GROUP BY ROLLUP(k) HAVING GROUPING(k)=0",
+    "expected": "0"
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(GROUPING_ID(k),GROUPING(k),1,k) FROM replay_access GROUP BY ROLLUP(k) HAVING GROUPING(k)=1",
+    "expected": "1"
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(k,1,1,k) FROM replay_access GROUP BY k",
+    "expected": "0"
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(k,k,1,k) FROM replay_access GROUP BY k",
+    "expected": "0"
+  },
+  {
+    "name": "to_time",
+    "sql": "SELECT TO_TIME('12:34:56','HH24:MI:SS','NLS_DATE_LANGUAGE=American') FROM replay_scalar",
+    "expected": "12:34:56"
+  },
+  {
+    "name": "to_time_tz",
+    "sql": "SELECT TO_TIME_TZ('12:34:56 +08:00','HH24:MI:SS TZH:TZM','NLS_DATE_LANGUAGE=American') FROM replay_scalar",
+    "expected": "12:34:56 +08:00"
+  },
+  {
+    "name": "sys_xqseqtypmatch",
+    "sql": "SELECT SYS_XQSEQTYPMATCH(XMLQUERY('/r/a' PASSING xdoc RETURNING CONTENT)) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xqseqtypmatch",
+    "sql": "SELECT SYS_XQSEQTYPMATCH(XMLQUERY('xs:integer(7)' PASSING xdoc RETURNING CONTENT)) FROM replay_scalar",
+    "expected": null
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(XMLQUERY('xs:integer(7)' PASSING xdoc RETURNING CONTENT)) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(XMLQUERY('xs:string(/r/a)' PASSING xdoc RETURNING CONTENT)) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "sys_xq_asqlcnv",
+    "sql": "SELECT SYS_XQ_ASQLCNV(XMLQUERY('xs:integer(7)' PASSING xdoc RETURNING CONTENT),2,1) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(doc_json, '$.k' RETURNING NUMBER) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(seven_json, '$' RETURNING NUMBER ERROR ON ERROR) FROM replay_scalar",
+    "expected": "7"
+  },
+  {
+    "name": "array_agg",
+    "sql": "SELECT ARRAY_AGG(k,1) FROM replay_access",
+    "expected": "[7]"
+  },
+  {
+    "name": "array_compare",
+    "sql": "SELECT ARRAY_COMPARE(nums,tailval) FROM replay_scalar",
+    "expected": "-1"
+  },
+  {
+    "name": "array_contains",
+    "sql": "SELECT ARRAY_CONTAINS(nums,two_json) FROM replay_scalar",
+    "expected": "True"
+  },
+  {
+    "name": "array_position",
+    "sql": "SELECT ARRAY_POSITION(nums,two_json) FROM replay_scalar",
+    "expected": "1"
+  },
+  {
+    "name": "array_prepend",
+    "sql": "SELECT ARRAY_PREPEND(three_json,nums) FROM replay_scalar",
+    "expected": "[3,1,2]"
+  },
+  {
+    "name": "array_sort",
+    "sql": "SELECT ARRAY_SORT(JSON('[3,1,2]')) FROM replay_scalar",
+    "expected": "[1,2,3]"
+  },
+  {
+    "name": "array_to_object",
+    "sql": "SELECT ARRAY_TO_OBJECT(JSON('[[\"k\",7]]')) FROM replay_scalar",
+    "expected": "{\"k\":7}"
+  },
+  {
+    "name": "array_construct_compact",
+    "sql": "SELECT ARRAY_CONSTRUCT_COMPACT(k,NULL,k) FROM replay_scalar",
+    "expected": "[7,7]"
+  },
+  {
+    "name": "array_to_string",
+    "sql": "SELECT ARRAY_TO_STRING(JSON('[1,2]'),',') FROM replay_scalar",
+    "expected": "1,2"
+  }
+]

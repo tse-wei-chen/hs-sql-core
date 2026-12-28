@@ -342,6 +342,45 @@ public sealed class CoreNativeInventoryFixtureTests
         Assert.Throws<SqlCompilationException>(() => CompilePredicate("SELECT COUNT(*) FROM samples GROUP BY ROLLUP(v,k)"));
     }
 
+    [Theory]
+    [InlineData("ORA_IS_COLUMN_AUTHORIZED(t.k)", "ORA_IS_COLUMN_AUTHORIZED(\"T\".\"K\")")]
+    [InlineData("ORA_IS_COLUMN_AUTHORIZED(k,'SELECT')", "ORA_IS_COLUMN_AUTHORIZED(\"K\", 'SELECT')")]
+    [InlineData("ORA_CHECK_DATA_PRIVILEGE(t,'SELECT')", "ORA_CHECK_DATA_PRIVILEGE(\"T\", 'SELECT')")]
+    [InlineData("ORA_CHECK_DATA_PRIVILEGE(t,'SELECT',k)", "ORA_CHECK_DATA_PRIVILEGE(\"T\", 'SELECT', \"K\")")]
+    public void OracleDeepSecRequiresExplicitVersionAndAuthorization(string expression, string sql)
+    {
+        const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
+        var settings = new Dictionary<string,string> { ["NATIVE_" + expression.Split('(')[0]] = "1" };
+        CompiledSqlCommand Compile(Version v)
+        {
+            var profile = new SqlProviderCapabilityProfile(oracle,v,null,null,settings);
+            return SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery($"SELECT {expression} FROM samples t",oracle,profile),
+                oracle,new SqlPlanValidationContext("access"),new SqlExecutionPlanPolicy(),profile);
+        }
+        Assert.Throws<SqlCompilationException>(() => Compile(new Version(23,26,3)));
+        settings["ORACLE_DEEP_SEC"]="1";
+        Assert.Throws<SqlCompilationException>(() => Compile(new Version(23,26,1)));
+        var query=Compile(new Version(23,26,3));
+        Assert.Contains(sql,query.Sql);
+        Assert.Empty(query.Parameters);
+    }
+
+    [Theory]
+    [InlineData("ORA_IS_COLUMN_AUTHORIZED(t.k+1)")]
+    [InlineData("ORA_IS_COLUMN_AUTHORIZED(k,priv)")]
+    [InlineData("ORA_IS_COLUMN_AUTHORIZED(k,'DELETE')")]
+    [InlineData("ORA_CHECK_DATA_PRIVILEGE('t','SELECT')")]
+    [InlineData("ORA_CHECK_DATA_PRIVILEGE(t,'SELECT','k')")]
+    public void OracleDeepSecRejectsExpressionsAndNonSelectPrivileges(string expression)
+    {
+        const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
+        var profile = new SqlProviderCapabilityProfile(oracle,new Version(23,26,3),null,null,
+            new Dictionary<string,string> { ["NATIVE_" + expression.Split('(')[0]]="1", ["ORACLE_DEEP_SEC"]="1" });
+        var input=SqlDocument.ParseQuery($"SELECT {expression} FROM samples t",oracle,profile);
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(input,oracle,
+            new SqlPlanValidationContext("access"),new SqlExecutionPlanPolicy(),profile));
+    }
+
     [Fact]
     public void OracleNativeTextSearchKeepsTheUnlabelledFormAndBindsTheTerm()
     {

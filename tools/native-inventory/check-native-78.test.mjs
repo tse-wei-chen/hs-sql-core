@@ -49,3 +49,19 @@ test('native scalar proof requires a pinned result on the right database without
   rows[i].observation={error:'ORA-00942: missing fixture',count:0,value:null,type:null}
   assert.throws(()=>run())
 })
+
+test('the XMLIndex incident remains visible and any new internal error fails comparison',()=>{
+  const rows=sample()
+  const result=native78(report,rows)
+  const name='sys_xmllocator_getsval'
+  const item=result.cases.find(c=>c.name===name)
+  assert.equal(item.priorIncident.run,52223572754)
+  assert.equal(item.priorIncident.error,'ORA-00600 [16608]')
+  assert(!values.some(v=>v.sql===item.priorIncident.sql))
+  assert.equal(item.observations.length,11)
+  assert.equal(item.proof,undefined)
+  assert.equal(result.remaining,78)
+  const current=rows.find(r=>r.name===name)
+  current.observation.error='ORA-00600: internal error code'
+  assert.throws(()=>native78(report,rows),/sys_xmllocator_getsval .*ORA-00600/)
+})

@@ -3,6 +3,7 @@ import {review89,attachPublic} from "./check-followup.mjs"
 import {attachOracleResults,attachPg74,attachRotations,nativeResults,recoveryReport} from './check-native-execution.mjs'
 import {checkRecovery,summarizeChecks,plans} from './check-recovery.mjs'
 import {checkReplay,attachEvidence,summarizeReplay,attachSqliteBuild} from './check-replay.mjs'
+import {attachForms} from './check-oracle-forms.mjs'
 import {native78} from './check-native-78.mjs'
 import {appendFileSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -233,8 +234,13 @@ const direct=native88(remaining,checkedRows,read('artifacts/ci-live/live-OracleA
 writeFileSync(out+'native-88.json',JSON.stringify(direct,null,2)+'\n')
 console.log('cd3424b cohort',direct.executed-direct.nullChecks,'scalar,',direct.nullChecks,'null only,',direct.ddl,'DDL,',direct.unresolved,'unresolved')
 const strict=native78(direct,read('artifacts/ci-live/live-Oracle/Oracle.values.jsonl'))
+attachForms(strict,read('artifacts/ci-live/live-Oracle/Oracle.forms.jsonl'),
+  read('artifacts/ci-live/live-OracleArrays/Oracle.forms.jsonl'))
 writeFileSync(out+'native-78.json',JSON.stringify(strict,null,2)+'\n')
-const result='Native SQL on the 93fa2be cohort — '+strict.passed+' of '+strict.total+' verified, '+strict.remaining+' remaining.'
+const result='Native SQL on the 93fa2be cohort — '+strict.passed+' of '+strict.total+' verified, '+strict.remaining+' remaining.'+
+  '\n\n'+strict.formRuns.map(r=>'Oracle '+r.version+' paired-release suite — '+r.executed+' direct queries, '+
+    r.blocked+' blocked, '+r.passed+' of 75 names verified.').join('\n\n')+
+  '\n\nOne unsafe SYS_XMLLOCATOR_GETSVAL call from run 52223572754 was not repeated (ORA-00600 [16608]).'
 console.log(result)
 if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+result+'\n\nOnly direct non-null scalar results count. See `native-78.json` for each query and server response.\n')

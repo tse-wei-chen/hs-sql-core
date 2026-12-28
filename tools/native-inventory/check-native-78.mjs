@@ -2,6 +2,12 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
 export const values = JSON.parse(readFileSync(new URL('./oracle-values.json',import.meta.url)))
+// Retain the failed call as history. Never synthesize a current observation.
+const priorIncident = Object.freeze({
+  sql:'SELECT SYS_XMLLOCATOR_GETSVAL(index_id,column_id,doc_rid,locval) FROM replay_xml_keys',
+  version:'23.26.3.0.0',error:'ORA-00600 [16608]',run:52223572754
+})
+
 // Freeze names independently of the candidate list and the current outcomes.
 const names = `
 array_agg array_append array_cat array_compact array_compare array_construct
@@ -38,6 +44,7 @@ export function native78(report, observations) {
       else assert.match(version,/^17\.12(?: |$)/)
       assert(attempts.length>0,name)
       const item = {provider,name,version,attempts,otherRelease,observations:[]}
+      if (name==='sys_xmllocator_getsval') item.priorIncident=priorIncident
       if (name==='json_mkmvi') {
         assert.equal(status,'ExecutedDDL')
         item.index=nativeExecution
@@ -49,6 +56,7 @@ export function native78(report, observations) {
     }
   }
   assert.equal(new Set(cases.map(c=>c.provider+'.'+c.name)).size,78)
+  assert(!values.some(v=>v.sql===priorIncident.sql),'Unsafe XMLIndex locator query')
   assert.equal(observations.length,values.length)
   assert.equal(new Set(values.map(x=>x.sql)).size,values.length)
   for (const [i,{name,sql,expected}] of values.entries()) {
@@ -62,7 +70,7 @@ export function native78(report, observations) {
     assert(Number.isSafeInteger(count) && count>=0,name)
     if (error!==null) {
       assert.match(error,/^ORA-\d+:/)
-      assert.doesNotMatch(error,/^ORA-(?:00600|03113|03114|01013|07445|00942|04063):/)
+      assert.doesNotMatch(error,/^ORA-(?:00600|03113|03114|01013|07445|00942|04063):/,name+' '+sql+' '+error)
       assert(count===0 && value===null && type===null,name)
     } else {
       assert(typeof type==='string' && type && (value===null || typeof value==='string'),name)

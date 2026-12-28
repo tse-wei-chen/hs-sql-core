@@ -242,6 +242,21 @@ module internal InventoryCalls =
             | null -> false
             | v -> v.Major = 23 && v.Minor = 26
 
+    // Access predicates have optional operands. Keep the original scalar
+    // inventory probes on their old arities unless the host attests Deep Sec.
+    let accessCounts = function
+        | "ORA_IS_COLUMN_AUTHORIZED" -> [1; 2]
+        | "ORA_CHECK_DATA_PRIVILEGE" -> [2; 3]
+        | _ -> []
+
+    let usesDeepSec (profile: SqlProviderCapabilityProfile | null) =
+        if not (oracle2326 profile) then false
+        else
+            let p = nonNull profile
+            match p.ServerVersion with
+            | null -> false
+            | v -> v.Build >= 2 && p.GetSessionSetting("ORACLE_DEEP_SEC") = "1"
+
     let keyVectorCounts = function
         | "SYS_OP_KEY_VECTOR_CREATE" -> [3; 4]
         | "SYS_OP_KEY_VECTOR_USE" | "SYS_OP_KEY_VECTOR_SUCCEEDED" -> [2]
@@ -255,6 +270,9 @@ module internal InventoryCalls =
 
     let targetCounts provider name counts (profile: SqlProviderCapabilityProfile | null) =
         if provider <> SqlAgentToolType.Oracle then counts
+        elif not (accessCounts name).IsEmpty then
+            if usesDeepSec profile then accessCounts name
+            else originalCounts[(provider, name)]
         elif not (jsonArrayCounts name).IsEmpty then
             if usesJsonArrays profile then jsonArrayCounts name
             else originalCounts[(provider, name)]
@@ -271,7 +289,7 @@ module internal InventoryCalls =
               for name in names.Split(' ') do
                   match provider, reviewedOracleCount name with
                   | SqlAgentToolType.Oracle, Some n -> yield provider, name, List.sort (n :: counts)
-                  | SqlAgentToolType.Oracle, None -> yield provider, name, (counts @ jsonArrayCounts name @ keyVectorCounts name |> List.distinct |> List.sort)
+                  | SqlAgentToolType.Oracle, None -> yield provider, name, (counts @ jsonArrayCounts name @ keyVectorCounts name @ accessCounts name |> List.distinct |> List.sort)
                   | _ -> yield provider, name, counts ]
 
     let private bySource =
@@ -318,6 +336,7 @@ module internal InventoryCalls =
                 | "LOBNVL" | "SYS_EXTRACT_BINXML" | "SYS_OP_ADT2BIN" | "SYS_OP_VECTOR_POS_GET"
                 | "SYS_OP_XPTHIDX" | "SYS_OP_XPTHOP" | "SYS_XQ_ASQLCNV" ->
                     name + " is unimplemented on Oracle 23.26 (ORA-03001)."
+                | "ORA_IS_COLUMN_AUTHORIZED" | "ORA_CHECK_DATA_PRIVILEGE" when usesDeepSec profile -> null
                 | "TO_TIME" | "TO_TIME_TZ" | "OPTCNVTLAB" | "OPTTERR" | "ORA_IS_COLUMN_AUTHORIZED" ->
                     name + " is not a resolvable scalar on Oracle 23.26 (ORA-00904)."
                 | "SYS_PLSQL_COUNT" | "SYS_PLSQL_CPU" | "SYS_PLSQL_IO" ->

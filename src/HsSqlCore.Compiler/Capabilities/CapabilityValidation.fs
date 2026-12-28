@@ -478,6 +478,19 @@ module internal RewriteCapabilityValidation =
                                 | _, [_; Literal(ScalarValue.Text _); _] -> null
                                 | _, [_; Literal(ScalarValue.Text _); _; Literal(ScalarValue.Integer n)] when n = 1L || n = 2L -> null
                                 | _ -> original + " requires a literal path and an optional literal label 1 or 2."
+                            | null when provider = SqlAgentToolType.Oracle && InventoryCalls.usesDeepSec targetProfile
+                                        && not (InventoryCalls.accessCounts original).IsEmpty ->
+                                // Table aliases and column references cannot be replaced by data expressions.
+                                let reference = function
+                                    | Column _ | BoundColumn _ -> true
+                                    | _ -> false
+                                match original, List.map Expr.unspan call.Arguments with
+                                | "ORA_IS_COLUMN_AUTHORIZED", [col]
+                                | "ORA_IS_COLUMN_AUTHORIZED", [col; Literal(ScalarValue.Text "SELECT")] when reference col -> null
+                                | "ORA_CHECK_DATA_PRIVILEGE", [obj; Literal(ScalarValue.Text "SELECT")] when reference obj -> null
+                                | "ORA_CHECK_DATA_PRIVILEGE", [obj; Literal(ScalarValue.Text "SELECT"); col]
+                                    when reference obj && reference col -> null
+                                | _ -> original + " requires direct references and the SELECT privilege."
                             | null when not (InventoryCalls.keyVectorCounts original).IsEmpty && InventoryCalls.oracle2326 targetProfile ->
                                 match call.Arguments with
                                 | id::_ ->
