@@ -182,7 +182,17 @@ The 27 unimplemented Oracle array calls use identical SQL in 23.26.3 and
 A change from ORA-40569 requires reviewing the new result on that release.
 
 The [direct projections](../../tools/native-inventory/oracle-execution.json)
-check the following results on Oracle Free 23.26.3.
+check the following results on Oracle Free 23.26.3. Each `verifyQuery` array
+names the operations explicitly enabled for compiling the entire statement.
+The live job executes the resulting command with its parameters and records
+it in `Oracle.queries.jsonl`. The comparison checks the count of each native
+call, server release, single row and exact scalar against the direct query.
+
+For key vectors the modeled form uses literal ID 1, one column per key clause
+and an identical GROUP BY expression for each projected key. A payload
+requires LOAD KEYS and slot 0 of type NUMBER. The original column-only
+diagnostics remain rejected on 23.26. JSON search paths and the labels 1
+and 2 are literals. Search terms and XML timestamp input remain parameters.
 
 * `JSON_CHECK(jval,)` uses a stored JSON object with the options slot empty.
   `JSON_COMPARE(arr,arr2,(STRICT))` checks ascending, equal and descending
@@ -246,7 +256,7 @@ describe the explicit profile only.
 
 The bundled build must still reject the ten missing names. A separate [test shell](../../tools/native-inventory/build-sqlite-optional.sh) is built from the pinned SQLite 3.46.0 source revision with debug, offset, unknown-function and user-authentication options. Internal test functions are enabled only on that shell. The runner executes the [compiler projections](../../tools/native-inventory/sqlite-optional.json) on a fixed one-row database, checks the source identifier, row count and values, and records them in `Sqlite.optional.json`. The user-authentication fixture checks the result length on synthetic data. The shell is discarded at the end of the job. These ten results and the separate SOUNDEX check are grouped under `AlternateBuild`.
 
-## Opt-in compiler coverage (2026-12-27.4)
+## Opt-in compiler coverage (2026-12-28.1)
 
 The 834 provider/name pairs in the historical queue have an experimental opt-in native call path.
 For example, a PostgreSQL target profile with session setting

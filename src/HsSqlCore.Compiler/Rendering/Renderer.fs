@@ -967,6 +967,55 @@ module internal RewriteRenderer =
             "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
         | Oracle, name, args when ctx.TargetRuntime = OracleRuntime true && not (InventoryCalls.jsonArrayCounts name).IsEmpty ->
             OracleJsonArrays.render ctx render name args
+        | Oracle, "JSON_CHECK", [value] ->
+            "JSON_CHECK(" + render value + ",)"
+        | Oracle, "JSON_COMPARE", [left; right; options] ->
+            match Expr.unspan options with
+            | Literal(ScalarValue.Text "STRICT") ->
+                "JSON_COMPARE(" + render left + ", " + render right + ", (STRICT))"
+            | _ -> fail "JSON_COMPARE requires (STRICT) as its options clause."
+        | Oracle, "JSON_TEXTCONTAINS2", [value; path; term; label] ->
+            match Expr.unspan path, Expr.unspan label with
+            | Literal(ScalarValue.Text text), Literal(ScalarValue.Integer n) when n = 1L || n = 2L ->
+                "JSON_TEXTCONTAINS2(" + render value + ", " + quoteSqlLiteral ctx text + ", "
+                + render term + ", " + n.ToString(Globalization.CultureInfo.InvariantCulture) + ")"
+            | Literal _, _ | _, Literal _ -> fail "JSON_TEXTCONTAINS2 requires a literal path and label 1 or 2."
+            | _ -> original + "(" + joinDocuments ctx ", " (List.map render call.Arguments) + ")"
+        | Oracle, "SYS_XMLCONV", [value; a; b; c; d; e] ->
+            let flag expr =
+                match Expr.unspan expr with
+                | Literal(ScalarValue.Integer n) -> n
+                | _ -> fail "SYS_XMLCONV requires literal timestamp conversion flags."
+            let flags = [a; b; c; d; e] |> List.map flag
+            if flags <> [3L;8L;0L;0L;181L] then fail "Unsupported SYS_XMLCONV conversion flags."
+            "SYS_XMLCONV(" + render value + ", 3, 8, 0, 0, 181)"
+        | Oracle, name, id::keys when not (InventoryCalls.keyVectorCounts name).IsEmpty ->
+            let column expr =
+                match Expr.unspan expr with
+                | Column _ | BoundColumn _ -> render expr
+                | _ -> fail "Key vector clauses require column references."
+            match Expr.unspan id, name, keys with
+            | Literal(ScalarValue.Integer 1L), "SYS_OP_KEY_VECTOR_CREATE", joinKey::groupKey::load ->
+                let prefix = "SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (" + column joinKey
+                             + ") GROUPING KEYS (" + column groupKey + ")"
+                match load with
+                | [] -> prefix
+                | [key] -> prefix + " LOAD KEYS (" + column key + ")"
+                | _ -> fail "Expected at most one load key."
+            | Literal(ScalarValue.Integer 1L), "SYS_OP_KEY_VECTOR_USE", [key] ->
+                "SYS_OP_KEY_VECTOR_USE(1) INNER JOIN KEYS (" + column key + ")"
+            | Literal(ScalarValue.Integer 1L), "SYS_OP_KEY_VECTOR_PAYLOAD", [key; slot] ->
+                match Expr.unspan slot with
+                | Literal(ScalarValue.Integer 0L) ->
+                    "SYS_OP_KEY_VECTOR_PAYLOAD(1) JOIN KEYS (" + column key + ") LOAD (0 NUMBER)"
+                | _ -> fail "Invalid key vector payload slot."
+            | Literal(ScalarValue.Integer 1L), "SYS_OP_KEY_VECTOR_SUCCEEDED", [flag] ->
+                match Expr.unspan flag with
+                | Literal(ScalarValue.Integer 1L) -> doc ctx "SYS_OP_KEY_VECTOR_SUCCEEDED(1, 1)"
+                | _ -> fail "Invalid key vector status flag."
+            | (Column _ | BoundColumn _), _, _ ->
+                original + "(" + joinDocuments ctx ", " (List.map column call.Arguments) + ")"
+            | _ -> fail ("Unsupported " + name + " key vector clause.")
         | Oracle, "SYS_XQ_ATOMCNVCHK", [value; typeCode; mode] ->
             // Oracle 23.26 rejects even a CHAR(1) column with literal flags.
             // Admit only a single quoted ASCII digit for this literal form.

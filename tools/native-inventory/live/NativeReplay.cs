@@ -463,10 +463,15 @@ internal static class NativeReplay
                                 !entry.Detail.Contains($"argument counts {arity}.", StringComparison.Ordinal))
                                 throw new InvalidDataException("Wrong verified arity " + name);
                         }
+                        else if (provider == "Oracle" && name.StartsWith("sys_op_key_vector_",StringComparison.Ordinal))
+                        {
+                            if (entry.Status != SqlCapabilityStatus.Supported || !entry.Detail.Contains("grouped key vector"))
+                                throw new InvalidDataException("Missing key vector grammar " + name);
+                        }
                         else if (entry.Status != SqlCapabilityStatus.Rejected)
                             throw new InvalidDataException("Unexpected native capability " + name);
                         try { Compile(profile); }
-                        catch (SqlCompilationException ex) { targetRejection = plan.VerifiedArity == null ? entry.Detail : ex.Message; }
+                        catch (SqlCompilationException ex) { targetRejection = entry.Status == SqlCapabilityStatus.Rejected ? entry.Detail : ex.Message; }
                         if (targetRejection == null) throw new InvalidDataException("Missing target rejection " + name);
                         if (provider == "Sqlite") settings["SQLITE_SOUNDEX"] = "1";
                         profile = new SqlProviderCapabilityProfile(dialect, null, null, null, settings);
@@ -684,6 +689,7 @@ internal static class NativeReplay
             await Setup("CREATE VIEW replay_atom AS SELECT CAST('7' AS CHAR(1)) atomval FROM dual");
             await OracleIndexReplay.Run(db);
             await OracleExecution.Run(db);
+            await Followup89.NativeQueries(db, release);
             await Setup("""
                 CREATE VIEW replay_members AS
                   SELECT replay_h.member_name memberval, replay_h.hier_order sortval

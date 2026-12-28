@@ -1,5 +1,32 @@
 import assert from 'node:assert/strict'
 import {followup} from './check-followup.mjs'
+import {projections} from './check-native-execution.mjs'
+
+export function attachNativeQueries(rows,queries) {
+  const expected=Object.keys(projections).filter(name=>projections[name].verifyQuery)
+  assert.deepEqual(queries.map(q=>q.name).sort(),expected.sort())
+  const failures=[]
+  for (const {name,input,sql,version,observation} of queries) {
+    const direct=rows.find(r=>r.provider==='Oracle' && r.name===name)?.nativeExecution
+    const plan=projections[name]
+    assert(direct && direct.version===version && input===direct.sql && input===plan.sql,name)
+    const {error,count,value}=observation
+    if (error!==null || count!==1 || value!==plan.value || value!==direct.value) {
+      failures.push(name+' '+JSON.stringify(observation))
+      continue
+    }
+    assert(sql.startsWith('SELECT ') && !/;|--|\/\*|CORE_INVENTORY_/i.test(sql),name)
+    assert(plan.verifyQuery.includes(name.toUpperCase()))
+    const calls=text=>text.replace(/'(?:''|[^'])*'/g,'').match(/[a-z_][a-z0-9_$]*(?=\()/gi)??[]
+    const names=calls(sql)
+    for (const fn of plan.verifyQuery) {
+      const required=calls(input).filter(k=>k===fn).length
+      assert(required>0 && names.filter(k=>k===fn).length===required,name+' changed native call '+fn)
+    }
+    direct.compiledQuery={input,sql,count,value}
+  }
+  assert.equal(failures.length,0,'Oracle compiled native queries failed\n'+failures.join('\n'))
+}
 
 // A successful scalar substitute or the pre-existing dotted-path index
 // cannot attest this DDL. Require an explicit invocation and DML evidence.

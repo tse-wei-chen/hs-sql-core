@@ -1,4 +1,4 @@
-import {attachMultivalueIndex,native88} from './check-native-88.mjs'
+import {attachNativeQueries,attachMultivalueIndex,native88} from './check-native-88.mjs'
 import {review89,attachPublic} from "./check-followup.mjs"
 import {attachOracleResults,attachPg74,attachRotations,nativeResults,recoveryReport} from './check-native-execution.mjs'
 import {checkRecovery,summarizeChecks,plans} from './check-recovery.mjs'
@@ -198,6 +198,7 @@ for (const [provider, snapshot] of Object.entries(baseline.providers)) {
   const observations = read('artifacts/ci-live/live-'+provider+'/'+provider+'.recovery.jsonl')
   recoverySummary[provider] = checkRecovery(provider,replayFixtures[provider],rows,observations)
   if (provider==='Oracle') attachOracleResults(rows,read('artifacts/ci-live/live-Oracle/Oracle.execution.jsonl'))
+  if (provider==='Oracle') attachNativeQueries(rows,read('artifacts/ci-live/live-Oracle/Oracle.queries.jsonl'))
   if (provider==='Oracle') attachMultivalueIndex(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Oracle/Oracle.mvi.json')))
   if (provider==='Postgres') attachPg74(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Postgres/Postgres.acl.json')))
   if (provider==='Firebird') attachRotations(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Firebird/Firebird.rotations.json')))

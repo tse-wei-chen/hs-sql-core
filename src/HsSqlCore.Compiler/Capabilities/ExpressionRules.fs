@@ -170,13 +170,16 @@ module internal InventoryCalls =
             Oracle, [2; 3], "SYS_DM_RXFORM_LAB SYS_FNREPLACE TO_TIME"
             Oracle, [2; 3], "XMLPATCH TO_TIME_TZ"
             Oracle, [1; 2; 3], "XMLISVALID"
-            Oracle, [5], "DATAOBJ_TO_MAT_PARTITION DATAOBJ_TO_PARTITION SYS_DM_RXFORM_CHR SYS_DM_RXFORM_NUM SYS_XMLCONV"
+            Oracle, [5], "DATAOBJ_TO_MAT_PARTITION DATAOBJ_TO_PARTITION SYS_DM_RXFORM_CHR SYS_DM_RXFORM_NUM"
             Oracle, [2; 4], "FISCAL_ADD_DAYS FISCAL_ADD_MONTHS FISCAL_ADD_QUARTERS FISCAL_ADD_WEEKS FISCAL_ADD_YEARS"
             Oracle, [1; 4], "FISCAL_DAY FISCAL_DAY_OF_WEEK FISCAL_MONTH"
-            Oracle, [4], "GET_MVISPEC GET_MVISPECS JSON_CAST JSON_CHECK"
+            Oracle, [4], "GET_MVISPEC GET_MVISPECS JSON_CAST"
+            Oracle, [1; 4], "JSON_CHECK"
+            Oracle, [2; 3; 4], "JSON_COMPARE"
+            Oracle, [5; 6], "SYS_XMLCONV"
             Oracle, [1; 4], "FISCAL_MONTH_OF_YEAR FISCAL_QUARTER FISCAL_WEEK FISCAL_YEAR"
             Oracle, [4], "JSON_COMMAND JSON_EXECUTE JSON_MKMVI"
-            Oracle, [2; 4], "JSON_COMPARE JSON_DIFF JSON_OBJECT JSON_OBJECTAGG"
+            Oracle, [2; 4], "JSON_DIFF JSON_OBJECT JSON_OBJECTAGG"
             Oracle, [2; 4], "JSON_EXISTS"
             Oracle, [4], "JSON_TEXTCONTAINS2 JSON_TRANSFORM"
             Oracle, [2; 4], "JSON_PATCH"
@@ -230,6 +233,19 @@ module internal InventoryCalls =
             | null -> false
             | v -> v.Major = 23 && v.Minor = 26 && p.GetSessionSetting("ORACLE_JSON_ARRAY_COMPAT") = "1"
 
+    let oracle2326 (profile: SqlProviderCapabilityProfile | null) =
+        if isNull profile then false
+        else
+            match (nonNull profile).ServerVersion with
+            | null -> false
+            | v -> v.Major = 23 && v.Minor = 26
+
+    let keyVectorCounts = function
+        | "SYS_OP_KEY_VECTOR_CREATE" -> [3; 4]
+        | "SYS_OP_KEY_VECTOR_USE" | "SYS_OP_KEY_VECTOR_SUCCEEDED" -> [2]
+        | "SYS_OP_KEY_VECTOR_PAYLOAD" -> [3]
+        | _ -> []
+
     let private originalCounts =
         [ for provider, counts, names in groups do
               for name in names.Split(' ') do
@@ -244,6 +260,7 @@ module internal InventoryCalls =
         else
             match (nonNull profile).ServerVersion, reviewedOracleCount name with
             | null, _ -> counts
+            | v, _ when v.Major = 23 && v.Minor = 26 && not (keyVectorCounts name).IsEmpty -> keyVectorCounts name
             | v, Some count when v.Major = 23 && v.Minor = 26 -> [count]
             | _ -> counts
 
@@ -252,7 +269,7 @@ module internal InventoryCalls =
               for name in names.Split(' ') do
                   match provider, reviewedOracleCount name with
                   | SqlAgentToolType.Oracle, Some n -> yield provider, name, List.sort (n :: counts)
-                  | SqlAgentToolType.Oracle, None -> yield provider, name, (counts @ jsonArrayCounts name |> List.distinct |> List.sort)
+                  | SqlAgentToolType.Oracle, None -> yield provider, name, (counts @ jsonArrayCounts name @ keyVectorCounts name |> List.distinct |> List.sort)
                   | _ -> yield provider, name, counts ]
 
     let private bySource =
@@ -313,7 +330,6 @@ module internal InventoryCalls =
                 | "JSON_MKMVI" | "JSON_COMMAND" | "JSON_EXECUTE" | "SYS_CTXINFOPK"
                 | "ORA_CONCAT_RWKEY" | "ORA_SEARCH_RWKEY" | "SHD$COL$MAP"
                 | "ORA_END_USER_CONTEXT" | "ORA_CHECK_DATA_PRIVILEGE" | "SYS_GET_ACLIDS" | "SYS_GET_COL_ACLIDS"
-                | "SYS_OP_KEY_VECTOR_SUCCEEDED" | "SYS_OP_KEY_VECTOR_CREATE" | "SYS_OP_KEY_VECTOR_PAYLOAD" | "SYS_OP_KEY_VECTOR_USE"
                 | "SYS_XQRYENVPGET" | "SYS_XQRYVARGET" | "SYS_XQFTCONTAIN" | "SYS_XMLLOCATOR_GETSVAL" | "SYS_XMLNODEID_GETPTRID"
                 | "SYS_ET_BLOB_TO_IMAGE" | "WITH_EXPRESSION" ->
                     name + " has no verified standalone signature for the modeled Oracle 23.26 arity."

@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-27.4"
+    static member Version = "2026-12-28.1"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -49,6 +49,8 @@ type SqlCapabilityMatrix private () =
                 let detail =
                     if owner = SqlAgentToolType.Oracle && InventoryCalls.usesJsonArrays profile && not (InventoryCalls.jsonArrayCounts name).IsEmpty then
                         "Oracle SQL/JSON numeric array translation for " + name + " with argument counts " + arities + "."
+                    elif owner = SqlAgentToolType.Oracle && not (InventoryCalls.keyVectorCounts name).IsEmpty then
+                        "Oracle grouped key vector " + name + " requires its native key clauses and vector ID 1."
                     else "Native-only " + name + " with argument counts " + arities + ". Offline shape only."
                 yield entry ("function." + name.ToLowerInvariant()) detail (InventoryCalls.targetError provider name profile)
         for name in NativeFunctionRules.contracts.Keys |> Seq.filter (InventoryCalls.contains provider >> not) do

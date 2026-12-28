@@ -27,11 +27,17 @@
   },
   "json_check": {
     "sql": "SELECT CASE WHEN JSON_CHECK(jval,) THEN 1 ELSE 0 END FROM replay_physical",
-    "value": "1"
+    "value": "1",
+    "verifyQuery": [
+      "JSON_CHECK"
+    ]
   },
   "json_compare": {
     "sql": "SELECT JSON_COMPARE(arr,arr2,(STRICT)) || '/' || JSON_COMPARE(arr,arr,(STRICT)) || '/' || JSON_COMPARE(arr2,arr,(STRICT)) FROM replay_objects",
-    "value": "-1/0/1"
+    "value": "-1/0/1",
+    "verifyQuery": [
+      "JSON_COMPARE"
+    ]
   },
   "json_projectpaths": {
     "sql": "SELECT JSON_VALUE(JSON_PROJECTPATHS(arr,JSON('{}')),'$[1]' RETURNING NUMBER) FROM replay_objects",
@@ -39,7 +45,10 @@
   },
   "json_textcontains2": {
     "sql": "SELECT (SELECT COUNT(*) FROM replay_physical WHERE JSON_TEXTCONTAINS2(jval,'$.a','abc',1)>0) || '/' || (SELECT COUNT(*) FROM replay_physical WHERE JSON_TEXTCONTAINS2(jval,'$.a','missingword',2)>0) FROM dual",
-    "value": "1/0"
+    "value": "1/0",
+    "verifyQuery": [
+      "JSON_TEXTCONTAINS2"
+    ]
   },
   "merge$actions": {
     "sql": "SELECT MERGE$ACTIONS(ival,jval) FROM replay_inputs",
@@ -198,19 +207,36 @@
   },
   "sys_op_key_vector_create": {
     "sql": "SELECT SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (k) GROUPING KEYS (k) FROM replay_partition GROUP BY SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (k) GROUPING KEYS (k)",
-    "value": "0"
+    "value": "0",
+    "verifyQuery": [
+      "SYS_OP_KEY_VECTOR_CREATE"
+    ]
   },
   "sys_op_key_vector_payload": {
     "sql": "SELECT f.payload FROM (SELECT SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (k) GROUPING KEYS (k) LOAD KEYS (k) AS kv FROM replay_partition GROUP BY SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (k) GROUPING KEYS (k) LOAD KEYS (k)) d JOIN (SELECT SYS_OP_KEY_VECTOR_USE(1) INNER JOIN KEYS (k) AS kv, SYS_OP_KEY_VECTOR_PAYLOAD(1) JOIN KEYS (k) LOAD (0 NUMBER) AS payload FROM replay_partition GROUP BY SYS_OP_KEY_VECTOR_USE(1) INNER JOIN KEYS (k), SYS_OP_KEY_VECTOR_PAYLOAD(1) JOIN KEYS (k) LOAD (0 NUMBER)) f ON d.kv=f.kv",
-    "value": "7"
+    "value": "7",
+    "verifyQuery": [
+      "SYS_OP_KEY_VECTOR_CREATE",
+      "SYS_OP_KEY_VECTOR_PAYLOAD",
+      "SYS_OP_KEY_VECTOR_USE"
+    ]
   },
   "sys_op_key_vector_succeeded": {
     "sql": "SELECT d.kv || '/' || f.kv || '/' || RAWTOHEX(d.ok) FROM (SELECT SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (k) GROUPING KEYS (k) AS kv,SYS_OP_KEY_VECTOR_SUCCEEDED(1,1) AS ok FROM replay_partition GROUP BY SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (k) GROUPING KEYS (k)) d JOIN (SELECT SYS_OP_KEY_VECTOR_USE(1) INNER JOIN KEYS (k) AS kv FROM replay_partition GROUP BY SYS_OP_KEY_VECTOR_USE(1) INNER JOIN KEYS (k)) f ON d.kv=f.kv",
-    "value": "0/0/01"
+    "value": "0/0/01",
+    "verifyQuery": [
+      "SYS_OP_KEY_VECTOR_CREATE",
+      "SYS_OP_KEY_VECTOR_SUCCEEDED",
+      "SYS_OP_KEY_VECTOR_USE"
+    ]
   },
   "sys_op_key_vector_use": {
     "sql": "SELECT d.kv || '/' || f.kv FROM (SELECT SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (k) GROUPING KEYS (k) AS kv FROM replay_partition GROUP BY SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (k) GROUPING KEYS (k)) d JOIN (SELECT SYS_OP_KEY_VECTOR_USE(1) INNER JOIN KEYS (k) AS kv FROM replay_partition GROUP BY SYS_OP_KEY_VECTOR_USE(1) INNER JOIN KEYS (k)) f ON d.kv=f.kv",
-    "value": "0/0"
+    "value": "0/0",
+    "verifyQuery": [
+      "SYS_OP_KEY_VECTOR_CREATE",
+      "SYS_OP_KEY_VECTOR_USE"
+    ]
   },
   "sys_op_makeoid": {
     "sql": "SELECT CASE WHEN UTL_RAW.LENGTH(SYS_OP_MAKEOID(replay_pk,7))>0 THEN 1 ELSE 0 END FROM replay_pk t",
@@ -311,7 +337,10 @@
   },
   "sys_xmlconv": {
     "sql": "SELECT TO_CHAR(SYS_XMLCONV('2024-02-29T16:52:14+08:00',3,8,0,0,181),'YYYY-MM-DD\"T\"HH24:MI:SSTZH:TZM') FROM dual",
-    "value": "2024-02-29T16:52:14+08:00"
+    "value": "2024-02-29T16:52:14+08:00",
+    "verifyQuery": [
+      "SYS_XMLCONV"
+    ]
   },
   "sys_xmlexnsuri": {
     "sql": "SELECT SYS_XMLEXNSURI(doc,'/r/a') FROM replay_typed",

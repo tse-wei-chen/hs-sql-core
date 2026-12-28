@@ -288,6 +288,13 @@ public sealed class CoreNativeInventoryFixtureTests
     [Theory]
     [InlineData("SYS_OP_CSCONV(v,'AL32UTF8',charset_column)")]
     [InlineData("SYS_OP_CSCONV(v,'AL32UTF8','not-a-character-set')")]
+    [InlineData("SYS_OP_KEY_VECTOR_SUCCEEDED(1,1)")]
+    [InlineData("SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (k) GROUPING KEYS (k)")]
+    [InlineData("SYS_OP_KEY_VECTOR_USE(1) INNER JOIN KEYS (k)")]
+    [InlineData("SYS_XMLCONV(v,3,8,0,0,flag)")]
+    [InlineData("SYS_XMLCONV(v,3,8,0,0,182)")]
+    [InlineData("JSON_TEXTCONTAINS2(v,pathval,'term',1)")]
+    [InlineData("JSON_TEXTCONTAINS2(v,'$.a','term',labelval)")]
     [InlineData("SYS_XQ_ATOMCNVCHK(v,2,flag)")]
     [InlineData("SYS_XQ_ATOMCNVCHK(v,2,1)")]
     [InlineData("SYS_XQ_ATOMCNVCHK('12',2,1)")]
@@ -331,6 +338,53 @@ public sealed class CoreNativeInventoryFixtureTests
         Assert.Throws<SqlCompilationException>(() => CompilePredicate("SELECT ROLLUP(v) FROM samples"));
         Assert.Throws<SqlCompilationException>(() => CompilePredicate("SELECT COUNT(*) FROM samples GROUP BY ROLLUP(v,k)"));
     }
+
+    public static IEnumerable<object[]> NativeOracleStatements()
+    {
+        using var resource = typeof(CoreNativeInventoryFixtureTests).Assembly
+            .GetManifestResourceStream("SqlCore.Test.NativeInventory.oracle-execution.json")!;
+        using var cases = JsonDocument.Parse(resource);
+        foreach (var item in cases.RootElement.EnumerateObject())
+            if (item.Value.TryGetProperty("verifyQuery",out var enable))
+                yield return [item.Value.GetProperty("sql").GetString()!,
+                    enable.EnumerateArray().Select(v => v.GetString()!).ToArray()];
+    }
+
+    [Theory]
+    [MemberData(nameof(NativeOracleStatements))]
+    public void NativeOracleStatementsRequireEveryNamedOperation(string input, string[] enable)
+    {
+        const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
+        CompiledSqlCommand Run(IEnumerable<string> functions)
+        {
+            var settings = functions.ToDictionary(n => "NATIVE_"+n,_ => "1");
+            var profile = new SqlProviderCapabilityProfile(oracle,new Version(23,26),null,null,settings);
+            return SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,oracle,profile),oracle,
+                new SqlPlanValidationContext("oracle-grammar"),new SqlExecutionPlanPolicy(),profile);
+        }
+        var cmd = Run(enable);
+        foreach (var fn in enable)
+        {
+            Assert.Contains(fn+"(", cmd.Sql);
+            Assert.Throws<SqlCompilationException>(() => Run(enable.Where(f => f != fn)));
+        }
+        Assert.DoesNotContain("CORE_INVENTORY_",cmd.Sql);
+        Assert.DoesNotContain("missingword",cmd.Sql);
+        Assert.DoesNotContain("2024-02-29",cmd.Sql);
+        foreach (var token in new[] { "(STRICT)", " JOIN KEYS ", " GROUPING KEYS ", " LOAD KEYS ", " LOAD (0 NUMBER)" })
+            if (input.Contains(token)) Assert.Contains(token,cmd.Sql);
+    }
+
+    [Theory]
+    [InlineData("JSON_COMPARE(a,b,(LOOSE))")]
+    [InlineData("JSON_CHECK(v,,)")]
+    [InlineData("SYS_OP_KEY_VECTOR_CREATE(1,k,k)")]
+    [InlineData("SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (k)")]
+    [InlineData("SYS_OP_KEY_VECTOR_USE(1) JOIN KEYS (k)")]
+    [InlineData("SYS_OP_KEY_VECTOR_PAYLOAD(1) JOIN KEYS (k) LOAD (1 NUMBER)")]
+    [InlineData("SYS_OP_KEY_VECTOR_PAYLOAD(1) JOIN KEYS (k) LOAD (0 OTHER)")]
+    public void InvalidOracleOptionsAreRejectedAtParseTime(string expression) =>
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery("SELECT "+expression+" FROM samples",SqlAgentToolType.Oracle));
 
     public static IEnumerable<object[]> OraclePublicQueries()
     {
@@ -461,7 +515,9 @@ public sealed class CoreNativeInventoryFixtureTests
         var profile = new SqlProviderCapabilityProfile(provider,version,null,null,settings);
         var entry = Assert.Single(SqlCapabilityMatrix.ForProvider(provider,profile).Capabilities,
             c => c.Id == "function."+name);
-        Assert.Equal(verifiedArity > 0 ? SqlCapabilityStatus.Supported : SqlCapabilityStatus.Rejected,entry.Status);
+        bool keyVector = provider == SqlAgentToolType.Oracle && name.StartsWith("sys_op_key_vector_",StringComparison.Ordinal);
+        Assert.Equal(verifiedArity > 0 || keyVector ? SqlCapabilityStatus.Supported : SqlCapabilityStatus.Rejected,entry.Status);
+        if (keyVector) Assert.Contains("grouped key vector",entry.Detail);
         Assert.Contains(name,entry.Detail,StringComparison.OrdinalIgnoreCase);
         if (verifiedArity > 0)
         {

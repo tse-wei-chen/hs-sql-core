@@ -469,6 +469,13 @@ module internal RewriteCapabilityValidation =
                             "Invalid provider or argument count for " + original
                         else
                             match InventoryCalls.targetError provider original targetProfile with
+                            | null when not (InventoryCalls.keyVectorCounts original).IsEmpty && InventoryCalls.oracle2326 targetProfile ->
+                                match call.Arguments with
+                                | id::_ ->
+                                    match Expr.unspan id with
+                                    | Literal(ScalarValue.Integer 1L) -> null
+                                    | _ -> original + " requires a grouped key vector expression with literal ID 1."
+                                | _ -> original + " requires a key vector ID."
                             | null when not (List.contains call.Arguments.Length (InventoryCalls.targetCounts owner original counts targetProfile)) ->
                                 if not (InventoryCalls.jsonArrayCounts original).IsEmpty then
                                     original + " has no signature for this argument count under the selected Oracle profile."
@@ -510,8 +517,53 @@ module internal RewriteCapabilityValidation =
                 invalidOp "Compatibility raw CAST type reached target capability validation before semantic normalization."
         | _ -> ()
 
+    // Vector syntax is local to a projection and its matching GROUP BY.
+    // Only the historical, column-only probes use the old scalar notation.
+    let private keyVectorCall expression =
+        match Expr.unspan expression with
+        | FunctionCall call ->
+            match FunctionName.value call.Name with
+            | "CORE_INVENTORY_ORACLE_SYS_OP_KEY_VECTOR_CREATE"
+            | "CORE_INVENTORY_ORACLE_SYS_OP_KEY_VECTOR_USE"
+            | "CORE_INVENTORY_ORACLE_SYS_OP_KEY_VECTOR_PAYLOAD"
+            | "CORE_INVENTORY_ORACLE_SYS_OP_KEY_VECTOR_SUCCEEDED" ->
+                match call.Arguments with
+                | id::_ ->
+                    match Expr.unspan id with
+                    | Literal(ScalarValue.Integer 1L) -> Some call
+                    | _ -> None
+                | _ -> None
+            | _ -> None
+        | _ -> None
+
     let private proveTargetGraph targetRuntime targetProfile expressionProofs root =
         let provider = TargetRuntime.provider targetRuntime
+        let mutable projectedSlots = 0
+        let mutable vectorCalls = 0
+        let mutable creates = false
+        let mutable uses = false
+        let mutable loads = false
+        let mutable payload = false
+        let mutable status = false
+        let checkVectorProjection (select: Select) =
+            for item in select.Projection do
+                match keyVectorCall item.Expression with
+                | None -> ()
+                | Some call ->
+                    let operation = FunctionName.value call.Name
+                    if operation = "CORE_INVENTORY_ORACLE_SYS_OP_KEY_VECTOR_SUCCEEDED" then
+                        status <- true
+                        projectedSlots <- projectedSlots + 1
+                    else
+                        if not (List.exists (Expr.equivalent item.Expression) select.GroupBy) then
+                            raise (SqlCompilationException("Oracle key vector projection requires the same GROUP BY expression."))
+                        projectedSlots <- projectedSlots + 2
+                        match operation with
+                        | "CORE_INVENTORY_ORACLE_SYS_OP_KEY_VECTOR_CREATE" ->
+                            creates <- true
+                            loads <- loads || call.Arguments.Length = 4
+                        | "CORE_INVENTORY_ORACLE_SYS_OP_KEY_VECTOR_USE" -> uses <- true
+                        | _ -> payload <- true
         let onQuery (node: Query) =
             if node.FetchPercent.IsSome then
                 match SqlFetchPercentCapabilityRules.TargetValidationError(provider, null) with
@@ -522,6 +574,7 @@ module internal RewriteCapabilityValidation =
                 | null -> ()
                 | message -> raise (SqlCompilationException(message))
         let onSelect (select: Select) =
+            if provider = SqlAgentToolType.Oracle then checkVectorProjection select
             if select.Ctes |> List.exists (fun cte -> cte.RecursiveScope) then
                 if not (SqlRecursiveCteCapabilityRules.SupportsWithRecursiveSyntax(provider)) then
                     raise (SqlCompilationException(
@@ -578,9 +631,16 @@ module internal RewriteCapabilityValidation =
                 | message -> raise (SqlCompilationException(message))
             | SetOperator.Union | SetOperator.UnionAll
             | SetOperator.Intersect | SetOperator.Except -> ()
-        walkCapabilityGraph
-            (proveTargetNode targetRuntime targetProfile expressionProofs)
-            onQuery onSelect onDistinct onSource onJoin onSet root
+        let onExpr expression =
+            proveTargetNode targetRuntime targetProfile expressionProofs expression
+            match expression with
+            | FunctionCall _ when provider = SqlAgentToolType.Oracle && Option.isSome (keyVectorCall expression) ->
+                vectorCalls <- vectorCalls + 1
+            | _ -> ()
+        walkCapabilityGraph onExpr onQuery onSelect onDistinct onSource onJoin onSet root
+        if vectorCalls <> projectedSlots || (uses && not creates) || (status && not (uses && creates))
+           || (payload && not (loads && uses)) then
+            raise (SqlCompilationException("Oracle key vector operators require matching grouped producers and consumers."))
 
     let private proveTargetExpr targetRuntime targetProfile expressionProofs expression =
         proveTargetGraph targetRuntime targetProfile expressionProofs (VisitCapabilityExpr expression)

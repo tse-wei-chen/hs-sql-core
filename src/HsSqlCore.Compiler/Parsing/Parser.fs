@@ -816,7 +816,77 @@ module internal RewriteParser =
         let named value = simpleName.Equals(value, StringComparison.OrdinalIgnoreCase)
         let opening = cursor.Current
         expectSymbol '(' cursor
-        if cursor.Dialect = SourceDialect.Oracle && named "VALIDATE_CONVERSION" then
+        let oracleCall arguments =
+            FunctionCall
+                { Name = modeledName
+                  Arguments = arguments
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        if cursor.Dialect = SourceDialect.Oracle && (named "JSON_CHECK" || named "JSON_COMPARE") then
+            let first = parseExpression cursor
+            expectSymbol ',' cursor
+            // Only CHECK admits an empty options slot. Preserve the older
+            // expression-only signatures for the unversioned inventory.
+            if named "JSON_CHECK" && acceptSymbol ')' cursor then oracleCall [first]
+            else
+                let second = parseExpression cursor
+                if acceptSymbol ')' cursor then oracleCall [first; second]
+                else
+                    expectSymbol ',' cursor
+                    if named "JSON_COMPARE" && acceptSymbol '(' cursor then
+                        expectOracleWord cursor "STRICT"
+                        expectSymbol ')' cursor
+                        expectSymbol ')' cursor
+                        oracleCall [first; second; Literal(ScalarValue.Text "STRICT")]
+                    else
+                        let third = parseExpression cursor
+                        expectSymbol ',' cursor
+                        let fourth = parseExpression cursor
+                        expectSymbol ')' cursor
+                        oracleCall [first; second; third; fourth]
+        elif cursor.Dialect = SourceDialect.Oracle &&
+             (named "SYS_OP_KEY_VECTOR_CREATE" || named "SYS_OP_KEY_VECTOR_USE" || named "SYS_OP_KEY_VECTOR_PAYLOAD") then
+            let id = parseExpression cursor
+            let key () =
+                expectOracleWord cursor "KEYS"
+                expectSymbol '(' cursor
+                let expression = parseExpression cursor
+                expectSymbol ')' cursor
+                match Expr.unspan expression with
+                | Column _ -> expression
+                | _ -> fail opening "A key vector requires a single column per key clause"
+            match Expr.unspan id with
+            | Literal(ScalarValue.Integer 1L) ->
+                expectSymbol ')' cursor
+                if named "SYS_OP_KEY_VECTOR_USE" then expectOracleWord cursor "INNER"
+                expectOracleWord cursor "JOIN"
+                let joinKey = key ()
+                if named "SYS_OP_KEY_VECTOR_CREATE" then
+                    expectOracleWord cursor "GROUPING"
+                    let groupKey = key ()
+                    if acceptOracleWord cursor "LOAD" then oracleCall [id; joinKey; groupKey; key ()]
+                    else oracleCall [id; joinKey; groupKey]
+                elif named "SYS_OP_KEY_VECTOR_PAYLOAD" then
+                    expectOracleWord cursor "LOAD"
+                    expectSymbol '(' cursor
+                    let slot = parseExpression cursor
+                    match Expr.unspan slot with
+                    | Literal(ScalarValue.Integer 0L) -> ()
+                    | _ -> fail opening "Only key vector payload slot 0 is modeled"
+                    expectOracleWord cursor "NUMBER"
+                    expectSymbol ')' cursor
+                    oracleCall [id; joinKey; slot]
+                else oracleCall [id; joinKey]
+            | Column _ ->
+                let args = ResizeArray<Expr>()
+                args.Add(id)
+                while acceptSymbol ',' cursor do args.Add(parseExpression cursor)
+                expectSymbol ')' cursor
+                oracleCall (Seq.toList args)
+            | _ -> fail opening "Expected a literal key vector ID of 1"
+        elif cursor.Dialect = SourceDialect.Oracle && named "VALIDATE_CONVERSION" then
             let value = parseExpression cursor
             let arguments =
                 if acceptKeyword "AS" cursor then

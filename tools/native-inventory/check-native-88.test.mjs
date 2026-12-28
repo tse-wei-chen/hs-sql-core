@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {attachMultivalueIndex,native88} from './check-native-88.mjs'
-import {nativeResults} from './check-native-execution.mjs'
+import {attachNativeQueries,attachMultivalueIndex,native88} from './check-native-88.mjs'
+import {nativeResults,projections} from './check-native-execution.mjs'
 import {followup} from './check-followup.mjs'
 
 test('a dotted path index or a stale multivalue index does not count as JSON_MKMVI',()=>{
@@ -39,4 +39,27 @@ test('88-name scope excludes the earlier native success and all compatibility pa
     {observation:{...rejected,error:null,value:'1'}},{observation:{...rejected,error:'ORA-00942: missing table'}}])
     assert.throws(()=>run([{...patch[0],...change},...patch.slice(1)]))
   assert.throws(()=>run(patch.slice(1)))
+})
+
+test('native statements need the exact direct input, all named operations and the same result',()=>{
+  const rows=[],queries=[]
+  for (const [name,plan] of Object.entries(projections)) {
+    if (!plan.verifyQuery) continue
+    const {sql,value}=plan
+    rows.push({name,provider:'Oracle',nativeExecution:{version:'v',sql,value}})
+    queries.push({name,version:'v',input:sql,sql,observation:{value,count:1,error:null}})
+  }
+  assert.equal(queries.length,8)
+  const verify=items=>attachNativeQueries(structuredClone(rows),items)
+  verify(queries)
+  assert.throws(()=>verify(queries.slice(1)))
+  for (const q of queries) {
+    const modify=patch=>verify(queries.map(x=>x===q?{...x,...patch}:x))
+    assert.throws(()=>modify({input:'SELECT 1 FROM dual'}))
+    assert.throws(()=>modify({version:'other'}))
+    for (const fn of projections[q.name].verifyQuery)
+      assert.throws(()=>modify({sql:q.sql.replace(fn+'(','OTHER(')}))
+    for (const patch of [{count:2},{count:0},{value:'bad'},{error:'ORA-00904'}])
+      assert.throws(()=>modify({observation:{...q.observation,...patch}}))
+  }
 })

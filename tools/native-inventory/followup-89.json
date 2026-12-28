@@ -192,6 +192,22 @@
       {
         "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_LISTAGG(amt[replay_h = CURRENT MEMBER], ',')))) WHERE replay_h.level_name='LEAF_LEVEL'",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_LISTAGG(amt[HIER_MEMBER_SET(CURRENT MEMBER)] WITHIN HIERARCHY replay_h)))) WHERE replay_h.level_name='LEAF_LEVEL'",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_LISTAGG(amt, [replay_h = CURRENT MEMBER])))) WHERE replay_h.level_name='LEAF_LEVEL'",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_LISTAGG(amt, [replay_h IN HIER_MEMBER_SET(CURRENT MEMBER)], ',')))) WHERE replay_h.level_name='LEAF_LEVEL'",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_LISTAGG(amt, [CURRENT MEMBER WITHIN HIERARCHY replay_h], ',')))) WHERE replay_h.level_name='LEAF_LEVEL'",
+        "mode": "fetch"
       }
     ],
     "json_cast": [
@@ -221,6 +237,50 @@
       },
       {
         "sql": "SELECT CASE WHEN JSON_CAST(jsonval, 'VARCHAR2', 32, 0) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(oneval,) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(oneval, (STRICT)) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(oneval, (NUMBER)) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(oneval, 'NUMBER') IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(oneval, 'NUMBER',) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(oneval, 2) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(oneval, 2,) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(oneval, NULL AS NUMBER) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(oneval, AS NUMBER) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(oneval, RETURNING NUMBER) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN JSON_CAST(oneval, '$' RETURNING NUMBER) IS NOT NULL THEN 1 ELSE 0 END FROM replay_objects",
         "mode": "fetch"
       }
     ],
@@ -446,6 +506,14 @@
       {
         "sql": "SELECT SYS_OP_GROUPING(0,1,1,'K') FROM replay_partition",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_OP_GROUPING(1,1,1,k) FROM replay_partition",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_OP_GROUPING(0,GROUPING_ID(k),1,k) FROM replay_partition GROUP BY ROLLUP(k) HAVING GROUPING(k)=0",
+        "mode": "fetch"
       }
     ],
     "sys_op_itr": [
@@ -560,6 +628,14 @@
       {
         "sql": "SELECT SYS_OPTXICMP(node_ref,node_ref,2) FROM replay_nodes",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_OPTXICMP(SYS_XQEXTRREF(doc,'/r/a'),SYS_XQEXTRREF(doc,'/r/a'),2) FROM replay_typed",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_OPTXICMP(SYS_XQEXTRREF(doc,'/r/a'),SYS_XQEXTRREF(doc,'/r/a'),2) THEN 1 ELSE 0 END FROM replay_typed",
+        "mode": "fetch"
       }
     ],
     "sys_row_delta": [
@@ -591,6 +667,10 @@
       },
       {
         "sql": "SELECT CASE WHEN SYS_XMLCONV(node_ref) IS NOT NULL THEN 1 ELSE 0 END FROM replay_nodes",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XMLCONV(d.object_value) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xml_docs d",
         "mode": "fetch"
       }
     ],
@@ -624,6 +704,18 @@
       {
         "sql": "SELECT CASE WHEN SYS_XMLLOCATOR_GETSVAL(doc) IS NOT NULL THEN 1 ELSE 0 END FROM replay_typed",
         "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(p.locator,p.pathid,p.order_key,p.rid) FROM replay_path p WHERE p.value='needle'",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(d.object_value,p.locator,p.pathid,p.order_key) FROM replay_xml_docs d JOIN replay_path p ON d.rowid=p.rid WHERE p.value='needle'",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(d.object_value,p.locator,p.pathid,p.order_key,p.rid) FROM replay_xml_docs d JOIN replay_path p ON d.rowid=p.rid WHERE p.value='needle'",
+        "mode": "fetch"
       }
     ],
     "sys_xmltype2sql": [
@@ -645,6 +737,18 @@
       },
       {
         "sql": "SELECT CASE WHEN SYS_XMLTYPE2SQL(XMLTYPE('<a>7</a>')) IS NOT NULL THEN 1 ELSE 0 END FROM dual",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XMLTYPE2SQL(d.object_value) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xml_docs d",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQEXTRACT(doc,'/r/a/text()'),2) FROM replay_typed",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQEXTRACT(doc,'/r/a/text()') AS NUMBER) FROM replay_typed",
         "mode": "fetch"
       }
     ],
@@ -757,6 +861,10 @@
       },
       {
         "sql": "SELECT CASE WHEN SYS_XQSEQTYPMATCH(node_ref) IS NOT NULL THEN 1 ELSE 0 END FROM replay_nodes",
+        "mode": "fetch"
+      },
+      {
+        "sql": "SELECT CASE WHEN SYS_XQSEQTYPMATCH(d.object_value) IS NOT NULL THEN 1 ELSE 0 END FROM replay_xml_docs d",
         "mode": "fetch"
       }
     ],

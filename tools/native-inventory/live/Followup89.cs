@@ -87,7 +87,7 @@ internal static class Followup89
     }
 
     private static async Task<(string Sql, Result Observation)> ExecuteCompiled(DbConnection db,
-        Version release, string id, string name, string input, Dictionary<string,string> settings)
+        Version release, string id, string name, string input, Dictionary<string,string> settings, bool native = false)
     {
         const SqlAgentToolType provider = SqlAgentToolType.Oracle;
         var profile = new SqlProviderCapabilityProfile(provider,release,null,null,settings);
@@ -95,7 +95,7 @@ internal static class Followup89
             new SqlPlanValidationContext("oracle-followup"),new SqlExecutionPlanPolicy(),profile);
         var sql = compiled.Sql;
         if (!sql.StartsWith("SELECT ",StringComparison.Ordinal) || sql.Contains(';') ||
-            sql.Contains(name+"(",StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(id);
+            sql.Contains(name+"(",StringComparison.OrdinalIgnoreCase) != native) throw new InvalidDataException(id);
         await using var cmd = (OracleCommand)db.CreateCommand();
         cmd.BindByName = true;
         cmd.CommandText = sql;
@@ -108,6 +108,35 @@ internal static class Followup89
         }
         var observation = await Fetch(cmd);
         return (sql, observation);
+    }
+
+    // For contextual native operations, compile the entire statement so
+    // that grouping, index predicates and literal operands are also exercised.
+    public static async Task NativeQueries(DbConnection db, Version release)
+    {
+        using var cases = JsonDocument.Parse(File.ReadAllText("tools/native-inventory/oracle-execution.json"));
+        var rows = new List<string>();
+        foreach (var item in cases.RootElement.EnumerateObject())
+        {
+            if (!item.Value.TryGetProperty("verifyQuery",out var enable)) continue;
+            var name = item.Name;
+            var input = item.Value.GetProperty("sql").GetString()!;
+            var settings = enable.EnumerateArray().ToDictionary(fn => "NATIVE_"+fn.GetString(), _ => "1");
+            string sql;
+            Result observation;
+            try
+            {
+                (sql,observation) = await ExecuteCompiled(db,release,name,name,input,settings,native:true);
+            }
+            catch (Exception ex) when (ex is SqlCompilationException or SqlParseException)
+            {
+                sql = "";
+                observation = new(0,null,ex.Message,null);
+            }
+            rows.Add(JsonSerializer.Serialize(new {name,input,sql,version=db.ServerVersion,observation}));
+            Console.WriteLine($"NATIVE QUERY {name} {observation}");
+        }
+        File.WriteAllLines("artifacts/native-live/Oracle.queries.jsonl",rows);
     }
 
     // Public SQL expressions exercise the supported compiler path separately
