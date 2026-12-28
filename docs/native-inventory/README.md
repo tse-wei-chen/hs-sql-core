@@ -206,8 +206,8 @@ failed query remains failed even when the comparison job succeeds.
 one `proof` on 23.26.3. Results on 23.26.4 are stored as `secondProof`
 and counted separately in `formRuns`. PostgreSQL 17.12 is unchanged.
 
-All 27 array names also run against a table with stored JSON and numeric
-columns. Some scalar calls additionally read stored VARRAYs. For a pair
+All 27 array names also run against a table with stored JSON arrays and
+JSON numeric scalars. Some scalar calls additionally read stored VARRAYs. For a pair
 of test cases, both different expected values must match on the same
 release. These pairs cover binary payloads, extracted XML values and the
 detail and subtotal rows of a materialized rollup.

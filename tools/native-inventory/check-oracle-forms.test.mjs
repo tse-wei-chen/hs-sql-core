@@ -150,3 +150,12 @@ test('a blocked stored row cannot complete a pair or mask another fixture failur
   a[0]=block(a[0],'ORA-01031: insufficient privileges')
   assert.throws(()=>run(a))
 })
+
+test('inspect CLOB matches through the validated view without a direct path table query',()=>{
+  const live=readFileSync(new URL('./live/OracleNativeForms.cs',import.meta.url),'utf8')
+  const check=live.slice(live.indexOf('stage = "check"'),live.indexOf('internal static async Task NativeForms'))
+  assert.match(check,/SELECT doc_no FROM replay_clob_keys/)
+  assert.doesNotMatch(check,/FROM replay_clob_path/i)
+  assert.match(live,/WHERE stream_diff=0 AND locval IS NOT NULL AND leaf_name='a'/)
+  assert.match(live,/k JSON, n1 JSON, n2 JSON, n4 JSON/)
+})

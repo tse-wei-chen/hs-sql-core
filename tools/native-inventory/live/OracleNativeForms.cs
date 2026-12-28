@@ -80,25 +80,25 @@ internal static partial class Followup89
                 FROM replay_clob_candidates
                 WHERE stream_diff=0 AND locval IS NOT NULL AND leaf_name='a'
                 """);
+            // Query only the joined, validated view. A separate diagnostic
+            // COUNT on the XMLIndex path table raises ORA-30967, preventing
+            // even valid documents from reaching the scalar projection.
             stage = "check";
             await using var check = db.CreateCommand();
-            check.CommandText = """
-                SELECT (SELECT COUNT(*) FROM replay_clob_path),
-                       (SELECT COUNT(*) FROM replay_clob_candidates),
-                       (SELECT COUNT(*) FROM replay_clob_candidates WHERE stream_diff=0),
-                       (SELECT COUNT(*) FROM replay_clob_candidates WHERE locval IS NOT NULL),
-                       (SELECT COUNT(*) FROM replay_clob_keys WHERE doc_no=1),
-                       (SELECT COUNT(*) FROM replay_clob_keys WHERE doc_no=2),
-                       (SELECT COUNT(*) FROM replay_clob_keys WHERE doc_no=3)
-                FROM dual
-                """;
+            check.CommandText = "SELECT doc_no FROM replay_clob_keys";
             await using var rd = await check.ExecuteReaderAsync();
-            if (!await rd.ReadAsync()) throw new InvalidDataException("Missing XMLIndex diagnostics");
-            var counts = Enumerable.Range(0,7).Select(i=>Convert.ToInt32(rd.GetValue(i))).ToArray();
-            var detail = $"paths={counts[0]} joined={counts[1]} equal={counts[2]} locators={counts[3]} short={counts[4]} long={counts[5]} parent={counts[6]}";
+            var counts = new int[3];
+            while (await rd.ReadAsync())
+            {
+                var docNo = Convert.ToInt32(rd.GetValue(0));
+                if (docNo is < 1 or > 3)
+                    throw new InvalidDataException("Unknown indexed document");
+                counts[docNo-1]++;
+            }
+            var detail = $"short={counts[0]} long={counts[1]} parent={counts[2]}";
             Console.WriteLine("CLOB "+detail);
             string? Problem(int matches) => matches==1 ? null : "No unique CLOB path: "+detail;
-            return counts.Skip(4).Select(Problem).ToArray();
+            return counts.Select(Problem).ToArray();
         }
         catch (OracleException e) when (e.Number is not (600 or 7445 or 3113 or 3114 or 1013))
         {
@@ -130,14 +130,14 @@ internal static partial class Followup89
         // over JSON literals can be folded before the row source is read.
         await Setup("""
             CREATE TABLE replay_packed (
-              k NUMBER, n1 NUMBER, n2 NUMBER, n3 NUMBER, n4 NUMBER,
+              k JSON, n1 JSON, n2 JSON, n4 JSON,
               nums JSON, tailval JSON, dups JSON, nully JSON, nestedval JSON,
               kvpairs JSON, two_json JSON, three_json JSON
             ) TABLESPACE users
             """);
         await Setup("""
             INSERT INTO replay_packed
-            SELECT k, 1, 2, 3, 4, nums, tailval, dups, nully, nestedval, kvpairs, two_json, three_json
+            SELECT seven_json, JSON('1'), two_json, JSON('4'), nums, tailval, dups, nully, nestedval, kvpairs, two_json, three_json
             FROM replay_scalar
             """);
         string? storedProblem = null;
