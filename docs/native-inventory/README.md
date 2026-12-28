@@ -206,11 +206,20 @@ failed query remains failed even when the comparison job succeeds.
 one `proof` on 23.26.3. Results on 23.26.4 are stored as `secondProof`
 and counted separately in `formRuns`. PostgreSQL 17.12 is unchanged.
 
-For the CLOB locator case the path table RID must join to the XMLType
-row. Only the owning table's object number, its physical CLOB column
-number and the locator for that row's child text are used. If the server
-cannot create this storage or supply one matching path, the record has
-a `fixtureError` and no execution credit.
+All 27 array names also run against a table with stored JSON and numeric
+columns. Some scalar calls additionally read stored VARRAYs. For a pair
+of test cases, both different expected values must match on the same
+release. These pairs cover binary payloads, extracted XML values and the
+detail and subtotal rows of a materialized rollup.
+
+The XMLIndex path table RID must match the row containing both the indexed
+XMLType and its original CLOB. The query compares their character streams
+and checks the table segment before using the owning table number, named
+CLOB column number, ROWID and locator. The short leaf, long document and
+parent with two children each require a unique matching path and the
+exact string `needle`. A missing path blocks only that query. A failed
+collection setup blocks only the queries that read that table. These
+records have a `fixtureError` and receive no execution credit.
 
 The two [Deep Security access predicates](https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/use-access-check-functions.html)
 require a host that supports them. To opt in on Oracle 23.26.2 or later in

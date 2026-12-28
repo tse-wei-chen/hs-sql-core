@@ -29,6 +29,7 @@ export function attachForms(report, primary, secondary) {
   for (const [release, rows] of [primary,secondary].entries()) {
     const version=releases[release]
     assert.equal(rows.length,forms.length,version)
+    const paired=new Map()
     for (const [i,plan] of forms.entries()) {
       const {name,sql,expected}=plan
       const target=targets.find(t=>t.name===name)
@@ -36,12 +37,30 @@ export function attachForms(report, primary, secondary) {
       assert(sql.startsWith('SELECT '+name.toUpperCase()+'(') && sql.includes(') FROM replay_'),sql)
       assert(!/;|--|\/\*|\b(?:INSERT|UPDATE|DELETE|MERGE|EXECUTE|UNION|NEXTVAL|INTO|OVER|PIVOT|WITHIN)\b/i.test(sql),sql)
       assert(row.sql===sql && row.name===name && row.version===version,version+' '+sql)
+      if (name==='sys_xmllocator_getsval') {
+        assert.equal(plan.fixture,'clob')
+        assert.equal(expected,'needle')
+        assert.match(sql,/^SELECT SYS_XMLLOCATOR_GETSVAL\(table_id,column_id,doc_rid,locval\) FROM replay_clob_keys WHERE doc_no=[123]$/)
+      }
+      const record=observed=>{
+        target.forms.push(observed)
+        if (plan.pair) {
+          const pair=name+'/'+plan.pair
+          if (!paired.has(pair)) paired.set(pair,[])
+          paired.get(pair).push(observed)
+        }
+      }
       if (row.fixtureError!==undefined) {
-        assert(name==='sys_xmllocator_getsval' && plan.fixture==='clob' && row.fixtureError,sql)
-        assert.match(row.fixtureError,/^(?:ORA-\d+:|No unique CLOB path$)/)
+        if (plan.fixture==='stored') {
+          assert.match(sql,/ FROM replay_stored s WHERE s\.k=[12]$/)
+          assert.match(row.fixtureError,/^ORA-\d+:/)
+        } else {
+          assert(name==='sys_xmllocator_getsval' && plan.fixture==='clob',sql)
+          assert.match(row.fixtureError,/^(?:ORA-\d+:|No unique CLOB path(?:$|: ))/)
+        }
         assert.doesNotMatch(row.fixtureError,/^ORA-(?:00600|03113|03114|01013|07445|125\d\d):/)
         assert(!row.observation && !row.compiled && !row.mode)
-        target.forms.push({...row,expected,verified:false})
+        record({...row,expected,verified:false})
         continue
       }
       assert.equal(row.mode,'fetch',sql)
@@ -57,11 +76,20 @@ export function attachForms(report, primary, secondary) {
         assert.equal(compiled,verified,'Different direct and compiled results for '+sql)
         verified=verified && compiled
       } else assert.equal(row.compiled,null)
-      target.forms.push({...row,expected,verified})
-      if (verified) {
-        const key=release===0?'proof':'secondProof'
-        target[key]??={version,sql,count:1,value:row.observation.value}
-      }
+      record({...row,expected,verified})
+    }
+    // Each paired projection must produce both distinct, pinned results
+    // on this release. A constant, single hit or cross-release match fails.
+    for (const [label,pair] of paired) {
+      assert.equal(pair.length,2,label)
+      assert.equal(new Set(pair.map(row=>row.expected)).size,2,label)
+      const both=pair.every(row=>row.verified)
+      for (const row of pair) row.verified=both
+    }
+    const key=release===0?'proof':'secondProof'
+    for (const target of targets) {
+      const hit=target.forms.find(row=>row.version===version && row.verified)
+      if (hit) target[key]??={version,sql:hit.sql,count:1,value:hit.observation.value}
     }
   }
   report.passed=report.cases.filter(c=>c.proof).length

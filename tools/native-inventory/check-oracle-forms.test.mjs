@@ -72,3 +72,81 @@ test('CLOB setup failures remain explicit, and internal errors still fail the ru
   a[i]={...samples(v)[i],observation:{...error,error:'ORA-00600: internal'}}
   assert.throws(()=>run(a))
 })
+
+test('leaf and parent CLOB paths are independent and require the exact fetched text',()=>{
+  const a=samples(v)
+  const [short,long,parent]=a.filter(r=>r.name==='sys_xmllocator_getsval')
+  assert.match(short.sql,/doc_no=1$/)
+  assert.match(long.sql,/doc_no=2$/)
+  assert.match(parent.sql,/doc_no=3$/)
+  const i=a.indexOf(short)
+  a[i]={name:short.name,sql:short.sql,version:v,fixtureError:'No unique CLOB path: short=0 long=1'}
+  parent.observation=hit('nee')
+  long.observation=hit('needle')
+  const report=run(a)
+  assert.equal(report.formRuns[0].blocked,1)
+  assert.equal(report.passed,1)
+  assert.equal(report.cases.find(t=>t.name===short.name).proof.sql,long.sql)
+  for (const value of [null,'need','<a>needle</a>','1']) {
+    long.observation=hit(value)
+    assert.equal(run(a).passed,0)
+  }
+  parent.observation=hit('needle')
+  assert.equal(run(a).passed,1)
+})
+
+test('materialized payloads must match both preselected bytes on the same release',()=>{
+  const a=samples(v),b=samples(patch)
+  const pair=rows=>rows.filter(r=>r.name==='sys_op_adt2bin' && r.sql.includes('s.octets'))
+  const [one,two]=pair(a)
+  const raw=s=>({...hit(Buffer.from(s).toString('hex').toUpperCase()),type:'Raw'})
+  one.observation=raw('row-seven')
+  pair(b)[1].observation=raw('row-eight')
+  assert.deepEqual(run(a,b).formRuns.map(x=>x.passed),[0,0])
+  two.observation=one.observation
+  assert.equal(run(a).passed,0)
+  two.observation=raw('row-eight')
+  assert.equal(run(a).passed,1)
+  assert.equal(run(a).remaining,77)
+  two.observation=hit(null)
+  assert.equal(run(a).passed,0)
+})
+
+test('a detail-level grouping flag alone cannot attest a subtotal',()=>{
+  const a=samples(v)
+  const pair=a.filter(r=>r.sql.startsWith('SELECT SYS_OP_GROUPING(group_bits,level_bit,1,k)'))
+  assert.equal(pair.length,2)
+  pair[0].observation=hit('0')
+  assert.equal(run(a).passed,0)
+  pair[1].observation=hit('1')
+  assert.equal(run(a).passed,1)
+})
+
+test('each array name is directly projected from persisted inputs',()=>{
+  const packed=forms.filter(f=>f.sql.endsWith(' FROM replay_packed'))
+  assert.equal(packed.length,27)
+  assert.deepEqual(new Set(packed.map(f=>f.name)),
+    new Set(forms.map(f=>f.name).filter(n=>n.startsWith('array_'))))
+  for (const {name,sql,expected} of packed) {
+    assert(sql.startsWith('SELECT '+name.toUpperCase()+'('))
+    assert(!sql.includes('JSON('))
+    assert(expected)
+  }
+})
+
+test('a blocked stored row cannot complete a pair or mask another fixture failure',()=>{
+  const a=samples(v)
+  const pair=a.filter(r=>r.name==='sys_op_adt2bin' && r.sql.includes('s.text_list'))
+  const block=({name,version,sql},fixtureError)=>({name,version,sql,fixtureError})
+  pair[0].observation=hit('726F772D736576656E')
+  const i=a.indexOf(pair[1])
+  a[i]=block(pair[1],'ORA-01031: insufficient privileges')
+  const report=run(a)
+  assert.equal(report.remaining,78)
+  assert.equal(report.formRuns[0].blocked,1)
+  a[i]=block(pair[1],'ORA-03113: lost connection')
+  assert.throws(()=>run(a))
+  a[i]=pair[1]
+  a[0]=block(a[0],'ORA-01031: insufficient privileges')
+  assert.throws(()=>run(a))
+})
