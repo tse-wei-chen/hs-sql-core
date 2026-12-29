@@ -242,10 +242,11 @@ module internal InventoryCalls =
             | null -> false
             | v -> v.Major = 23 && v.Minor = 26
 
-    // Access predicates have optional operands. Keep the original scalar
+    // Deep Sec calls have distinct signatures. Keep the original scalar
     // inventory probes on their old arities unless the host attests Deep Sec.
     let accessCounts = function
-        | "ORA_IS_COLUMN_AUTHORIZED" -> [1; 2]
+        | "ORA_IS_COLUMN_AUTHORIZED" | "SYS_GET_ACLIDS" -> [1; 2]
+        | "SYS_GET_COL_ACLIDS" -> [2]
         | "ORA_CHECK_DATA_PRIVILEGE" -> [2; 3]
         | _ -> []
 
@@ -336,7 +337,8 @@ module internal InventoryCalls =
                 | "LOBNVL" | "SYS_EXTRACT_BINXML" | "SYS_OP_ADT2BIN" | "SYS_OP_VECTOR_POS_GET"
                 | "SYS_OP_XPTHIDX" | "SYS_OP_XPTHOP" | "SYS_XQ_ASQLCNV" ->
                     name + " is unimplemented on Oracle 23.26 (ORA-03001)."
-                | "ORA_IS_COLUMN_AUTHORIZED" | "ORA_CHECK_DATA_PRIVILEGE" when usesDeepSec profile -> null
+                | "ORA_IS_COLUMN_AUTHORIZED" | "ORA_CHECK_DATA_PRIVILEGE" | "SYS_GET_ACLIDS" | "SYS_GET_COL_ACLIDS"
+                    when usesDeepSec profile -> null
                 | "TO_TIME" | "TO_TIME_TZ" | "OPTCNVTLAB" | "OPTTERR" | "ORA_IS_COLUMN_AUTHORIZED" ->
                     name + " is not a resolvable scalar on Oracle 23.26 (ORA-00904)."
                 | "SYS_PLSQL_COUNT" | "SYS_PLSQL_CPU" | "SYS_PLSQL_IO" ->

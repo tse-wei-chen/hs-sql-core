@@ -1022,18 +1022,74 @@
     "compile": true
   },
   {
+    "name": "sys_get_aclids",
+    "sql": "SELECT SYS_GET_ACLIDS(a,'SELECT') FROM replay_app.replay_acl a",
+    "expected": null,
+    "fixture": "endUser",
+    "pair": "select",
+    "grantTable": "replay_acl",
+    "compile": true
+  },
+  {
+    "name": "sys_get_aclids",
+    "sql": "SELECT SYS_GET_ACLIDS(a,'SELECT') FROM replay_app.replay_acl_two a",
+    "expected": null,
+    "fixture": "endUser",
+    "pair": "select",
+    "grantTable": "replay_acl_two",
+    "compile": true
+  },
+  {
+    "name": "sys_get_aclids",
+    "sql": "SELECT SYS_GET_ACLIDS(a) FROM replay_app.replay_acl a",
+    "expected": null,
+    "fixture": "endUser",
+    "pair": "row",
+    "grantTable": "replay_acl",
+    "compile": true
+  },
+  {
+    "name": "sys_get_aclids",
+    "sql": "SELECT SYS_GET_ACLIDS(a) FROM replay_app.replay_acl_two a",
+    "expected": null,
+    "fixture": "endUser",
+    "pair": "row",
+    "grantTable": "replay_acl_two",
+    "compile": true
+  },
+  {
+    "name": "sys_get_col_aclids",
+    "sql": "SELECT SYS_GET_COL_ACLIDS(a,masked) FROM replay_app.replay_acl a",
+    "expected": null,
+    "fixture": "endUser",
+    "pair": "column",
+    "grantTable": "replay_acl",
+    "compile": true
+  },
+  {
+    "name": "sys_get_col_aclids",
+    "sql": "SELECT SYS_GET_COL_ACLIDS(a,masked) FROM replay_app.replay_acl_two a",
+    "expected": null,
+    "fixture": "endUser",
+    "pair": "column",
+    "grantTable": "replay_acl_two",
+    "compile": true
+  },
+  {
     "name": "sys_op_xtrowidtoobj",
     "sql": "SELECT SYS_OP_XTROWIDTOOBJ(a.rowid) FROM replay_xt_one a",
     "expected": null,
     "externalTable": "replay_xt_one",
-    "pair": "external"
+    "pair": "external",
+    "compile": true
   },
   {
     "name": "sys_op_xtrowidtoobj",
     "sql": "SELECT SYS_OP_XTROWIDTOOBJ(a.rowid) FROM replay_xt_two a",
     "expected": null,
     "externalTable": "replay_xt_two",
-    "pair": "external"
+    "pair": "external",
+    "compile": true
   },
   {
     "name": "sys_xmltype2sql",
@@ -1100,18 +1156,6 @@
     "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_LISTAGG(amt[replay_h = HIER_MEMBER_SET(CURRENT MEMBER)])))) WHERE replay_h.level_name='LEAF_LEVEL'",
     "expected": "7",
     "measure": "HIER_LISTAGG(amt[replay_h = HIER_MEMBER_SET(CURRENT MEMBER)])"
-  },
-  {
-    "name": "hier_column",
-    "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_COLUMN(replay_h.member_name)))) WHERE replay_h.level_name='LEAF_LEVEL'",
-    "expected": "Leaf",
-    "measure": "HIER_COLUMN(replay_h.member_name)"
-  },
-  {
-    "name": "hier_column",
-    "sql": "SELECT observed FROM ANALYTIC VIEW (USING replay_av HIERARCHIES (replay_h) ADD MEASURES (observed AS (HIER_COLUMN(replay_h.labelval)))) WHERE replay_h.level_name='LEAF_LEVEL'",
-    "expected": "Leaf",
-    "measure": "HIER_COLUMN(replay_h.labelval)"
   },
   {
     "name": "sys_op_adt2bin",

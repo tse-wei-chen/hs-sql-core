@@ -243,7 +243,7 @@ const result='Oracle 23.26.3 (171371c) — '+focus.passed+' of 41 verified, '+fo
   '\n\nNative SQL on the 93fa2be cohort — '+strict.passed+' of '+strict.total+' verified, '+strict.remaining+' remaining.'+
   '\n\n'+strict.formRuns.map(r=>'Oracle '+r.version+' paired-release suite — '+r.executed+' direct queries, '+
     r.blocked+' blocked, '+r.passed+' of 75 names verified.').join('\n\n')+
-  '\n\nTwo prior SYS_XMLLOCATOR_GETSVAL incidents (runs 52223572754 and 52328952987) are excluded from dispatch and earn no credit.'
+  '\n\nPrior SYS_XMLLOCATOR_GETSVAL (runs 52223572754 and 52328952987) and HIER_COLUMN (run 52338954462) incident queries are excluded from dispatch and earn no credit.'
 console.log(result)
 if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+result+'\n\nOnly direct non-null scalar results count. See `native-78.json` for each query and server response.\n')

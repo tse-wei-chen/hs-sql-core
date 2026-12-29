@@ -75,7 +75,7 @@ internal static class OracleIndexReplay
         var plan = SqlCoreFacade.CompileDdl(input,new DdlCompilationOptions(oracle,oracle,profile,profile));
         if (plan.Command.Parameters.Count != 0 || plan.Changes.Count != 1 ||
             plan.Changes[0].IndexName != "REPLAY_COMPILED_MVI" ||
-            plan.Changes[0].ObjectIdentity.Parts.Single() != "REPLAY_COMPILED_JSON" ||
+            plan.Changes[0].ObjectIdentity?.Parts.Single() != "REPLAY_COMPILED_JSON" ||
             plan.Changes[0].Columns.Single() != "PARTS" ||
             !plan.RequiresLiveValidation || plan.AuthorizesExecution)
             throw new InvalidDataException("Unexpected multivalue index plan");

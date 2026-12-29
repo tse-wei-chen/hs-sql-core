@@ -14,8 +14,9 @@ const baseline=()=>native78({
       status:name==='json_mkmvi'?'ExecutedDDL':'Unresolved',nativeExecution:{nullCheck:true}
     })))},values.map(({name,sql})=>({name,sql,provider:'Oracle',version:v,mode:'fetch',observation:error})))
 const hit=(value)=>({value,count:1,type:'Decimal',error:null})
-const samples=version=>forms.map(({name,sql,compile,externalTable})=>({name,version,sql,mode:'fetch',observation:error,
+const samples=version=>forms.map(({name,sql,compile,externalTable,grantTable})=>({name,version,sql,mode:'fetch',observation:error,
   ...(externalTable?{objectId:externalTable==='replay_xt_one'?'20001':'20002'}:{}),
+  ...(grantTable?{grantId:grantTable==='replay_acl'?'0000000080002778':'000000008000277C'}:{}),
   compiled:compile?{sql,observation:error}:null}))
 const run=(a=samples(v),b=samples(patch))=>attachForms(baseline(),a,b)
 test('the checked-in manifest covers all 75 Oracle names without the incident or private callbacks',()=>{
@@ -212,13 +213,48 @@ test('both end-user columns must return the actual complementary Booleans, direc
   }
 })
 
-test('two distinct dictionary IDs must match the direct external ROWID projections',()=>{
+test('each ACL signature must return both distinct dictionary grant IDs as raw bytes',()=>{
+  for (const label of ['select','row','column']) {
+    const a=samples(v), b=samples(patch)
+    const pair=rows=>rows.filter((_,i)=>forms[i].grantTable && forms[i].pair===label)
+    const [one,two]=pair(a)
+    assert.equal(pair(a).length,2)
+    const raw=value=>({...hit(value),type:'Raw'})
+    one.observation=one.compiled.observation=raw(one.grantId)
+    const other=pair(b)[1]
+    other.observation=other.compiled.observation=raw(other.grantId)
+    assert.equal(run(a,b).passed,0)
+    two.observation=two.compiled.observation=raw(one.grantId)
+    assert.equal(run(a).passed,0)
+    two.observation=raw(two.grantId)
+    assert.throws(()=>run(a),/Different direct and compiled/)
+    two.compiled.observation=raw(two.grantId)
+    assert.equal(native41(run(a)).passed,1)
+    two.compiled.observation=hit(two.grantId)
+    assert.throws(()=>run(a))
+    two.compiled.observation=raw(two.grantId)
+    two.compiled.sql="SELECT TO_ACLID('REPLAY_APP.REPLAY_VISIBLE_TWO') FROM dual"
+    assert.throws(()=>run(a))
+    two.compiled.sql=two.sql
+    two.grantId=one.grantId
+    assert.throws(()=>run(a))
+  }
+})
+
+test('two distinct dictionary IDs must match the direct and compiled external ROWID projections',()=>{
   const a=samples(v)
   const [one,two]=a.filter(r=>r.objectId)
-  one.observation=two.observation=hit(one.objectId)
+  one.observation=one.compiled.observation=hit(one.objectId)
+  two.observation=two.compiled.observation=hit(one.objectId)
   assert.equal(native41(run(a)).passed,0)
   two.observation=hit(two.objectId)
+  assert.throws(()=>run(a),/Different direct and compiled results/)
+  two.compiled.observation=hit(two.objectId)
+  two.compiled.sql='SELECT SYS_OP_XTROWIDTOOBJ("A"."ROWID") FROM "REPLAY_XT_TWO" "A"'
   assert.equal(native41(run(a)).passed,1)
+  two.compiled.sql=one.sql
+  assert.throws(()=>run(a))
+  two.compiled.sql=two.sql
   two.objectId=one.objectId
   assert.throws(()=>run(a))
 })
@@ -233,7 +269,7 @@ test('missing fixture access never supplies a result, and fatal errors propagate
       a[i]={name,version,sql,fixtureError:'ORA-01031: external table setup'}
   }
   const report=run(a)
-  assert.equal(report.formRuns[0].blocked,6)
+  assert.equal(report.formRuns[0].blocked,12)
   assert.equal(native41(report).remaining,41)
   a.find(x=>x.fixtureError).fixtureError='ORA-00600: Deep Sec setup (login)'
   assert.throws(()=>run(a))
@@ -256,4 +292,28 @@ test('the native XML projection must read the two distinct stored values',()=>{
   assert.equal(native41(run(a)).passed,0)
   pair[1].observation=hit('8')
   assert.equal(native41(run(a)).passed,1)
+})
+
+test('the node-reference probe stays in the report and a lost session fails comparison',()=>{
+  const rows=samples(v)
+  const target=rows.find(r=>r.name==='sys_xqmknoderef')
+  const live=readFileSync(new URL('./live/OracleNativeForms.cs',import.meta.url),'utf8')
+  assert(live.includes('sql!="'+target.sql+'"'))
+  assert.equal(native41(run(rows)).cases.find(t=>t.name===target.name).proof,undefined)
+  target.observation={...error,error:'ORA-03113: end-of-file on communication channel'}
+  assert.throws(()=>run(rows),/ORA-03113/)
+})
+
+test('the unsafe hierarchy measures are history and the original name stays unresolved',()=>{
+  const t=native41(run()).cases.find(c=>c.name==='hier_column')
+  assert.equal(t.proof,undefined)
+  assert.equal(t.priorMeasureIncident.run,52338954462)
+  assert.equal(t.priorMeasureIncident.statements.length,2)
+  assert(t.forms.length>0 && t.forms.every(x=>x.sql.startsWith('SELECT HIER_COLUMN(')))
+  assert(!forms.some(p=>p.name==='hier_column' && p.measure))
+  const live=readFileSync(new URL('./live/OracleNativeForms.cs',import.meta.url),'utf8')
+  assert(live.includes('name!="hier_listagg"'))
+  const rows=samples(v)
+  rows.find(x=>x.name==='hier_column').observation={...error,error:'ORA-00600: internal error'}
+  assert.throws(()=>run(rows),/ORA-00600/)
 })

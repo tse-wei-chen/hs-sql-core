@@ -1021,7 +1021,7 @@ module internal RewriteRenderer =
             | (Column _ | BoundColumn _), _, _ ->
                 original + "(" + joinDocuments ctx ", " (List.map column call.Arguments) + ")"
             | _ -> fail ("Unsupported " + name + " key vector clause.")
-        | Oracle, ("ORA_IS_COLUMN_AUTHORIZED" | "ORA_CHECK_DATA_PRIVILEGE"), (subject :: privilege :: rest) ->
+        | Oracle, ("ORA_IS_COLUMN_AUTHORIZED" | "ORA_CHECK_DATA_PRIVILEGE" | "SYS_GET_ACLIDS"), (subject :: privilege :: rest) ->
             match Expr.unspan privilege with
             | Literal(ScalarValue.Text "SELECT") ->
                 let suffix = joinDocuments ctx ", " (List.map render rest)

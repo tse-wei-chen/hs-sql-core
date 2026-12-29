@@ -347,6 +347,10 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData("ORA_IS_COLUMN_AUTHORIZED(k,'SELECT')", "ORA_IS_COLUMN_AUTHORIZED(\"K\", 'SELECT')")]
     [InlineData("ORA_CHECK_DATA_PRIVILEGE(t,'SELECT')", "ORA_CHECK_DATA_PRIVILEGE(\"T\", 'SELECT')")]
     [InlineData("ORA_CHECK_DATA_PRIVILEGE(t,'SELECT',k)", "ORA_CHECK_DATA_PRIVILEGE(\"T\", 'SELECT', \"K\")")]
+    [InlineData("SYS_GET_ACLIDS(t)", "SYS_GET_ACLIDS(\"T\")")]
+    [InlineData("SYS_GET_ACLIDS(t,'SELECT')", "SYS_GET_ACLIDS(\"T\", 'SELECT')")]
+    [InlineData("SYS_GET_COL_ACLIDS(t,masked)", "SYS_GET_COL_ACLIDS(\"T\", \"MASKED\")")]
+    [InlineData("SYS_GET_COL_ACLIDS(t,t.masked)", "SYS_GET_COL_ACLIDS(\"T\", \"T\".\"MASKED\")")]
     public void OracleDeepSecRequiresExplicitVersionAndAuthorization(string expression, string sql)
     {
         const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
@@ -371,6 +375,12 @@ public sealed class CoreNativeInventoryFixtureTests
     [InlineData("ORA_IS_COLUMN_AUTHORIZED(k,'DELETE')")]
     [InlineData("ORA_CHECK_DATA_PRIVILEGE('t','SELECT')")]
     [InlineData("ORA_CHECK_DATA_PRIVILEGE(t,'SELECT','k')")]
+    [InlineData("SYS_GET_ACLIDS('t')")]
+    [InlineData("SYS_GET_ACLIDS(t,priv)")]
+    [InlineData("SYS_GET_ACLIDS(t,'UPDATE')")]
+    [InlineData("SYS_GET_COL_ACLIDS(t,'masked')")]
+    [InlineData("SYS_GET_COL_ACLIDS(t,k+1)")]
+    [InlineData("SYS_GET_COL_ACLIDS(t,'SELECT',k)")]
     public void OracleDeepSecRejectsExpressionsAndNonSelectPrivileges(string expression)
     {
         const SqlAgentToolType oracle = SqlAgentToolType.Oracle;

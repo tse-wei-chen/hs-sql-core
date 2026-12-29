@@ -126,7 +126,8 @@ internal static partial class Followup89
     }
 
     private static async Task<(string Sql, Result Observation)> ExecuteCompiled(DbConnection db,
-        Version release, string id, string name, string input, Dictionary<string,string> settings, bool native = false)
+        Version release, string id, string name, string input, Dictionary<string,string> settings,
+        bool native = false, bool readBinary = false)
     {
         const SqlAgentToolType provider = SqlAgentToolType.Oracle;
         var profile = new SqlProviderCapabilityProfile(provider,release,null,null,settings);
@@ -145,7 +146,7 @@ internal static partial class Followup89
             parameter.Value = binding.Value ?? DBNull.Value;
             cmd.Parameters.Add(parameter);
         }
-        var observation = await Fetch(cmd);
+        var observation = await Fetch(cmd,readBinary);
         return (sql, observation);
     }
 

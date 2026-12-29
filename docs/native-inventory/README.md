@@ -230,13 +230,28 @@ stays in the original cohort. Neither incident supplies a passing result.
 Completed observations are logged individually in case a session failure
 prevents artifact upload.
 
-The two [Deep Security access predicates](https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/use-access-check-functions.html)
-require a host that supports them. To opt in on Oracle 23.26.2 or later in
+In a disposable 23.26.3 database, a CDATA leaf produced an XMLIndex
+locator but the scalar fetch lost the session (ORA-03113). An eight-argument
+`SYS_XQMKNODEREF` query on stored binary XML also lost its session during
+fetch. Keep both experiments out of the live manifest. The existing
+plain-text leaves and six-argument probe remain in the comparison. Neither
+session loss supplies a value.
+
+The [Deep Security access predicates](https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/use-access-check-functions.html)
+and ACL projections require a host that supports them. To opt in on Oracle 23.26.2 or later in
 the 23.26 line, set `ORACLE_DEEP_SEC=1` and the individual `NATIVE_` setting.
 This controls compilation only. It neither configures the database nor
 grants any privileges. The compiler preserves direct references and the
 literal `'SELECT'` in the row and column forms. Both direct and compiled
-queries must fetch the expected Boolean.
+queries must fetch the expected Boolean for the predicates. The ACL
+functions return RAW grant identifiers. Use the table alias as the first
+argument and a column reference for the column form.
+
+```sql
+SELECT SYS_GET_ACLIDS(a) FROM replay_app.replay_acl a;
+SELECT SYS_GET_ACLIDS(a,'SELECT') FROM replay_app.replay_acl a;
+SELECT SYS_GET_COL_ACLIDS(a,masked) FROM replay_app.replay_acl a;
+```
 
 #### The 41 Oracle names at 171371c
 
@@ -250,15 +265,25 @@ enables additional tests only for the loopback FREEPDB1 service.
 
 * The [local Deep Sec tutorial](https://docs.oracle.com/en/database/oracle/oracle-database/26/ddscg/oracle-deep-data-security-guide.pdf)
   describes the end-user setup. A schema without login credentials owns
-  two rows. A local end user has a session role and a data grant limited
-  to one row with one masked column. The runner verifies the identity and
-  visible data before calling each predicate on both columns. Both
-  Boolean results must match for each direct and compiled pair.
+  two tables with two rows each. A local end user has a session role and
+  separate grants for row 7 in the first table and row 8 in the second.
+  The runner verifies the identity, visible rows and masked columns
+  before testing the predicates and ACL calls. The administrator reads
+  the two grant names from `DBA_DATA_GRANTS` and resolves their distinct
+  IDs with `TO_ACLID`. The restricted reader must return both eight-byte
+  IDs through the original and compiled SQL for each tested signature.
+  The dictionary lookup by itself supplies no execution credit.
 * Two Oracle Loader external tables point at the same disposable file.
-  The two `SYS_OP_XTROWIDTOOBJ` results must equal the distinct table IDs
-  read from the Oracle dictionary independently of the calls.
+  The direct and compiled `SYS_OP_XTROWIDTOOBJ` queries must return the
+  distinct table IDs read independently from the Oracle dictionary.
 
-The analytic view cases project the exact named measure with a single
+[Run 52338954462](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52338954462)
+recorded ORA-00600 [msqhcs:calcHrColMD] for both HIER_COLUMN measures
+on 23.26.3 and 23.26.4. Keep those SQL statements in the incident record.
+The standalone HIER_COLUMN query still runs and the name remains in all
+denominators. New internal errors still fail comparison.
+
+The HIER_LISTAGG analytic view cases project the exact named measure with a single
 `ADD MEASURES` expression. The only filter selects the leaf level. XML
 cases read two distinct stored documents and compare the returned values
 against the checked-in text. The comparison never executes a translation

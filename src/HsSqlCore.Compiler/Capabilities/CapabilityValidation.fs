@@ -485,6 +485,10 @@ module internal RewriteCapabilityValidation =
                                     | Column _ | BoundColumn _ -> true
                                     | _ -> false
                                 match original, List.map Expr.unspan call.Arguments with
+                                | "SYS_GET_ACLIDS", [obj]
+                                | "SYS_GET_ACLIDS", [obj; Literal(ScalarValue.Text "SELECT")] when reference obj -> null
+                                | "SYS_GET_COL_ACLIDS", [obj; col] when reference obj && reference col -> null
+                                | "SYS_GET_COL_ACLIDS", _ -> original + " requires a table alias and a column reference."
                                 | "ORA_IS_COLUMN_AUTHORIZED", [col]
                                 | "ORA_IS_COLUMN_AUTHORIZED", [col; Literal(ScalarValue.Text "SELECT")] when reference col -> null
                                 | "ORA_CHECK_DATA_PRIVILEGE", [obj; Literal(ScalarValue.Text "SELECT")] when reference obj -> null

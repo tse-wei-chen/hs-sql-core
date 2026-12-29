@@ -167,9 +167,12 @@ internal static partial class Followup89
         try
         {
             await setup("CREATE USER replay_app NO AUTHENTICATION DEFAULT TABLESPACE users QUOTA 2M ON users");
-            await setup("CREATE TABLE replay_app.replay_acl (k NUMBER, masked NUMBER) TABLESPACE users");
-            await setup("INSERT INTO replay_app.replay_acl VALUES (7,70)");
-            await setup("INSERT INTO replay_app.replay_acl VALUES (8,80)");
+            foreach (var table in new[] { "replay_acl", "replay_acl_two" })
+            {
+                await setup($"CREATE TABLE replay_app.{table} (k NUMBER, masked NUMBER) TABLESPACE users");
+                await setup($"INSERT INTO replay_app.{table} VALUES (7,70)");
+                await setup($"INSERT INTO replay_app.{table} VALUES (8,80)");
+            }
             stage = "data role";
             await setup("CREATE DATA ROLE replay_read_data");
             await setup("CREATE ROLE replay_login");
@@ -185,6 +188,11 @@ internal static partial class Followup89
                 AS SELECT (ALL COLUMNS EXCEPT masked)
                 ON replay_app.replay_acl WHERE k=7 TO replay_read_data
                 """);
+            await setup("""
+                CREATE DATA GRANT replay_app.replay_visible_two
+                AS SELECT (ALL COLUMNS EXCEPT masked)
+                ON replay_app.replay_acl_two WHERE k=8 TO replay_read_data
+                """);
             stage = "login";
             var options = new OracleConnectionStringBuilder {
                 DataSource=FixtureSource, UserID="REPLAY_READER", Password=password, Pooling=false, ConnectionTimeout=10
@@ -198,12 +206,15 @@ internal static partial class Followup89
             if (user?.Trim('"')!="REPLAY_READER")
                 throw new InvalidDataException("Unexpected Deep Sec end user");
             stage = "visible rows";
-            await using var visible = session.CreateCommand();
-            visible.CommandText = "SELECT k, masked FROM replay_app.replay_acl";
-            await using var rows = await visible.ExecuteReaderAsync();
-            if (!await rows.ReadAsync() || Convert.ToInt32(rows.GetValue(0))!=7 ||
-                !rows.IsDBNull(1) || await rows.ReadAsync())
-                throw new InvalidDataException("Deep Sec fixture did not limit rows and columns");
+            foreach (var (table,key) in new[] { ("replay_acl",7), ("replay_acl_two",8) })
+            {
+                await using var visible = session.CreateCommand();
+                visible.CommandText = $"SELECT k, masked FROM replay_app.{table}";
+                await using var rows = await visible.ExecuteReaderAsync();
+                if (!await rows.ReadAsync() || Convert.ToInt32(rows.GetValue(0))!=key ||
+                    !rows.IsDBNull(1) || await rows.ReadAsync())
+                    throw new InvalidDataException("Deep Sec fixture did not limit rows and columns");
+            }
             return (session,null);
         }
         catch (OracleException e) when (e.Number is not (600 or 7445 or 3113 or 3114 or 1013))
@@ -219,11 +230,46 @@ internal static partial class Followup89
         }
     }
 
+    // Resolve both grant IDs as the administrator before the reader invokes
+    // either function. Never derive the expected bytes from the tested calls.
+    private static async Task<(Dictionary<string,string> Ids,string? Problem)> GrantIds(DbConnection admin)
+    {
+        var ids = new Dictionary<string,string>();
+        try
+        {
+            await using var grants = admin.CreateCommand();
+            grants.CommandText = """
+                SELECT object_name, RAWTOHEX(TO_ACLID(owner||'.'||grant_name))
+                FROM dba_data_grants
+                WHERE owner='REPLAY_APP' AND object_owner=owner AND grantee='REPLAY_READ_DATA'
+                  AND privilege='SELECT' AND column_name='K'
+                  AND ((object_name='REPLAY_ACL' AND grant_name='REPLAY_VISIBLE')
+                    OR (object_name='REPLAY_ACL_TWO' AND grant_name='REPLAY_VISIBLE_TWO'))
+                """;
+            await using var rows = await grants.ExecuteReaderAsync();
+            while (await rows.ReadAsync())
+            {
+                string id = rows.GetString(1);
+                if (!Regex.IsMatch(id,@"\A[0-9A-F]{16}\z") || id=="0000000000000000" || ids.ContainsValue(id))
+                    throw new InvalidDataException("Missing or duplicate data grant ID");
+                ids.Add(rows.GetString(0).ToLowerInvariant(),id);
+            }
+            if (ids.Count!=2) throw new InvalidDataException("Expected two distinct data grants");
+            return (ids,null);
+        }
+        catch (OracleException e) when (e.Number is not (600 or 7445 or 3113 or 3114 or 1013))
+        {
+            return (ids,$"ORA-{e.Number:D5}: Deep Sec setup (grant ids)");
+        }
+    }
+
     // No outer expression may change the result of an analytic measure.
     private static bool IsMeasure(string name, string sql, string? measure)
     {
-        if (measure is not ("HIER_COLUMN(replay_h.member_name)" or "HIER_COLUMN(replay_h.labelval)"
-            or "HIER_LISTAGG(amt[replay_h])" or "HIER_LISTAGG(amt[replay_h], ',')"
+        // HIER_COLUMN in ADD MEASURES raised ORA-00600 in run 52338954462.
+        // Reject it before dispatch even if a stale manifest is supplied.
+        if (name!="hier_listagg" || measure is not (
+            "HIER_LISTAGG(amt[replay_h])" or "HIER_LISTAGG(amt[replay_h], ',')"
             or "HIER_LISTAGG(amt[replay_h = CURRENT MEMBER])"
             or "HIER_LISTAGG(amt[replay_h = HIER_MEMBER_SET(CURRENT MEMBER)])"))
             return false;
@@ -307,6 +353,8 @@ internal static partial class Followup89
         var external = await ExternalFixture(db,Setup);
         var access = await EndUserFixture(db,Setup);
         await using var readerSession = access.Session;
+        (Dictionary<string,string> Ids,string? Problem) grants = readerSession==null
+            ? (new(),access.Problem) : await GrantIds(db);
         var version = db.ServerVersion;
         var release = Version.Parse(string.Join(".",version.Split('.').Take(3)));
         using var forms = JsonDocument.Parse(File.ReadAllText("tools/native-inventory/oracle-native-forms.json"));
@@ -323,6 +371,11 @@ internal static partial class Followup89
         {
             string name = entry.GetProperty("name").GetString()!;
             string sql = entry.GetProperty("sql").GetString()!;
+            // The eight-argument node-reference projection lost the 23.26.3
+            // session during a local fetch. Keep only the reviewed probe.
+            if (name=="sys_xqmknoderef" &&
+                sql!="SELECT SYS_XQMKNODEREF(xdoc,'/r/a',1,1,1,1) FROM replay_scalar")
+                throw new InvalidDataException("Unreviewed XML node reference");
             var projection = entry.TryGetProperty("measure",out var measure)
                 ? IsMeasure(name,sql,measure.GetString())
                 : sql.StartsWith("SELECT "+name.ToUpperInvariant()+"(",StringComparison.Ordinal)
@@ -336,8 +389,14 @@ internal static partial class Followup89
             if (xt!=null && (xt is not ("replay_xt_one" or "replay_xt_two") ||
                 sql!=$"SELECT SYS_OP_XTROWIDTOOBJ(a.rowid) FROM {xt} a"))
                 throw new InvalidDataException("Unexpected external table query");
-            bool endUser = sql.EndsWith(" FROM replay_app.replay_acl a",StringComparison.Ordinal);
-            string? fixtureError = xt!=null ? external.Problem : endUser ? access.Problem : name=="sys_xmllocator_getsval"
+            string? acl = entry.TryGetProperty("grantTable",out var grantTable) ? grantTable.GetString() : null;
+            if (acl!=null && (acl is not ("replay_acl" or "replay_acl_two") ||
+                !sql.EndsWith($" FROM replay_app.{acl} a",StringComparison.Ordinal) ||
+                name is not ("sys_get_aclids" or "sys_get_col_aclids")))
+                throw new InvalidDataException("Unexpected ACL query");
+            bool endUser = acl!=null || sql.EndsWith(" FROM replay_app.replay_acl a",StringComparison.Ordinal);
+            string? fixtureError = xt!=null ? external.Problem : acl!=null ? grants.Problem
+                : endUser ? access.Problem : name=="sys_xmllocator_getsval"
                 ? clobProblem[sql[^1]-'1']
                 : sql.Contains(" FROM replay_stored ",StringComparison.Ordinal) ? storedProblem : null;
             if (fixtureError!=null)
@@ -361,10 +420,13 @@ internal static partial class Followup89
             if (entry.TryGetProperty("compile",out var verify) && verify.GetBoolean())
             {
                 var settings = new Dictionary<string,string> {
-                    ["ORACLE_DEEP_SEC"]="1", ["NATIVE_"+name.ToUpperInvariant()]="1" };
+                    ["NATIVE_"+name.ToUpperInvariant()]="1" };
+                if (endUser || name is "ora_is_column_authorized" or "ora_check_data_privilege")
+                    settings["ORACLE_DEEP_SEC"]="1";
                 try
                 {
-                    var (rendered, fetched) = await ExecuteCompiled(session,release,name,name,sql,settings,native:true);
+                    var (rendered, fetched) = await ExecuteCompiled(session,release,name,name,sql,settings,
+                        native:true,readBinary:true);
                     compiled = new {sql=rendered, observation=fetched};
                 }
                 catch (Exception e) when (e is SqlCompilationException or SqlParseException)
@@ -375,6 +437,8 @@ internal static partial class Followup89
             }
             if (xt!=null)
                 Record(new {name,version,sql,mode="fetch",observation,compiled,objectId=external.Ids[xt]});
+            else if (acl!=null)
+                Record(new {name,version,sql,mode="fetch",observation,compiled,grantId=grants.Ids[acl]});
             else
                 Record(new {name,version,sql,mode="fetch",observation,compiled});
             if (session.State != System.Data.ConnectionState.Open)
