@@ -10,18 +10,15 @@ public sealed class CoreOracleMultivalueIndexTests
     private const SqlAgentToolType Oracle = SqlAgentToolType.Oracle;
     private const string Ddl = """
         CREATE MULTIVALUE INDEX ix_lines ON orders (
-            JSON_MKMVI(JSON_TABLE(payload, '$' COLUMNS (
-                NESTED PATH '$.LineItems[*]' COLUMNS (
-                    itemkey ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH
-                )
-            )))
+            JSON_TABLE(payload, '$.LineItems[*]' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH
+              COLUMNS (itemkey NUMBER PATH '$'))
         )
         """;
 
     private static DdlCompilationOptions Options(int minor = 26, string optIn = "1")
     {
         var profile = new SqlProviderCapabilityProfile(Oracle, new Version(23, minor), null, null,
-            new Dictionary<string,string> { ["NATIVE_JSON_MKMVI"] = optIn });
+            new Dictionary<string,string> { ["ORACLE_MULTIVALUE_INDEX"] = optIn });
         return new(Oracle, Oracle, profile, profile);
     }
 
@@ -30,7 +27,7 @@ public sealed class CoreOracleMultivalueIndexTests
     {
         var plan = SqlCoreFacade.CompileDdl(Ddl, Options());
         Assert.Equal("""
-            CREATE MULTIVALUE INDEX "IX_LINES" ON "ORDERS" (JSON_MKMVI(JSON_TABLE("PAYLOAD", '$' COLUMNS (NESTED PATH '$.LineItems[*]' COLUMNS ("ITEMKEY" ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH)))))
+            CREATE MULTIVALUE INDEX "IX_LINES" ON "ORDERS" (JSON_TABLE("PAYLOAD", '$.LineItems[*]' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH COLUMNS ("ITEMKEY" NUMBER PATH '$')))
             """, plan.Command.Sql);
         var change = Assert.Single(plan.Changes);
         Assert.Equal("PAYLOAD", Assert.Single(change.Columns));
@@ -47,6 +44,20 @@ public sealed class CoreOracleMultivalueIndexTests
     }
 
     [Fact]
+    public void InternalIndexHelperCannotBeEnabledByEitherSetting()
+    {
+        const string input = """
+            CREATE MULTIVALUE INDEX ix_lines ON orders (
+                JSON_MKMVI(JSON_TABLE(payload, '$' COLUMNS (NESTED PATH '$.LineItems[*]'
+                    COLUMNS (itemkey ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH)))))
+            """;
+        var profile = new SqlProviderCapabilityProfile(Oracle, new Version(23,26), null, null,
+            new Dictionary<string,string> { ["NATIVE_JSON_MKMVI"]="1", ["ORACLE_MULTIVALUE_INDEX"]="1" });
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileDdl(input,
+            new DdlCompilationOptions(Oracle, Oracle, profile, profile)));
+    }
+
+    [Fact]
     public void NativeMultivalueIndexRequiresAnExplicitlyEnabledOracleTarget()
     {
         foreach (var options in new[] { new DdlCompilationOptions(Oracle, Oracle), Options(25),
@@ -56,13 +67,13 @@ public sealed class CoreOracleMultivalueIndexTests
     }
 
     [Theory]
-    [InlineData("JSON_MKMVI", "JSON_ARRAY")]
+    [InlineData("JSON_TABLE", "JSON_MKMVI")]
     [InlineData("JSON_TABLE", "JSON_QUERY")]
     [InlineData("LineItems", "a.b")]
     [InlineData("LineItems", "a' OR 'b")]
     [InlineData("[*]", "[0]")]
     [InlineData("payload,", "payload || other_col,")]
-    [InlineData("ANY ORA_RAWCOMPARE", "VARCHAR2(12)")]
+    [InlineData("NUMBER PATH", "ANY ORA_RAWCOMPARE PATH")]
     [InlineData("ERROR ON ERROR", "NULL ON ERROR")]
     [InlineData("NULL ON MISMATCH", "NULL ON MISMATCH, extra_key NUMBER")]
     [InlineData("ON orders", "ON other_schema.orders")]

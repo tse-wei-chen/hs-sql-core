@@ -20,12 +20,14 @@ if (provider == "--assess")
     return;
 }
 var connectionString = Environment.GetEnvironmentVariable("INVENTORY_CONNECTION");
-if (provider == "oracle-array-release")
+if (provider == "oracle-public-release")
 {
     using var oracle = new OracleConnection(connectionString);
     await oracle.OpenAsync();
     Directory.CreateDirectory("artifacts/native-live");
-    await Followup89.NativeArrayRelease(oracle);
+    if (!oracle.ServerVersion.StartsWith("23.26.4.",StringComparison.Ordinal))
+        throw new InvalidDataException(oracle.ServerVersion);
+    await Followup89.CheckPublicOracle(oracle);
     return;
 }
 if (provider is "pgvector" or "postgres-extensions")

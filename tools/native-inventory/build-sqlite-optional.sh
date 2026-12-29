@@ -9,8 +9,6 @@ test "$(git -C "$work" rev-parse HEAD)" = bebe2d8be8acfd02592c4972f4ba32c3b4e4a3
   cd "$work"
   ./configure --disable-shared
   make -j2 sqlite3.c shell.c
-  cat sqlite3.c ext/userauth/userauth.c > replay.c
-  cc -DSQLITE_DEBUG -DSQLITE_ENABLE_OFFSET_SQL_FUNC -DSQLITE_ENABLE_UNKNOWN_SQL_FUNCTION \
-    -DSQLITE_USER_AUTHENTICATION -Iext/userauth -o replay shell.c replay.c -lm -ldl -lpthread
+  cc -DSQLITE_ENABLE_OFFSET_SQL_FUNC -o replay shell.c sqlite3.c -lm -ldl -lpthread
 )
 python3 tools/native-inventory/check-sqlite-optional.py "$work/replay"

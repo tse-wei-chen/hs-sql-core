@@ -80,9 +80,7 @@ internal static class OracleExecution
         if (partitionId <= 0) throw new InvalidDataException("Missing REPLAY_PARTITION.P1");
         foreach (var (name, projection) in projections)
         {
-            // check-oracle-image.py executes this one fixed query in SQL*Plus
-            // inside the disposable container. SYSTEM raises ORA-03001 for it.
-            if (name == "sys_et_image_to_blob") continue;
+            if (!NativeReplay.InScope("Oracle",name)) continue;
             var sql = projection.sql;
             // Allow only this exact statement-local function before SELECT.
             const string local = "WITH FUNCTION replay_double(i NUMBER) RETURN NUMBER IS BEGIN RETURN i*2; END;\n";
@@ -125,6 +123,8 @@ internal static class OracleExecution
                 try { compiled = await VerifyCompiled(db, name, projection, projection.call); }
                 catch (DbException e) { error = "Compiled query: " + e.Message.Split('\n')[0]; }
             }
+            if (error!=null || count!=1 || value!=projection.value)
+                throw new InvalidDataException("Unexpected Oracle result "+name+" "+error);
             observations.Add(JsonSerializer.Serialize(new { name, version=db.ServerVersion, sql, partId, count, value, error, compiled }));
             Console.WriteLine($"NATIVE {name} {count} {value} {error}");
         }

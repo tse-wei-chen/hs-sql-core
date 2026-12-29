@@ -49,6 +49,7 @@
     <Compile Include="Contracts/CapabilityContracts.fs" />
     <Compile Include="Capabilities/DmlRules.fs" />
     <Compile Include="Capabilities/QueryRules.fs" />
+    <EmbeddedResource Include="Capabilities/NativeScope.tsv" LogicalName="HsSqlCore.Compiler.NativeScope.tsv" />
     <Compile Include="Capabilities/ExpressionRules.fs" />
     <Compile Include="Capabilities/FunctionRegistry.fs" />
     <Compile Include="Contracts/DdlContracts.fs" />

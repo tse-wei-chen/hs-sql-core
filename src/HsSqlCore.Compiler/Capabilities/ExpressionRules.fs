@@ -23,6 +23,44 @@ module internal SqlMathCapabilityRules =
 module internal InventoryCalls =
     open type SqlAgentToolType
 
+    // Scope is keyed by provider and exact name. SYS_OP_ZONE_ID, for example,
+    // has a documented contract despite its prefix. No host flag grants
+    // access to implementation callbacks.
+    type Scope = Public | Conditional | Internal | Unimplemented
+    let label = function
+        | Public -> "Public"
+        | Conditional -> "Conditional"
+        | Internal -> "Internal"
+        | Unimplemented -> "Unimplemented"
+
+    let private policy =
+        let entries = Dictionary<SqlAgentToolType * string, Scope * string>()
+        use stream = typeof<Scope>.Assembly.GetManifestResourceStream("HsSqlCore.Compiler.NativeScope.tsv") |> nonNull
+        use reader = new IO.StreamReader(stream)
+        reader.ReadLine() |> ignore
+        while not reader.EndOfStream do
+            match (nonNull (reader.ReadLine())).Split('\t') with
+            | [| owner; kind; requirement; names |] ->
+                let provider = Enum.Parse<SqlAgentToolType>(owner)
+                let scope =
+                    match kind with
+                    | "Public" -> Public
+                    | "Conditional" -> Conditional
+                    | "Internal" -> Internal
+                    | "Unimplemented" -> Unimplemented
+                    | _ -> invalidOp ("Unknown native SQL scope " + kind)
+                for name in names.Split(' ') do
+                    entries.Add((provider, name.ToUpperInvariant()), (scope, requirement))
+            | _ -> invalidOp "Invalid native inventory entry."
+        entries
+
+    let classification provider name = policy[(provider, name)]
+
+    let blocked provider (name:string) =
+        match policy.TryGetValue((provider, name.ToUpperInvariant())) with
+        | true, (Internal, _) | true, (Unimplemented, _) -> true
+        | _ -> false
+
     let private groups =
         [
             Postgres, [2], "ACLCONTAINS ACLDEFAULT ACLINSERT ACLREMOVE BTRECORDIMAGECMP CURRTID2 ENUM_IN ENUM_LARGER"
@@ -304,8 +342,14 @@ module internal InventoryCalls =
 
     let targetError provider (name: string) (profile: SqlProviderCapabilityProfile | null) : string | null =
         let key = "NATIVE_" + name
-        if not (contains provider name) || isNull profile || (nonNull profile).GetSessionSetting(key) <> "1" then
-            "Native " + name + " requires " + key + "=1 on the corresponding target profile."
+        let scope, requirement = classification provider name
+        let translation = provider = SqlAgentToolType.Oracle && not (jsonArrayCounts name).IsEmpty && usesJsonArrays profile
+        if scope = Internal then
+            name + " is inventory-only (" + requirement + "). Internal calls cannot be enabled."
+        elif scope = Unimplemented && not translation then
+            name + " is unavailable on the reviewed engine (" + requirement + ")."
+        elif isNull profile || (nonNull profile).GetSessionSetting(key) <> "1" then
+            label scope + " (" + requirement + "): Native " + name + " requires " + key + "=1 on the corresponding target profile."
         else
             // A catalog entry is insufficient on a release that explicitly rejects it.
             // Keep this scoped to the tested release lines. Operand mismatches alone

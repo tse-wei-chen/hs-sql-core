@@ -6,12 +6,18 @@ import {nativeResults,projections} from './check-native-execution.mjs'
 import {followup} from './check-followup.mjs'
 
 test('a dotted path index or a stale multivalue index does not count as JSON_MKMVI',()=>{
-  const file=readFileSync(new URL('./live/OracleIndexReplay.cs',import.meta.url),'utf8')
-  const sql=/const string ddl = """\r?\n([\s\S]*?)\r?\n +""";/.exec(file)[1].replace(/^ {12}/gm,'').replaceAll('\r','')
+  // Only the historical artifact ever contained the private wrapper.
+  const sql=`CREATE MULTIVALUE INDEX replay_direct_mvi ON replay_direct_json (
+  JSON_MKMVI(JSON_TABLE(parts, '$' COLUMNS (
+    NESTED PATH '$.a[*]' COLUMNS (
+      k0 ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH
+    )
+  )))
+)`
   const name='json_mkmvi',version='23.26.3.0.0'
   const row={provider:'Oracle',name,version,recovery:{outcome:'Restricted'}}
   const compiled={input:sql.replaceAll('replay_direct_', 'replay_compiled_'),
-    sql:/const string expected = "{3}\r?\n +(.+)\r?\n/.exec(file)[1].trim(),counts:[2,5,3]}
+    sql:`CREATE MULTIVALUE INDEX "REPLAY_COMPILED_MVI" ON "REPLAY_COMPILED_JSON" (JSON_MKMVI(JSON_TABLE("PARTS", '$' COLUMNS (NESTED PATH '$.a[*]' COLUMNS ("K0" ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH)))))`,counts:[2,5,3]}
   const item={name,version,sql,error:null,counts:[2,5,3],compiled}
   for (const change of [undefined, {...compiled,input:sql}, {...compiled,sql}, {...compiled,counts:[2,5,5]},
     {...compiled,sql:compiled.sql.replace('$.a[*]','$.b[*]')}])

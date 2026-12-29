@@ -6,6 +6,46 @@ namespace SqlCore.Test.Services.Compiler.Capabilities;
 
 public sealed class CoreNativeInventoryFixtureTests
 {
+    private static readonly HashSet<(SqlAgentToolType,string)> Excluded = ReadScope();
+
+    private static HashSet<(SqlAgentToolType,string)> ReadScope()
+    {
+        using var stream = typeof(SqlCapabilityMatrix).Assembly.GetManifestResourceStream("HsSqlCore.Compiler.NativeScope.tsv")!;
+        using var reader = new StreamReader(stream);
+        reader.ReadLine();
+        var result = new HashSet<(SqlAgentToolType,string)>();
+        while (reader.ReadLine() is { } line)
+        {
+            var fields = line.Split('\t');
+            if (fields[1] is "Internal" or "Unimplemented")
+                foreach (var name in fields[3].Split(' '))
+                    result.Add((Enum.Parse<SqlAgentToolType>(fields[0]), name.ToUpperInvariant()));
+        }
+        return result;
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_OP_RANKM(k)")]
+    [InlineData(SqlAgentToolType.Oracle, "sys_op_pivot(k)")]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_OP_GROUPING(k,1,1,k)")]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_XQRYVARGET()")]
+    [InlineData(SqlAgentToolType.Oracle, "SYS_XMLLOCATOR_GETSVAL(a,b,c,d)")]
+    [InlineData(SqlAgentToolType.Oracle, "SYS.SYS_XQRYVARGET()")]
+    [InlineData(SqlAgentToolType.Oracle, "ABS(\"SYS_OP_RANKM\"(k))")]
+    [InlineData(SqlAgentToolType.Postgres, "pg_catalog.int8inc_any(k,k)")]
+    [InlineData(SqlAgentToolType.Postgres, "\"int8inc_any\"(k,k)")]
+    public void ImplementationNamesCannotBypassThePolicy(SqlAgentToolType provider, string expression)
+    {
+        foreach (var version in new Version?[] { null, new(23,26,3), new(26,0) })
+        {
+            var flags = Excluded.Where(item => item.Item1==provider).ToDictionary(item => "NATIVE_"+item.Item2,_ => "1");
+            var profile = new SqlProviderCapabilityProfile(provider,version,null,null,flags);
+            var doc = SqlDocument.ParseQuery("SELECT "+expression+" FROM samples",provider,profile);
+            Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(doc,provider,
+                new SqlPlanValidationContext("scope"),new SqlExecutionPlanPolicy(),profile));
+        }
+    }
+
     [Theory]
     [InlineData("DATE_ADD", "DAY")]
     [InlineData("DATE_SUB", "YEAR_MONTH")]
@@ -232,6 +272,12 @@ public sealed class CoreNativeInventoryFixtureTests
         var profile = new SqlProviderCapabilityProfile(provider, new Version(26, 0), null, null,
             new Dictionary<string, string> { ["NATIVE_" + name] = "1" });
         var input = SqlDocument.ParseQuery($"SELECT {name}({arguments}) FROM samples", provider);
+        if (Excluded.Contains((provider,name)))
+        {
+            Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(input,provider,
+                new SqlPlanValidationContext("inventory"),new SqlExecutionPlanPolicy(),profile));
+            return;
+        }
         var result = SqlCoreFacade.CompileQuery(input, provider, new SqlPlanValidationContext("inventory"),
             new SqlExecutionPlanPolicy(), profile);
         Assert.Contains(expected, result.Sql);
@@ -261,6 +307,12 @@ public sealed class CoreNativeInventoryFixtureTests
         var profile = new SqlProviderCapabilityProfile(provider, new Version(23, 0), null, null,
             new Dictionary<string,string> { ["NATIVE_" + name] = "1" });
         var input = SqlDocument.ParseQuery($"SELECT {name}({args}) FROM dual", provider);
+        if (Excluded.Contains((provider,name)))
+        {
+            Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(input,provider,
+                new SqlPlanValidationContext("inventory"),new SqlExecutionPlanPolicy(),profile));
+            return;
+        }
         var command = SqlCoreFacade.CompileQuery(input, provider, new SqlPlanValidationContext("inventory"),
             new SqlExecutionPlanPolicy(), profile);
         Assert.Contains(expected, command.Sql);
@@ -364,6 +416,11 @@ public sealed class CoreNativeInventoryFixtureTests
         Assert.Throws<SqlCompilationException>(() => Compile(new Version(23,26,3)));
         settings["ORACLE_DEEP_SEC"]="1";
         Assert.Throws<SqlCompilationException>(() => Compile(new Version(23,26,1)));
+        if (Excluded.Contains((oracle,expression.Split('(')[0])))
+        {
+            Assert.Throws<SqlCompilationException>(() => Compile(new Version(23,26,3)));
+            return;
+        }
         var query=Compile(new Version(23,26,3));
         Assert.Contains(sql,query.Sql);
         Assert.Empty(query.Parameters);
@@ -392,17 +449,14 @@ public sealed class CoreNativeInventoryFixtureTests
     }
 
     [Fact]
-    public void OracleNativeTextSearchKeepsTheUnlabelledFormAndBindsTheTerm()
+    public void OraclePrivateTextSearchCannotBeOptedIn()
     {
         const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
         var profile = new SqlProviderCapabilityProfile(oracle,new Version(23,26),null,null,
             new Dictionary<string,string> { ["NATIVE_JSON_TEXTCONTAINS2"]="1" });
         var input = "SELECT COUNT(*) FROM replay_physical p WHERE JSON_TEXTCONTAINS2(p.jval,'$.a','abc')=1";
-        var cmd = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,oracle,profile),oracle,
-            new SqlPlanValidationContext("native-text"),new SqlExecutionPlanPolicy(),profile);
-        Assert.Contains("JSON_TEXTCONTAINS2(\"P\".\"JVAL\", '$.a', :p0)",cmd.Sql);
-        Assert.DoesNotContain("abc",cmd.Sql);
-        Assert.Equal("abc",cmd.Parameters[0].Value);
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,oracle,profile),
+            oracle,new SqlPlanValidationContext("native-text"),new SqlExecutionPlanPolicy(),profile));
     }
 
     public static IEnumerable<object[]> NativeOracleStatements()
@@ -428,6 +482,11 @@ public sealed class CoreNativeInventoryFixtureTests
             return SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,oracle,profile),oracle,
                 new SqlPlanValidationContext("oracle-grammar"),new SqlExecutionPlanPolicy(),profile);
         }
+        if (enable.Any(fn => Excluded.Contains((oracle,fn))))
+        {
+            Assert.Throws<SqlCompilationException>(() => Run(enable));
+            return;
+        }
         var cmd = Run(enable);
         foreach (var fn in enable)
         {
@@ -435,15 +494,6 @@ public sealed class CoreNativeInventoryFixtureTests
             Assert.Throws<SqlCompilationException>(() => Run(enable.Where(f => f != fn)));
         }
         Assert.DoesNotContain("CORE_INVENTORY_",cmd.Sql);
-        if (enable.Contains("SYS_OPTXICMP"))
-        {
-            Assert.Empty(cmd.Parameters);
-            Assert.Contains("ABS(SYS_OPTXICMP(",cmd.Sql);
-            Assert.Contains("'/r'",cmd.Sql);
-            Assert.Contains("'/r/a'",cmd.Sql);
-            Assert.Contains(", 2)",cmd.Sql);
-            Assert.Equal(2,cmd.Sql.Split("SYS_XQEXTRREF(").Length-1);
-        }
         Assert.DoesNotContain("missingword",cmd.Sql);
         Assert.DoesNotContain("2024-02-29",cmd.Sql);
         foreach (var token in new[] { "(STRICT)", " JOIN KEYS ", " GROUPING KEYS ", " LOAD KEYS ", " LOAD (0 NUMBER)" })
@@ -478,6 +528,14 @@ public sealed class CoreNativeInventoryFixtureTests
         const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
         var settings = enable.ToDictionary(fn => "NATIVE_"+fn, _ => "1");
         var profile = new SqlProviderCapabilityProfile(oracle,new Version(23,26),null,null,settings);
+        // Two historical workarounds themselves invoked private helpers.
+        if (enable.Any(fn => Excluded.Contains((oracle,fn))))
+        {
+            Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(
+                SqlDocument.ParseQuery(input,oracle,profile),oracle,
+                new SqlPlanValidationContext("oracle-public"),new SqlExecutionPlanPolicy(),profile));
+            return;
+        }
         var command = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,oracle,profile),oracle,
             new SqlPlanValidationContext("oracle-public"),new SqlExecutionPlanPolicy(),profile);
         Assert.DoesNotContain(name+"(",command.Sql,StringComparison.OrdinalIgnoreCase);
@@ -522,6 +580,11 @@ public sealed class CoreNativeInventoryFixtureTests
         var key = "NATIVE_" + name;
         Assert.Throws<SqlCompilationException>(() => CompileWith(provider, "NATIVE_UNRELATED"));
         Assert.Throws<SqlCompilationException>(() => CompileWith(SqlAgentToolType.MsSqlServer, key));
+        if (Excluded.Contains((provider,name)))
+        {
+            Assert.Throws<SqlCompilationException>(() => CompileWith(provider, key));
+            return;
+        }
         var command = CompileWith(provider, key);
         Assert.Contains(name + "(", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("CORE_INVENTORY_", command.Sql, StringComparison.OrdinalIgnoreCase);
@@ -538,6 +601,12 @@ public sealed class CoreNativeInventoryFixtureTests
         var profile = new SqlProviderCapabilityProfile(provider, new Version(major,minor), null, null,
             new Dictionary<string,string> { ["NATIVE_" + name] = "1" });
         var input = SqlDocument.ParseQuery($"SELECT {expression} FROM samples", provider);
+        if (Excluded.Contains((provider,name)))
+        {
+            Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(input,provider,
+                new SqlPlanValidationContext("inventory"),new SqlExecutionPlanPolicy(),profile));
+            return;
+        }
         var result = SqlCoreFacade.CompileQuery(input, provider, new SqlPlanValidationContext("native"),
             new SqlExecutionPlanPolicy(), profile);
         Assert.Contains(expression.ToUpperInvariant(),result.Sql.Replace("\"","").ToUpperInvariant());
@@ -590,6 +659,15 @@ public sealed class CoreNativeInventoryFixtureTests
         var profile = new SqlProviderCapabilityProfile(provider,version,null,null,settings);
         var entry = Assert.Single(SqlCapabilityMatrix.ForProvider(provider,profile).Capabilities,
             c => c.Id == "function."+name);
+        if (Excluded.Contains((provider,name.ToUpperInvariant())))
+        {
+            Assert.Equal(SqlCapabilityStatus.Rejected,entry.Status);
+            Assert.Contains(name,entry.Detail,StringComparison.OrdinalIgnoreCase);
+            var rejected = SqlDocument.ParseQuery(sql,provider);
+            Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(rejected,provider,
+                new SqlPlanValidationContext("inventory"),new SqlExecutionPlanPolicy(),profile));
+            return;
+        }
         bool keyVector = provider == SqlAgentToolType.Oracle && name.StartsWith("sys_op_key_vector_",StringComparison.Ordinal);
         bool nativeQuery = provider == SqlAgentToolType.Oracle &&
             NativeOracleStatements().Any(args => ((string[])args[1]).Contains(name.ToUpperInvariant()));

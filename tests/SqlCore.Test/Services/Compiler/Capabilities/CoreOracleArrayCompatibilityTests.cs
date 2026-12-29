@@ -33,7 +33,7 @@ public sealed class CoreOracleArrayCompatibilityTests
         var target = Profile(name,true,true);
         var capability = Assert.Single(SqlCapabilityMatrix.ForProvider(Oracle,target).Capabilities,
             c => c.Id == "function."+name);
-        Assert.Equal(SqlCapabilityStatus.Supported,capability.Status);
+        Assert.Equal(SqlCapabilityStatus.Translated,capability.Status);
         Assert.Contains("SQL/JSON",capability.Detail);
         var command = Compile(input,target);
         Assert.DoesNotContain(name+"(",command.Sql,StringComparison.OrdinalIgnoreCase);

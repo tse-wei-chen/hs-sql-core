@@ -16,6 +16,27 @@ using Oracle.ManagedDataAccess.Client;
 
 internal static class NativeReplay
 {
+    // This is the same embedded file the compiler uses to decide whether
+    // a native name may be enabled. Check it before dispatching any fixture.
+    private static readonly HashSet<string> Active = ReadActive();
+    private static HashSet<string> ReadActive()
+    {
+        using var stream = typeof(SqlCapabilityMatrix).Assembly.GetManifestResourceStream("HsSqlCore.Compiler.NativeScope.tsv")!;
+        using var reader = new StreamReader(stream);
+        reader.ReadLine();
+        var active = new HashSet<string>();
+        while (reader.ReadLine() is { } line)
+        {
+            var fields = line.Split('\t');
+            if (fields[1] is "Public" or "Conditional")
+                foreach (var name in fields[3].Split(' '))
+                    active.Add(fields[0]+"."+name);
+        }
+        return active;
+    }
+
+    internal static bool InScope(string provider,string name) => Active.Contains(provider+"."+name);
+
     private sealed record Fixture(string Sql, string? Expected = null, int? ExpectedRows = null, int? MinimumRows = null,
         string? ExpectedError = null, string? Mode = null);
     public static async Task Run(DbConnection db, SqlAgentToolType dialect, string version)
@@ -33,10 +54,9 @@ internal static class NativeReplay
             if (checks != 1 || fixture.ExpectedRows < 0 || fixture.MinimumRows < 1)
                 throw new InvalidDataException($"Expected exactly one valid result check for {provider}.{name}");
         }
-        var recovery = RecoveryReplay.Cases(provider);
-        using var projections = provider == "Oracle"
-            ? JsonDocument.Parse(File.ReadAllText("tools/native-inventory/oracle-execution.json"))
-            : null;
+        var recovery = RecoveryReplay.Cases(provider)
+            .Where(p => InScope(provider,p.Key) && p.Value.Kind is "Compiled" or "Dst")
+            .ToDictionary();
         var release = Version.Parse(string.Join(".", version.Split(' ')[0].Split("-V").Last().Split('.').Take(2)));
         var results = new List<string>();
         var available = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -65,9 +85,6 @@ internal static class NativeReplay
                 await second.CommitAsync();
             }
             await Setup("""
-                CREATE TEMP VIEW replay_shape AS SELECT polygon '((0,0),(4,0),(0,3))' AS poly;
-                CREATE TEMP VIEW replay_oid AS SELECT 'pg_class'::regclass AS rel,
-                    'oid'::name AS att, 'pg_class_oid_index'::regclass AS idx;
                 CREATE EXTENSION pageinspect;
                 CREATE TEMP TABLE replay_text (v text COLLATE "C");
                 INSERT INTO replay_text SELECT 'same' FROM generate_series(1,1000);
@@ -82,13 +99,6 @@ internal static class NativeReplay
                 CREATE TYPE pg_temp.item AS (x integer);
                 CREATE FUNCTION pg_temp.replay_sql() RETURNS int LANGUAGE sql AS 'SELECT 1';
                 CREATE FUNCTION pg_temp.replay_pl() RETURNS int LANGUAGE plpgsql AS 'BEGIN RETURN 1; END';
-                CREATE TEMP VIEW replay_routines AS SELECT
-                  'pg_catalog.plpgsql_call_handler()'::regprocedure::oid AS handlerid,
-                  ARRAY[]::text[] AS emptyopts, 'pg_foreign_server'::regclass::oid AS serverid,
-                  'pg_temp.replay_sql()'::regprocedure::oid AS sqlid,
-                  'pg_temp.replay_pl()'::regprocedure::oid AS plid,
-                  'pg_catalog.int4abs(integer)'::regprocedure::oid AS internalid,
-                  'pg_temp.mood'::regtype::oid AS moodid;
                 CREATE TEMP TABLE replay_lo AS SELECT lo_from_bytea(0,decode('414243','hex')) AS loid,
                   262144 AS modeval, ROW(7)::pg_temp.item AS recval;
                 CREATE TEMP VIEW replay_fd AS SELECT lo_open(loid,modeval) AS fd,
@@ -212,7 +222,7 @@ internal static class NativeReplay
             async Task OracleFixture(string sql)
             {
                 try { await Setup(sql); }
-                catch (OracleException ex) { Console.WriteLine($"Fixture unavailable: {ex.Message.Split('\n')[0]}"); }
+                catch (OracleException ex) when (ex.Number is not (600 or 7445 or 3113 or 3114 or 1013)) { Console.WriteLine($"Fixture unavailable: {ex.Message.Split('\n')[0]}"); }
             }
             await OracleFixture("CREATE TYPE replay_item AS OBJECT (item_id NUMBER)");
             await OracleFixture("""
@@ -222,16 +232,6 @@ internal static class NativeReplay
                   XMLQUERY('7' RETURNING CONTENT) seven, XMLQUERY('"hello"' RETURNING CONTENT) wordval,
                   XMLTYPE('<r>hello</r>').extract('/r') elem FROM dual
                 """);
-            await OracleFixture("""
-                CREATE VIEW replay_codes AS SELECT SYS_XQPOLYSUB(SYS_XQSTR2CODEP('A'),SYS_XQSTR2CODEP('A')) zeroval, SYS_XQSTR2CODEP('A') aval,
-                  SYS_XQSTR2CODEP('B') bval, SYS_XQSTR2CODEP('Q') squareval,
-                  SYS_XQSTR2CODEP(' ') spaceval, SYS_XQSTR2CODEP('@') sixtyfour FROM dual
-                """);
-            await OracleFixture("""
-                CREATE VIEW replay_sequences AS SELECT SYS_XQCON2SEQ(elem) node_seq,
-                  SYS_XQTOKENIZE('ab,cd',',',NULL) tokens, delimiter_val FROM replay_xquery
-                """);
-            await OracleFixture("CREATE VIEW replay_nodes AS SELECT t.node_ref FROM replay_xquery r, XMLTABLE('/r' PASSING r.docnode RETURNING SEQUENCE BY REF COLUMNS node_ref XMLTYPE (SEQUENCE) BY REF PATH '.') t");
             await OracleFixture("CREATE DOMAIN replay_positive AS NUMBER CHECK (replay_positive > 0)");
             await Followup89.AnalyticFixture(OracleFixture);
             foreach (var measure in new[] { "hier_caption", "hier_child_count", "hier_depth", "hier_description", "hier_level", "hier_member_name", "hier_member_unique_name", "hier_order", "hier_has_children" })
@@ -268,7 +268,7 @@ internal static class NativeReplay
                   XMLDIFF(XMLTYPE('<r>before</r>'), XMLTYPE('<r>after</r>')) edits FROM dual
                 """);
             await OracleFixture("INSERT INTO replay_items VALUES (replay_item(7))");
-            await OracleFixture("CREATE VIEW replay_refs AS SELECT REF(t) itemref, REFTOHEX(REF(t)) refhex, REFTORAW(REF(t)) refraw FROM replay_items t");
+            await OracleFixture("CREATE VIEW replay_refs AS SELECT REF(t) itemref, REFTOHEX(REF(t)) refhex FROM replay_items t");
             await OracleFixture("CREATE TABLE replay_legacy (legacy_text LONG)");
             await OracleFixture("INSERT INTO replay_legacy VALUES ('migration sample')");
             await OracleFixture("CREATE TABLE replay_migrated (content CLOB)");
@@ -289,7 +289,6 @@ internal static class NativeReplay
             await Setup("CREATE VIEW replay_ids AS SELECT 'OID' AS idtext FROM dual");
             await Setup("CREATE TABLE replay_partition (k NUMBER) PARTITION BY RANGE (k) (PARTITION p1 VALUES LESS THAN (10))");
             await Setup("INSERT INTO replay_partition VALUES (7)");
-            await Setup("CREATE VIEW replay_qnames AS SELECT SYS_XQFNQNM('urn:test','v') qnameval FROM dual");
             await Setup("""
                 CREATE VIEW replay_inputs AS SELECT 1 ival, 2 jval, 'abc' labelval, 873 charsetval,
                   DATE '2024-01-03' dt, 'LONG' unitval, CAST(NULL AS VARCHAR2(32)) calendarval,
@@ -308,7 +307,6 @@ internal static class NativeReplay
                   DATE '2024-03-31' endquarter, DATE '2024-12-31' endyear FROM dual
                 """);
             await OracleFixture("CREATE VIEW replay_binary AS SELECT TO_VECTOR('[3]',8,BINARY) binvec FROM dual");
-            await OracleFixture("CREATE VIEW replay_sort AS SELECT SYS_OP_DESCEND(1) descval, SYS_OP_NUMTORAW(1) numraw FROM dual");
             await OracleFixture("""
                 CREATE VIEW replay_transform AS SELECT XMLTYPE('<r>hello</r>') doc,
                   XMLTYPE('<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><xsl:template match="/"><out><xsl:value-of select="r"/></out></xsl:template></xsl:stylesheet>') styleval FROM dual
@@ -329,37 +327,6 @@ internal static class NativeReplay
         if (provider == "Oracle")
         {
             await OracleContextReplay.Run(db,version);
-            await Setup("CREATE INDEX replay_k_idx ON replay_partition(k)");
-            await Setup("""
-                CREATE VIEW replay_typed AS SELECT p.rowid rid, p.k kval, 0 zeroarg, 1 ival,
-                  'int' ice_type, 'abc' labelval, 'AL32UTF8' cs, 32 buflen, 1.0d dblval,
-                  USER ownername, 'REPLAY_PK' tabname, 'REPLAY_GLM' modelval,
-                  HEXTORAW('4142') rawval, HEXTORAW('0123456789ABCDEF0123456789ABCDEF') etagval,
-                  TO_BLOB(HEXTORAW('3C722F3E')) blobval, TO_CLOB('<r/>') xmltext,
-                  XMLTYPE('<r><a>7</a></r>') doc, JSON('{"a":7}') jsonval,
-                  XMLTYPE('<p:r xmlns:p="urn:test"/>').extract('/*') nsnode,
-                  'p' prefixval, 'p:r' qnameval, 'en' langval,
-                  TO_TIMESTAMP_TZ('2024-01-03 12:34:56 UTC','YYYY-MM-DD HH24:MI:SS TZR') stampval
-                FROM replay_partition p
-                """);
-            await Setup("""
-                CREATE VIEW replay_collections AS SELECT 1 ival, replay_item(7) itemval,
-                  SYS.ANYDATA.ConvertNumber(7) anyval, SYS.ODCINUMBERLIST(1,2) listval,
-                  MDSYS.SDO_GEOMETRY(2001,NULL,MDSYS.SDO_POINT_TYPE(1,2,NULL),NULL,NULL) geom FROM dual
-                """);
-            await Setup("""
-                CREATE VIEW replay_data AS SELECT 1 ival, CAST('abc' AS VARCHAR2(32)) txt,
-                  XMLTYPE('<a>7</a>') leaf, HEXTORAW('4142') rawval,
-                  SYS.ANYDATA.ConvertNumber(7) anyval,
-                  MDSYS.SDO_GEOMETRY(2001,NULL,MDSYS.SDO_POINT_TYPE(1,2,NULL),NULL,NULL) geom,
-                  MDSYS.SDO_DIM_ARRAY(MDSYS.SDO_DIM_ELEMENT('X',0,100,0.01),MDSYS.SDO_DIM_ELEMENT('Y',0,100,0.01)) dims
-                FROM dual
-                """);
-            await Setup("""
-                CREATE TABLE replay_physical TABLESPACE users AS SELECT DATE '2024-01-03' dval,
-                  CAST('abc' AS VARCHAR2(32)) txt, JSON('{"a":"abc"}') jval FROM dual
-                """);
-            await Setup("CREATE VIEW replay_predicate AS SELECT aval,65 posval,1 ival,CAST(NULL AS VARCHAR2(1)) emptyval FROM replay_codes");
         }
         if (provider == "Firebird")
         {
@@ -378,6 +345,7 @@ internal static class NativeReplay
             var commands = new Dictionary<string, string>();
             foreach (var (name, spec) in optional)
             {
+                if (!InScope(provider,name)) continue;
                 var profile = new SqlProviderCapabilityProfile(dialect, new Version(3,46,0), null, null,
                     new Dictionary<string,string> { ["NATIVE_" + name.ToUpperInvariant()] = "1" });
                 var document = SqlDocument.ParseQuery(spec[0].GetString()!, dialect);
@@ -409,17 +377,22 @@ internal static class NativeReplay
             .Where(row => row.GetProperty("provider").GetString() == provider)
             .Select(row => row.GetProperty("id").GetString()!["function.".Length..]).ToHashSet();
         if (fixtures.Keys.Except(names).Any()) throw new InvalidDataException("Unknown replay fixture");
-        // Allocate the one test OID before read-only replay. No catalog tuple is
-        // inserted, but the allocation on this disposable primary is not rollbackable.
-        if (provider == "Postgres" && !fixtures.ContainsKey("pg_nextoid"))
-            throw new InvalidDataException("Missing disposable OID fixture");
-        foreach (var name in names.OrderBy(n => n == "pg_nextoid" ? 0 : 1).ThenBy(n => n))
+        if (provider == "Postgres") await Setup("SET default_transaction_read_only = on");
+        foreach (var name in names.Order())
         {
+            if (!InScope(provider,name)) continue;
+            if (provider=="Oracle" && name is "ora_dst_affected" or "ora_dst_convert" or "ora_dst_error" or "vector_origin")
+                continue; // The prepared release and typed vector are handled by RecoveryReplay.
+            // A description, a known error or an alternate spelling is never
+            // a live scalar result. Dedicated context checks run separately.
+            if (fixtures.TryGetValue(name, out var candidate) &&
+                (candidate.ExpectedError!=null && name!="soundex" || candidate.Mode=="Describe")) continue;
             string? sql = null, problem = null, executedSql = null, nativeProblem = null;
             var status = "Pending";
             string? targetRejection = null;
             OraclePairReplay.Comparison? comparison = null;
             int rows = 0;
+            string? scalar = null;
             if (fixtures.TryGetValue(name, out var fixture))
             {
                 var originSession = provider == "Postgres" && name == "pg_replication_origin_session_progress";
@@ -433,8 +406,6 @@ internal static class NativeReplay
                         settings["NATIVE_GEOPOLY_AREA"] = "1";
                     if (provider == "Oracle" && name is ("powermultiset" or "powermultiset_by_cardinality"))
                         settings["NATIVE_CARDINALITY"] = "1";
-                    if (provider == "Oracle" && name is ("hextoref" or "rawtoref"))
-                        settings[name == "hextoref" ? "NATIVE_REFTOHEX" : "NATIVE_REFTORAW"] = "1";
                     if (provider == "Postgres" && fixture.Sql.Contains("ROW_TO_JSON("))
                         settings["NATIVE_ROW_TO_JSON"] = "1";
                     var profile = new SqlProviderCapabilityProfile(dialect, release, null, null, settings);
@@ -442,36 +413,10 @@ internal static class NativeReplay
                     CompiledSqlCommand Compile(SqlProviderCapabilityProfile target) =>
                         SqlCoreFacade.CompileQuery(document, dialect,
                             new SqlPlanValidationContext("native-replay"), new SqlExecutionPlanPolicy(), target);
-                    if (recovery.TryGetValue(name, out var plan) && plan.Guard)
+                    if (provider=="Sqlite" && name=="soundex")
                     {
-                        // Assert the actual release refuses the unsupported call, then
-                        // preserve the old grammar-only projection as a negative control.
-                        var entry = SqlCapabilityMatrix.ForProvider(dialect, profile).Capabilities
-                            .Single(x => x.Id == "function." + name);
-                        if (plan.VerifiedArity is int arity)
-                        {
-                            if (provider != "Oracle" || entry.Status != SqlCapabilityStatus.Supported ||
-                                !entry.Detail.Contains($"argument counts {arity}.", StringComparison.Ordinal))
-                                throw new InvalidDataException("Wrong verified arity " + name);
-                        }
-                        else if (provider == "Oracle" && name.StartsWith("sys_op_key_vector_",StringComparison.Ordinal))
-                        {
-                            if (entry.Status != SqlCapabilityStatus.Supported || !entry.Detail.Contains("grouped key vector"))
-                                throw new InvalidDataException("Missing key vector grammar " + name);
-                        }
-                        else if (projections != null && projections.RootElement.TryGetProperty(name, out var projection)
-                                 && projection.TryGetProperty("verifyQuery", out _))
-                        {
-                            if (entry.Status != SqlCapabilityStatus.Supported)
-                                throw new InvalidDataException("Missing native query grammar " + name);
-                        }
-                        else if (entry.Status != SqlCapabilityStatus.Rejected)
-                            throw new InvalidDataException("Unexpected native capability " + name);
-                        try { Compile(profile); }
-                        catch (SqlCompilationException ex) { targetRejection = entry.Status == SqlCapabilityStatus.Rejected ? entry.Detail : ex.Message; }
-                        if (targetRejection == null) throw new InvalidDataException("Missing target rejection " + name);
-                        if (provider == "Sqlite") settings["SQLITE_SOUNDEX"] = "1";
-                        profile = new SqlProviderCapabilityProfile(dialect, null, null, null, settings);
+                        settings["SQLITE_SOUNDEX"]="1";
+                        profile = new SqlProviderCapabilityProfile(dialect,release,null,null,settings);
                     }
                     var compiled = Compile(profile);
                     sql = compiled.Sql;
@@ -485,14 +430,13 @@ internal static class NativeReplay
                         rows = comparison.Compiled.Rows;
                         problem = comparison.Compiled.Error;
                         nativeProblem = comparison.Direct.Error;
-                        status = fixture.Mode == "Describe"
-                            ? problem == null ? "Described" : "DescribeRejected"
-                            : problem == null ? "RowCountChecked" : "ExecutionFailed";
+                        status = problem == null ? "RowCountChecked" : "ExecutionFailed";
                     }
                     else if (provider == "Postgres" && name.StartsWith("pg_event_trigger_", StringComparison.Ordinal))
                     {
                         // The trigger and test table exist only inside a rolled-back transaction.
                         var observed = await PostgresEventReplay.Run(name, sql);
+                        scalar = observed;
                         rows = 1;
                         status = observed == fixture.Expected ? "Verified" : "Mismatch";
                         if (status == "Mismatch") problem = $"Expected {fixture.Expected}, observed {observed}";
@@ -508,8 +452,7 @@ internal static class NativeReplay
                         await using var command = (standby ?? db).CreateCommand();
                         // aclitem lacks a binary send function. Read the native text representation.
                         if (command is NpgsqlCommand pg && (name is "acldefault" or "aclexplode" or "makeaclitem"
-                            or "aclinsert" or "aclremove" or "shell_in" or "shell_out" or "spg_poly_quad_compress" ||
-                            (name.StartsWith("enum_", StringComparison.Ordinal) && name != "enum_send")))
+                            or "enum_first" or "enum_last" or "enum_range"))
                             pg.AllResultTypesAreUnknown = true;
                         command.CommandTimeout = 10;
                         command.CommandText = sql;
@@ -519,7 +462,7 @@ internal static class NativeReplay
                             var start = sql.IndexOf(name + "(", StringComparison.OrdinalIgnoreCase);
                             var call = sql[start..(sql.IndexOf(')', start) + 1)];
                             if (name == "sys_connect_by_path")
-                                {
+                            {
                                 // Oracle requires a constant separator, supplied by this test harness.
                                 call = System.Text.RegularExpressions.Regex.Replace(call, "(?i)\"?sepval\"?", "'/'");
                                 command.CommandText = $"SELECT {call} FROM (SELECT 'root' labelval, 1 id FROM dual) START WITH id=1 CONNECT BY PRIOR id=id-1";
@@ -548,8 +491,6 @@ internal static class NativeReplay
                             var call = sql[start..(end + 1)];
                             command.CommandText = $"SELECT item.x FROM replay CROSS JOIN LATERAL {call} AS item(x integer)";
                         }
-                        if (provider == "Oracle" && fixture.Sql.EndsWith(" AS numeric_result FROM replay_codes", StringComparison.Ordinal))
-                            command.CommandText = $"SELECT XMLCAST(numeric_result AS NUMBER) FROM ({sql})";
                         if (provider == "Oracle" && name == "json_id")
                             command.CommandText = $"SELECT LENGTH(RAWTOHEX(generated_id))/2 FROM ({sql})";
                         if (provider == "Oracle" && name == "xmlpatch")
@@ -559,8 +500,6 @@ internal static class NativeReplay
                             var parameter = command.CreateParameter();
                             parameter.ParameterName = binding.Name;
                             parameter.Value = binding.Value ?? DBNull.Value;
-                            if (name is ("enum_in" or "shell_in" or "shell_out") && parameter is NpgsqlParameter label)
-                                label.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Unknown;
                             command.Parameters.Add(parameter);
                         }
                         if (provider == "Oracle" && name == "to_lob")
@@ -574,7 +513,6 @@ internal static class NativeReplay
                         }
                         executedSql ??= command.CommandText;
                         await using var reader = await command.ExecuteReaderAsync();
-                        string? scalar = null;
                         while (await reader.ReadAsync())
                         {
                             rows++;
@@ -595,8 +533,8 @@ internal static class NativeReplay
                 }
                 catch (Exception e)
                 {
-                    if (fixture.Mode != null) throw;
-                    if (e is DbException && executedSql != null && name != "pg_nextoid")
+                    if (fixture.Mode != null || e is OracleException { Number: 600 or 7445 or 3113 or 3114 or 1013 }) throw;
+                    if (e is DbException && executedSql != null)
                     {
                         // A known server rejection must also occur with the reviewed literal SQL.
                         // Do not repeat successful calls or retry non-database failures.
@@ -619,42 +557,17 @@ internal static class NativeReplay
                 }
                 finally
                 {
-                    if (provider == "Postgres" && name == "pg_nextoid")
-                        await Setup("SET default_transaction_read_only = on");
                     if (originSession && db.State == System.Data.ConnectionState.Open)
                         await Setup("SELECT pg_replication_origin_session_reset()");
                 }
             }
             else if (provider == "Sqlite" && !available.Contains(name))
             {
+                if (name!="sqlite_offset") throw new InvalidDataException("Missing compiled fixture "+name);
                 status = "NotInPragma";
-                // Confirm registry absence with a real statement in the disposable build.
-                var args = name switch
-                {
-                    "affinity" or "unknown" => "1",
-                    "datedebug" => "'2024-01-01'",
-                    "expr_compare" or "expr_implies_expr" or "implies_nonnull_row" => "1,2",
-                    "fpdecode" => "1.25,1,2",
-                    "json_parse" => "'{}'",
-                    "sqlite_crypt" => "'fixture',NULL",
-                    "sqlite_offset" => "name",
-                    _ => throw new InvalidDataException("Unreviewed unavailable name " + name)
-                };
-                await using var absent = db.CreateCommand();
-                executedSql = absent.CommandText = $"SELECT {name}({args}) FROM sqlite_schema LIMIT 1";
-                try
-                {
-                    await absent.ExecuteScalarAsync();
-                    throw new InvalidDataException("Unexpectedly callable " + name);
-                }
-                catch (SqliteException ex) when (ex.SqliteErrorCode == 1 && ex.Message.Contains("no such function: " + name, StringComparison.OrdinalIgnoreCase))
-                {
-                    nativeProblem = ex.Message;
-                    Console.WriteLine($"ABSENT {name} {nativeProblem}");
-                }
             }
             if (db.State != System.Data.ConnectionState.Open) throw new InvalidOperationException($"Replay lost the {provider} session at {name}: {problem}");
-            results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,input=fixture?.Sql,sql,executedSql,nativeProblem,problem,comparison,targetRejection}));
+            results.Add(JsonSerializer.Serialize(new {provider,version,name,status,rows,scalar,input=fixture?.Sql,sql,executedSql,nativeProblem,problem,comparison,targetRejection}));
             Console.WriteLine($"REPLAY {name} {status} {rows} {problem}");
         }
         if (provider == "Postgres")
@@ -664,13 +577,20 @@ internal static class NativeReplay
         }
         File.WriteAllLines($"artifacts/native-live/{provider}.replay.jsonl", results);
         if (provider == "Oracle")
-            await Setup("CREATE SEARCH INDEX replay_json_idx ON replay_physical(jval) FOR JSON");
-        await RecoveryReplay.Run(db, dialect, release, recovery);
-        if (provider == "Oracle")
         {
-            await Setup("CREATE TABLE replay_multi_json (id NUMBER, parts JSON) TABLESPACE users");
-            await Setup("INSERT INTO replay_multi_json VALUES (1,JSON('{\"a\":[1,2]}'))");
-            await Setup("CREATE MULTIVALUE INDEX replay_mvi ON replay_multi_json d (d.parts.a.numberOnly())");
+            await RecoveryReplay.Run(db, dialect, release, recovery);
+            await Setup("""
+                CREATE VIEW replay_typed AS SELECT p.rowid rid, p.k kval, 0 zeroarg, 1 ival,
+                  'int' ice_type, 'abc' labelval, 'AL32UTF8' cs, 32 buflen, 1.0d dblval,
+                  USER ownername, 'REPLAY_PK' tabname, 'REPLAY_GLM' modelval,
+                  HEXTORAW('4142') rawval, HEXTORAW('0123456789ABCDEF0123456789ABCDEF') etagval,
+                  TO_BLOB(HEXTORAW('3C722F3E')) blobval, TO_CLOB('<r/>') xmltext,
+                  XMLTYPE('<r><a>7</a></r>') doc, JSON('{"a":7}') jsonval,
+                  XMLTYPE('<p:r xmlns:p="urn:test"/>').extract('/*') nsnode,
+                  'p' prefixval, 'p:r' qnameval, 'en' langval,
+                  TO_TIMESTAMP_TZ('2024-01-03 12:34:56 UTC','YYYY-MM-DD HH24:MI:SS TZR') stampval
+                FROM replay_partition p
+                """);
             // Keep both principal components. The orthonormal transform
             // preserves the distance between the two test inputs (3,4 delta).
             await Setup("""
@@ -683,26 +603,12 @@ internal static class NativeReplay
                     data_query=>'SELECT id,x,z FROM replay_training', case_id_column_name=>'ID', set_list=>settings);
                 END;
                 """);
-            await Setup("CREATE VIEW replay_atom AS SELECT CAST('7' AS CHAR(1)) atomval FROM dual");
-            await OracleIndexReplay.Run(db, release);
             await OracleExecution.Run(db);
-            await Followup89.NativeQueries(db, release);
-            await Setup("""
-                CREATE VIEW replay_members AS
-                  SELECT replay_h.member_name memberval, replay_h.hier_order sortval
-                  FROM replay_av HIERARCHIES(replay_h) WHERE replay_h.level_name='LEAF_LEVEL'
-                """);
+            await OracleIndexReplay.Run(db, release);
+            await Followup89.CheckPublicOracle(db);
             await Followup89.ArrayFixture(db);
             await Setup("CREATE VIEW replay_array_rows AS SELECT 1 ord,3 val FROM dual UNION ALL SELECT 3,2 FROM dual UNION ALL SELECT 2,1 FROM dual");
             await Followup89.Arrays(db, release);
-            await Setup("CREATE VIEW replay_steps AS SELECT 1 k FROM dual UNION ALL SELECT 4 FROM dual");
-            await Setup("CREATE VIEW replay_values AS SELECT 1 k, 7 v FROM dual");
-            await Setup("CREATE VIEW replay_rowids AS SELECT rid, DBMS_ROWID.ROWID_OBJECT(rid) expected_id FROM replay_typed");
-            await Setup("CREATE VIEW replay_language AS SELECT XMLTYPE('<r xml:lang=\"en\"/>') doc FROM dual");
-            await Followup89.NativeValues(db);
-            await Followup89.NativeForms(db, secondRelease:false);
-            await Followup89.PublicQueries(db, release);
         }
-        if (provider is "Oracle" or "Postgres") await Followup89.Native(db,provider,version,results);
     }
 }

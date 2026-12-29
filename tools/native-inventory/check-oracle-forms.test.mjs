@@ -23,12 +23,9 @@ test('the checked-in manifest covers all 75 Oracle names without the incident or
   const report=run()
   assert.equal(report.remaining,78)
   assert.equal(report.cases.filter(x=>x.forms?.length).length,75)
-  const live=readFileSync(new URL('./live/OracleNativeForms.cs',import.meta.url),'utf8')
   for (const {sql,measure} of forms) {
     assert(!sql.includes('index_id') && !sql.includes('HIER_COLUMN(replay_h)'))
     assert.doesNotMatch(sql,/\b(?:OVER|PIVOT|WITHIN)\b|\bCASE\b|\bIS NULL\b/i)
-    if (measure) assert(live.includes('"'+measure+'"'),sql)
-    else assert(live.includes(sql.match(/ FROM (replay_\w+)/)[1]),sql)
   }
   assert.equal(report.formRuns[1].executed,forms.length)
   assert.throws(()=>run(samples(v).slice(1)))
@@ -106,9 +103,6 @@ test('the parent incident is history only and cannot be dispatched or count as a
   assert.equal(target.proof,undefined)
   assert.equal(target.secondProof,undefined)
   assert.equal(report.remaining,78)
-  const live=readFileSync(new URL('./live/OracleNativeForms.cs',import.meta.url),'utf8')
-  assert(live.includes('WHERE doc_no=[12]\\z'))
-  assert(!live.includes('<b>nee</b><c>dle</c>'))
   const rows=samples(v)
   rows.find(r=>r.name===target.name).sql=incident.sql
   assert.throws(()=>run(rows))
@@ -170,13 +164,12 @@ test('a blocked stored row cannot complete a pair or mask another fixture failur
   assert.throws(()=>run(a))
 })
 
-test('inspect CLOB matches through the validated view without a direct path table query',()=>{
+test('the live driver never reads the historical private manifest or locator fixtures',()=>{
   const live=readFileSync(new URL('./live/OracleNativeForms.cs',import.meta.url),'utf8')
-  const check=live.slice(live.indexOf('stage = "check"'),live.indexOf('internal static async Task NativeForms'))
-  assert.match(check,/SELECT doc_no FROM replay_clob_keys/)
-  assert.doesNotMatch(check,/FROM replay_clob_path/i)
-  assert.match(live,/WHERE stream_diff=0 AND locval IS NOT NULL AND leaf_name='a'/)
-  assert.match(live,/k JSON, n1 JSON, n2 JSON, n4 JSON/)
+  assert.doesNotMatch(live,/oracle-native-forms|replay_clob|HIER_COLUMN|SYS_XQ|SYS_XMLLOCATOR|SYS_GET_ACLIDS/i)
+  const index=readFileSync(new URL('./live/OracleIndexReplay.cs',import.meta.url),'utf8')
+  assert.match(index,/JSON_TABLE\(parts/)
+  assert.doesNotMatch(index,/JSON_MKMVI|SYS_XML|ORA_RAWCOMPARE/i)
 })
 
 test('the 41-name result uses only the target release and keeps every unresolved name',()=>{
@@ -297,8 +290,6 @@ test('the native XML projection must read the two distinct stored values',()=>{
 test('the node-reference probe stays in the report and a lost session fails comparison',()=>{
   const rows=samples(v)
   const target=rows.find(r=>r.name==='sys_xqmknoderef')
-  const live=readFileSync(new URL('./live/OracleNativeForms.cs',import.meta.url),'utf8')
-  assert(live.includes('sql!="'+target.sql+'"'))
   assert.equal(native41(run(rows)).cases.find(t=>t.name===target.name).proof,undefined)
   target.observation={...error,error:'ORA-03113: end-of-file on communication channel'}
   assert.throws(()=>run(rows),/ORA-03113/)
@@ -311,8 +302,6 @@ test('the unsafe hierarchy measures are history and the original name stays unre
   assert.equal(t.priorMeasureIncident.statements.length,2)
   assert(t.forms.length>0 && t.forms.every(x=>x.sql.startsWith('SELECT HIER_COLUMN(')))
   assert(!forms.some(p=>p.name==='hier_column' && p.measure))
-  const live=readFileSync(new URL('./live/OracleNativeForms.cs',import.meta.url),'utf8')
-  assert(live.includes('name!="hier_listagg"'))
   const rows=samples(v)
   rows.find(x=>x.name==='hier_column').observation={...error,error:'ORA-00600: internal error'}
   assert.throws(()=>run(rows),/ORA-00600/)

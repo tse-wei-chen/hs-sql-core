@@ -8,13 +8,13 @@ from pathlib import Path
 directory = Path("artifacts/native-live")
 cases = json.loads(Path(__file__).with_name("sqlite-optional.json").read_text())
 commands = json.loads((directory / "Sqlite.optional-sql.json").read_text())
+cases = {"sqlite_offset": cases["sqlite_offset"]}
 if set(cases) != set(commands):
     raise ValueError("Optional SQLite command set changed")
 
 # Fix page geometry and record layout so sqlite_offset has an exact oracle.
 setup = """
 .bail on
-.testctrl internal_functions
 .mode json
 PRAGMA page_size=4096;
 CREATE TABLE samples(v INTEGER,other INTEGER,r REAL,d TEXT,j TEXT,payload TEXT,emptyval BLOB);

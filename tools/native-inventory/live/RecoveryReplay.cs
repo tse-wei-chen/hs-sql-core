@@ -10,8 +10,7 @@ using HsSqlCore.Compiler.Models;
 using HsSqlCore.Compiler.SqlParsing;
 using Oracle.ManagedDataAccess.Client;
 
-// The historical negative controls stay in NativeReplay. This pass tests the
-// reviewed replacement inputs and keeps alternatives distinct from native calls.
+// Only documented, compiled statements in the required server context.
 internal static class RecoveryReplay
 {
     internal sealed record Plan(string Kind, string? Sql = null, string? Expected = null,
@@ -41,82 +40,38 @@ internal static class RecoveryReplay
         var results = new List<string>();
         async Task Test(DbConnection target, string name, Plan plan)
         {
-            string? sql = null, executed = null, actual = null, error = null;
-            OraclePairReplay.Comparison? pair = null;
-            OraclePairReplay.Observation? description = null;
-            int? indexId = null;
-            int rows = 0;
-            if (plan.Sql is string input)
+            if (plan.Kind is not ("Compiled" or "Dst") || !NativeReplay.InScope(provider.ToString(),name) ||
+                plan.Sql is not string input || plan.Expected == null ||
+                !input.StartsWith("SELECT ", StringComparison.Ordinal) || input.Contains(';'))
+                throw new InvalidDataException(name);
+            await using var command = target.CreateCommand();
+            command.CommandTimeout = 15;
+            var settings = new Dictionary<string,string> { ["NATIVE_"+name.ToUpperInvariant()] = "1" };
+            if (plan.Kind == "Dst") settings["ORACLE_DST_PREPARE"] = "1";
+            var profile = new SqlProviderCapabilityProfile(provider, release, null, null, settings);
+            var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,provider),provider,
+                new SqlPlanValidationContext("native-recovery"),new SqlExecutionPlanPolicy(),profile);
+            var sql = compiled.Sql;
+            if (!sql.Contains(name+"(", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Lost native call " + name);
+            foreach (var binding in compiled.Parameters)
             {
-                if (!input.StartsWith("SELECT ", StringComparison.Ordinal) || input.Contains(';'))
-                    throw new InvalidDataException(name);
-                await using var command = target.CreateCommand();
-                command.CommandTimeout = 15;
-                if (plan.Kind is "Compiled" or "CompiledAlternative" or "Dst" or "Compare" or "Describe")
-                {
-                    var settings = new Dictionary<string,string>();
-                    if (plan.Kind != "CompiledAlternative") settings["NATIVE_"+name.ToUpperInvariant()] = "1";
-                    if (plan.Kind == "Dst") settings["ORACLE_DST_PREPARE"] = "1";
-                    var profile = new SqlProviderCapabilityProfile(provider, release, null, null, settings);
-                    var compiled = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,provider),provider,
-                        new SqlPlanValidationContext("native-recovery"),new SqlExecutionPlanPolicy(),profile);
-                    sql = compiled.Sql;
-                    if (plan.Kind != "CompiledAlternative" && !sql.Contains(name+"(", StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException("Lost native call " + name);
-                    foreach (var binding in compiled.Parameters)
-                    {
-                        var parameter = command.CreateParameter();
-                        parameter.ParameterName = binding.Name;
-                        parameter.Value = binding.Value ?? DBNull.Value;
-                        command.Parameters.Add(parameter);
-                    }
-                }
-                executed = Wrap(name, sql ?? input, plan.Wrapper);
-                if (name == "sys_op_lbid" && plan.Kind == "NativeContext")
-                {
-                    // The index number is a grammar literal. A bind or a scalar
-                    // subquery is rejected, and object IDs vary across installs.
-                    command.CommandText = "SELECT object_id FROM user_objects WHERE object_name='REPLAY_K_IDX' AND object_type='INDEX'";
-                    int id = Convert.ToInt32(await command.ExecuteScalarAsync(), CultureInfo.InvariantCulture);
-                    if (id <= 0 || !executed.Contains("{indexId}")) throw new InvalidDataException(name);
-                    indexId = id;
-                    executed = executed.Replace("{indexId}", id.ToString(CultureInfo.InvariantCulture));
-                }
-                if (plan.Kind is "Compare" or "Describe")
-                {
-                    if (provider != SqlAgentToolType.Oracle || command.Parameters.Count != 0 || sql != executed)
-                        throw new InvalidDataException(input);
-                    pair = await OraclePairReplay.Run(target, name, plan.Kind, input, executed);
-                    if (pair.Direct != pair.Compiled) throw new InvalidDataException("Unequal typed projections " + name);
-                    rows = pair.Compiled.Rows;
-                    error = pair.Compiled.Error;
-                }
-                else if (plan.Kind == "LiteralDescribe")
-                {
-                    description = await OraclePairReplay.DescribeLiteral(target, name, executed);
-                    error = description.Error;
-                }
-                else
-                {
-                    if (plan.Expected == null) throw new InvalidDataException("Missing expected value " + name);
-                    command.CommandText = executed;
-                    try
-                    {
-                        await using var reader = await command.ExecuteReaderAsync();
-                        if (reader.FieldCount != 1) throw new InvalidDataException(name);
-                        while (await reader.ReadAsync())
-                        {
-                            rows++;
-                            actual = reader.IsDBNull(0) ? null : Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture);
-                        }
-                    }
-                    catch (DbException e) { error = e.Message.Split('\n')[0].TrimEnd(); }
-                }
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = binding.Name;
+                parameter.Value = binding.Value ?? DBNull.Value;
+                command.Parameters.Add(parameter);
             }
-            if (target.State != System.Data.ConnectionState.Open) throw new InvalidOperationException(name);
-            Console.WriteLine($"RECOVERY {provider} {name} {plan.Kind} {rows} {actual} {error}");
+            var executed = Wrap(name, sql, plan.Wrapper);
+            command.CommandText = executed;
+            await using var reader = await command.ExecuteReaderAsync();
+            if (reader.FieldCount != 1 || !await reader.ReadAsync() || reader.IsDBNull(0))
+                throw new InvalidDataException(name);
+            var actual = Convert.ToString(reader.GetValue(0),CultureInfo.InvariantCulture);
+            if (await reader.ReadAsync() || actual != plan.Expected)
+                throw new InvalidDataException($"Unexpected {name} result {actual}");
+            Console.WriteLine($"RECOVERY {provider} {name} {plan.Kind} {actual}");
             results.Add(JsonSerializer.Serialize(new {provider=provider.ToString(),version=target.ServerVersion,name,plan,sql,executed,
-                actual,error,rows,pair,description,indexId}));
+                actual,rows=1}));
         }
         foreach (var (name,plan) in plans.Where(p => p.Value.Kind != "Dst")) await Test(db,name,plan);
         if (provider == SqlAgentToolType.Oracle)
@@ -155,18 +110,6 @@ internal static class RecoveryReplay
                       TO_TIMESTAMP_TZ('2024-01-03 12:34:56 UTC','YYYY-MM-DD HH24:MI:SS TZR') stampval FROM dual
                     """;
                 await command.ExecuteNonQueryAsync();
-                // CONVERT is upgrade-only. Verify that prepare does not grant
-                // that capability, even though the secondary file is loaded.
-                command.CommandText = "SELECT ORA_DST_CONVERT(stampval) FROM replay_typed";
-                try
-                {
-                    await command.ExecuteScalarAsync();
-                    throw new InvalidDataException("ORA_DST_CONVERT succeeded in a prepare window");
-                }
-                catch (OracleException ex) when (ex.Number == 30092)
-                {
-                    Console.WriteLine($"DST {dst.ServerVersion} ORA_DST_CONVERT rejected during prepare (ORA-30092)");
-                }
                 foreach (var (name,plan) in plans.Where(p => p.Value.Kind == "Dst"))
                     await Test(dst,name,plan);
             }

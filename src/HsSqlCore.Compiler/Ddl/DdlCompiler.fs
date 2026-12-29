@@ -135,8 +135,8 @@ module internal RewriteDdlCompiler =
         | CreateJsonMultivalueIndex _ ->
             if options.TargetDialect <> SqlAgentToolType.Oracle
                || isNull targetVersion || (nonNull targetVersion).Major <> 23 || (nonNull targetVersion).Minor <> 26
-               || isNull options.TargetProfile || (nonNull options.TargetProfile).GetSessionSetting("NATIVE_JSON_MKMVI") <> "1" then
-                capability "Oracle 23.26 multivalue index DDL requires NATIVE_JSON_MKMVI=1."
+               || isNull options.TargetProfile || (nonNull options.TargetProfile).GetSessionSetting("ORACLE_MULTIVALUE_INDEX") <> "1" then
+                capability "Oracle 23.26 multivalue index DDL requires ORACLE_MULTIVALUE_INDEX=1."
         | Drop _ when options.SourceDialect <> SqlAgentToolType.Postgres ->
             capability "Destructive DROP TABLE requires PostgreSQL-specific transactional proof."
         | _ -> ()
@@ -187,9 +187,9 @@ module internal RewriteDdlCompiler =
         | CreateJsonMultivalueIndex(table, indexName, column, field, alias) ->
             let sql =
                 "CREATE MULTIVALUE INDEX " + q indexName + " ON " + qualified table
-                + " (JSON_MKMVI(JSON_TABLE(" + q column + ", '$' COLUMNS (NESTED PATH '$." + field
-                + "[*]' COLUMNS (" + q alias
-                + " ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH)))))"
+                + " (JSON_TABLE(" + q column + ", '$." + field
+                + "[*]' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH COLUMNS (" + q alias
+                + " NUMBER PATH '$')))"
             sql, table, DdlSchemaOperation.CreateIndex,
             DdlPrecondition.RequireTableAndColumnsPresentAndIndexAbsent,
             [column], (indexName : string | null), DdlExecutionRisk.PotentialLock, DdlSchemaImpact(true, false), []

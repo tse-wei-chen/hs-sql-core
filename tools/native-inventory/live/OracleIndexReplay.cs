@@ -19,7 +19,7 @@ internal static class OracleIndexReplay
             await command.ExecuteNonQueryAsync();
         }
 
-        // Count the real keys materialized by JSON_MKMVI, including a row
+        // Count the real keys materialized by the multivalue index, including a row
         // inserted after index creation and an update shrinking its array.
         async Task<int> Entries(bool rendered)
         {
@@ -46,11 +46,8 @@ internal static class OracleIndexReplay
 
         const string ddl = """
             CREATE MULTIVALUE INDEX replay_direct_mvi ON replay_direct_json (
-              JSON_MKMVI(JSON_TABLE(parts, '$' COLUMNS (
-                NESTED PATH '$.a[*]' COLUMNS (
-                  k0 ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH
-                )
-              )))
+              JSON_TABLE(parts, '$.a[*]' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH
+                COLUMNS (k0 NUMBER PATH '$'))
             )
             """;
         async Task<int[]> Exercise(string statement, bool rendered)
@@ -70,7 +67,7 @@ internal static class OracleIndexReplay
 
         const SqlAgentToolType oracle = SqlAgentToolType.Oracle;
         var profile = new SqlProviderCapabilityProfile(oracle, release, null, null,
-            new Dictionary<string,string> { ["NATIVE_JSON_MKMVI"]="1" });
+            new Dictionary<string,string> { ["ORACLE_MULTIVALUE_INDEX"]="1" });
         var input = ddl.Replace("replay_direct_", "replay_compiled_");
         var plan = SqlCoreFacade.CompileDdl(input,new DdlCompilationOptions(oracle,oracle,profile,profile));
         if (plan.Command.Parameters.Count != 0 || plan.Changes.Count != 1 ||
@@ -81,39 +78,15 @@ internal static class OracleIndexReplay
             throw new InvalidDataException("Unexpected multivalue index plan");
         var sql = plan.Command.Sql;
         const string expected = """
-            CREATE MULTIVALUE INDEX "REPLAY_COMPILED_MVI" ON "REPLAY_COMPILED_JSON" (JSON_MKMVI(JSON_TABLE("PARTS", '$' COLUMNS (NESTED PATH '$.a[*]' COLUMNS ("K0" ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH)))))
+            CREATE MULTIVALUE INDEX "REPLAY_COMPILED_MVI" ON "REPLAY_COMPILED_JSON" (JSON_TABLE("PARTS", '$.a[*]' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH COLUMNS ("K0" NUMBER PATH '$')))
             """;
-        if (sql != expected) throw new InvalidDataException("Changed SQL for compiled JSON_MKMVI");
+        if (sql != expected) throw new InvalidDataException("Changed SQL for compiled multivalue index");
         var counts = await Exercise(ddl, false);
         var compiled = new {input, sql, counts = await Exercise(sql, true)};
-        var result = new { name="json_mkmvi", version=db.ServerVersion, sql=ddl, counts, error=(string?)null, compiled };
+        if (!counts.SequenceEqual(new[] { 2, 5, 3 }) || !compiled.counts.SequenceEqual(counts))
+            throw new InvalidDataException("Unexpected multivalue index entry counts");
+        var result = new { name="multivalue_index", version=db.ServerVersion, sql=ddl, counts, error=(string?)null, compiled };
         File.WriteAllText("artifacts/native-live/Oracle.mvi.json", JsonSerializer.Serialize(result));
-        Console.WriteLine($"JSON_MKMVI direct {string.Join(",",counts)} compiled {string.Join(",",compiled.counts)}");
-
-        // SYS_XMLI_LOC_ISTEXT requires the matched LOCATOR and PATHID, never
-        // a fabricated RAW. Both the root and its child have the string
-        // value "needle". Keep both paths for the text/non-text assertion.
-        await Execute("CREATE TABLE replay_xml_docs OF XMLTYPE TABLESPACE users XMLTYPE STORE AS BINARY XML");
-        await Execute("INSERT INTO replay_xml_docs VALUES (XMLTYPE('<r><a>needle</a></r>'))");
-        await Execute("""
-            CREATE INDEX replay_xml_idx ON replay_xml_docs(OBJECT_VALUE)
-            INDEXTYPE IS XDB.XMLINDEX PARAMETERS ('PATH TABLE replay_path')
-            """);
-        await Execute("""
-            CREATE VIEW replay_locators AS
-            SELECT p.locator locval, p.pathid pathval FROM replay_path p WHERE p.value='needle'
-            """);
-        // Use the system-assigned object and column numbers belonging to
-        // the single XMLType row above. Never synthesize a locator or ROWID.
-        await Execute("""
-            CREATE VIEW replay_xml_keys AS
-            SELECT t.object_id table_id, c.internal_column_id column_id, i.object_id index_id,
-                   d.rowid doc_rid, p.pathval, p.locval, d.object_value doc
-            FROM replay_locators p CROSS JOIN replay_xml_docs d
-            JOIN user_objects t ON t.object_type='TABLE' AND t.object_name='REPLAY_XML_DOCS'
-            JOIN user_tab_cols c ON c.table_name=t.object_name AND c.column_name='SYS_NC_ROWINFO$'
-            JOIN user_objects i ON i.object_type='INDEX' AND i.object_name='REPLAY_XML_IDX'
-            WHERE SYS_PATHID_LASTNAME(p.pathval)='a'
-            """);
+        Console.WriteLine( $"Multivalue index direct {string.Join(",",counts)} compiled {string.Join(",",compiled.counts)}");
     }
 }

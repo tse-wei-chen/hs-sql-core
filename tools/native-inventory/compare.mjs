@@ -1,10 +1,4 @@
-import {attachNativeQueries,attachMultivalueIndex,native88} from './check-native-88.mjs'
-import {review89,attachPublic} from "./check-followup.mjs"
-import {attachOracleResults,attachPg74,attachRotations,nativeResults,recoveryReport} from './check-native-execution.mjs'
-import {checkRecovery,summarizeChecks,plans} from './check-recovery.mjs'
-import {checkReplay,attachEvidence,summarizeReplay,attachSqliteBuild} from './check-replay.mjs'
-import {attachForms,native41} from './check-oracle-forms.mjs'
-import {native78} from './check-native-78.mjs'
+import {readScope,compareScope,publicChecks} from './check-scope.mjs'
 import {appendFileSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {reviewOracle} from './review-oracle.mjs'
@@ -173,86 +167,56 @@ for (const [provider,[base]] of Object.entries(sources)) {
 console.table(summary.map(({base,...rest})=>rest))
 writeFileSync(out+'summary.json',JSON.stringify(summary,null,2)+'\n')
 
-// Keep opt-in probes separate from the original reviewed translation fixtures.
-// A successful read, checked cardinality and checked scalar are distinct proofs.
-const baseline = JSON.parse(readFileSync('docs/native-inventory/live-replay.json','utf8'))
-const replayFixtures = JSON.parse(readFileSync(new URL('./replay.json',import.meta.url)))
-const replaySummary = {}, recoverySummary = {}, checks = {}
-const followups = [], checkedRows = []
-for (const [provider, snapshot] of Object.entries(baseline.providers)) {
-  const rows = read('artifacts/ci-live/live-'+provider+'/'+provider+'.replay.jsonl')
-  checkReplay(provider,snapshot.results,replayFixtures[provider],rows)
-  const file = {Oracle:'Oracle.context',Postgres:'Postgres.callbacks'}[provider]
-  attachEvidence(provider,rows,file ? read('artifacts/ci-live/live-'+provider+'/'+file+'.jsonl') : [])
-  const coverage = summarizeReplay(provider,rows)
-  replaySummary[provider] = coverage
-  if (provider==='Sqlite') {
-    const alternate = JSON.parse(readFileSync('artifacts/ci-live/live-Sqlite/Sqlite.soundex.json'))
-    const soundex = rows.find(row=>row.name==='soundex')
-    assert.equal(alternate.sql,soundex.sql)
-    assert.deepEqual(alternate.results,[
-      {input:'Robert',value:'R163'}, {input:'Rupert',value:'R163'},
-      {input:'Ashcraft',value:'A226'}, {input:'',value:'?000'}
-    ])
-    soundex.alternateBuild = alternate
-    attachSqliteBuild(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Sqlite/Sqlite.optional.json')))
+// Only live, documented calls have a dispatch path. Earlier attempts
+// remain in a7bf9e1.tsv and the original artifacts under their original labels.
+const cases=readScope()
+const versions=Object.fromEntries(summary.map(r=>[r.provider,r.version]))
+const providers=[...new Set(cases.map(r=>r.provider))]
+const replay=providers.flatMap(p=>read('artifacts/ci-live/live-'+p+'/'+p+'.replay.jsonl'))
+const access=publicChecks(read('artifacts/ci-live/live-Oracle/Oracle.public-operators.jsonl'),'23.26.3.0.0')
+publicChecks(read('artifacts/ci-live/live-OraclePublic/Oracle.public-operators.jsonl'),'23.26.4.0.0')
+const scope=compareScope(cases,replay,versions,access)
+const recovery=read('artifacts/ci-live/live-Oracle/Oracle.recovery.jsonl')
+assert.deepEqual(recovery.map(x=>x.name).sort(),['av_aggregate','binding_count','ora_dst_affected','ora_dst_error','vector_origin'])
+for (const r of recovery) assert(r.sql && r.rows===1 && !r.error && r.actual===r.plan.Expected,r.name)
+// Retain the other real observations with their own conditions. They must
+// never substitute for a missing primary native scalar result.
+const supplemental=(provider,name,kind,observation)=>{
+  const row=scope.rows.find(r=>r.provider===provider && r.name===name)
+  assert(row && row.scope==='Conditional',name)
+  row.supplemental ??= {}
+  assert(!row.supplemental[kind],name)
+  row.supplemental[kind]=observation
+  if (row.result==='Pending') row.result=kind==='alternate'?'AlternateBuild':'ContextOnly'
+}
+for (const r of recovery) supplemental('Oracle',r.name,'recovery',r)
+for (const [kind,n] of [['context',52],['execution',7]]) {
+  const rows=read('artifacts/ci-live/live-Oracle/Oracle.'+kind+'.jsonl')
+  assert.equal(rows.length,n,kind)
+  for (const r of rows) {
+    assert.equal(r.version,versions.Oracle)
+    if (kind==='context') assert(r.status==='Verified' && !r.problem && r.observed===r.expected,r.name)
+    else assert(!r.error && r.count===1 && r.value!=null,r.name)
+    supplemental('Oracle',r.name,kind,r)
   }
-  const observations = read('artifacts/ci-live/live-'+provider+'/'+provider+'.recovery.jsonl')
-  recoverySummary[provider] = checkRecovery(provider,replayFixtures[provider],rows,observations)
-  if (provider==='Oracle') attachOracleResults(rows,read('artifacts/ci-live/live-Oracle/Oracle.execution.jsonl'))
-  if (provider==='Oracle') attachNativeQueries(rows,read('artifacts/ci-live/live-Oracle/Oracle.queries.jsonl'))
-  if (provider==='Oracle') attachMultivalueIndex(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Oracle/Oracle.mvi.json')))
-  if (provider==='Postgres') attachPg74(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Postgres/Postgres.acl.json')))
-  if (provider==='Firebird') attachRotations(rows,JSON.parse(readFileSync('artifacts/ci-live/live-Firebird/Firebird.rotations.json')))
-  followups.push(...nativeResults(rows))
-  checks[provider] = summarizeChecks(rows)
-  checkedRows.push(...rows)
-  console.log(provider,'recovery',recoverySummary[provider])
-  console.log(provider,'replay coverage',coverage)
-  writeFileSync(out+provider+'.replay.jsonl',rows.map(row=>JSON.stringify(row)).join('\n')+'\n')
 }
-
-assert.equal(Object.values(checks).flatMap(Object.values).reduce((a,b)=>a+b,0),834)
-assert.equal(new Set(followups.map(r=>r.provider+'.'+r.name)).size,205)
-assert.equal(followups.length,205)
-writeFileSync(out+'native-execution.json',JSON.stringify(followups,null,2)+'\n')
-console.table(checks)
-for (const status of ['Executed','ExecutedDDL','ExecutedOtherVersion','EngineOnly','ExcludedSideEffect','Unresolved']) {
-  const group = followups.filter(row=>row.status===status)
-  console.log('Native SQL',status,group.length)
-  if (status==='Unresolved' && group.length)
-    console.warn('::warning::Native SQL still unresolved for '+group.map(r=>r.provider+'.'+r.name).join(', '))
-}
-const cohort = recoveryReport(checkedRows,plans)
-console.log('Follow-ups on the 199 rejected projections',cohort.counts)
-writeFileSync(out+'recovery-199.json',JSON.stringify(cohort,null,2)+'\n')
-const remaining=review89(cohort,{
-  Oracle:read('artifacts/ci-live/live-Oracle/Oracle.followup.jsonl'),
-  Postgres:read('artifacts/ci-live/live-Postgres/Postgres.followup.jsonl')
-},read('artifacts/ci-live/live-Oracle/Oracle.arrays.jsonl'))
-const direct=native88(remaining,checkedRows,read('artifacts/ci-live/live-OracleArrays/Oracle.native-arrays.jsonl'))
-writeFileSync(out+'native-88.json',JSON.stringify(direct,null,2)+'\n')
-console.log('cd3424b cohort',direct.executed-direct.nullChecks,'scalar,',direct.nullChecks,'null only,',direct.ddl,'DDL,',direct.unresolved,'unresolved')
-const strict=native78(direct,read('artifacts/ci-live/live-Oracle/Oracle.values.jsonl'))
-attachForms(strict,read('artifacts/ci-live/live-Oracle/Oracle.forms.jsonl'),
-  read('artifacts/ci-live/live-OracleArrays/Oracle.forms.jsonl'))
-writeFileSync(out+'native-78.json',JSON.stringify(strict,null,2)+'\n')
-const focus=native41(strict)
-writeFileSync(out+'native-41.json',JSON.stringify(focus,null,2)+'\n')
-const result='Oracle 23.26.3 (171371c) — '+focus.passed+' of 41 verified, '+focus.remaining+' remaining.'+
-  '\n\nNative SQL on the 93fa2be cohort — '+strict.passed+' of '+strict.total+' verified, '+strict.remaining+' remaining.'+
-  '\n\n'+strict.formRuns.map(r=>'Oracle '+r.version+' paired-release suite — '+r.executed+' direct queries, '+
-    r.blocked+' blocked, '+r.passed+' of 75 names verified.').join('\n\n')+
-  '\n\nPrior SYS_XMLLOCATOR_GETSVAL (runs 52223572754 and 52328952987) and HIER_COLUMN (run 52338954462) incident queries are excluded from dispatch and earn no credit.'
-console.log(result)
+const sqlite=file=>JSON.parse(readFileSync('artifacts/ci-live/live-Sqlite/Sqlite.'+file+'.json','utf8'))
+supplemental('Sqlite','soundex','alternate',sqlite('soundex'))
+supplemental('Sqlite','sqlite_offset','alternate',sqlite('optional'))
+const save=(name,value)=>writeFileSync(out+name+'.json',JSON.stringify(value,null,2)+'\n')
+save('scope-834',scope)
+for (const [cohort,file] of [['investigate28','native-28'],['engine37','engine-37']])
+  save(file,scope.rows.filter(r=>r.cohort===cohort))
+save('scope-67',scope.rows.filter(r=>['investigate28','engine37','acl2'].includes(r.cohort)))
+save('checks',scope.summary)
+for (const p of providers)
+  writeFileSync(out+p+'.replay.jsonl',scope.rows.filter(r=>r.provider===p).map(row=>JSON.stringify(row)).join('\n')+'\n')
+console.table(scope.summary)
 if (process.env.GITHUB_STEP_SUMMARY)
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## '+result+'\n\nOnly direct non-null scalar results count. See `native-78.json` for each query and server response.\n')
-attachPublic(remaining,read("artifacts/ci-live/live-Oracle/Oracle.public.jsonl"),plans)
-writeFileSync(out+'followup-89.json',JSON.stringify(remaining,null,2)+'\n')
-console.log('29efd6f cohort',remaining.executed,'native,',remaining.translated,'with separate SQL/JSON checks')
-writeFileSync(out+'checks.json',JSON.stringify(checks,null,2)+'\n')
-writeFileSync(out+'recovery-summary.json',JSON.stringify(recoverySummary,null,2)+'\n')
-writeFileSync(out+'replay-summary.json',JSON.stringify(replaySummary,null,2)+'\n')
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Native SQL scope\n\n'+
+    '| Scope | Inventory | Native values | Without proof |\n|---|---:|---:|---:|\n'+
+    scope.summary.map(r=>'| '+[r.scope,r.total,r.verified,r.unverified].join(' | ')+' |').join('\n')+
+    '\n\nOnly target database values count. Excluded, unavailable, context-only and alternate-build rows receive no credit. See `scope-834.json`.\n')
 
 // The 38 provider/ID pairs removed from review in PR 88.
 const reviewed = [

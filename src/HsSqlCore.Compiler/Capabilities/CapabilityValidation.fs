@@ -459,9 +459,25 @@ module internal RewriteCapabilityValidation =
             invalidOp "Raw REGEXP_LIKE reached target validation before canonicalization."
         | RegexMatch _ -> requireExpressionCapability expressionProofs.RegexMatch
         | FunctionCall call ->
-            if not (FunctionName.requiresNativeIdentifierSemantics call.Name) then
+            let provider = TargetRuntime.provider targetRuntime
+            if FunctionName.requiresNativeIdentifierSemantics call.Name then
+                // Opaque identifiers bypass canonicalization. Check quoted
+                // built-ins and built-in schemas without claiming app UDFs.
+                let parts = FunctionName.parts call.Name
+                let builtin =
+                    match parts with
+                    | [_] -> true
+                    | [schema; _] ->
+                        match provider, schema.Value.ToUpperInvariant() with
+                        | SqlAgentToolType.Oracle, "SYS"
+                        | SqlAgentToolType.Postgres, "PG_CATALOG" -> true
+                        | _ -> false
+                    | _ -> false
+                let leaf = (List.last parts).Value
+                if builtin && InventoryCalls.blocked provider leaf then
+                    raise (SqlCompilationException("Unavailable native inventory function " + leaf))
+            else
                 let name = (FunctionName.value call.Name).ToUpperInvariant()
-                let provider = TargetRuntime.provider targetRuntime
                 let error : string | null =
                     if InventoryCalls.byCanonical.ContainsKey name then
                         let owner, original, counts = InventoryCalls.byCanonical[name]

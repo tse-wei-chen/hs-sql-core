@@ -797,32 +797,24 @@ module internal RewriteSchemaAnalyzer =
                 expect "ON"
                 let table = qualifiedName ()
                 expectSymbol '('
-                expect "JSON_MKMVI"
-                expectSymbol '('
                 expect "JSON_TABLE"
                 expectSymbol '('
                 let column = namePart ()
                 expectSymbol ','
-                if pathLiteral () <> "$" then raise OutsideSubset
-                expect "COLUMNS"
-                expectSymbol '('
-                expect "NESTED"
-                expect "PATH"
                 let nested = pathLiteral ()
                 if nested.Length < 6 || not (nested.StartsWith("$.", StringComparison.Ordinal))
                    || not (nested.EndsWith("[*]", StringComparison.Ordinal)) then raise OutsideSubset
                 let field = nested.Substring(2, nested.Length - 5)
                 if not (validMultivalueField field) then raise OutsideSubset
+                for word in ["ERROR"; "ON"; "ERROR"; "NULL"; "ON"; "EMPTY"; "NULL"; "ON"; "MISMATCH"] do
+                    expect word
                 expect "COLUMNS"
                 expectSymbol '('
                 let keyAlias = namePart ()
-                expect "ANY"
-                expect "ORA_RAWCOMPARE"
+                expect "NUMBER"
                 expect "PATH"
                 if pathLiteral () <> "$" then raise OutsideSubset
-                for word in ["ERROR"; "ON"; "ERROR"; "NULL"; "ON"; "EMPTY"; "NULL"; "ON"; "MISMATCH"] do
-                    expect word
-                for _ in 1 .. 5 do expectSymbol ')'
+                for _ in 1 .. 3 do expectSymbol ')'
                 endOfStatement ()
                 Recognized(CreateJsonMultivalueIndex(table, indexName, column, field, keyAlias))
             elif accept "INDEX" then

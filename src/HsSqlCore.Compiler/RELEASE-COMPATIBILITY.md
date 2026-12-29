@@ -1,5 +1,17 @@
 # HsSqlCore.Compiler release compatibility
 
+## Native SQL scope in matrix 2026-12-29.1
+
+Review the [per-provider inventory](../../docs/native-inventory/README.md#compiler-scope-for-the-834-historical-names)
+before upgrading. The experimental `NATIVE_*` settings no longer authorize
+private callbacks or unavailable native calls. This changes compilation
+for consumers that explicitly enabled those names. Remove those opt-ins
+and select a documented operation where the application needs one.
+Oracle multivalue indexes now use a numeric `JSON_TABLE` column and
+`ORACLE_MULTIVALUE_INDEX=1`. The former `JSON_MKMVI` wrapper and
+`NATIVE_JSON_MKMVI` setting cannot authorize an index. The opt-in
+SQL/JSON array compatibility path now reports `Translated`.
+
 ## Migrating to 0.5.0
 
 The compiler assembly changes from `HsSqlAgent.SqlCore.dll` to `HsSqlCore.Compiler.dll`.
