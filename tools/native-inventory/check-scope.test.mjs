@@ -65,3 +65,17 @@ test('earlier values and unimplemented errors stay visible without credit',()=>{
   assert.throws(()=>compare(rows,[{...hit,name:rows[0].name}]))
   assert.throws(()=>publicChecks([],hit.version))
 })
+
+test('Oracle hierarchy probes use the analytic view context and fail on setup errors',()=>{
+  const live=file=>readFileSync(new URL('./live/'+file+'.cs',import.meta.url),'utf8')
+  const setup=live('NativeReplay'), context=live('OracleContextReplay')
+  assert.doesNotMatch(setup,/CREATE ANALYTIC VIEW av_|\{measure\}\(replay_h\)|Fixture unavailable:/i)
+  assert.match(setup,/Followup89\.AnalyticFixture\(Setup\)/)
+  assert.match(setup,/OracleContextReplay\.Run\(db,version\)/)
+  for (const fn of ['hier_caption','hier_child_count','hier_depth','hier_description','hier_level',
+    'hier_member_name','hier_member_unique_name','hier_order','hier_has_children']) {
+    const statement=context.split('\n').find(line=>line.includes('("'+fn+'", "SELECT'))
+    assert(statement?.includes('USING replay_av HIERARCHIES (replay_h)'),fn)
+    assert(statement.toLowerCase().includes(fn+'(current member within hierarchy replay_h)'),fn)
+  }
+})

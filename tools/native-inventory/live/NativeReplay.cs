@@ -219,29 +219,14 @@ internal static class NativeReplay
         }
         if (provider == "Oracle")
         {
-            async Task OracleFixture(string sql)
-            {
-                try { await Setup(sql); }
-                catch (OracleException ex) when (ex.Number is not (600 or 7445 or 3113 or 3114 or 1013)) { Console.WriteLine($"Fixture unavailable: {ex.Message.Split('\n')[0]}"); }
-            }
-            await OracleFixture("CREATE TYPE replay_item AS OBJECT (item_id NUMBER)");
-            await OracleFixture("""
-                CREATE VIEW replay_xquery AS SELECT replay_item(7) itemval, CAST(',' AS VARCHAR2(1)) delimiter_val,
-                  XMLQUERY('document { <r>hello</r> }' RETURNING CONTENT) docnode,
-                  XMLQUERY('("hello","world")' RETURNING CONTENT) wordsval,
-                  XMLQUERY('7' RETURNING CONTENT) seven, XMLQUERY('"hello"' RETURNING CONTENT) wordval,
-                  XMLTYPE('<r>hello</r>').extract('/r') elem FROM dual
-                """);
-            await OracleFixture("CREATE DOMAIN replay_positive AS NUMBER CHECK (replay_positive > 0)");
-            await Followup89.AnalyticFixture(OracleFixture);
-            foreach (var measure in new[] { "hier_caption", "hier_child_count", "hier_depth", "hier_description", "hier_level", "hier_member_name", "hier_member_unique_name", "hier_order", "hier_has_children" })
-                await OracleFixture($"""
-                    CREATE ANALYTIC VIEW av_{measure} USING replay_dim
-                    DIMENSION BY (replay_attr KEY k REFERENCES k HIERARCHIES (replay_h DEFAULT))
-                    MEASURES (amt FACT amount AGGREGATE BY SUM, observed AS ({measure}(replay_h)))
-                    """);
-            await OracleFixture("CREATE VIEW replay_training AS SELECT LEVEL id, LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y FROM dual CONNECT BY LEVEL <= 100");
-            await OracleFixture("""
+            await Setup("CREATE TYPE replay_item AS OBJECT (item_id NUMBER)");
+            await Setup("CREATE DOMAIN replay_positive AS NUMBER CHECK (replay_positive > 0)");
+            await Followup89.AnalyticFixture(Setup);
+            // Hierarchy expressions need CURRENT MEMBER WITHIN HIERARCHY.
+            // OracleContextReplay executes those checks on replay_av. Do not
+            // build separate views with bare HIER_*(replay_h) expressions.
+            await Setup("CREATE VIEW replay_training AS SELECT LEVEL id, LEVEL x, MOD(LEVEL,7) z, LEVEL*2+MOD(LEVEL,3) y FROM dual CONNECT BY LEVEL <= 100");
+            await Setup("""
                 DECLARE
                   settings DBMS_DATA_MINING.SETTING_LIST;
                 BEGIN
@@ -251,7 +236,7 @@ internal static class NativeReplay
                     target_column_name=>'Y', set_list=>settings);
                 END;
                 """);
-            await OracleFixture("""
+            await Setup("""
                 DECLARE
                   settings DBMS_DATA_MINING.SETTING_LIST;
                 BEGIN
@@ -260,26 +245,26 @@ internal static class NativeReplay
                     data_query=>'SELECT id,x,z FROM replay_training', case_id_column_name=>'ID', set_list=>settings);
                 END;
                 """);
-            await OracleFixture("CREATE TABLE replay_items OF replay_item");
-            await OracleFixture("CREATE TABLE replay_pk OF replay_item (PRIMARY KEY (item_id)) OBJECT IDENTIFIER IS PRIMARY KEY");
-            await OracleFixture("INSERT INTO replay_pk VALUES (replay_item(7))");
-            await OracleFixture("""
+            await Setup("CREATE TABLE replay_items OF replay_item");
+            await Setup("CREATE TABLE replay_pk OF replay_item (PRIMARY KEY (item_id)) OBJECT IDENTIFIER IS PRIMARY KEY");
+            await Setup("INSERT INTO replay_pk VALUES (replay_item(7))");
+            await Setup("""
                 CREATE VIEW replay_patch AS SELECT XMLTYPE('<r>before</r>') source_doc,
                   XMLDIFF(XMLTYPE('<r>before</r>'), XMLTYPE('<r>after</r>')) edits FROM dual
                 """);
-            await OracleFixture("INSERT INTO replay_items VALUES (replay_item(7))");
-            await OracleFixture("CREATE VIEW replay_refs AS SELECT REF(t) itemref, REFTOHEX(REF(t)) refhex FROM replay_items t");
-            await OracleFixture("CREATE TABLE replay_legacy (legacy_text LONG)");
-            await OracleFixture("INSERT INTO replay_legacy VALUES ('migration sample')");
-            await OracleFixture("CREATE TABLE replay_migrated (content CLOB)");
-            await OracleFixture("CREATE VIEW replay_quantiles AS SELECT APPROX_PERCENTILE_DETAIL(7) detailval FROM dual");
+            await Setup("INSERT INTO replay_items VALUES (replay_item(7))");
+            await Setup("CREATE VIEW replay_refs AS SELECT REF(t) itemref, REFTOHEX(REF(t)) refhex FROM replay_items t");
+            await Setup("CREATE TABLE replay_legacy (legacy_text LONG)");
+            await Setup("INSERT INTO replay_legacy VALUES ('migration sample')");
+            await Setup("CREATE TABLE replay_migrated (content CLOB)");
+            await Setup("CREATE VIEW replay_quantiles AS SELECT APPROX_PERCENTILE_DETAIL(7) detailval FROM dual");
             // One directed edge gives exactly one binding in the graph fixture.
-            await OracleFixture("CREATE TABLE replay_vertices (id NUMBER PRIMARY KEY)");
-            await OracleFixture("INSERT INTO replay_vertices VALUES (1)");
-            await OracleFixture("INSERT INTO replay_vertices VALUES (2)");
-            await OracleFixture("CREATE TABLE replay_edges (id NUMBER PRIMARY KEY, src NUMBER REFERENCES replay_vertices(id), dst NUMBER REFERENCES replay_vertices(id))");
-            await OracleFixture("INSERT INTO replay_edges VALUES (10,1,2)");
-            await OracleFixture("""
+            await Setup("CREATE TABLE replay_vertices (id NUMBER PRIMARY KEY)");
+            await Setup("INSERT INTO replay_vertices VALUES (1)");
+            await Setup("INSERT INTO replay_vertices VALUES (2)");
+            await Setup("CREATE TABLE replay_edges (id NUMBER PRIMARY KEY, src NUMBER REFERENCES replay_vertices(id), dst NUMBER REFERENCES replay_vertices(id))");
+            await Setup("INSERT INTO replay_edges VALUES (10,1,2)");
+            await Setup("""
                 CREATE PROPERTY GRAPH replay_graph
                 VERTEX TABLES (replay_vertices KEY (id))
                 EDGE TABLES (replay_edges KEY (id)
@@ -296,24 +281,22 @@ internal static class NativeReplay
                   TO_BLOB(HEXTORAW('4142')) blobval, BFILENAME('REPLAY_UNUSED','fixture') fileval,
                   XMLTYPE('<r xmlns:p="urn:test"><a>7</a></r>') doc, '/r/a' pathval, 'p' prefixval FROM dual
                 """);
-            await OracleFixture("CREATE VIEW replay_lobs AS SELECT TO_CLOB('one') firstval, TO_CLOB('two') secondval, TO_BLOB(HEXTORAW('4142')) payload FROM dual");
-            await OracleFixture("CREATE TYPE replay_numbers AS TABLE OF NUMBER");
-            await OracleFixture("CREATE VIEW replay_sets AS SELECT replay_numbers(1,2,2) collectionval FROM dual");
-            await OracleFixture("CREATE VIEW replay_buckets AS SELECT DATE '2024-01-03' dt, INTERVAL '1' DAY bucketwidth FROM dual");
-            await OracleFixture("""
+            await Setup("CREATE TYPE replay_numbers AS TABLE OF NUMBER");
+            await Setup("CREATE VIEW replay_sets AS SELECT replay_numbers(1,2,2) collectionval FROM dual");
+            await Setup("CREATE VIEW replay_buckets AS SELECT DATE '2024-01-03' dt, INTERVAL '1' DAY bucketwidth FROM dual");
+            await Setup("""
                 CREATE VIEW replay_dates AS SELECT DATE '2024-01-03' dt, DATE '2024-01-01' startval,
                   DATE '2024-01-04' plusday, DATE '2024-01-10' plusweek, DATE '2024-02-03' plusmonth,
                   DATE '2024-04-03' plusquarter, DATE '2025-01-03' plusyear, DATE '2024-01-31' endmonth,
                   DATE '2024-03-31' endquarter, DATE '2024-12-31' endyear FROM dual
                 """);
-            await OracleFixture("CREATE VIEW replay_binary AS SELECT TO_VECTOR('[3]',8,BINARY) binvec FROM dual");
-            await OracleFixture("""
+            await Setup("CREATE VIEW replay_binary AS SELECT TO_VECTOR('[3]',8,BINARY) binvec FROM dual");
+            await Setup("""
                 CREATE VIEW replay_transform AS SELECT XMLTYPE('<r>hello</r>') doc,
                   XMLTYPE('<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><xsl:template match="/"><out><xsl:value-of select="r"/></out></xsl:template></xsl:stylesheet>') styleval FROM dual
                 """);
-            await OracleFixture("CREATE VIEW replay_spatial AS SELECT MDSYS.SDO_GEOMETRY(3001,NULL,MDSYS.SDO_POINT_TYPE(1,2,3),NULL,NULL) geom FROM dual");
-            await OracleFixture("CREATE VIEW replay_sparse AS SELECT TO_VECTOR('[5,[1,3],[2,4]]',5,FLOAT32,SPARSE) sparseval FROM dual");
-            await OracleFixture("""
+            await Setup("CREATE VIEW replay_spatial AS SELECT MDSYS.SDO_GEOMETRY(3001,NULL,MDSYS.SDO_POINT_TYPE(1,2,3),NULL,NULL) geom FROM dual");
+            await Setup("""
                 CREATE VIEW replay_objects AS SELECT XMLTYPE('<r><a>7</a></r>') doc, XMLTYPE('<b>8</b>') nodeval,
                   DATE '2024-01-03' dt, SYSTIMESTAMP tsval, HEXTORAW('FF') rawval,
                   JSON('[1,2]') arr, JSON('[2,3]') arr2, JSON('1') oneval, JSON('2') twoval,
