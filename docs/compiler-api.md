@@ -326,17 +326,20 @@ The package does not claim complete SQL grammar or cross-dialect equivalence.
 
 ## Public API compatibility
 
+**0.5.0 changes the assembly identity.** Replace direct references to
+`HsSqlAgent.SqlCore.dll` with `HsSqlCore.Compiler.dll`, update assembly-qualified
+type names and rebuild all consumers. The NuGet ID remains `HsSqlCore.Compiler`.
+
 **0.4.0 breaks source and binary compatibility with 0.1–0.3.** Move connection,
 metadata and execution contracts into the host. Replace query builder DTOs
 with SQL or immutable `SqlDocument` instances. Use `SqlCoreFacade.CompileQuery` and
 `SqlCoreFacade.CompileDml` in place of instance compilers. Obtain try results
 from the facade. Replace
 the namespace prefix `HsSqlAgent.SqlCore` with `HsSqlCore.Compiler` and
-rebuild all consumers, including plugins. The assembly file remains
-`HsSqlAgent.SqlCore.dll`.
+rebuild all consumers, including plugins.
 
 CI compares both target frameworks against the [0.4.0 document API](https://github.com/tse-wei-chen/hs-sql-core/commit/a7eab23ffae89ab4f930b7b33de51912ec221547).
-ApiCompat checks for breaking changes, including public parameter renames,
+CI builds the baseline under the new assembly name. ApiCompat checks public API changes, including parameter renames,
 without a suppression list. The baseline is a development commit.
 
 Both pull-request package validation and the NuGet publication workflow restore

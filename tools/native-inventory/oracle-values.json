@@ -1,0 +1,227 @@
+[
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(table_id,column_id,doc_rid,locval) FROM replay_xml_keys",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(table_id,column_id,locval,doc_rid) FROM replay_xml_keys",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(table_id,column_id,pathval,locval) FROM replay_xml_keys",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(table_id,column_id,locval,pathval) FROM replay_xml_keys",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(table_id,column_id,doc,locval) FROM replay_xml_keys",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(table_id,column_id,locval,doc) FROM replay_xml_keys",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(index_id,column_id,locval,doc_rid) FROM replay_xml_keys",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(index_id,column_id,pathval,locval) FROM replay_xml_keys",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(index_id,column_id,locval,pathval) FROM replay_xml_keys",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(index_id,column_id,doc,locval) FROM replay_xml_keys",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_xmllocator_getsval",
+    "sql": "SELECT SYS_XMLLOCATOR_GETSVAL(index_id,column_id,locval,doc) FROM replay_xml_keys",
+    "expected": "needle"
+  },
+  {
+    "name": "json_mkmvi",
+    "sql": "SELECT JSON_MKMVI(JSON_TABLE(parts, '$' COLUMNS (NESTED PATH '$.a[*]' COLUMNS (k0 ANY ORA_RAWCOMPARE PATH '$' ERROR ON ERROR NULL ON EMPTY NULL ON MISMATCH)))) FROM replay_direct_json WHERE id=2",
+    "expected": null
+  },
+  {
+    "name": "sys_xqseqtypmatch",
+    "sql": "SELECT SYS_XQSEQTYPMATCH(VALUE(d)) FROM replay_xml_docs d",
+    "expected": null
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(VALUE(d)) FROM replay_xml_docs d",
+    "expected": null
+  },
+  {
+    "name": "sys_xqseqtypmatch",
+    "sql": "SELECT SYS_XQSEQTYPMATCH(SYS_XQEXTRACT(d.object_value,'/r/a/text()')) FROM replay_xml_docs d",
+    "expected": null
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(SYS_XQEXTRACT(d.object_value,'/r/a/text()')) FROM replay_xml_docs d",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_xqseqtypmatch",
+    "sql": "SELECT SYS_XQSEQTYPMATCH(x.node_ref) FROM replay_xml_docs d, XMLTABLE('/r/a/text()' PASSING d.object_value RETURNING SEQUENCE BY REF COLUMNS node_ref XMLTYPE (SEQUENCE) BY REF PATH '.') x",
+    "expected": null
+  },
+  {
+    "name": "sys_xmltype2sql",
+    "sql": "SELECT SYS_XMLTYPE2SQL(x.node_ref) FROM replay_xml_docs d, XMLTABLE('/r/a/text()' PASSING d.object_value RETURNING SEQUENCE BY REF COLUMNS node_ref XMLTYPE (SEQUENCE) BY REF PATH '.') x",
+    "expected": "needle"
+  },
+  {
+    "name": "sys_getxtival",
+    "sql": "SELECT SYS_GETXTIVAL(SYS_XMLT_2_SC(d.object_value)) FROM replay_xml_docs d",
+    "expected": null
+  },
+  {
+    "name": "sys_extract_binxml",
+    "sql": "SELECT SYS_EXTRACT_BINXML(SYS_XMLT_2_SC(d.object_value)) FROM replay_xml_docs d",
+    "expected": null
+  },
+  {
+    "name": "sys_xqlang",
+    "sql": "SELECT SYS_XQLANG('en' PASSING doc) FROM replay_language",
+    "expected": "1"
+  },
+  {
+    "name": "sys_xqlang",
+    "sql": "SELECT SYS_XQLANG('en' PASSING BY VALUE doc) FROM replay_language",
+    "expected": "1"
+  },
+  {
+    "name": "sys_xqlang",
+    "sql": "SELECT SYS_XQLANG('en',doc) FROM replay_language",
+    "expected": "1"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(jsonval, '$.a' RETURNING NUMBER, NULL) FROM replay_typed",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(jsonval, '$.a' RETURNING NUMBER, ERROR ON ERROR) FROM replay_typed",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(jsonval, '$.a', RETURNING NUMBER) FROM replay_typed",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(jsonval, '$.a', NUMBER) FROM replay_typed",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(jsonval, '$.a' AS NUMBER) FROM replay_typed",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(jsonval, '$.a', (NUMBER)) FROM replay_typed",
+    "expected": "7"
+  },
+  {
+    "name": "json_cast",
+    "sql": "SELECT JSON_CAST(jsonval, '$.a' RETURNING NUMBER, (STRICT)) FROM replay_typed",
+    "expected": "7"
+  },
+  {
+    "name": "lobnvl",
+    "sql": "SELECT LOBNVL(firstval, 'two') FROM replay_lobs",
+    "expected": "one"
+  },
+  {
+    "name": "lobnvl",
+    "sql": "SELECT LOBNVL(CAST(NULL AS VARCHAR2(8)), secondval) FROM replay_lobs",
+    "expected": "two"
+  },
+  {
+    "name": "sys_xqerr",
+    "sql": "SELECT SYS_XQERR(doc,labelval,doc) FROM replay_typed",
+    "expected": null
+  },
+  {
+    "name": "sys_extpdtxt",
+    "sql": "SELECT SYS_EXTPDTXT(listval) FROM replay_collections",
+    "expected": null
+  },
+  {
+    "name": "sys_op_xtrowidtoobj",
+    "sql": "SELECT SYS_OP_XTROWIDTOOBJ(d.rowid) FROM replay_xml_docs d",
+    "expected": null
+  },
+  {
+    "name": "sys_op_xtrowidtoobj",
+    "sql": "SELECT SYS_OP_XTROWIDTOOBJ(p.rowid) FROM replay_pk p",
+    "expected": null
+  },
+  {
+    "name": "sys_op_itr",
+    "sql": "SELECT SYS_OP_ITR(anyval,ival) FROM replay_collections",
+    "expected": null
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(k, GROUPING_ID(k), GROUPING(k), 1) FROM replay_partition GROUP BY ROLLUP(k) HAVING GROUPING(k)=0",
+    "expected": "0"
+  },
+  {
+    "name": "sys_op_grouping",
+    "sql": "SELECT SYS_OP_GROUPING(GROUPING_ID(k), GROUPING(k), k, k) FROM replay_partition GROUP BY GROUPING SETS ((k))",
+    "expected": "0"
+  },
+  {
+    "name": "to_time",
+    "sql": "SELECT TO_TIME('12:34:56', 'HH24:MI:SS', 'NLS_DATE_LANGUAGE=American') FROM replay_partition",
+    "expected": null
+  },
+  {
+    "name": "to_time_tz",
+    "sql": "SELECT TO_TIME_TZ('12:34:56 +08:00', 'HH24:MI:SS TZH:TZM', 'NLS_DATE_LANGUAGE=American') FROM replay_partition",
+    "expected": null
+  },
+  {
+    "name": "ora_check_data_privilege",
+    "sql": "SELECT ORA_CHECK_DATA_PRIVILEGE(p,'SELECT',p.txt) FROM replay_physical p",
+    "expected": "True"
+  },
+  {
+    "name": "ora_is_column_authorized",
+    "sql": "SELECT ORA_IS_COLUMN_AUTHORIZED(p.txt,'SELECT') FROM replay_physical p",
+    "expected": "True"
+  },
+  {
+    "name": "sys_get_aclids",
+    "sql": "SELECT SYS_GET_ACLIDS(p,'SELECT') FROM replay_physical p",
+    "expected": null
+  },
+  {
+    "name": "sys_get_col_aclids",
+    "sql": "SELECT SYS_GET_COL_ACLIDS(p,'SELECT',p.txt) FROM replay_physical p",
+    "expected": null
+  }
+]

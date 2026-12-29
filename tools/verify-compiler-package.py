@@ -109,7 +109,7 @@ def verify(directory):
         expected = set()
         expected_symbols = set()
         for tfm in ("net8.0", "net10.0"):
-            prefix = f"lib/{tfm}/HsSqlAgent.SqlCore"
+            prefix = f"lib/{tfm}/HsSqlCore.Compiler"
             dll, xml, pdb = prefix + ".dll", prefix + ".xml", prefix + ".pdb"
             expected.update((dll, xml))
             expected_symbols.add(pdb)
@@ -117,7 +117,7 @@ def verify(directory):
                     f"Missing assembly, XML documentation or symbols for {tfm}")
             require(archive.read(dll)[:2] == b"MZ", f"Invalid assembly for {tfm}")
             doc = ET.fromstring(archive.read(xml))
-            require(doc.findtext("assembly/name") == "HsSqlAgent.SqlCore",
+            require(doc.findtext("assembly/name") == "HsSqlCore.Compiler",
                     f"Incorrect XML documentation assembly for {tfm}")
             verify_facade_docs(doc, tfm)
             require(symbol_archive.read(pdb)[:4] == b"BSJB",

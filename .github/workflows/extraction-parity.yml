@@ -37,7 +37,7 @@ jobs:
           dotnet build original-agent/backend/src/Modules/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/parity/original"
           dotnet build src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/parity/candidate"
       - name: Compare all inherited syntax floors and negative diagnostics
-        run: dotnet run -c Release -f net10.0 --no-build --project tools/HsSqlAgent.TestGovernance -- syntax-parity suite artifacts/parity/original/HsSqlAgent.SqlCore.dll artifacts/parity/candidate/HsSqlAgent.SqlCore.dll artifacts/syntax-parity
+        run: dotnet run -c Release -f net10.0 --no-build --project tools/HsSqlAgent.TestGovernance -- syntax-parity suite artifacts/parity/original/HsSqlAgent.SqlCore.dll artifacts/parity/candidate/HsSqlCore.Compiler.dll artifacts/syntax-parity
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -75,4 +75,8 @@ jobs:
           dotnet build src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release --framework net10.0 --output "$GITHUB_WORKSPACE/artifacts/pr-parity/candidate"
       - name: Compare PR base and candidate syntax
         if: hashFiles('base-core/src/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj', 'base-core/src/HsSqlAgent.SqlCore/HsSqlCore.Compiler.fsproj', 'base-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj') != ''
-        run: dotnet run -c Release -f net10.0 --no-build --project tools/HsSqlAgent.TestGovernance -- syntax-parity suite artifacts/pr-parity/base/HsSqlAgent.SqlCore.dll artifacts/pr-parity/candidate/HsSqlAgent.SqlCore.dll artifacts/pr-syntax-parity
+        run: |
+          set -euo pipefail
+          base_dll=artifacts/pr-parity/base/HsSqlCore.Compiler.dll
+          if [ ! -f "$base_dll" ]; then base_dll=artifacts/pr-parity/base/HsSqlAgent.SqlCore.dll; fi
+          dotnet run -c Release -f net10.0 --no-build --project tools/HsSqlAgent.TestGovernance -- syntax-parity suite "$base_dll" artifacts/pr-parity/candidate/HsSqlCore.Compiler.dll artifacts/pr-syntax-parity

@@ -1,4 +1,24 @@
-# HsSqlCore.Compiler 0.4.0 breaking release candidate
+# HsSqlCore.Compiler release compatibility
+
+## Native SQL scope in matrix 2026-12-29.1
+
+Review the [per-provider inventory](../../docs/native-inventory/README.md#compiler-scope-for-the-834-historical-names)
+before upgrading. The experimental `NATIVE_*` settings no longer authorize
+private callbacks or unavailable native calls. This changes compilation
+for consumers that explicitly enabled those names. Remove those opt-ins
+and select a documented operation where the application needs one.
+Oracle multivalue indexes now use a numeric `JSON_TABLE` column and
+`ORACLE_MULTIVALUE_INDEX=1`. The former `JSON_MKMVI` wrapper and
+`NATIVE_JSON_MKMVI` setting cannot authorize an index. The opt-in
+SQL/JSON array compatibility path now reports `Translated`.
+
+## Migrating to 0.5.0
+
+The compiler assembly changes from `HsSqlAgent.SqlCore.dll` to `HsSqlCore.Compiler.dll`.
+The NuGet ID and public namespace remain `HsSqlCore.Compiler`. Rebuild consumers and plugins.
+Update direct references, assembly-qualified type names and plugin load paths.
+CI builds the 0.4.0 API baseline under the new assembly name to compare public signatures.
+Existing binaries referencing the old identity require recompilation.
 
 ## Migrating from 0.3.0 and earlier
 
@@ -13,7 +33,7 @@ host API must remain on 0.3.0 until migrated.
 
 The remaining public types move from `HsSqlAgent.SqlCore` to
 `HsSqlCore.Compiler`. Recompile all consumers. The NuGet ID remains
-`HsSqlCore.Compiler` and the assembly remains `HsSqlAgent.SqlCore.dll`.
+`HsSqlCore.Compiler`. Version 0.4.0 still used `HsSqlAgent.SqlCore.dll`.
 
 1. Upgrade all projects together. Replace the prefix in C# `using`, F# `open`
    and fully qualified type references.
@@ -69,7 +89,7 @@ authorization, approval and transaction fencing.
 
 ## Compatibility and release gates
 
-- Preserve the published CLR assembly identity, net8.0/net10.0 targets and
+- Verify the new `HsSqlCore.Compiler` assembly identity, net8.0/net10.0 targets and
   dependencies on FSharp.Core and HsSqlCore.Compiler.Abstractions. Check both frameworks and public parameter
   names against the 0.4.0 document API (`a7eab23f`). After publication,
   pin the immutable 0.4.0 release commit.

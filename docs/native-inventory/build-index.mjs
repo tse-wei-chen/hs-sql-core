@@ -97,7 +97,7 @@ const ranked = [...candidates.values()].map(({id,providers})=>({
   id,providerCount:Object.keys(providers).length,providers
 })).sort((a,b)=>b.providerCount-a.providerCount || (a.id < b.id ? -1 : 1))
 assert.equal(ranked.reduce((sum,r)=>sum+r.providerCount,0),stats.reduce((sum,r)=>sum+r.ReviewCandidate,0))
-save('review.jsonl',ranked)
+save('historical-review.jsonl',ranked)
 save('assessments.jsonl',assessments)
 writeFileSync(new URL('assessments.json',import.meta.url),readFileSync(comparison+'assessments.json'))
 reviewed.sort((a,b)=>a.provider.localeCompare(b.provider) || a.id.localeCompare(b.id))

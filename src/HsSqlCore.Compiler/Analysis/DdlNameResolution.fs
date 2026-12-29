@@ -46,6 +46,8 @@ module internal DdlNameResolution =
             RenameColumn(resolve name, oldName, newName)
         | RenameConstraint(name, oldName, newName) ->
             RenameConstraint(resolve name, oldName, newName)
+        | CreateJsonMultivalueIndex(name, indexName, column, field, alias) ->
+            CreateJsonMultivalueIndex(resolve name, indexName, column, field, alias)
         | CreateIndex(name, indexName, cols, conditional) ->
             CreateIndex(resolve name, indexName, cols, conditional)
         | DropIndex(indexName, target, conditional) ->
@@ -89,6 +91,7 @@ module internal DdlNameResolution =
                 | AlterColumns(name, _)
                 | RenameColumn(name, _, _)
                 | RenameConstraint(name, _, _)
+                | CreateJsonMultivalueIndex(name, _, _, _, _)
                 | CreateIndex(name, _, _, _)
                 | DropConstraint(name, _, _, _)
                 | DropForeignKeys(name, _, _)
@@ -117,6 +120,7 @@ module internal DdlNameResolution =
         | AlterColumns(name, _)
         | RenameColumn(name, _, _)
         | RenameConstraint(name, _, _)
+        | CreateJsonMultivalueIndex(name, _, _, _, _)
         | CreateIndex(name, _, _, _)
         | AddConstraint(name, _)
         | DropConstraint(name, _, _, _)

@@ -76,7 +76,7 @@ module internal AggregateValidation =
         | SqlAgentToolType.Postgres, "STRING_AGG", InlineAggregateOrder -> None
         | SqlAgentToolType.Postgres, "STRING_AGG", _ ->
             syntaxError "inline ORDER BY inside the function call"
-        | SqlAgentToolType.Sqlite, "GROUP_CONCAT", InlineAggregateOrder ->
+        | SqlAgentToolType.Sqlite, ("GROUP_CONCAT" | "STRING_AGG"), InlineAggregateOrder ->
             versionCapabilityError sourceProfile (Version(3, 44)) "SQLite" "source"
         | SqlAgentToolType.Sqlite, "GROUP_CONCAT", _ ->
             syntaxError "inline ORDER BY inside the function call"
@@ -106,6 +106,13 @@ module internal AggregateValidation =
 
     let private validateAggregateCall enforceSource source sourceProfile target targetProfile (call: FunctionCall) =
         let name = FunctionName.value call.Name |> fun value -> value.Trim().ToUpperInvariant()
+        if enforceSource && source = SqlAgentToolType.Sqlite && (name = "STRING_AGG" || name = "FORMAT")
+           && not (FunctionName.requiresNativeIdentifierSemantics call.Name) then
+            let minimum = if name = "FORMAT" then Version(3,38) else Version(3,44)
+            if not (CapabilityProfile.profileAtLeast source sourceProfile minimum) then
+                raise (SqlCompilationException("SQLite " + name + " requires a source profile of " + string minimum + "+."))
+            if name = "FORMAT" && not (CapabilityProfile.profileAtLeast target targetProfile minimum) then
+                raise (SqlCompilationException("SQLite FORMAT requires a target profile of 3.38+."))
         if name = "JSON_UNQUOTE" && not (FunctionName.requiresNativeIdentifierSemantics call.Name) then
             for side, provider, profile in [ "source", source, sourceProfile; "target", target, targetProfile ] do
                 match SqlJsonCapabilityRules.MySqlTextArrowValidationError(provider, profile, side) with
@@ -117,7 +124,11 @@ module internal AggregateValidation =
                 "SEPARATOR clause is source syntax owned by MySQL GROUP_CONCAT; this source dialect remains fail-closed."))
         | _ -> ()
 
-        if not call.AggregateOrderBy.IsEmpty then
+        if NativeFunctionRules.isOrderedSet name && not (FunctionName.requiresNativeIdentifierSemantics call.Name) then
+            if call.AggregateOrderSyntax <> WithinGroupAggregateOrder || call.AggregateOrderBy.Length <> 1
+               || call.IsDistinct || call.AggregateSeparator.IsSome then
+                raise (SqlCompilationException(name + " requires WITHIN GROUP (ORDER BY expression) without DISTINCT."))
+        elif not call.AggregateOrderBy.IsEmpty then
             match orderingTargetError target targetProfile with
             | Some message -> raise (SqlCompilationException(message))
             | None -> ()

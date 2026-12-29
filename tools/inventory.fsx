@@ -1,5 +1,5 @@
 #r "../src/HsSqlCore.Compiler/bin/Debug/net10.0/HsSqlCore.Compiler.Abstractions.dll"
-#r "../src/HsSqlCore.Compiler/bin/Debug/net10.0/HsSqlAgent.SqlCore.dll"
+#r "../src/HsSqlCore.Compiler/bin/Debug/net10.0/HsSqlCore.Compiler.dll"
 open System
 open System.IO
 open HsSqlCore.Compiler.Enums
@@ -162,4 +162,9 @@ if fsi.CommandLineArgs |> Array.contains "--write" then
     File.WriteAllLines(markdown, lines)
     File.WriteAllLines(path,output)
 elif File.ReadAllLines(markdown) <> Seq.toArray lines || rows <> output.ToArray() then
+    let report label (actual: string[]) (expected: string[]) =
+        for a,e in Seq.zip actual expected |> Seq.filter (fun (a,e) -> a <> e) |> Seq.truncate 3 do
+            printfn "%s existing: %s\nexpected: %s" label a e
+    report "markdown" (File.ReadAllLines markdown) (Seq.toArray lines)
+    report "json" rows (output.ToArray())
     failwith "Inventory drift. Review changes before regenerating with --write."

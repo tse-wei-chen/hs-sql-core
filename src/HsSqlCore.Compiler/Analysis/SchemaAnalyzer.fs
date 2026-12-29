@@ -139,6 +139,9 @@ module internal RewriteSchemaAnalyzer =
         /// Key-backed index behavior and name scope are provider-specific.
         | RenameConstraint of table: SqlCatalogQualifiedName * oldName: string * newName: string
         | CreateIndex of table: SqlCatalogQualifiedName * name: string * columns: string list * ifNotExists: bool
+        /// Oracle JSON multivalue expressions are not ordinary physical keys.
+        | CreateJsonMultivalueIndex of table: SqlCatalogQualifiedName * name: string * column: string *
+                                       field: string * keyAlias: string
         | DropIndex of name: string * table: SqlCatalogQualifiedName option * ifExists: bool
         /// Exact PostgreSQL index relation identity, never the owning table.
         | DropQualifiedIndex of identity: SqlCatalogQualifiedName * ifExists: bool
@@ -323,6 +326,12 @@ module internal RewriteSchemaAnalyzer =
             |> Seq.map (fun part -> RewriteCatalogIdentifierProof.canonicalName dialect profile part false)
             |> Seq.toArray |> Array.AsReadOnly |> SqlCatalogQualifiedName
         | _ -> table
+
+    // Only a simple case-sensitive member followed by one wildcard is modeled.
+    // The field is JSON data and must never be folded as an Oracle identifier.
+    let validMultivalueField (field: string) =
+        field.Length > 0 && field.Length <= 128 && Char.IsAsciiLetter(field.[0])
+        && (field |> Seq.forall (fun c -> Char.IsAsciiLetterOrDigit(c) || c = '_'))
 
     let parseForWith sourceDialect (sourceProfile: SqlProviderCapabilityProfile | null) (tokens: Token[]) =
         let rules = grammar sourceProfile sourceDialect
@@ -776,6 +785,38 @@ module internal RewriteSchemaAnalyzer =
                                       predicate, viewMode, outputHeader))
             elif viewMode = CreateOrReplace then
                 raise OutsideSubset
+            elif sourceDialect = SqlAgentToolType.Oracle && accept "MULTIVALUE" then
+                let pathLiteral () =
+                    match (current ()).Kind with
+                    | StringLiteral value ->
+                        index <- index + 1
+                        value
+                    | _ -> raise OutsideSubset
+                expect "INDEX"
+                let indexName = namePart ()
+                expect "ON"
+                let table = qualifiedName ()
+                expectSymbol '('
+                expect "JSON_TABLE"
+                expectSymbol '('
+                let column = namePart ()
+                expectSymbol ','
+                let nested = pathLiteral ()
+                if nested.Length < 6 || not (nested.StartsWith("$.", StringComparison.Ordinal))
+                   || not (nested.EndsWith("[*]", StringComparison.Ordinal)) then raise OutsideSubset
+                let field = nested.Substring(2, nested.Length - 5)
+                if not (validMultivalueField field) then raise OutsideSubset
+                for word in ["ERROR"; "ON"; "ERROR"; "NULL"; "ON"; "EMPTY"; "NULL"; "ON"; "MISMATCH"] do
+                    expect word
+                expect "COLUMNS"
+                expectSymbol '('
+                let keyAlias = namePart ()
+                expect "NUMBER"
+                expect "PATH"
+                if pathLiteral () <> "$" then raise OutsideSubset
+                for _ in 1 .. 3 do expectSymbol ')'
+                endOfStatement ()
+                Recognized(CreateJsonMultivalueIndex(table, indexName, column, field, keyAlias))
             elif accept "INDEX" then
                 if recreate then raise OutsideSubset
                 // SQLite alone has a proven conditional index-name capability.

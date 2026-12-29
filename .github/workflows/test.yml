@@ -77,7 +77,8 @@ jobs:
           set -euo pipefail
           test "$(git -C baseline-core rev-parse HEAD)" = "${{ env.API_BASELINE }}"
           mkdir -p "$RUNNER_TEMP/sqlcore-api-baseline" "$RUNNER_TEMP/sqlcore-api-candidate"
-          dotnet pack baseline-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release -o "$RUNNER_TEMP/sqlcore-api-baseline"
+          # Normalize only the pre-rename baseline so ApiCompat compares the public APIs.
+          dotnet pack baseline-core/src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release -p:AssemblyName=HsSqlCore.Compiler -o "$RUNNER_TEMP/sqlcore-api-baseline"
           dotnet pack src/HsSqlCore.Compiler/HsSqlCore.Compiler.fsproj -c Release -o "$RUNNER_TEMP/sqlcore-api-candidate"
 
           baseline_packages=("$RUNNER_TEMP"/sqlcore-api-baseline/*.nupkg)
@@ -86,7 +87,7 @@ jobs:
           test "${#candidate_packages[@]}" -eq 1
           for package in "${baseline_packages[0]}" "${candidate_packages[0]}"; do
             for framework in net8.0 net10.0; do
-              unzip -Z1 "$package" | grep -Fx "lib/$framework/HsSqlAgent.SqlCore.dll"
+              unzip -Z1 "$package" | grep -Fx "lib/$framework/HsSqlCore.Compiler.dll"
             done
           done
 

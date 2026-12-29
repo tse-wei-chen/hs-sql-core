@@ -522,6 +522,9 @@ module internal DdlAnalysis =
             | _ when RewriteCatalogModel.isKnownAbsent state name ->
                 fail ("DROP TABLE " + name.DisplayName + " does not exist in the known catalog.")
             | _ -> partial name SqlCatalogOperation.DropTable
+        | Recognized (CreateJsonMultivalueIndex(tableName, _, _, _, _)) ->
+            // The virtual catalog does not represent a nested JSON key.
+            partial tableName SqlCatalogOperation.CreateIndex
         | Recognized (CreateIndex(tableName, _, _, true))
             when sourceDialect = SqlAgentToolType.Sqlite
                  && (tableName.Parts.Count <> 1

@@ -1,7 +1,6 @@
 # Compiler source map
 
-The compiler uses `HsSqlCore.Compiler` as its root namespace. The assembly
-retains the name `HsSqlAgent.SqlCore`. Folders group related code.
+The assembly and root namespace are both `HsSqlCore.Compiler`. Folders group related code.
 Namespaces and access modifiers define the API surface.
 
 ## Where to start

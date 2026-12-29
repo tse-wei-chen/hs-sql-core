@@ -1045,9 +1045,9 @@ public static class SqlSyntaxParity
         Console.Error.WriteLine(
             "Usage:\n" +
             "  syntax-parity suite <baseline.dll> <candidate.dll> <output-directory>\n" +
-            "  syntax-parity run <HsSqlAgent.SqlCore.dll> <corpus.json> <output.json>\n" +
+            "  syntax-parity run <HsSqlCore.Compiler.dll> <corpus.json> <output.json>\n" +
             "  syntax-parity compare <main.json> <head.json> <allowlist.json>\n" +
-            "  syntax-parity verify-negative <HsSqlAgent.SqlCore.dll> <corpus.json>");
+            "  syntax-parity verify-negative <HsSqlCore.Compiler.dll> <corpus.json>");
         return 2;
     }
 

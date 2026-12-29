@@ -1,0 +1,1077 @@
+{
+  "run": 51958653899,
+  "job": 160647049412,
+  "version": "23.26.3.0.0",
+  "cases": {
+    "adj_date": {
+      "mode": "Compare",
+      "input": "SELECT ADJ_DATE(dt) FROM replay_dates",
+      "error": "ORA-00932: expression (TO_DATE(' 2024-01-03 00:00:00', 'syyyy-mm-dd hh24:mi:ss')) is of data type DATE, which is incompatible with expected data type DATE"
+    },
+    "audit_data_share": {
+      "mode": "Describe",
+      "input": "SELECT AUDIT_DATA_SHARE(ownername,tabname) FROM replay_inputs",
+      "type": "2"
+    },
+    "av_aggregate": {
+      "mode": "Describe",
+      "input": "SELECT AV_AGGREGATE(ival,jval) FROM replay_inputs",
+      "error": "ORA-00907: missing right parenthesis"
+    },
+    "binding_count": {
+      "mode": "Describe",
+      "input": "SELECT BINDING_COUNT(ival) FROM replay_inputs",
+      "error": "ORA-49022: BINDING_COUNT() is not allowed outside of GRAPH_TABLE()."
+    },
+    "calendar_since": {
+      "mode": "Compare",
+      "input": "SELECT CALENDAR_SINCE(dt,unitval,calendarval) FROM replay_inputs",
+      "error": "ORA-18626: invalid value 'DAY' for format parameter"
+    },
+    "co_auth_ind": {
+      "mode": "Describe",
+      "input": "SELECT CO_AUTH_IND(ival) FROM replay_inputs",
+      "error": "ORA-01760: illegal argument for function"
+    },
+    "currentv": {
+      "mode": "Describe",
+      "input": "SELECT CURRENTV(ival) FROM replay_inputs",
+      "error": "ORA-32644: this function is not allowed outside of MODEL clause"
+    },
+    "dataobj_to_mat_partition": {
+      "mode": "Describe",
+      "input": "SELECT DATAOBJ_TO_MAT_PARTITION(ival,jval,ival,jval,ival) FROM replay_inputs",
+      "error": "ORA-00909: invalid number of arguments"
+    },
+    "dataobj_to_partition": {
+      "mode": "Describe",
+      "input": "SELECT DATAOBJ_TO_PARTITION(ival,jval,ival,jval,ival) FROM replay_inputs",
+      "error": "ORA-00909: invalid number of arguments"
+    },
+    "etag_matches": {
+      "mode": "Describe",
+      "input": "SELECT ETAG_MATCHES(rawval) FROM replay_inputs",
+      "error": "ORA-00917: missing comma"
+    },
+    "feature_compare": {
+      "mode": "Describe",
+      "input": "SELECT FEATURE_COMPARE() FROM replay_inputs",
+      "error": "ORA-00904: \"FEATURE_COMPARE\": invalid identifier"
+    },
+    "get_mvispec": {
+      "mode": "Compare",
+      "input": "SELECT GET_MVISPEC(arr,opts,opts,opts) FROM replay_objects",
+      "error": "ORA-00939: too many arguments for function"
+    },
+    "get_mvispecs": {
+      "mode": "Compare",
+      "input": "SELECT GET_MVISPECS(arr,opts,opts,opts) FROM replay_objects",
+      "error": "ORA-00939: too many arguments for function"
+    },
+    "hier_column": {
+      "mode": "Describe",
+      "input": "SELECT HIER_COLUMN(ival) FROM replay_inputs",
+      "error": "ORA-00904: \"HIER_COLUMN\": invalid identifier"
+    },
+    "hier_count": {
+      "mode": "Describe",
+      "input": "SELECT HIER_COUNT(ival) FROM replay_inputs",
+      "error": "ORA-00904: \"HIER_COUNT\": invalid identifier"
+    },
+    "hier_has_children": {
+      "mode": "Describe",
+      "input": "SELECT HIER_HAS_CHILDREN(ival) FROM replay_inputs",
+      "error": "ORA-00904: \"HIER_HAS_CHILDREN\": invalid identifier"
+    },
+    "hier_listagg": {
+      "mode": "Describe",
+      "input": "SELECT HIER_LISTAGG(labelval) FROM replay_inputs",
+      "error": "ORA-00904: \"HIER_LISTAGG\": invalid identifier"
+    },
+    "hier_position": {
+      "mode": "Describe",
+      "input": "SELECT HIER_POSITION(ival,jval) FROM replay_inputs",
+      "error": "ORA-00904: \"HIER_POSITION\": invalid identifier"
+    },
+    "json_cast": {
+      "mode": "Compare",
+      "input": "SELECT JSON_CAST(oneval,opts,opts,opts) FROM replay_objects",
+      "error": "ORA-00936: missing expression"
+    },
+    "json_check": {
+      "mode": "Compare",
+      "input": "SELECT JSON_CHECK(arr,opts,opts,opts) FROM replay_objects",
+      "error": "ORA-00907: missing right parenthesis"
+    },
+    "json_command": {
+      "mode": "Describe",
+      "input": "SELECT JSON_COMMAND(arr,opts,opts,opts) FROM replay_objects",
+      "error": "ORA-00907: missing right parenthesis"
+    },
+    "json_execute": {
+      "mode": "Describe",
+      "input": "SELECT JSON_EXECUTE(arr,opts,opts,opts) FROM replay_objects",
+      "error": "ORA-00907: missing right parenthesis"
+    },
+    "json_mkmvi": {
+      "mode": "Compare",
+      "input": "SELECT JSON_MKMVI(arr,opts,opts,opts) FROM replay_objects",
+      "error": "ORA-61785: Wrong usage of JSON_TABLE"
+    },
+    "json_projectpaths": {
+      "mode": "Compare",
+      "input": "SELECT JSON_PROJECTPATHS(arr,opts,opts,opts) FROM replay_objects",
+      "error": "ORA-00939: too many arguments for function"
+    },
+    "json_textcontains2": {
+      "mode": "Compare",
+      "input": "SELECT JSON_TEXTCONTAINS2(arr,oneval,opts,opts) FROM replay_objects",
+      "error": "ORA-40454: path expression not a literal"
+    },
+    "merge$actions": {
+      "mode": "Describe",
+      "input": "SELECT MERGE$ACTIONS(ival,jval) FROM replay_inputs",
+      "type": "1"
+    },
+    "obj_id": {
+      "mode": "Compare",
+      "input": "SELECT OBJ_ID(ownername,tabname,ival) FROM replay_inputs",
+      "type": "Decimal"
+    },
+    "optcnvtlab": {
+      "mode": "Compare",
+      "input": "SELECT OPTCNVTLAB(labelval) FROM replay_inputs",
+      "error": "ORA-00904: \"OPTCNVTLAB\": invalid identifier"
+    },
+    "optterr": {
+      "mode": "Describe",
+      "input": "SELECT OPTTERR() FROM replay_inputs",
+      "error": "ORA-00904: \"OPTTERR\": invalid identifier"
+    },
+    "ora_check_acl": {
+      "mode": "Describe",
+      "input": "SELECT ORA_CHECK_ACL(ival,jval,ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type BINARY"
+    },
+    "ora_check_data_grants": {
+      "mode": "Describe",
+      "input": "SELECT ORA_CHECK_DATA_GRANTS(ival,ownername,tabname) FROM replay_inputs",
+      "type": "2"
+    },
+    "ora_check_data_privilege": {
+      "mode": "Describe",
+      "input": "SELECT ORA_CHECK_DATA_PRIVILEGE(ival,ownername,tabname) FROM replay_inputs",
+      "error": "ORA-00904: \"IVAL\".\"ORA_CHECK_DATA_PRIVILEGE\": invalid identifier"
+    },
+    "ora_check_fine_grain_privilege": {
+      "mode": "Describe",
+      "input": "SELECT ORA_CHECK_FINE_GRAIN_PRIVILEGE(ival,jval) FROM replay_inputs",
+      "type": "2"
+    },
+    "ora_check_privilege": {
+      "mode": "Describe",
+      "input": "SELECT ORA_CHECK_PRIVILEGE(ival,jval) FROM replay_inputs",
+      "type": "2"
+    },
+    "ora_check_sys_privilege": {
+      "mode": "Describe",
+      "input": "SELECT ORA_CHECK_SYS_PRIVILEGE(ival,jval) FROM replay_inputs",
+      "type": "2"
+    },
+    "ora_concat_rwkey": {
+      "mode": "Describe",
+      "input": "SELECT ORA_CONCAT_RWKEY(rawval,rawval,ival) FROM replay_inputs",
+      "error": "ORA-00902: invalid datatype"
+    },
+    "ora_dm_partition_name": {
+      "mode": "Describe",
+      "input": "SELECT ORA_DM_PARTITION_NAME() FROM replay_inputs",
+      "error": "ORA-40281: invalid model name"
+    },
+    "ora_end_user_context": {
+      "mode": "Describe",
+      "input": "SELECT ORA_END_USER_CONTEXT() FROM replay_inputs",
+      "error": "ORA-00923: FROM keyword not found where expected"
+    },
+    "ora_ibg_bucket": {
+      "mode": "Compare",
+      "input": "SELECT ORA_IBG_BUCKET(ival,jval,labelval) FROM replay_inputs",
+      "error": "ORA-43636: invalid iceberg datatype for bucket transform"
+    },
+    "ora_is_column_authorized": {
+      "mode": "Describe",
+      "input": "SELECT ORA_IS_COLUMN_AUTHORIZED(ival,jval) FROM replay_inputs",
+      "error": "ORA-00904: \"ORA_IS_COLUMN_AUTHORIZED\": invalid identifier"
+    },
+    "ora_search_rwkey": {
+      "mode": "Describe",
+      "input": "SELECT ORA_SEARCH_RWKEY(rawval,rawval,ival) FROM replay_inputs",
+      "error": "ORA-00902: invalid datatype"
+    },
+    "part$num$inst": {
+      "mode": "Describe",
+      "input": "SELECT PART$NUM$INST(ival) FROM replay_inputs",
+      "type": "2"
+    },
+    "previous": {
+      "mode": "Describe",
+      "input": "SELECT PREVIOUS(ival) FROM replay_inputs",
+      "error": "ORA-32644: this function is not allowed outside of MODEL clause"
+    },
+    "sdo_geom_key": {
+      "mode": "Describe",
+      "input": "SELECT SDO_GEOM_KEY(rawval,rawval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type ADT"
+    },
+    "shard_chunk_id": {
+      "mode": "Describe",
+      "input": "SELECT SHARD_CHUNK_ID(ival,jval) FROM replay_inputs",
+      "type": "2"
+    },
+    "shard_chunk_id_all_ru": {
+      "mode": "Describe",
+      "input": "SELECT SHARD_CHUNK_ID_ALL_RU(ival,jval) FROM replay_inputs",
+      "type": "2"
+    },
+    "shd$col$map": {
+      "mode": "Describe",
+      "input": "SELECT SHD$COL$MAP(ival,jval,ival) FROM replay_inputs",
+      "error": "ORA-00902: invalid datatype"
+    },
+    "sys_agg_etags": {
+      "mode": "Describe",
+      "input": "SELECT SYS_AGG_ETAGS(rawval,rawval,ival,jval) FROM replay_inputs",
+      "error": "ORA-00939: too many arguments for function"
+    },
+    "sys_check_privilege": {
+      "mode": "Describe",
+      "input": "SELECT SYS_CHECK_PRIVILEGE(ival,jval) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_checkacl": {
+      "mode": "Describe",
+      "input": "SELECT SYS_CHECKACL(ival,jval,ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type BINARY"
+    },
+    "sys_ctx_contains2": {
+      "mode": "Describe",
+      "input": "SELECT SYS_CTX_CONTAINS2(labelval,labelval,ival,jval) FROM replay_inputs",
+      "error": "ORA-40454: path expression not a literal"
+    },
+    "sys_ctx_mkividx": {
+      "mode": "Describe",
+      "input": "SELECT SYS_CTX_MKIVIDX(labelval,labelval,ival,jval) FROM replay_inputs",
+      "error": "ORA-00907: missing right parenthesis"
+    },
+    "sys_ctxinfopk": {
+      "mode": "Describe",
+      "input": "SELECT SYS_CTXINFOPK(ival,jval,ival,jval,ival,jval,ival,jval,ival,jval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type CHAR"
+    },
+    "sys_dir_shard_key2cid": {
+      "mode": "Describe",
+      "input": "SELECT SYS_DIR_SHARD_KEY2CID(ival) FROM replay_inputs",
+      "type": "2"
+    },
+    "sys_dm_rxform_chr": {
+      "mode": "Describe",
+      "input": "SELECT SYS_DM_RXFORM_CHR(labelval,ival,jval,ival,jval) FROM replay_inputs",
+      "error": "ORA-40284: model does not exist"
+    },
+    "sys_dm_rxform_lab": {
+      "mode": "Describe",
+      "input": "SELECT SYS_DM_RXFORM_LAB(labelval,ival) FROM replay_inputs",
+      "error": "ORA-40284: model does not exist"
+    },
+    "sys_dm_rxform_num": {
+      "mode": "Describe",
+      "input": "SELECT SYS_DM_RXFORM_NUM(ival,jval,ival,jval,ival) FROM replay_inputs",
+      "error": "ORA-40284: model does not exist"
+    },
+    "sys_dom_compare": {
+      "mode": "Compare",
+      "input": "SELECT SYS_DOM_COMPARE(doc,doc) FROM replay_inputs",
+      "type": "Decimal"
+    },
+    "sys_et_bfile_to_raw": {
+      "mode": "Describe",
+      "input": "SELECT SYS_ET_BFILE_TO_RAW(fileval) FROM replay_inputs",
+      "type": "23"
+    },
+    "sys_et_blob_to_image": {
+      "mode": "Describe",
+      "input": "SELECT SYS_ET_BLOB_TO_IMAGE(blobval,ival,jval) FROM replay_inputs",
+      "error": "ORA-30175: invalid type given for an argument"
+    },
+    "sys_et_image_to_blob": {
+      "mode": "Describe",
+      "input": "SELECT SYS_ET_IMAGE_TO_BLOB(rawval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type ANYDATA, NAMED ARRAY"
+    },
+    "sys_et_raw_to_bfile": {
+      "mode": "Describe",
+      "input": "SELECT SYS_ET_RAW_TO_BFILE(rawval) FROM replay_inputs",
+      "type": "114"
+    },
+    "sys_extpdtxt": {
+      "mode": "Describe",
+      "input": "SELECT SYS_EXTPDTXT(blobval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BLOB, which is incompatible with expected data type NAMED ARRAY"
+    },
+    "sys_extract_binxml": {
+      "mode": "Compare",
+      "input": "SELECT SYS_EXTRACT_BINXML(doc) FROM replay_inputs",
+      "error": "ORA-03001: unimplemented feature"
+    },
+    "sys_extract_pk_col_from_oid": {
+      "mode": "Describe",
+      "input": "SELECT SYS_EXTRACT_PK_COL_FROM_OID(rawval) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_filter_acls": {
+      "mode": "Describe",
+      "input": "SELECT SYS_FILTER_ACLS(rawval,ival) FROM replay_inputs",
+      "type": "23"
+    },
+    "sys_get_aclids": {
+      "mode": "Describe",
+      "input": "SELECT SYS_GET_ACLIDS(ival,jval) FROM replay_inputs",
+      "error": "ORA-00904: \"IVAL\".\"SYS_GET_ACLIDS\": invalid identifier"
+    },
+    "sys_get_col_aclids": {
+      "mode": "Describe",
+      "input": "SELECT SYS_GET_COL_ACLIDS(ival,jval,ival) FROM replay_inputs",
+      "error": "ORA-00904: \"IVAL\".\"SYS_GET_COL_ACLIDS\": invalid identifier"
+    },
+    "sys_get_hash_from_etag": {
+      "mode": "Describe",
+      "input": "SELECT SYS_GET_HASH_FROM_ETAG(rawval) FROM replay_inputs",
+      "type": "23"
+    },
+    "sys_get_privileges": {
+      "mode": "Describe",
+      "input": "SELECT SYS_GET_PRIVILEGES(ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_get_scn_from_etag": {
+      "mode": "Describe",
+      "input": "SELECT SYS_GET_SCN_FROM_ETAG(rawval) FROM replay_inputs",
+      "type": "23"
+    },
+    "sys_gettokenid": {
+      "mode": "Describe",
+      "input": "SELECT SYS_GETTOKENID(ival,jval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type CHAR"
+    },
+    "sys_getxtival": {
+      "mode": "Describe",
+      "input": "SELECT SYS_GETXTIVAL(doc) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type XMLTYPE, which is incompatible with expected data type BLOB"
+    },
+    "sys_make_oid_from_pk": {
+      "mode": "Describe",
+      "input": "SELECT SYS_MAKE_OID_FROM_PK(ival) FROM replay_inputs",
+      "error": "ORA-01760: illegal argument for function"
+    },
+    "sys_make_xmlnodeid": {
+      "mode": "Describe",
+      "input": "SELECT SYS_MAKE_XMLNODEID(rawval,rawval,rawval,rawval,ival,jval,ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER"
+    },
+    "sys_makexml": {
+      "mode": "Compare",
+      "input": "SELECT SYS_MAKEXML(doc) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type -, which is incompatible with expected data type ADT, CLOB, BLOB"
+    },
+    "sys_mk_full_etag": {
+      "mode": "Describe",
+      "input": "SELECT SYS_MK_FULL_ETAG(rawval) FROM replay_inputs",
+      "type": "23"
+    },
+    "sys_mkxmlattr": {
+      "mode": "Compare",
+      "input": "SELECT SYS_MKXMLATTR(labelval) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_mkxti": {
+      "mode": "Describe",
+      "input": "SELECT SYS_MKXTI(doc) FROM replay_inputs",
+      "type": "113"
+    },
+    "sys_obj_etag": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OBJ_ETAG(rawval) FROM replay_inputs",
+      "error": "ORA-40618: Invalid ETAG value used in the SQL function."
+    },
+    "sys_op_adt2bin": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_ADT2BIN(itemval) FROM replay_xquery",
+      "error": "ORA-03001: unimplemented feature"
+    },
+    "sys_op_ceg": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_CEG(ival,jval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type NESTED TABLE, NAMED ARRAY"
+    },
+    "sys_op_convert": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_CONVERT(labelval,charsetval,charsetval) FROM replay_inputs",
+      "error": "ORA-01482: unsupported character set"
+    },
+    "sys_op_countchg": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_COUNTCHG(ival,jval) FROM replay_inputs",
+      "error": "ORA-03096: invalid argument [2] passed to function SYS_OP_COUNTCHG"
+    },
+    "sys_op_csconv": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_CSCONV(labelval,charsetval,charsetval) FROM replay_inputs",
+      "error": "ORA-00902: invalid datatype"
+    },
+    "sys_op_csconvtest": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_CSCONVTEST(labelval,charsetval,charsetval) FROM replay_inputs",
+      "error": "ORA-01482: unsupported character set"
+    },
+    "sys_op_csx_patch": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_CSX_PATCH(doc,doc) FROM replay_inputs",
+      "type": "109"
+    },
+    "sys_op_cume_distm": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_CUME_DISTM(ival) FROM replay_inputs",
+      "error": "ORA-00919: invalid function"
+    },
+    "sys_op_cycled_seq": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_CYCLED_SEQ(ival) FROM replay_inputs",
+      "error": "ORA-30088: datetime/interval precision is out of range"
+    },
+    "sys_op_dbupgrade_check": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_DBUPGRADE_CHECK(ival) FROM replay_inputs",
+      "type": "2"
+    },
+    "sys_op_dense_rankm": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_DENSE_RANKM(ival) FROM replay_inputs",
+      "error": "ORA-00919: invalid function"
+    },
+    "sys_op_dsb_deserialize": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_DSB_DESERIALIZE(rawval) FROM replay_inputs",
+      "type": "2"
+    },
+    "sys_op_dsb_serialize": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_DSB_SERIALIZE(ival) FROM replay_inputs",
+      "type": "Raw"
+    },
+    "sys_op_dv_check": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_DV_CHECK(ownername,ival) FROM replay_inputs",
+      "type": "2"
+    },
+    "sys_op_firstm": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_FIRSTM(ival) FROM replay_inputs",
+      "error": "ORA-00919: invalid function"
+    },
+    "sys_op_grouping": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_GROUPING(ival,jval,ival,jval) FROM replay_inputs",
+      "error": "ORA-00932: expression (2) is of data type NUMBER, which is incompatible with expected data type NUMBER"
+    },
+    "sys_op_iix": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_IIX(rawval,ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type ADT"
+    },
+    "sys_op_interval_high_bound": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_INTERVAL_HIGH_BOUND(ival,jval,ival) FROM replay_inputs",
+      "type": "2"
+    },
+    "sys_op_itr": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_ITR(rawval,ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type ANYDATA"
+    },
+    "sys_op_key_vector_create": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_KEY_VECTOR_CREATE(ival,jval,ival) FROM replay_inputs",
+      "error": "ORA-02017: integer value required"
+    },
+    "sys_op_key_vector_payload": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_KEY_VECTOR_PAYLOAD(rawval) FROM replay_inputs",
+      "error": "ORA-02017: integer value required"
+    },
+    "sys_op_key_vector_succeeded": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_KEY_VECTOR_SUCCEEDED(rawval) FROM replay_inputs",
+      "error": "ORA-00917: missing comma"
+    },
+    "sys_op_key_vector_use": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_KEY_VECTOR_USE(rawval,ival) FROM replay_inputs",
+      "error": "ORA-02017: integer value required"
+    },
+    "sys_op_lbid": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_LBID(rowid) FROM replay_partition",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_op_lvl": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_LVL(ival) FROM replay_inputs",
+      "type": "Decimal"
+    },
+    "sys_op_makeoid": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_MAKEOID(rawval) FROM replay_inputs",
+      "error": "ORA-00909: invalid number of arguments"
+    },
+    "sys_op_nii": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_NII(rawval,ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type ANYDATA"
+    },
+    "sys_op_obj_upd_in_txn": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_OBJ_UPD_IN_TXN(ival) FROM replay_inputs",
+      "type": "2"
+    },
+    "sys_op_oidvalue": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_OIDVALUE(rawval,ival,jval) FROM replay_inputs",
+      "error": "ORA-00942: table or view \"SYSTEM\".\"RAWVAL\" does not exist"
+    },
+    "sys_op_par": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_PAR(ival) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_op_pargid": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_PARGID(ival) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_op_part_id": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_PART_ID(rowid) FROM replay_partition",
+      "error": "ORA-00902: invalid datatype"
+    },
+    "sys_op_percent_rankm": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_PERCENT_RANKM(ival) FROM replay_inputs",
+      "error": "ORA-00919: invalid function"
+    },
+    "sys_op_pivot": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_PIVOT(ival,jval) FROM replay_inputs",
+      "error": "ORA-56903: sys_op_pivot function is not allowed here"
+    },
+    "sys_op_pmarker": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_PMARKER(rowid) FROM replay_partition",
+      "type": "Decimal"
+    },
+    "sys_op_r2o": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_R2O(rowid) FROM replay_partition",
+      "error": "ORA-00932: expression is of data type ROWID, which is incompatible with expected data type REF"
+    },
+    "sys_op_rankm": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_RANKM(ival) FROM replay_inputs",
+      "error": "ORA-00919: invalid function"
+    },
+    "sys_op_rpb": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_RPB(rawval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type ROWID"
+    },
+    "sys_op_tosetid": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_TOSETID(ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type NESTED TABLE"
+    },
+    "sys_op_trtb": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_TRTB(labelval,ival,jval,ival) FROM replay_inputs",
+      "error": "ORA-01401: inserted value too large for column"
+    },
+    "sys_op_user_ctx_jtrans": {
+      "mode": "Describe",
+      "input": "SELECT SYS_OP_USER_CTX_JTRANS(ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type VARCHAR, BLOB, CLOB, FILE, BINARY, JSON"
+    },
+    "sys_op_vector_pos_get": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_VECTOR_POS_GET(va,oneval) FROM replay_objects",
+      "error": "ORA-03001: unimplemented feature"
+    },
+    "sys_op_version": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_VERSION(ival) FROM replay_inputs",
+      "type": "Varchar2"
+    },
+    "sys_op_xpthatg": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_XPTHATG(doc,pathval) FROM replay_inputs",
+      "error": "ORA-00909: invalid number of arguments"
+    },
+    "sys_op_xpthidx": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_XPTHIDX(doc) FROM replay_inputs",
+      "error": "ORA-03001: unimplemented feature"
+    },
+    "sys_op_xpthop": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_XPTHOP(doc,pathval) FROM replay_inputs",
+      "error": "ORA-03001: unimplemented feature"
+    },
+    "sys_op_xtrowidtoobj": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_XTROWIDTOOBJ(rowid) FROM replay_partition",
+      "error": "ORA-01410: The ROWID is invalid."
+    },
+    "sys_op_xtxt2sqlt": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_XTXT2SQLT(doc,labelval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type CHAR, which is incompatible with expected data type NUMBER"
+    },
+    "sys_op_zone_id": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OP_ZONE_ID(rowid) FROM replay_partition",
+      "type": "Decimal"
+    },
+    "sys_optxicmp": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OPTXICMP(labelval,labelval,ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type CHAR, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_optxqcastasnq": {
+      "mode": "Compare",
+      "input": "SELECT SYS_OPTXQCASTASNQ(labelval) FROM replay_inputs",
+      "type": "Varchar2"
+    },
+    "sys_orderkey_depth": {
+      "mode": "Describe",
+      "input": "SELECT SYS_ORDERKEY_DEPTH(rawval) FROM replay_inputs",
+      "type": "2"
+    },
+    "sys_orderkey_maxchild": {
+      "mode": "Describe",
+      "input": "SELECT SYS_ORDERKEY_MAXCHILD(rawval) FROM replay_inputs",
+      "type": "23"
+    },
+    "sys_orderkey_parent": {
+      "mode": "Describe",
+      "input": "SELECT SYS_ORDERKEY_PARENT(rawval) FROM replay_inputs",
+      "type": "23"
+    },
+    "sys_path_reverse": {
+      "mode": "Compare",
+      "input": "SELECT SYS_PATH_REVERSE(pathval) FROM replay_inputs",
+      "error": "ORA-01465: invalid hex number"
+    },
+    "sys_pathid_is_attr": {
+      "mode": "Describe",
+      "input": "SELECT SYS_PATHID_IS_ATTR(rawval) FROM replay_inputs",
+      "type": "2"
+    },
+    "sys_pathid_is_nmspc": {
+      "mode": "Describe",
+      "input": "SELECT SYS_PATHID_IS_NMSPC(rawval) FROM replay_inputs",
+      "type": "2"
+    },
+    "sys_pathid_lastname": {
+      "mode": "Describe",
+      "input": "SELECT SYS_PATHID_LASTNAME(rawval) FROM replay_inputs",
+      "type": "1"
+    },
+    "sys_pathid_lastnmspc": {
+      "mode": "Describe",
+      "input": "SELECT SYS_PATHID_LASTNMSPC(rawval) FROM replay_inputs",
+      "type": "1"
+    },
+    "sys_plsql_count": {
+      "mode": "Describe",
+      "input": "SELECT SYS_PLSQL_COUNT(ival) FROM replay_inputs",
+      "error": "ORA-39966: This form is allowed only in WITH clause context"
+    },
+    "sys_plsql_cpu": {
+      "mode": "Describe",
+      "input": "SELECT SYS_PLSQL_CPU(ival) FROM replay_inputs",
+      "error": "ORA-39966: This form is allowed only in WITH clause context"
+    },
+    "sys_plsql_io": {
+      "mode": "Describe",
+      "input": "SELECT SYS_PLSQL_IO(ival) FROM replay_inputs",
+      "error": "ORA-39966: This form is allowed only in WITH clause context"
+    },
+    "sys_pxqextract": {
+      "mode": "Compare",
+      "input": "SELECT SYS_PXQEXTRACT(doc) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_raw_to_xsid": {
+      "mode": "Describe",
+      "input": "SELECT SYS_RAW_TO_XSID(rawval) FROM replay_inputs",
+      "type": "2"
+    },
+    "sys_remap_xmltype": {
+      "mode": "Compare",
+      "input": "SELECT SYS_REMAP_XMLTYPE(doc,ival) FROM replay_inputs",
+      "error": "ORA-00939: too many arguments for function"
+    },
+    "sys_row_delta": {
+      "mode": "Compare",
+      "input": "SELECT SYS_ROW_DELTA(ival) FROM replay_inputs",
+      "error": "ORA-00919: invalid function"
+    },
+    "sys_row_etag": {
+      "mode": "Describe",
+      "input": "SELECT SYS_ROW_ETAG(rawval) FROM replay_inputs",
+      "error": "ORA-40618: Invalid ETAG value used in the SQL function."
+    },
+    "sys_sc_2_xmlt": {
+      "mode": "Compare",
+      "input": "SELECT SYS_SC_2_XMLT(labelval,ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type CHAR, which is incompatible with expected data type BLOB"
+    },
+    "sys_xmlanalyze": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XMLANALYZE(doc) FROM replay_inputs",
+      "type": "112"
+    },
+    "sys_xmlcontains": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XMLCONTAINS(doc) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xmlconv": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XMLCONV(doc,ival,jval,ival,jval) FROM replay_inputs",
+      "error": "ORA-00909: invalid number of arguments"
+    },
+    "sys_xmlexnsuri": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XMLEXNSURI(doc) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xmli_loc_isnode": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XMLI_LOC_ISNODE(rawval) FROM replay_inputs",
+      "type": "2"
+    },
+    "sys_xmli_loc_istext": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XMLI_LOC_ISTEXT(rawval) FROM replay_inputs",
+      "error": "ORA-00909: invalid number of arguments"
+    },
+    "sys_xmlinstr": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XMLINSTR(doc,pathval) FROM replay_inputs",
+      "type": "Decimal"
+    },
+    "sys_xmllocator_getsval": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XMLLOCATOR_GETSVAL(rawval) FROM replay_inputs",
+      "error": "ORA-00909: invalid number of arguments"
+    },
+    "sys_xmlnodeid_getlocator": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XMLNODEID_GETLOCATOR(rawval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_xmlnodeid_getokey": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XMLNODEID_GETOKEY(rawval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_xmlnodeid_getpathid": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XMLNODEID_GETPATHID(rawval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_xmlnodeid_getptrid": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XMLNODEID_GETPTRID(rawval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_xmlnodeid_getrid": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XMLNODEID_GETRID(rawval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_xmlnodeid_getsval": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XMLNODEID_GETSVAL(rawval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_xmlt_2_sc": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XMLT_2_SC(doc) FROM replay_inputs",
+      "type": "Blob"
+    },
+    "sys_xmlt_2_tbx": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XMLT_2_TBX(doc) FROM replay_inputs",
+      "type": "Blob"
+    },
+    "sys_xmltranslate": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XMLTRANSLATE(doc) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xmltype2sql": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XMLTYPE2SQL(doc) FROM replay_inputs",
+      "error": "ORA-01760: illegal argument for function"
+    },
+    "sys_xor_etags": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XOR_ETAGS(rawval) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xq_asqlcnv": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQ_ASQLCNV(doc,ival,jval) FROM replay_inputs",
+      "error": "ORA-03001: unimplemented feature"
+    },
+    "sys_xq_atomcnvchk": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQ_ATOMCNVCHK(doc,ival,jval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type XMLTYPE, which is incompatible with expected data type CHAR"
+    },
+    "sys_xq_pksql2xml": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQ_PKSQL2XML(labelval,ival,jval) FROM replay_inputs",
+      "type": "XmlType"
+    },
+    "sys_xq_upkxml2sql": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQ_UPKXML2SQL(doc,ival,jval) FROM replay_inputs",
+      "error": "ORA-19226: XPTY0006 - XQuery dynamic type mismatch:  expected  got"
+    },
+    "sys_xqcastableerrh": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQCASTABLEERRH(doc,ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type CHAR"
+    },
+    "sys_xqdelete": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQDELETE(doc) FROM replay_inputs",
+      "type": "109"
+    },
+    "sys_xqdfltcolation": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQDFLTCOLATION() FROM replay_inputs",
+      "type": "Varchar2"
+    },
+    "sys_xqdoc": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQDOC(pathval) FROM replay_inputs",
+      "type": "109"
+    },
+    "sys_xqerr": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQERR(labelval,labelval,ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type CHAR, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_xqerrh": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQERRH(ival) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type NUMBER, which is incompatible with expected data type BINARY_DOUBLE"
+    },
+    "sys_xqexlobval": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQEXLOBVAL(doc) FROM replay_inputs",
+      "type": "Clob"
+    },
+    "sys_xqexstwrp": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQEXSTWRP(doc) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type XMLTYPE, which is incompatible with expected data type NUMBER"
+    },
+    "sys_xqextract": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQEXTRACT(doc) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xqextrref": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQEXTRREF(doc) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xqexval": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQEXVAL(doc) FROM replay_inputs",
+      "type": "XmlType"
+    },
+    "sys_xqfb2str": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQFB2STR(labelval) FROM replay_inputs",
+      "type": "Varchar2"
+    },
+    "sys_xqfnpredtruth": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQFNPREDTRUTH(aval,aval) FROM replay_codes",
+      "error": "ORA-00932: expression is of data type XMLTYPE, which is incompatible with expected data type NUMBER"
+    },
+    "sys_xqftcontain": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQFTCONTAIN(doc) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xqfuncr": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQFUNCR(labelval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type CHAR, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_xqindxof": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQINDXOF(tokens,tokens,delimiter_val) FROM replay_sequences",
+      "error": "ORA-19279: XPTY0004 - XQuery dynamic type mismatch: expected singleton sequence - received multi-item sequence"
+    },
+    "sys_xqinsert": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQINSERT(doc) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xqinspfx": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQINSPFX(prefixval,doc) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type CHAR, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_xqlang": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQLANG(doc) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type XMLTYPE, which is incompatible with expected data type CHAR"
+    },
+    "sys_xqnsp4pfx": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQNSP4PFX(prefixval,doc) FROM replay_inputs",
+      "error": "ORA-19226: XPTY0006 - XQuery dynamic type mismatch:  expected  got"
+    },
+    "sys_xqpfxfrmqnm": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQPFXFRMQNM(qnameval) FROM replay_qnames",
+      "type": "Varchar2"
+    },
+    "sys_xqpolycst": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQPOLYCST(doc) FROM replay_inputs",
+      "type": "XmlType"
+    },
+    "sys_xqpolycstbl": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQPOLYCSTBL(doc) FROM replay_inputs",
+      "type": "Decimal"
+    },
+    "sys_xqref2val": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQREF2VAL(doc) FROM replay_inputs",
+      "type": "XmlType"
+    },
+    "sys_xqrename": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQRENAME(doc) FROM replay_inputs",
+      "type": "109"
+    },
+    "sys_xqreplace": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQREPLACE(doc) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xqrslvqnm": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQRSLVQNM(labelval,doc) FROM replay_inputs",
+      "error": "ORA-19226: XPTY0006 - XQuery dynamic type mismatch:  expected  got"
+    },
+    "sys_xqryenvpget": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQRYENVPGET() FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xqryvarget": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQRYVARGET() FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xqrywrp": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQRYWRP(doc) FROM replay_inputs",
+      "type": "XmlType"
+    },
+    "sys_xqseqtypmatch": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQSEQTYPMATCH(doc) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type -, which is incompatible with expected data type XMLTYPE"
+    },
+    "sys_xqstatburi": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQSTATBURI() FROM replay_inputs",
+      "type": "Varchar2"
+    },
+    "sys_xqtreatas": {
+      "mode": "Compare",
+      "input": "SELECT SYS_XQTREATAS(doc) FROM replay_inputs",
+      "type": "XmlType"
+    },
+    "sys_xqxform": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XQXFORM(doc) FROM replay_inputs",
+      "error": "ORA-00938: not enough arguments for function"
+    },
+    "sys_xsid_to_raw": {
+      "mode": "Describe",
+      "input": "SELECT SYS_XSID_TO_RAW(rawval) FROM replay_inputs",
+      "error": "ORA-00932: expression is of data type BINARY, which is incompatible with expected data type NUMBER"
+    },
+    "tbl$or$idx$part$num": {
+      "mode": "Describe",
+      "input": "SELECT TBL$OR$IDX$PART$NUM(ival) FROM replay_inputs",
+      "error": "ORA-14040: inadequate number of arguments passed to tbl$or$idx$part$num"
+    },
+    "to_aclid": {
+      "mode": "Describe",
+      "input": "SELECT TO_ACLID(labelval) FROM replay_inputs",
+      "type": "23"
+    },
+    "vector_embedding": {
+      "mode": "Describe",
+      "input": "SELECT VECTOR_EMBEDDING() FROM replay_inputs",
+      "error": "ORA-00904: \"VECTOR_EMBEDDING\": invalid identifier"
+    },
+    "vector_encode": {
+      "mode": "Compare",
+      "input": "SELECT VECTOR_ENCODE(ival) FROM replay_inputs",
+      "type": "Decimal"
+    },
+    "vector_origin": {
+      "mode": "Compare",
+      "input": "SELECT VECTOR_ORIGIN(va) FROM replay_objects",
+      "error": "ORA-51843: Dimension count in VECTOR_ORIGIN is either FLEX or not provided."
+    },
+    "with_expression": {
+      "mode": "Describe",
+      "input": "SELECT WITH_EXPRESSION(ival,jval) FROM replay_inputs",
+      "error": "ORA-00904: \"WITH_EXPRESSION\": invalid identifier"
+    },
+    "xml2object": {
+      "mode": "Compare",
+      "input": "SELECT XML2OBJECT(doc) FROM replay_inputs",
+      "error": "ORA-02000: missing , keyword"
+    },
+    "xmlqueryval": {
+      "mode": "Compare",
+      "input": "SELECT XMLQUERYVAL(doc) FROM replay_inputs",
+      "error": "ORA-19109: RETURNING keyword expected"
+    }
+  }
+}

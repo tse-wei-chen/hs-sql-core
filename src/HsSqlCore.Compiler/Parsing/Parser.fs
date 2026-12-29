@@ -24,6 +24,16 @@ module internal RewriteParser =
             value.Equals("MINUS", StringComparison.OrdinalIgnoreCase)
         | _ -> false
 
+    let private acceptOracleWord (cursor: Cursor) (word: string) =
+        match cursor.Current.Kind with
+        | Identifier(raw, false) | Keyword raw when raw.Equals(word, StringComparison.OrdinalIgnoreCase) ->
+            cursor.Advance()
+            true
+        | _ -> false
+
+    let private expectOracleWord cursor word =
+        if not (acceptOracleWord cursor word) then fail cursor.Current ("Expected " + word)
+
     let rec private parseExpression (cursor: Cursor) : Expr =
         RewriteResourceBudget.checkpoint ()
         let boundary = ExpressionBoundary cursor.Position
@@ -174,6 +184,17 @@ module internal RewriteParser =
                         if negated then BinaryOperator.NotDistinctFrom
                         else BinaryOperator.DistinctFrom
                     Binary(operator, left, parseAdd cursor)
+                elif cursor.Dialect = SourceDialect.Oracle && acceptOracleWord cursor "JSON" then
+                    expectOracleWord cursor "STRICT"
+                    let predicate =
+                        FunctionCall
+                            { Name = FunctionName.create "IS_JSON_STRICT"
+                              Arguments = [left]
+                              IsDistinct = false
+                              AggregateOrderBy = []
+                              AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                              AggregateSeparator = None }
+                    if negated then Unary(UnaryOperator.Not, predicate) else predicate
                 else
                     expectKeyword "NULL" cursor
                     IsNull(left, negated)
@@ -795,10 +816,275 @@ module internal RewriteParser =
         let named value = simpleName.Equals(value, StringComparison.OrdinalIgnoreCase)
         let opening = cursor.Current
         expectSymbol '(' cursor
-        if named "POSITION" || named "SUBSTRING" || named "SUBSTR" || named "OVERLAY" then
+        let oracleCall arguments =
+            FunctionCall
+                { Name = modeledName
+                  Arguments = arguments
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        if cursor.Dialect = SourceDialect.Oracle && (named "JSON_CHECK" || named "JSON_COMPARE") then
+            let first = parseExpression cursor
+            expectSymbol ',' cursor
+            // Only CHECK admits an empty options slot. Preserve the older
+            // expression-only signatures for the unversioned inventory.
+            if named "JSON_CHECK" && acceptSymbol ')' cursor then oracleCall [first]
+            else
+                let second = parseExpression cursor
+                if acceptSymbol ')' cursor then oracleCall [first; second]
+                else
+                    expectSymbol ',' cursor
+                    if named "JSON_COMPARE" && acceptSymbol '(' cursor then
+                        expectOracleWord cursor "STRICT"
+                        expectSymbol ')' cursor
+                        expectSymbol ')' cursor
+                        oracleCall [first; second; Literal(ScalarValue.Text "STRICT")]
+                    else
+                        let third = parseExpression cursor
+                        expectSymbol ',' cursor
+                        let fourth = parseExpression cursor
+                        expectSymbol ')' cursor
+                        oracleCall [first; second; third; fourth]
+        elif cursor.Dialect = SourceDialect.Oracle &&
+             (named "SYS_OP_KEY_VECTOR_CREATE" || named "SYS_OP_KEY_VECTOR_USE" || named "SYS_OP_KEY_VECTOR_PAYLOAD") then
+            let id = parseExpression cursor
+            let key () =
+                expectOracleWord cursor "KEYS"
+                expectSymbol '(' cursor
+                let expression = parseExpression cursor
+                expectSymbol ')' cursor
+                match Expr.unspan expression with
+                | Column _ -> expression
+                | _ -> fail opening "A key vector requires a single column per key clause"
+            match Expr.unspan id with
+            | Literal(ScalarValue.Integer 1L) ->
+                expectSymbol ')' cursor
+                if named "SYS_OP_KEY_VECTOR_USE" then expectOracleWord cursor "INNER"
+                expectOracleWord cursor "JOIN"
+                let joinKey = key ()
+                if named "SYS_OP_KEY_VECTOR_CREATE" then
+                    expectOracleWord cursor "GROUPING"
+                    let groupKey = key ()
+                    if acceptOracleWord cursor "LOAD" then oracleCall [id; joinKey; groupKey; key ()]
+                    else oracleCall [id; joinKey; groupKey]
+                elif named "SYS_OP_KEY_VECTOR_PAYLOAD" then
+                    expectOracleWord cursor "LOAD"
+                    expectSymbol '(' cursor
+                    let slot = parseExpression cursor
+                    match Expr.unspan slot with
+                    | Literal(ScalarValue.Integer 0L) -> ()
+                    | _ -> fail opening "Only key vector payload slot 0 is modeled"
+                    expectOracleWord cursor "NUMBER"
+                    expectSymbol ')' cursor
+                    oracleCall [id; joinKey; slot]
+                else oracleCall [id; joinKey]
+            | Column _ ->
+                let args = ResizeArray<Expr>()
+                args.Add(id)
+                while acceptSymbol ',' cursor do args.Add(parseExpression cursor)
+                expectSymbol ')' cursor
+                oracleCall (Seq.toList args)
+            | _ -> fail opening "Expected a literal key vector ID of 1"
+        elif cursor.Dialect = SourceDialect.Oracle && named "VALIDATE_CONVERSION" then
+            let value = parseExpression cursor
+            let arguments =
+                if acceptKeyword "AS" cursor then
+                    match cursor.Take().Kind with
+                    | Identifier(raw, false) | Keyword raw when raw.Equals("NUMBER", StringComparison.OrdinalIgnoreCase) ->
+                        [value; Literal(ScalarValue.Text "NUMBER")]
+                    | _ -> fail opening "Only AS NUMBER is supported for VALIDATE_CONVERSION"
+                else [value]
+            expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = arguments
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.Oracle && named "IS_JSON_STRICT" then
+            fail opening "Use the Oracle IS JSON STRICT predicate"
+        elif cursor.Dialect = SourceDialect.Oracle && named "XMLSERIALIZE" then
+            expectOracleWord cursor "CONTENT"
+            let value = parseExpression cursor
+            expectKeyword "AS" cursor
+            expectOracleWord cursor "VARCHAR2"
+            expectSymbol '(' cursor
+            let length =
+                match cursor.Take().Kind with
+                | IntegerLiteral n when n >= 1L && n <= 4000L -> Literal(ScalarValue.Integer n)
+                | _ -> fail opening "XMLSERIALIZE requires a VARCHAR2 length from 1 through 4000"
+            expectSymbol ')' cursor
+            expectOracleWord cursor "NO"
+            expectOracleWord cursor "INDENT"
+            expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = [value; length]
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.Oracle && named "XMLCAST" then
+            let value = parseExpression cursor
+            let target =
+                // Keep the original two-expression diagnostic form available.
+                if acceptSymbol ',' cursor then parseExpression cursor
+                else
+                    expectKeyword "AS" cursor
+                    match cursor.Take().Kind with
+                    | Identifier(raw, false) | Keyword raw when raw.Equals("NUMBER", StringComparison.OrdinalIgnoreCase) ->
+                        Literal(ScalarValue.Text "NUMBER")
+                    | Identifier(raw, false) | Keyword raw when raw.Equals("VARCHAR2", StringComparison.OrdinalIgnoreCase) ->
+                        expectSymbol '(' cursor
+                        let length =
+                            match cursor.Take().Kind with
+                            | IntegerLiteral n when n >= 1L && n <= 4000L -> n
+                            | _ -> fail opening "XMLCAST VARCHAR2 length must be an integer from 1 through 4000"
+                        expectSymbol ')' cursor
+                        Literal(ScalarValue.Text ("VARCHAR2(" + length.ToString(CultureInfo.InvariantCulture) + ")"))
+                    | _ -> fail opening "XMLCAST requires AS NUMBER or AS VARCHAR2(length)"
+            expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = [value; target]
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.Oracle && (named "XMLQUERY" || named "XMLQUERYVAL") then
+            let query = parseExpression cursor
+            let word = expectOracleWord cursor
+            let arguments =
+                if isSymbol ')' cursor.Current then [query]
+                else
+                    let passing =
+                        match cursor.Current.Kind with
+                        | Identifier(raw, false) | Keyword raw -> raw.Equals("PASSING", StringComparison.OrdinalIgnoreCase)
+                        | _ -> false
+                    let args =
+                        if named "XMLQUERYVAL" || passing then
+                            word "PASSING"
+                            [query; parseExpression cursor]
+                        else [query]
+                    word "RETURNING"
+                    word "CONTENT"
+                    args
+            expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = arguments
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.PostgreSql && named "XMLEXISTS" then
+            let path = parseExpression cursor
+            if not (acceptSymbol ',' cursor) then
+                match cursor.Take().Kind with
+                | Identifier(raw, false) | Keyword raw when raw.Equals("PASSING", StringComparison.OrdinalIgnoreCase) -> ()
+                | _ -> fail opening "Expected PASSING in XMLEXISTS"
+            let value = parseExpression cursor
+            expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = [path; value]
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.Firebird &&
+           (named "RSA_DECRYPT" || named "RSA_ENCRYPT" || named "RSA_SIGN_HASH" ||
+            named "RSA_VERIFY_HASH" || named "DECRYPT" || named "ENCRYPT") then
+            let word expected =
+                match cursor.Take().Kind with
+                | Identifier(raw, false) | Keyword raw when raw.Equals(expected, StringComparison.OrdinalIgnoreCase) -> ()
+                | _ -> fail opening ("Expected Firebird " + expected)
+            let values = ResizeArray<Expr>()
+            if not (acceptSymbol ')' cursor) then
+                values.Add(parseExpression cursor)
+                if isSymbol ',' cursor.Current || isSymbol ')' cursor.Current then
+                    while acceptSymbol ',' cursor do values.Add(parseExpression cursor)
+                else
+                    if named "RSA_VERIFY_HASH" then
+                        word "SIGNATURE"
+                        values.Add(parseExpression cursor)
+                    let aes = named "ENCRYPT" || named "DECRYPT"
+                    if aes then
+                        word "USING"
+                        word "AES"
+                        word "MODE"
+                        word "CBC"
+                    word "KEY"
+                    values.Add(parseExpression cursor)
+                    if aes then
+                        word "IV"
+                        values.Add(parseExpression cursor)
+                expectSymbol ')' cursor
+            FunctionCall
+                { Name = modeledName
+                  Arguments = List.ofSeq values
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.Firebird && (named "FIRST_DAY" || named "LAST_DAY" || named "HASH" || named "CRYPT_HASH") then
+            let word () =
+                match cursor.Take().Kind with
+                | Identifier(raw, false) | Keyword raw -> raw.ToUpperInvariant()
+                | _ -> fail opening "Expected an unquoted Firebird keyword"
+            let values =
+                if named "FIRST_DAY" || named "LAST_DAY" then
+                    if word () <> "OF" then fail opening "Expected OF before a Firebird date part"
+                    let part = word ()
+                    if not (NativeFunctionRules.firebirdDateParts.Contains part) then fail opening "Invalid Firebird date part"
+                    expectKeyword "FROM" cursor
+                    [Literal(ScalarValue.Text part); parseExpression cursor]
+                else
+                    let value = parseExpression cursor
+                    if named "HASH" && isSymbol ')' cursor.Current then [value]
+                    else
+                        if word () <> "USING" then fail opening "Expected USING before a Firebird hash algorithm"
+                        let algorithm = word ()
+                        if not ((NativeFunctionRules.firebirdHashAlgorithms (simpleName.ToUpperInvariant())).Contains algorithm) then
+                            fail opening "Invalid Firebird hash algorithm"
+                        [value; Literal(ScalarValue.Text algorithm)]
+            expectSymbol ')' cursor
+            if values |> List.exists (fun arg -> match Expr.unspan arg with Wildcard _ -> true | _ -> false) then
+                fail opening "Firebird functions require scalar operands"
+            FunctionCall
+                { Name = modeledName
+                  Arguments = values
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif cursor.Dialect = SourceDialect.MySql && (named "DATE_ADD" || named "DATE_SUB") then
+            let value = parseExpression cursor
+            expectSymbol ',' cursor
+            expectKeyword "INTERVAL" cursor
+            let amount = parseExpression cursor
+            let unit =
+                match cursor.Current.Kind with
+                | Identifier(raw, false) | Keyword raw when NativeFunctionRules.mysqlIntervalUnits.Contains(raw.ToUpperInvariant()) ->
+                    cursor.Advance()
+                    raw.ToUpperInvariant()
+                | _ -> fail cursor.Current "Expected a MySQL interval unit"
+            expectSymbol ')' cursor
+            if [value; amount] |> List.exists (fun arg -> match Expr.unspan arg with Wildcard _ -> true | _ -> false) then
+                fail opening "MySQL date arithmetic requires scalar operands"
+            FunctionCall
+                { Name = modeledName
+                  Arguments = [value; amount; Literal(ScalarValue.Text unit)]
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
+        elif named "POSITION" || named "SUBSTRING" || named "SUBSTR" || named "OVERLAY" then
             parseStringFunction modeledName (simpleName.ToUpperInvariant()) opening cursor
         else
-            parseOrdinaryFunction modeledName (named "REGEXP_LIKE") cursor
+            parseOrdinaryFunction modeledName (named "REGEXP_LIKE" && cursor.Dialect <> SourceDialect.PostgreSql) cursor
 
     and private parseStringFunction modeledName (name: string) opening (cursor: Cursor) =
         let word expected =
@@ -1067,6 +1353,8 @@ module internal RewriteParser =
         | Keyword "CASE" -> parseCase cursor
         | Keyword "CAST" -> parseCast cursor
         | Keyword "EXTRACT" -> parseExtract cursor
+        | Keyword ("FIRST" | "LAST" | "SET") when cursor.Dialect = SourceDialect.Oracle && isSymbol '(' (cursor.Peek 1) ->
+            parseKeywordFunctionExpression cursor
         | Keyword "LIKE" when isSymbol '(' (cursor.Peek 1) -> parseKeywordFunctionExpression cursor
         | Keyword "LEFT" when isSymbol '(' (cursor.Peek 1) -> parseKeywordFunctionExpression cursor
         | Keyword "RIGHT" when isSymbol '(' (cursor.Peek 1) -> parseKeywordFunctionExpression cursor
@@ -1094,6 +1382,19 @@ module internal RewriteParser =
                 let expression = parseExpression cursor
                 for _ = 1 to groupingCount do expectSymbol ')' cursor
                 expression
+        | Identifier(value, false)
+            when (cursor.Dialect = SourceDialect.PostgreSql &&
+                  (match value.ToUpperInvariant() with "CURRENT_USER" | "SESSION_USER" | "SYSTEM_USER" -> true | _ -> false))
+                 || (cursor.Dialect = SourceDialect.Oracle && value.Equals("SESSIONTIMEZONE", StringComparison.OrdinalIgnoreCase)) ->
+            cursor.Advance()
+            if isSymbol '(' cursor.Current then fail cursor.Current (value + " does not take parentheses")
+            FunctionCall
+                { Name = FunctionName.create (value.ToUpperInvariant())
+                  Arguments = []
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
         | Identifier(value, false) when cursor.Dialect = SourceDialect.Oracle && value.Equals("SYSDATE", StringComparison.OrdinalIgnoreCase) ->
             cursor.Advance()
             if isSymbol '(' cursor.Current then

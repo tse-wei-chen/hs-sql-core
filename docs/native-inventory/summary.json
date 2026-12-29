@@ -7,14 +7,14 @@
     "rules": 727,
     "alternatives": 3407,
     "catalog": 5308,
-    "probes": 427,
+    "probes": 653,
     "unmapped": 7016,
-    "ReviewCandidate": 497,
+    "ReviewCandidate": 199,
     "ReviewedCatalogRole": 1735,
     "VerifiedForm": 12,
-    "ExcludedSideEffect": 39,
-    "NameOverlap": 446,
-    "NoMappedEvidence": 465
+    "ExcludedSideEffect": 121,
+    "NameOverlap": 662,
+    "NoMappedEvidence": 529
   },
   {
     "provider": "MySQL",
@@ -24,14 +24,14 @@
     "rules": 945,
     "alternatives": 3125,
     "catalog": 1031,
-    "probes": 279,
+    "probes": 313,
     "unmapped": 4935,
-    "ReviewCandidate": 39,
+    "ReviewCandidate": 0,
     "ReviewedCatalogRole": 59,
     "VerifiedForm": 16,
-    "ExcludedSideEffect": 3,
-    "NameOverlap": 278,
-    "NoMappedEvidence": 633
+    "ExcludedSideEffect": 11,
+    "NameOverlap": 309,
+    "NoMappedEvidence": 886
   },
   {
     "provider": "Sqlite",
@@ -41,31 +41,31 @@
     "rules": 135,
     "alternatives": 411,
     "catalog": 321,
-    "probes": 106,
+    "probes": 117,
     "unmapped": 542,
-    "ReviewCandidate": 51,
+    "ReviewCandidate": 40,
     "ReviewedCatalogRole": 0,
     "VerifiedForm": 12,
     "ExcludedSideEffect": 1,
-    "NameOverlap": 114,
-    "NoMappedEvidence": 798
+    "NameOverlap": 125,
+    "NoMappedEvidence": 1068
   },
   {
     "provider": "Firebird",
     "base": "FirebirdSQL/firebird/v5.0.4",
-    "version": "LI-V5.0.4.1812 Firebird 5.0/tcp (f8a40170bc24)/P16:C",
+    "version": "LI-V5.0.4.1812 Firebird 5.0/tcp (c3ad0606758c)/P16:C",
     "source": 2316,
     "rules": 693,
     "alternatives": 2234,
     "catalog": 943,
-    "probes": 85,
+    "probes": 97,
     "unmapped": 3168,
-    "ReviewCandidate": 21,
+    "ReviewCandidate": 12,
     "ReviewedCatalogRole": 0,
     "VerifiedForm": 4,
     "ExcludedSideEffect": 0,
-    "NameOverlap": 84,
-    "NoMappedEvidence": 828
+    "NameOverlap": 94,
+    "NoMappedEvidence": 1098
   },
   {
     "provider": "MsSqlServer",
@@ -75,14 +75,14 @@
     "rules": 1643,
     "alternatives": 2454,
     "catalog": 8060,
-    "probes": 61,
+    "probes": 62,
     "unmapped": 11580,
     "ReviewCandidate": 0,
     "ReviewedCatalogRole": 0,
     "VerifiedForm": 0,
     "ExcludedSideEffect": 0,
-    "NameOverlap": 65,
-    "NoMappedEvidence": 848
+    "NameOverlap": 66,
+    "NoMappedEvidence": 1125
   },
   {
     "provider": "Oracle",
@@ -92,13 +92,13 @@
     "rules": 1238,
     "alternatives": 4739,
     "catalog": 5624,
-    "probes": 162,
+    "probes": 203,
     "unmapped": 11395,
-    "ReviewCandidate": 1092,
-    "ReviewedCatalogRole": 0,
-    "VerifiedForm": 8,
+    "ReviewCandidate": 583,
+    "ReviewedCatalogRole": 476,
+    "VerifiedForm": 9,
     "ExcludedSideEffect": 0,
-    "NameOverlap": 187,
-    "NoMappedEvidence": 709
+    "NameOverlap": 219,
+    "NoMappedEvidence": 957
   }
 ]

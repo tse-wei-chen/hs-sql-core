@@ -849,6 +849,311 @@ module internal RewriteRenderer =
                     output.Append(renderExpr ctx original) |> ignore
         output.ToDocument()
 
+    // Keep dialect-specific locals off the ordinary function rendering stack.
+    and private renderNativeSyntax (ctx: RenderContext) (call: FunctionCall) (dispatchName: string) =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let fail message = raise (SqlCompilationException(messageText ctx message))
+        let requireCount count =
+            if call.Arguments.Length <> count || call.IsDistinct then fail "Invalid native function arguments."
+        let literalText label expression =
+            match Expr.unspan expression with
+            | Literal(ScalarValue.Text value) -> value
+            | _ -> fail (label + " must be a literal.")
+        match dispatchName with
+        | ("CURRENT_USER" | "SESSION_USER" | "SYSTEM_USER") when ctx.Provider = PostgreSql ->
+            requireCount 0
+            doc ctx dispatchName
+        | "SESSIONTIMEZONE" when ctx.Provider = Oracle ->
+            requireCount 0
+            doc ctx dispatchName
+        | "LIKELIHOOD" when ctx.Provider = SQLite ->
+            requireCount 2
+            // SQLite requires a floating-point constant at statement preparation.
+            match Expr.unspan call.Arguments[1] with
+            | Literal(ScalarValue.Decimal p) when p >= 0M && p <= 1M ->
+                let probability = p.ToString("0.0###########################", Globalization.CultureInfo.InvariantCulture)
+                "LIKELIHOOD(" + renderExpr ctx call.Arguments[0] + ", " + probability + ")"
+            | _ -> fail "SQLite LIKELIHOOD requires a decimal literal between 0 and 1."
+        | name when NativeFunctionRules.isOrderedSet name ->
+            requireCount (if name = "MODE" then 0 else 1)
+            let direct = call.Arguments |> List.map (renderExpr ctx) |> joinDocuments ctx ", "
+            let order = call.AggregateOrderBy |> List.collect (renderOrderBy ctx false)
+            if order.Length <> 1 then fail "Ordered-set functions require a single native ordering key."
+            name + "(" + direct + ") WITHIN GROUP (ORDER BY " + order.Head + ")"
+        | "IS_JSON_STRICT" when ctx.Provider = Oracle ->
+            requireCount 1
+            "(" + renderExpr ctx call.Arguments[0] + " IS JSON STRICT)"
+        | "JSON_TEXTCONTAINS" when ctx.Provider = Oracle ->
+            requireCount 3
+            let path = literalText "JSON_TEXTCONTAINS path" call.Arguments[1]
+            "JSON_TEXTCONTAINS(" + renderExpr ctx call.Arguments[0] + ", " + quoteSqlLiteral ctx path
+            + ", " + renderExpr ctx call.Arguments[2] + ")"
+        | "XMLSERIALIZE" when ctx.Provider = Oracle ->
+            requireCount 2
+            match Expr.unspan call.Arguments[1] with
+            | Literal(ScalarValue.Integer n) when n >= 1L && n <= 4000L ->
+                "XMLSERIALIZE(CONTENT " + renderExpr ctx call.Arguments[0] + " AS VARCHAR2("
+                + n.ToString(Globalization.CultureInfo.InvariantCulture) + ") NO INDENT)"
+            | _ -> fail "XMLSERIALIZE requires a literal length between 1 and 4000."
+        | "USERENV" when ctx.Provider = Oracle ->
+            requireCount 1
+            // Oracle validates this attribute during prepare, before parameter binding.
+            match (literalText "USERENV attribute" call.Arguments[0]).ToUpperInvariant() with
+            | ("CLIENT_INFO" | "ENTRYID" | "INSTANCE" | "ISDBA" | "LANG" | "LANGUAGE"
+              | "SESSIONID" | "SID" | "TERMINAL") as attribute ->
+                doc ctx (String.Concat("USERENV('", attribute, "')"))
+            | _ -> fail "Unsupported Oracle USERENV attribute."
+        | "LNNVL" when ctx.Provider = Oracle ->
+            requireCount 1
+            match Expr.unspan call.Arguments[0] with
+            | Binary(((BinaryOperator.Equal | BinaryOperator.NotEqual | BinaryOperator.LessThan
+                     | BinaryOperator.LessThanOrEqual | BinaryOperator.GreaterThan
+                     | BinaryOperator.GreaterThanOrEqual) as op), left, right) ->
+                "LNNVL(" + renderExpr ctx left + " " + binaryText op + " " + renderExpr ctx right + ")"
+            | _ -> fail "Oracle LNNVL requires a simple comparison."
+        | ("CORE_MYSQL_DATE_ADD" | "CORE_MYSQL_DATE_SUB") as canonical ->
+            requireCount 3
+            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL date arithmetic."
+            let unit = literalText "MySQL interval unit" call.Arguments[2]
+            if not (NativeFunctionRules.mysqlIntervalUnits.Contains unit) then fail "Unsupported MySQL interval unit."
+            let operation = if canonical = "CORE_MYSQL_DATE_ADD" then "DATE_ADD(" else "DATE_SUB("
+            operation + renderExpr ctx call.Arguments[0] + ", INTERVAL " + renderExpr ctx call.Arguments[1] + " " + unit + ")"
+
+        | ("FIRST_DAY" | "LAST_DAY") when ctx.Provider = Firebird ->
+            requireCount 2
+            let part = literalText "Firebird date part" call.Arguments[0]
+            if not (NativeFunctionRules.firebirdDateParts.Contains part) then fail "Invalid Firebird date part."
+            dispatchName + "(OF " + part + " FROM " + renderExpr ctx call.Arguments[1] + ")"
+        | ("HASH" | "CRYPT_HASH") when ctx.Provider = Firebird && call.Arguments.Length = 2 ->
+            requireCount 2
+            let algorithm = literalText "Firebird hash algorithm" call.Arguments[1]
+            if not ((NativeFunctionRules.firebirdHashAlgorithms dispatchName).Contains algorithm) then
+                fail "Invalid Firebird hash algorithm."
+            dispatchName + "(" + renderExpr ctx call.Arguments[0] + " USING " + algorithm + ")"
+        | "CORE_NATIVE_FORMAT" ->
+            if (ctx.Provider <> PostgreSql && ctx.Provider <> SQLite) || call.IsDistinct then fail "Invalid native FORMAT call."
+            "FORMAT(" + joinDocuments ctx ", " (call.Arguments |> List.map (renderExpr ctx)) + ")"
+
+        | "CORE_MYSQL_ANY_VALUE" ->
+            requireCount 1
+            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL ANY_VALUE call."
+            "ANY_VALUE(" + renderExpr ctx call.Arguments[0] + ")"
+
+        | "CORE_MYSQL_SYSDATE" ->
+            requireCount 0
+            if ctx.Provider <> MySql || call.IsDistinct then fail "Invalid MySQL SYSDATE() call."
+            doc ctx "SYSDATE()"
+
+        | _ -> fail "Unsupported native function syntax."
+
+    and private renderInventoryCall (ctx: RenderContext) (call: FunctionCall) (key: string) =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let tool = providerTool ctx.Provider
+        let fail message = raise (SqlCompilationException(messageText ctx message))
+        let owner, original, counts = InventoryCalls.byCanonical[key]
+        if owner <> tool || call.IsDistinct || not (List.contains call.Arguments.Length counts) then
+            fail "Invalid native inventory call."
+        let render = renderExpr ctx
+        match ctx.Provider, original, call.Arguments with
+        | Firebird, ("RSA_DECRYPT" | "RSA_ENCRYPT" | "RSA_SIGN_HASH"), [data; keyExpr] ->
+            original + "(" + render data + " KEY " + render keyExpr + ")"
+        | Firebird, "RSA_VERIFY_HASH", [digest; signature; keyExpr] ->
+            original + "(" + render digest + " SIGNATURE " + render signature + " KEY " + render keyExpr + ")"
+        | Firebird, ("ENCRYPT" | "DECRYPT"), [data; keyExpr; iv] ->
+            original + "(" + render data + " USING AES MODE CBC KEY " + render keyExpr + " IV " + render iv + ")"
+        | PostgreSql, "XMLEXISTS", [path; value] ->
+            "XMLEXISTS(" + render path + " PASSING " + render value + ")"
+        | PostgreSql, ("TIME" | "VARCHAR"), _ ->
+            "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
+        | Oracle, name, args when ctx.TargetRuntime = OracleRuntime true && not (InventoryCalls.jsonArrayCounts name).IsEmpty ->
+            OracleJsonArrays.render ctx render name args
+        | Oracle, "JSON_CHECK", [value] ->
+            "JSON_CHECK(" + render value + ",)"
+        | Oracle, "JSON_COMPARE", [left; right; options] ->
+            match Expr.unspan options with
+            | Literal(ScalarValue.Text "STRICT") ->
+                "JSON_COMPARE(" + render left + ", " + render right + ", (STRICT))"
+            | _ -> fail "JSON_COMPARE requires (STRICT) as its options clause."
+        | Oracle, "JSON_TEXTCONTAINS2", [value; path; term] ->
+            match Expr.unspan path with
+            | Literal(ScalarValue.Text text) ->
+                "JSON_TEXTCONTAINS2(" + render value + ", " + quoteSqlLiteral ctx text + ", " + render term + ")"
+            | _ -> fail "JSON_TEXTCONTAINS2 requires a literal path."
+        | Oracle, "JSON_TEXTCONTAINS2", [value; path; term; label] ->
+            match Expr.unspan path, Expr.unspan label with
+            | Literal(ScalarValue.Text text), Literal(ScalarValue.Integer n) when n = 1L || n = 2L ->
+                "JSON_TEXTCONTAINS2(" + render value + ", " + quoteSqlLiteral ctx text + ", "
+                + render term + ", " + n.ToString(Globalization.CultureInfo.InvariantCulture) + ")"
+            | Literal _, _ | _, Literal _ -> fail "JSON_TEXTCONTAINS2 requires a literal path and label 1 or 2."
+            | _ -> original + "(" + joinDocuments ctx ", " (List.map render call.Arguments) + ")"
+        | Oracle, "SYS_XMLCONV", [value; a; b; c; d; e] ->
+            let flag expr =
+                match Expr.unspan expr with
+                | Literal(ScalarValue.Integer n) -> n
+                | _ -> fail "SYS_XMLCONV requires literal timestamp conversion flags."
+            let flags = [a; b; c; d; e] |> List.map flag
+            if flags <> [3L;8L;0L;0L;181L] then fail "Unsupported SYS_XMLCONV conversion flags."
+            "SYS_XMLCONV(" + render value + ", 3, 8, 0, 0, 181)"
+        | Oracle, name, id::keys when not (InventoryCalls.keyVectorCounts name).IsEmpty ->
+            let column expr =
+                match Expr.unspan expr with
+                | Column _ | BoundColumn _ -> render expr
+                | _ -> fail "Key vector clauses require column references."
+            match Expr.unspan id, name, keys with
+            | Literal(ScalarValue.Integer 1L), "SYS_OP_KEY_VECTOR_CREATE", joinKey::groupKey::load ->
+                let prefix = "SYS_OP_KEY_VECTOR_CREATE(1) JOIN KEYS (" + column joinKey
+                             + ") GROUPING KEYS (" + column groupKey + ")"
+                match load with
+                | [] -> prefix
+                | [key] -> prefix + " LOAD KEYS (" + column key + ")"
+                | _ -> fail "Expected at most one load key."
+            | Literal(ScalarValue.Integer 1L), "SYS_OP_KEY_VECTOR_USE", [key] ->
+                "SYS_OP_KEY_VECTOR_USE(1) INNER JOIN KEYS (" + column key + ")"
+            | Literal(ScalarValue.Integer 1L), "SYS_OP_KEY_VECTOR_PAYLOAD", [key; slot] ->
+                match Expr.unspan slot with
+                | Literal(ScalarValue.Integer 0L) ->
+                    "SYS_OP_KEY_VECTOR_PAYLOAD(1) JOIN KEYS (" + column key + ") LOAD (0 NUMBER)"
+                | _ -> fail "Invalid key vector payload slot."
+            | Literal(ScalarValue.Integer 1L), "SYS_OP_KEY_VECTOR_SUCCEEDED", [flag] ->
+                match Expr.unspan flag with
+                | Literal(ScalarValue.Integer 1L) -> doc ctx "SYS_OP_KEY_VECTOR_SUCCEEDED(1, 1)"
+                | _ -> fail "Invalid key vector status flag."
+            | (Column _ | BoundColumn _), _, _ ->
+                original + "(" + joinDocuments ctx ", " (List.map column call.Arguments) + ")"
+            | _ -> fail ("Unsupported " + name + " key vector clause.")
+        | Oracle, ("ORA_IS_COLUMN_AUTHORIZED" | "ORA_CHECK_DATA_PRIVILEGE" | "SYS_GET_ACLIDS"), (subject :: privilege :: rest) ->
+            match Expr.unspan privilege with
+            | Literal(ScalarValue.Text "SELECT") ->
+                let suffix = joinDocuments ctx ", " (List.map render rest)
+                if rest.IsEmpty then original + "(" + render subject + ", 'SELECT')"
+                else original + "(" + render subject + ", 'SELECT', " + suffix + ")"
+            | _ -> original + "(" + joinDocuments ctx ", " (List.map render call.Arguments) + ")"
+        | Oracle, "SYS_OPTXICMP", [left; right; mode] ->
+            match Expr.unspan mode with
+            | Literal(ScalarValue.Integer 2L) ->
+                "SYS_OPTXICMP(" + render left + ", " + render right + ", 2)"
+            | Literal _ -> fail "Only node comparison mode 2 is verified for SYS_OPTXICMP."
+            | _ -> original + "(" + joinDocuments ctx ", " (List.map render call.Arguments) + ")"
+        | Oracle, "SYS_XQ_ATOMCNVCHK", [value; typeCode; mode] ->
+            // Oracle 23.26 rejects even a CHAR(1) column with literal flags.
+            // Admit only a single quoted ASCII digit for this literal form.
+            match Expr.unspan typeCode, Expr.unspan mode with
+            | Literal(ScalarValue.Integer 2L), Literal(ScalarValue.Integer 1L) ->
+                match Expr.unspan value with
+                | Literal(ScalarValue.Text digit) when digit.Length = 1 && digit[0] >= '0' && digit[0] <= '9' ->
+                    "SYS_XQ_ATOMCNVCHK(" + quoteSqlLiteral ctx digit + ", 2, 1)"
+                | _ -> fail "SYS_XQ_ATOMCNVCHK requires a single digit literal with type 2 and mode 1."
+            | Literal _, _ | _, Literal _ -> fail "SYS_XQ_ATOMCNVCHK requires type 2 and mode 1."
+            | _ ->
+                // Preserve the original column-only catalog control.
+                original + "(" + render value + ", " + render typeCode + ", " + render mode + ")"
+        | Oracle, "SYS_OP_CSCONV", [value; dest; source] ->
+            // Character sets are parse-time literals, while the payload still
+            // follows the usual bind path. Preserve column-only catalog probes.
+            match Expr.unspan dest, Expr.unspan source with
+            | Literal(ScalarValue.Text d), Literal(ScalarValue.Text s) ->
+                let charset (token: string) =
+                    match token.ToUpperInvariant() with
+                    | ("AL32UTF8" | "WE8MSWIN1252") as known -> quoteSqlLiteral ctx known
+                    | _ -> fail "Unsupported SYS_OP_CSCONV character set."
+                "SYS_OP_CSCONV(" + render value + ", " + charset d + ", " + charset s + ")"
+            | Literal _, _ | _, Literal _ -> fail "SYS_OP_CSCONV needs two character set literals."
+            | _ -> "SYS_OP_CSCONV(" + render value + ", " + render dest + ", " + render source + ")"
+        | Oracle, "SYS_OP_COUNTCHG", [value; blockCount] ->
+            // Oracle requires the block history size at parse time.
+            match Expr.unspan blockCount with
+            | Literal(ScalarValue.Integer 1L) -> "SYS_OP_COUNTCHG(" + render value + ", 1)"
+            | Literal _ -> fail "Only a block history size of 1 is verified for SYS_OP_COUNTCHG."
+            | _ -> "SYS_OP_COUNTCHG(" + render value + ", " + render blockCount + ")"
+        | Oracle, ("XMLQUERY" | "XMLQUERYVAL"), [query; value] ->
+            match Expr.unspan query with
+            | Literal(ScalarValue.Text path) ->
+                original + "(" + quoteSqlLiteral ctx path + " PASSING " + render value + " RETURNING CONTENT)"
+            | _ -> fail (original + " requires a literal query.")
+        | Oracle, "XMLCAST", [value; target] ->
+            // Recheck the target at emission, including programmatically built expressions.
+            match Expr.unspan target with
+            | Literal(ScalarValue.Text "NUMBER") -> "XMLCAST(" + render value + " AS NUMBER)"
+            | Literal(ScalarValue.Text t) when Regex.IsMatch(t, @"\AVARCHAR2\(([1-9][0-9]{0,2}|[1-3][0-9]{3}|4000)\)\z") ->
+                "XMLCAST(" + render value + " AS " + t + ")"
+            | Literal _ -> fail "Invalid Oracle XMLCAST target."
+            | _ -> "XMLCAST(" + render value + ", " + render target + ")"
+        | Oracle, ("SYS_XQEXTRACT" | "SYS_XQEXTRREF" | "SYS_PXQEXTRACT" | "SYS_XMLTRANSLATE" | "SYS_XMLEXNSURI"), [value; path] ->
+            match Expr.unspan path with
+            | Literal(ScalarValue.Text text) -> original + "(" + render value + ", " + quoteSqlLiteral ctx text + ")"
+            | _ -> fail "The Oracle XML path must be a literal."
+        | Oracle, "VECTOR_ORIGIN", [dimensions; formatExpr] ->
+            // Both operands are grammar tokens. Only emit a bounded integer and
+            // an unquoted format from this allowlist, never arbitrary SQL text.
+            let size =
+                match Expr.unspan dimensions with
+                | Literal(ScalarValue.Integer n) when n >= 1L && n <= 65535L -> n
+                | _ -> fail "VECTOR_ORIGIN needs a literal dimension between 1 and 65535."
+            let format =
+                match Expr.unspan formatExpr with
+                | Column id | BoundColumn(id, _) ->
+                    match Identifier.parts id with
+                    | [part] when not part.WasQuoted -> part.Value.ToUpperInvariant()
+                    | _ -> fail "VECTOR_ORIGIN needs a single unquoted format."
+                | _ -> fail "VECTOR_ORIGIN needs a vector format."
+            match format with
+            | "FLOAT32" | "FLOAT64" | "INT8" ->
+                "VECTOR_ORIGIN(" + size.ToString(System.Globalization.CultureInfo.InvariantCulture) + ", " + format + ")"
+            | _ -> fail "Unsupported VECTOR_ORIGIN format."
+        | Oracle, "VALIDATE_CONVERSION", [value; target] ->
+            match Expr.unspan target with
+            | Literal(ScalarValue.Text "NUMBER") -> "VALIDATE_CONVERSION(" + render value + " AS NUMBER)"
+            | _ -> fail "Invalid Oracle conversion type."
+        | Oracle, ("FUZZY_MATCH" | "PHONIC_ENCODE"), algorithm :: operands when
+                (original = "FUZZY_MATCH" && operands.Length = 2) ||
+                (original = "PHONIC_ENCODE" && operands.Length = 1) ->
+            let token =
+                match Expr.unspan algorithm with
+                | Column id | BoundColumn(id, _) ->
+                    match Identifier.parts id with
+                    | [part] when not part.WasQuoted -> part.Value.ToUpperInvariant()
+                    | _ -> fail "An unquoted data quality algorithm is required."
+                | _ -> fail "An Oracle data quality algorithm is required."
+            match original, token with
+            | "FUZZY_MATCH", ("LEVENSHTEIN" | "DAMERAU_LEVENSHTEIN" | "JARO_WINKLER")
+            | "PHONIC_ENCODE", ("DOUBLE_METAPHONE" | "DOUBLE_METAPHONE_ALT") ->
+                original + "(" + token + ", " + joinDocuments ctx ", " (operands |> List.map render) + ")"
+            | _ -> fail "Unsupported Oracle data quality algorithm."
+        | Oracle, "TIME_BUCKET", [value; width; origin; boundary] ->
+            let edge =
+                match Expr.unspan boundary with
+                | Literal(ScalarValue.Text s) when s.Equals("START", StringComparison.OrdinalIgnoreCase) -> doc ctx "START"
+                | Literal(ScalarValue.Text s) when s.Equals("END", StringComparison.OrdinalIgnoreCase) -> doc ctx "END"
+                | Literal(ScalarValue.Text _) -> fail "TIME_BUCKET boundary must be START or END."
+                | _ -> render boundary
+            "TIME_BUCKET(" + render value + ", " + render width + ", " + render origin + ", " + edge + ")"
+        | Oracle, ("DATEADD" | "DATEDIFF"), [unitExpr; a; b] ->
+            let unitSql =
+                match Expr.unspan unitExpr with
+                | Column id | BoundColumn(id, _) ->
+                    match Identifier.parts id with
+                    | [part] when not part.WasQuoted ->
+                        match part.Value.ToUpperInvariant() with
+                        | ("YEAR" | "QUARTER" | "MONTH" | "WEEK" | "DAY" | "HOUR" | "MINUTE"
+                          | "SECOND" | "MILLISECOND" | "MICROSECOND" | "NANOSECOND") as keyword -> doc ctx keyword
+                        | _ -> render unitExpr
+                    | _ -> render unitExpr
+                | _ -> render unitExpr
+            original + "(" + unitSql + ", " + render a + ", " + render b + ")"
+        | Oracle, ("JSON_OBJECT" | "JSON_OBJECTAGG"), [keyExpr; value] ->
+            original + "(KEY " + render keyExpr + " VALUE " + render value + ")"
+        | Oracle, "XMLQUERY", [query] ->
+            match Expr.unspan query with
+            | Literal(ScalarValue.Text xquery) ->
+                original + "(" + quoteSqlLiteral ctx xquery + " RETURNING CONTENT)"
+            | _ -> original + "(" + render query + " RETURNING CONTENT)"
+        | Oracle, ("JSON_VALUE" | "JSON_QUERY" | "JSON_EXISTS"), [data; path] ->
+            match Expr.unspan path with
+            | Literal(ScalarValue.Text jsonPath) ->
+                original + "(" + render data + ", " + quoteSqlLiteral ctx jsonPath + ")"
+            | _ -> original + "(" + render data + ", " + render path + ")"
+        | _ -> original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
+
     and private renderFunction (ctx: RenderContext) (call: FunctionCall) =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
         let invalidOp message = invalidDocument ctx message
@@ -913,6 +1218,8 @@ module internal RewriteRenderer =
             ordinaryName + "(" + (if call.IsDistinct then "DISTINCT " else "") + ordinaryArgs + ")"
 
         match dispatchName with
+        | key when InventoryCalls.byCanonical.ContainsKey key ->
+            renderInventoryCall ctx call key
         | "LTRIM" | "RTRIM" when ctx.Provider = Firebird && call.Arguments.Length = 1
                                 && not (FunctionName.requiresNativeIdentifierSemantics call.Name) ->
             let prefix = if dispatchName = "LTRIM" then "TRIM(LEADING FROM " else "TRIM(TRAILING FROM "
@@ -1071,6 +1378,18 @@ module internal RewriteRenderer =
             requireCount 0
             if call.IsDistinct then fail "Canonical current temporal function 'CORE_CURRENT_TIMESTAMP' cannot be DISTINCT."
             doc ctx "CURRENT_TIMESTAMP"
+
+        | ("CURRENT_USER" | "SESSION_USER" | "SYSTEM_USER") when ctx.Provider = PostgreSql -> renderNativeSyntax ctx call dispatchName
+        | "PERCENTILE_CONT" | "PERCENTILE_DISC" | "MODE" | "LIKELIHOOD" | "SESSIONTIMEZONE"
+        | "IS_JSON_STRICT" | "JSON_TEXTCONTAINS" | "XMLSERIALIZE"
+        | "USERENV" | "LNNVL" -> renderNativeSyntax ctx call dispatchName
+        | "ROLLUP" when ctx.Provider = Oracle -> fail "ROLLUP requires a top-level GROUP BY key."
+        | "CORE_MYSQL_DATE_ADD" | "CORE_MYSQL_DATE_SUB" | "CORE_MYSQL_ANY_VALUE" | "CORE_MYSQL_SYSDATE"
+        | "CORE_NATIVE_FORMAT" -> renderNativeSyntax ctx call dispatchName
+        | ("FIRST_DAY" | "LAST_DAY" | "CRYPT_HASH") when ctx.Provider = Firebird ->
+            renderNativeSyntax ctx call dispatchName
+        | "HASH" when ctx.Provider = Firebird && call.Arguments.Length = 2 ->
+            renderNativeSyntax ctx call dispatchName
 
         | "CORE_ORACLE_SYSDATE" ->
             requireCount 0
@@ -1398,7 +1717,12 @@ module internal RewriteRenderer =
                             String.Concat("postgres-group:", string index),
                             fun () -> renderExpr ctx expression)
                     else
-                        renderExpr ctx expression)
+                        match ctx.Provider, Expr.unspan expression with
+                        | Oracle, FunctionCall rollup when FunctionName.value rollup.Name = "ROLLUP"
+                                                          && not (FunctionName.hasQuotedParts rollup.Name)
+                                                          && not rollup.IsDistinct && rollup.Arguments.Length = 1 ->
+                            "ROLLUP(" + renderExpr ctx rollup.Arguments[0] + ")"
+                        | _ -> renderExpr ctx expression)
                 |> joinDocuments ctx ", "
             sql.Append(" GROUP BY ").Append(grouped) |> ignore
         select.Having
@@ -2656,7 +2980,7 @@ module internal RewriteRenderer =
         | TargetRuntime.MySqlRuntime -> Provider.MySql
         | TargetRuntime.SqlServerRuntime _ -> Provider.SqlServer
         | TargetRuntime.SQLiteRuntime -> Provider.SQLite
-        | TargetRuntime.OracleRuntime -> Provider.Oracle
+        | TargetRuntime.OracleRuntime _ -> Provider.Oracle
         | TargetRuntime.FirebirdRuntime -> Provider.Firebird
 
     let render (executable: RewritePolicy.ExecutableSql) : RenderedCommand =

@@ -1,0 +1,296 @@
+[
+  {
+    "name": "array_agg",
+    "id": "array_agg.primary",
+    "input": "SELECT ARRAY_AGG(val,ord) FROM replay_array_rows",
+    "expected": "[3,1,2]"
+  },
+  {
+    "name": "array_append",
+    "id": "array_append.primary",
+    "input": "SELECT ARRAY_APPEND(pairval,3) FROM replay_arrays",
+    "expected": "[1,2,3]"
+  },
+  {
+    "name": "array_cat",
+    "id": "array_cat.primary",
+    "input": "SELECT ARRAY_CAT(numbers,otherarr) FROM replay_arrays",
+    "expected": "[3,1,2,2,4]"
+  },
+  {
+    "name": "array_compact",
+    "id": "array_compact.primary",
+    "input": "SELECT ARRAY_COMPACT(withnull) FROM replay_arrays",
+    "expected": "[3,1]"
+  },
+  {
+    "name": "array_compare",
+    "id": "array_compare.primary",
+    "input": "SELECT ARRAY_COMPARE(numbers,otherarr) FROM replay_arrays",
+    "expected": "0"
+  },
+  {
+    "name": "array_construct",
+    "id": "array_construct.primary",
+    "input": "SELECT ARRAY_CONSTRUCT(1,2,NULL) FROM replay_arrays",
+    "expected": "[1,2,null]"
+  },
+  {
+    "name": "array_construct_compact",
+    "id": "array_construct_compact.primary",
+    "input": "SELECT ARRAY_CONSTRUCT_COMPACT(1,NULL,2) FROM replay_arrays",
+    "expected": "[1,2]"
+  },
+  {
+    "name": "array_contains",
+    "id": "array_contains.primary",
+    "input": "SELECT ARRAY_CONTAINS(numbers,2) FROM replay_arrays",
+    "expected": "1"
+  },
+  {
+    "name": "array_distinct",
+    "id": "array_distinct.primary",
+    "input": "SELECT ARRAY_DISTINCT(dups) FROM replay_arrays",
+    "expected": "[1,2]"
+  },
+  {
+    "name": "array_except",
+    "id": "array_except.primary",
+    "input": "SELECT ARRAY_EXCEPT(numbers,otherarr) FROM replay_arrays",
+    "expected": "[3,1]"
+  },
+  {
+    "name": "array_flatten",
+    "id": "array_flatten.primary",
+    "input": "SELECT ARRAY_FLATTEN(nestedarr) FROM replay_arrays",
+    "expected": "[3,1,2]"
+  },
+  {
+    "name": "array_generate_range",
+    "id": "array_generate_range.primary",
+    "input": "SELECT ARRAY_GENERATE_RANGE(2,6) FROM replay_arrays",
+    "expected": "[2,3,4,5]"
+  },
+  {
+    "name": "array_insert",
+    "id": "array_insert.primary",
+    "input": "SELECT ARRAY_INSERT(gapval,1,2) FROM replay_arrays",
+    "expected": "[1,2,3]"
+  },
+  {
+    "name": "array_intersect",
+    "id": "array_intersect.primary",
+    "input": "SELECT ARRAY_INTERSECT(numbers,otherarr) FROM replay_arrays",
+    "expected": "[2]"
+  },
+  {
+    "name": "array_max",
+    "id": "array_max.primary",
+    "input": "SELECT ARRAY_MAX(numbers) FROM replay_arrays",
+    "expected": "3"
+  },
+  {
+    "name": "array_min",
+    "id": "array_min.primary",
+    "input": "SELECT ARRAY_MIN(numbers) FROM replay_arrays",
+    "expected": "1"
+  },
+  {
+    "name": "array_overlap",
+    "id": "array_overlap.primary",
+    "input": "SELECT ARRAY_OVERLAP(numbers,otherarr) FROM replay_arrays",
+    "expected": "1"
+  },
+  {
+    "name": "array_position",
+    "id": "array_position.primary",
+    "input": "SELECT ARRAY_POSITION(numbers,1) FROM replay_arrays",
+    "expected": "1"
+  },
+  {
+    "name": "array_prepend",
+    "id": "array_prepend.primary",
+    "input": "SELECT ARRAY_PREPEND(pairval,3) FROM replay_arrays",
+    "expected": "[3,1,2]"
+  },
+  {
+    "name": "array_remove",
+    "id": "array_remove.primary",
+    "input": "SELECT ARRAY_REMOVE(numbers,1) FROM replay_arrays",
+    "expected": "[3,2]"
+  },
+  {
+    "name": "array_remove_at",
+    "id": "array_remove_at.primary",
+    "input": "SELECT ARRAY_REMOVE_AT(numbers,1) FROM replay_arrays",
+    "expected": "[3,2]"
+  },
+  {
+    "name": "array_size",
+    "id": "array_size.primary",
+    "input": "SELECT ARRAY_SIZE(numbers) FROM replay_arrays",
+    "expected": "3"
+  },
+  {
+    "name": "array_slice",
+    "id": "array_slice.primary",
+    "input": "SELECT ARRAY_SLICE(numbers,1,3) FROM replay_arrays",
+    "expected": "[1,2]"
+  },
+  {
+    "name": "array_sort",
+    "id": "array_sort.primary",
+    "input": "SELECT ARRAY_SORT(numbers) FROM replay_arrays",
+    "expected": "[1,2,3]"
+  },
+  {
+    "name": "array_to_object",
+    "id": "array_to_object.primary",
+    "input": "SELECT ARRAY_TO_OBJECT(keypairs) FROM replay_arrays",
+    "expected": "{\"b\":2}"
+  },
+  {
+    "name": "array_to_string",
+    "id": "array_to_string.primary",
+    "input": "SELECT ARRAY_TO_STRING(numbers,',') FROM replay_arrays",
+    "expected": "3,1,2"
+  },
+  {
+    "name": "array_union",
+    "id": "array_union.primary",
+    "input": "SELECT ARRAY_UNION(numbers,otherarr) FROM replay_arrays",
+    "expected": "[1,2,3,4]"
+  },
+  {
+    "name": "array_size",
+    "id": "array_size.edge1",
+    "input": "SELECT ARRAY_SIZE(emptyarr) FROM replay_arrays",
+    "expected": "0"
+  },
+  {
+    "name": "array_compact",
+    "id": "array_compact.edge2",
+    "input": "SELECT ARRAY_COMPACT(emptyarr) FROM replay_arrays",
+    "expected": "[]"
+  },
+  {
+    "name": "array_position",
+    "id": "array_position.edge3",
+    "input": "SELECT ARRAY_POSITION(dups,1) FROM replay_arrays",
+    "expected": "0"
+  },
+  {
+    "name": "array_contains",
+    "id": "array_contains.edge4",
+    "input": "SELECT ARRAY_CONTAINS(dups,1) FROM replay_arrays",
+    "expected": "1"
+  },
+  {
+    "name": "array_slice",
+    "id": "array_slice.edge5",
+    "input": "SELECT ARRAY_SLICE(numbers,2,2) FROM replay_arrays",
+    "expected": "[]"
+  },
+  {
+    "name": "array_remove",
+    "id": "array_remove.edge6",
+    "input": "SELECT ARRAY_REMOVE(dups,1) FROM replay_arrays",
+    "expected": "[2]"
+  },
+  {
+    "name": "array_remove",
+    "id": "array_remove.edge7",
+    "input": "SELECT ARRAY_REMOVE(withnull,1) FROM replay_arrays",
+    "expected": "[3,null]"
+  },
+  {
+    "name": "array_except",
+    "id": "array_except.edge8",
+    "input": "SELECT ARRAY_EXCEPT(dups,dups) FROM replay_arrays",
+    "expected": "[]"
+  },
+  {
+    "name": "array_intersect",
+    "id": "array_intersect.edge9",
+    "input": "SELECT ARRAY_INTERSECT(dups,pairval) FROM replay_arrays",
+    "expected": "[1,2,1]"
+  },
+  {
+    "name": "array_sort",
+    "id": "array_sort.edge10",
+    "input": "SELECT ARRAY_SORT(dups) FROM replay_arrays",
+    "expected": "[1,1,2]"
+  },
+  {
+    "name": "array_generate_range",
+    "id": "array_generate_range.edge11",
+    "input": "SELECT ARRAY_GENERATE_RANGE(5,5) FROM replay_arrays",
+    "expected": "[]"
+  },
+  {
+    "name": "array_generate_range",
+    "id": "array_generate_range.edge12",
+    "input": "SELECT ARRAY_GENERATE_RANGE(1,7,2) FROM replay_arrays",
+    "expected": "[1,3,5]"
+  },
+  {
+    "name": "array_compare",
+    "id": "array_compare.edge13",
+    "input": "SELECT ARRAY_COMPARE(numbers,numbers) FROM replay_arrays",
+    "expected": "1"
+  },
+  {
+    "name": "array_overlap",
+    "id": "array_overlap.edge14",
+    "input": "SELECT ARRAY_OVERLAP(emptyarr,pairval) FROM replay_arrays",
+    "expected": "0"
+  },
+  {
+    "name": "array_append",
+    "id": "array_append.edge15",
+    "input": "SELECT ARRAY_APPEND('[5]',6) FROM replay_arrays",
+    "expected": "[5,6]"
+  },
+  {
+    "name": "array_to_string",
+    "id": "array_to_string.edge16",
+    "input": "SELECT ARRAY_TO_STRING(dups,'/') FROM replay_arrays",
+    "expected": "1/2/1"
+  },
+  {
+    "name": "array_size",
+    "id": "array_size.nulls",
+    "input": "SELECT ARRAY_SIZE(withnull) FROM replay_arrays",
+    "expected": "3"
+  },
+  {
+    "name": "array_max",
+    "id": "array_max.nulls",
+    "input": "SELECT ARRAY_MAX(withnull) FROM replay_arrays",
+    "expected": "3"
+  },
+  {
+    "name": "array_min",
+    "id": "array_min.nulls",
+    "input": "SELECT ARRAY_MIN(withnull) FROM replay_arrays",
+    "expected": "1"
+  },
+  {
+    "name": "array_slice",
+    "id": "array_slice.nulls",
+    "input": "SELECT ARRAY_SLICE(withnull,1,3) FROM replay_arrays",
+    "expected": "[null,1]"
+  },
+  {
+    "name": "array_overlap",
+    "id": "array_overlap.alias",
+    "input": "SELECT ARRAY_OVERLAP(x.numbers,x.otherarr) FROM replay_arrays x",
+    "expected": "1"
+  },
+  {
+    "name": "array_cat",
+    "id": "array_cat.alias",
+    "input": "SELECT ARRAY_CAT(t.numbers,t.otherarr) FROM replay_arrays t",
+    "expected": "[3,1,2,2,4]"
+  }
+]

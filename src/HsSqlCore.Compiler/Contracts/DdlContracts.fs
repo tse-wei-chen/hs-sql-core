@@ -61,7 +61,9 @@ type DdlSchemaChange internal (
     precondition: DdlPrecondition,
     columns: IReadOnlyList<string>,
     indexName: string | null,
-    columnDefinitions: IReadOnlyList<SqlCatalogColumn>) =
+    columnDefinitions: IReadOnlyList<SqlCatalogColumn>,
+    expressionIndex: bool) =
+    member internal _.IsExpressionIndex = expressionIndex
     member _.ObjectIdentity = objectIdentity
     member _.Operation = operation
     member _.Precondition = precondition

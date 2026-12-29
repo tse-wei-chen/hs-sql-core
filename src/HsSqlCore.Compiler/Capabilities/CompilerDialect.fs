@@ -430,7 +430,7 @@ module internal RewriteCompilerDialect =
         | SqlAgentToolType.Postgres -> TargetRuntime.PostgreSqlRuntime
         | SqlAgentToolType.MySQL -> TargetRuntime.MySqlRuntime
         | SqlAgentToolType.Sqlite -> TargetRuntime.SQLiteRuntime
-        | SqlAgentToolType.Oracle -> TargetRuntime.OracleRuntime
+        | SqlAgentToolType.Oracle -> TargetRuntime.OracleRuntime(InventoryCalls.usesJsonArrays targetProfile)
         | SqlAgentToolType.Firebird -> TargetRuntime.FirebirdRuntime
         | SqlAgentToolType.MsSqlServer ->
             match SqlConcatCapabilityRules.EvaluateSqlServerTarget(targetProfile) with
