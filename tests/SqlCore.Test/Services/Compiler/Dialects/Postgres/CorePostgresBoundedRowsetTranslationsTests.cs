@@ -68,4 +68,37 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
     [InlineData("SELECT DISTINCT ON (grp) grp, id FROM items ORDER BY grp, id", false)]
     public void UnprovedDistinctOnRemainsRejected(string sql, bool typed) =>
         Assert.Throws<SqlCompilationException>(() => Compile(sql, SqlAgentToolType.Sqlite, typed));
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Firebird)]
+    [InlineData(SqlAgentToolType.MsSqlServer)]
+    [InlineData(SqlAgentToolType.MySQL)]
+    [InlineData(SqlAgentToolType.Oracle)]
+    [InlineData(SqlAgentToolType.Sqlite)]
+    public void CivilYearPartsUseTargetDateArithmetic(SqlAgentToolType target)
+    {
+        var command = Compile("SELECT EXTRACT(CENTURY FROM DATE '2001-01-01') AS result_value FROM items", target);
+        Assert.DoesNotContain("CENTURY", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(target == SqlAgentToolType.Sqlite ? "STRFTIME" : "YEAR", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("JOIN (SELECT id AS right_id, grp AS common_key FROM items) b USING (common_key)")]
+    [InlineData("NATURAL LEFT JOIN (SELECT id AS right_id, grp AS common_key FROM items) b")]
+    public void NamedJoinsWithNoMergedProjectionLowerToOn(string join)
+    {
+        var command = Compile("SELECT a.left_id, b.right_id FROM (SELECT id AS left_id, grp AS common_key FROM items) a " + join,
+            SqlAgentToolType.MsSqlServer);
+        Assert.Contains(" ON ", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(" USING ", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("NATURAL ", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void MergedJoinColumnRemainsFailClosed()
+    {
+        Assert.Throws<SqlCompilationException>(() =>
+            Compile("SELECT common_key FROM (SELECT grp AS common_key FROM items) a JOIN (SELECT grp AS common_key FROM items) b USING (common_key)",
+                SqlAgentToolType.MsSqlServer));
+    }
 }

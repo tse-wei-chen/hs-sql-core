@@ -139,6 +139,27 @@ module internal RewriteStages =
             | other -> other
         else join
 
+    // PostgreSQL civil year fields have closed Gregorian arithmetic for
+    // positive, proved date/local-timestamp literals. Keep the year
+    // extraction and all arithmetic in the executing target database.
+    let private lowerCivilDatePart source target (field: ExtractField) operand =
+        let part = ExtractField.value field |> fun value -> value.ToUpperInvariant()
+        let proven =
+            match Expr.unspan operand with
+            | Literal(ScalarValue.Date date) -> date.Year >= 1753
+            | Literal(ScalarValue.LocalDateTime stamp) -> stamp.Year >= 1753
+            | _ -> false
+        if source = SqlAgentToolType.Postgres && target <> SqlAgentToolType.Postgres
+           && proven && (part = "CENTURY" || part = "DECADE" || part = "MILLENNIUM") then
+            let n v = Literal(ScalarValue.Integer v)
+            let year = Extract(ExtractField.create "YEAR", operand)
+            let adjusted = if part = "DECADE" then year else Binary(BinaryOperator.Subtract, year, n 1L)
+            let divisor = n (if part = "CENTURY" then 100L elif part = "DECADE" then 10L else 1000L)
+            let divisible = Binary(BinaryOperator.Subtract, adjusted, Binary(BinaryOperator.Modulo, adjusted, divisor))
+            let quotient = Binary(BinaryOperator.Divide, divisible, divisor)
+            if part = "DECADE" then quotient else Binary(BinaryOperator.Add, quotient, n 1L)
+        else Extract(field, operand)
+
     let rec private normalizeExpr source target expression =
         // Standalone DML expression trees use the existing scalar mapper.
         // Its Query callback delegates to the mixed graph mapper below,
@@ -155,6 +176,8 @@ module internal RewriteStages =
         | Binary(op, left, right) when sourceProvider source = SqlAgentToolType.Postgres
                                       && TargetRuntime.provider target <> SqlAgentToolType.Postgres ->
             RewriteScalarTypeEvidence.tryFixedIntervalArithmetic op left right |> Option.defaultValue rebuilt
+        | Extract(field, operand) ->
+            lowerCivilDatePart (sourceProvider source) (TargetRuntime.provider target) field operand
         | RawRegexCall(arguments, _) ->
             match arguments with
             | [ value; pattern ] -> RegexMatch(value, pattern)
@@ -367,7 +390,7 @@ module internal RewriteStages =
                         compilationError (
                             "Date part " + part
                             + " is outside the declared Core date-part family.")
-                    Extract(ExtractField.create part, arguments[1])
+                    lowerCivilDatePart sourceTool targetTool (ExtractField.create part) arguments[1]
 
                 | SqlSourceFunctionCanonicalizationKind.DateFormat ->
                     if arguments.Length <> 2 then compilationError "DATE_FORMAT/FORMAT requires exactly 2 arguments."
@@ -1217,6 +1240,95 @@ module internal RewriteStages =
             | _ -> document
         | _ -> document
 
+    // Named-column joins merge their output namespace. SQL Server ON
+    // joins do not. Only translate when no merged column or wildcard is
+    // observed and each equality key is proven numeric by source metadata.
+    let private lowerNamedJoinRoot source target (schema: SqlSchemaSnapshot | null) (document: Document) =
+        match document.Statement, schema with
+        | QueryStatement query, proof when target = SqlAgentToolType.MsSqlServer
+                                             && source <> target && not (isNull proof)
+                                             && (nonNull proof).Provider = source
+                                             && query.SetOperations.IsEmpty && query.Head.Ctes.IsEmpty
+                                             && query.Head.GroupBy.IsEmpty && query.Head.Having.IsNone
+                                             && query.Head.Where.IsNone && query.Head.DistinctMode = SelectDistinct.AllRows ->
+            let name (part: IdentifierPart) =
+                if part.WasQuoted || part.PreserveSpelling then part.Value
+                elif source = SqlAgentToolType.Oracle || source = SqlAgentToolType.Firebird then part.Value.ToUpperInvariant()
+                elif source = SqlAgentToolType.Postgres then part.Value.ToLowerInvariant()
+                else part.Value
+            let resolveTable id =
+                let key = Identifier.parts id |> List.map name |> String.concat "."
+                (nonNull proof).Tables |> Seq.tryFind (fun t -> t.Name = key)
+            let part value = { Value = value; WasQuoted = false; PreserveSpelling = true; Span = Span.unknown }
+            let namedShape = function
+                | NamedTable(id, Some alias) ->
+                    resolveTable id |> Option.map (fun table ->
+                        alias, table.TypedColumns |> Seq.map (fun col -> part col.Name, col.Kind) |> List.ofSeq)
+                | DerivedTable(inner, alias) when inner.SetOperations.IsEmpty
+                                                  && inner.Head.Ctes.IsEmpty && inner.Head.Joins.IsEmpty
+                                                  && inner.Head.GroupBy.IsEmpty && inner.Head.Having.IsNone
+                                                  && inner.Head.DistinctMode = SelectDistinct.AllRows ->
+                    match inner.Head.From with
+                    | Some(NamedTable(id, _)) ->
+                        resolveTable id |> Option.bind (fun table ->
+                            let columns = inner.Head.Projection |> List.map (fun item ->
+                                match Expr.unspan item.Expression, item.Alias with
+                                | BoundColumn(column, LocalRowSource), Some output ->
+                                    let key = Identifier.parts column |> List.last |> name
+                                    table.TypedColumns |> Seq.tryFind (fun col -> col.Name = key)
+                                    |> Option.map (fun col -> output, col.Kind)
+                                | _ -> None)
+                            if columns |> List.forall Option.isSome then Some(alias, List.choose (fun x -> x) columns) else None)
+                    | _ -> None
+                | _ -> None
+            match query.Head.From, query.Head.Joins with
+            | Some left, [join] ->
+                let shape =
+                    match join with
+                    | UsingJoin(kind, right, keys) -> Some(kind, right, Some(NonEmpty.toList keys |> List.map name))
+                    | NaturalJoin(kind, right) -> Some(kind, right, None)
+                    | _ -> None
+                match shape, namedShape left with
+                | Some(kind,right,explicitKeys), Some(la,lc) ->
+                    match namedShape right with
+                    | Some(ra,rc) ->
+                        let same a b =
+                            if source = SqlAgentToolType.MySQL || source = SqlAgentToolType.Sqlite then
+                                StringComparer.OrdinalIgnoreCase.Equals(a,b)
+                            else StringComparer.Ordinal.Equals(a,b)
+                        let unique columns = columns |> List.map (fst >> name >> fun s -> s.ToUpperInvariant()) |> List.distinct |> List.length = columns.Length
+                        let find key columns = columns |> List.tryFind (fun (p,_) -> same (name p) key)
+                        let keys = explicitKeys |> Option.defaultWith (fun () ->
+                            lc |> List.map (fst >> name) |> List.filter (fun key -> (find key rc).IsSome))
+                        let comparisons = keys |> List.map (fun key ->
+                            match find key lc, find key rc with
+                            | Some(l,SqlSchemaValueKind.Numeric), Some(r,SqlSchemaValueKind.Numeric) ->
+                                Some(Binary(BinaryOperator.Equal, BoundColumn(Identifier.create [la;l],LocalRowSource), BoundColumn(Identifier.create [ra;r],LocalRowSource)))
+                            | _ -> None)
+                        let projectionSafe expr =
+                            match Expr.unspan expr with
+                            | BoundColumn(id,LocalRowSource) ->
+                                match Identifier.parts id with
+                                | [qualifier; column] ->
+                                    let key = name column
+                                    not (keys |> List.exists (same key))
+                                    && (if same (name qualifier) (name la) then (find key lc).IsSome
+                                        elif same (name qualifier) (name ra) then (find key rc).IsSome
+                                        else false)
+                                | _ -> false
+                            | _ -> false
+                        if StringComparer.OrdinalIgnoreCase.Equals(name la, name ra) || not (unique lc && unique rc)
+                           || comparisons.IsEmpty || not (comparisons |> List.forall Option.isSome)
+                           || not (query.Head.Projection |> List.forall (fun item -> projectionSafe item.Expression))
+                           || not (query.OrderBy |> List.forall (fun item -> projectionSafe item.Expression)) then document
+                        else
+                            let predicate = comparisons |> List.choose id |> List.reduce (fun l r -> Binary(BinaryOperator.And,l,r))
+                            { document with Statement = QueryStatement { query with Head = { query.Head with Joins = [OnJoin(kind,right,predicate)] } } }
+                    | _ -> document
+                | _ -> document
+            | _ -> document
+        | _ -> document
+
     let normalize bindings enforceDialectSyntax sourceDialect targetRuntime sourceRegexProof sourceOrdering mySqlPipes sourceProfile targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot allowCardinalityLowering bound =
         Transition.normalize
             (fun document ->
@@ -1236,7 +1348,11 @@ module internal RewriteStages =
                     SqlDiagnosticCategory.Semantic
                     document.Span
                     (fun () ->
+                        let canLowerFetch =
+                            allowCardinalityLowering &&
+                            not (obj.ReferenceEquals(document, lowerFetchRoot source target schemaSnapshot document))
                         AggregateValidation.validateDocument
+                            canLowerFetch
                             enforceDialectSyntax
                             source
                             sourceProfile
@@ -1272,6 +1388,7 @@ module internal RewriteStages =
                         |> lowerDistinctOnRoot source target schemaSnapshot
                         |> lowerNestedCtes source target schemaSnapshot
                         |> lowerBooleanProjection source target schemaSnapshot
+                        |> lowerNamedJoinRoot source target schemaSnapshot
                         |> (if allowCardinalityLowering then lowerFetchRoot source target schemaSnapshot else id)))
             bound
 

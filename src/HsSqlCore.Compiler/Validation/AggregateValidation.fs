@@ -184,7 +184,7 @@ module internal AggregateValidation =
                      + "+; declared version is " + string declared + ".")
             | _ -> None
 
-    let private validateAggregateWalk enforceSource source sourceProfile target targetProfile root =
+    let private validateAggregateWalk allowRootFetchLowering enforceSource source sourceProfile target targetProfile root =
         let pending = ResizeArray<AggregateFrame>()
         let inline push frame = pending.Add frame
         let pushExprs (values: Expr list) =
@@ -465,6 +465,9 @@ module internal AggregateValidation =
                         push (AggregateExpr value)) values
                 | SelectDistinct.AllRows | SelectDistinct.DistinctRows -> ()
             | AggregateQuery query ->
+                let mayLower =
+                    allowRootFetchLowering &&
+                    (match root with AggregateQuery first -> obj.ReferenceEquals(first, query) | _ -> false)
                 if query.FetchPercent.IsSome then
                     if query.Limit.IsSome then
                         raise (SqlCompilationException(
@@ -475,7 +478,7 @@ module internal AggregateValidation =
                         | message -> raise (SqlCompilationException(message))
                     // Cross-provider root lowering may remove the percentage.
                     // Any residual target syntax is rejected after normalization.
-                    if source = target || target = SqlAgentToolType.Oracle then
+                    if not mayLower || source = target || target = SqlAgentToolType.Oracle then
                         match SqlFetchPercentCapabilityRules.TargetValidationError(target, targetProfile) with
                         | null -> ()
                         | message -> raise (SqlCompilationException(message))
@@ -492,7 +495,7 @@ module internal AggregateValidation =
                         | message -> raise (SqlCompilationException(message))
                     // Preserve native version validation; other providers must
                     // remove WITH TIES before the target capability boundary.
-                    if source = target || target = SqlAgentToolType.Oracle || target = SqlAgentToolType.Postgres then
+                    if not mayLower || source = target || target = SqlAgentToolType.Oracle || target = SqlAgentToolType.Postgres then
                         match SqlFetchWithTiesCapabilityRules.TargetValidationError(target, targetProfile) with
                         | null -> ()
                         | message -> raise (SqlCompilationException(message))
@@ -503,15 +506,15 @@ module internal AggregateValidation =
                 push (AggregateSelect query.Head)
 
     let private validateAggregateExpr enforceSource source sourceProfile target targetProfile expression =
-        validateAggregateWalk enforceSource source sourceProfile target targetProfile
+        validateAggregateWalk false enforceSource source sourceProfile target targetProfile
             (AggregateExpr expression)
 
     let private validateAggregateSource enforceSource source sourceProfile target targetProfile table =
-        validateAggregateWalk enforceSource source sourceProfile target targetProfile
+        validateAggregateWalk false enforceSource source sourceProfile target targetProfile
             (AggregateSource table)
 
     let private validateAggregateQuery enforceSource source sourceProfile target targetProfile query =
-        validateAggregateWalk enforceSource source sourceProfile target targetProfile
+        validateAggregateWalk false enforceSource source sourceProfile target targetProfile
             (AggregateQuery query)
 
     let private hasRichReturning items =
@@ -529,10 +532,10 @@ module internal AggregateValidation =
                 "SQL capability 'dml.returning.expression' is native-only for SQLite and remains fail-closed cross-provider because RETURNING row-source visibility and expression semantics are provider-bound. Source provider "
                 + string source + ", target provider " + string target + "."))
 
-    let validateDocument enforceSource source sourceProfile target targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot document =
+    let validateDocument allowRootFetchLowering enforceSource source sourceProfile target targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot document =
         match document.Statement with
         | QueryStatement query ->
-            validateAggregateQuery enforceSource source sourceProfile target targetProfile query
+            validateAggregateWalk allowRootFetchLowering enforceSource source sourceProfile target targetProfile (AggregateQuery query)
         | InsertStatement insert ->
             requireNativeSqliteRichReturning source target insert.Returning
             match insert.Input with
