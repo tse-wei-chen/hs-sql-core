@@ -465,11 +465,15 @@ module internal RewriteSchemaValidation =
                     match joinOverride with
                     | Some (targetIndex, resolved) when targetIndex = joinIndex -> resolved
                     | _ ->
+                        let input =
+                            match join with
+                            | ApplyJoin(_, DerivedTable(query, alias)) -> LateralDerivedTable(query, alias)
+                            | _ -> join.Source
                         let sourceParent =
-                            match join.Source with
+                            match input with
                             | LateralDerivedTable _ -> Some current
                             | _ -> current.Parent
-                        source catalog ctes sourceParent join.Source
+                        source catalog ctes sourceParent input
                 joinIndex <- joinIndex + 1
                 let mergeKeys =
                     match join with

@@ -39,3 +39,41 @@ test('missing and duplicated inputs fail instead of shrinking the denominator',(
     assert.throws(()=>compare([fixture],rows.slice(1)),/Incomplete/);
     assert.throws(()=>compare([fixture],[...rows,rows[0]]),/Duplicate/);
 });
+test('directed fixtures require only the declared native and translated observations',()=>{
+    const directed={...fixture, directions:[{source:'Postgres',target:'MySQL'},
+        {source:'Postgres',target:'MsSqlServer'}], byProvider:{Postgres:fixture.sql}};
+    const rows=keep().filter(r=>r.source==='Postgres' &&
+        ['Postgres','MySQL','MsSqlServer'].includes(r.target));
+    const result=compare([directed],rows);
+    assert.equal(result.summary.comparisons,2);
+    assert.equal(result.native.length,1);
+    assert.equal(result.summary.totals.Equivalent,2);
+    assert.throws(()=>compare([directed],rows.slice(1)),/Incomplete/);
+    assert.throws(()=>compare([directed],[...rows,keep().find(r=>r.source==='Sqlite')]),/Unexpected/);
+    assert.throws(()=>compare([{...directed,byProvider:{}}],rows),/Missing explicit native SQL/);
+    assert.throws(()=>compare([{...directed,directions:[directed.directions[0],directed.directions[0]]}],rows),/Duplicate direction/);
+});
+test('date equality requires the declared calendar domain, not text or rounded clocks',()=>{
+    const directed={...fixture,dateColumns:[0],directions:[{source:'MySQL',target:'Sqlite'}],
+        byProvider:{MySQL:fixture.sql}};
+    const rows=keep().filter(r=>r.source==='MySQL' && ['MySQL','Sqlite'].includes(r.target));
+    for(const row of rows) row.result.rows=[[{kind:'date',value:'2024-02-29'}],nullRow];
+    assert.equal(compare([directed],rows).summary.totals.Equivalent,1);
+    rows[1].result.rows[0][0].value='2024-03-01';
+    assert.equal(compare([directed],rows).summary.totals.SemanticMismatch,1);
+    rows[1].result.rows[0][0].value='2023-02-29';
+    assert.throws(()=>compare([directed],rows),/Invalid calendar date/);
+    rows[1].result.rows[0][0]={kind:'text',value:'2024-02-29'};
+    assert.throws(()=>compare([directed],rows),/Incorrect date result domain/);
+});
+test('whole-second local timestamps are exact, not timezone or precision adjusted',()=>{
+    const directed={...fixture,timestampColumns:[0],directions:[{source:'Postgres',target:'Sqlite'}],
+        byProvider:{Postgres:fixture.sql}};
+    const rows=keep().filter(r=>r.source==='Postgres' && ['Postgres','Sqlite'].includes(r.target));
+    for(const row of rows) row.result.rows=[[{kind:'timestamp',value:'1969-12-31 23:15:00'}]];
+    assert.equal(compare([directed],rows).summary.totals.Equivalent,1);
+    rows[1].result.rows[0][0].value='1969-12-31 23:15:01';
+    assert.equal(compare([directed],rows).summary.totals.SemanticMismatch,1);
+    rows[1].result.rows[0][0].value='1969-12-31 23:15:00.000';
+    assert.throws(()=>compare([directed],rows),/Invalid local timestamp/);
+});

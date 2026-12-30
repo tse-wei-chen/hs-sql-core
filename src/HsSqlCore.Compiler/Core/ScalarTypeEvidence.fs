@@ -3,6 +3,7 @@ namespace HsSqlCore.Compiler.Rewrite
 open System
 open HsSqlCore.Compiler.Core.Pipeline
 open HsSqlCore.Compiler.Script
+open HsSqlCore.Compiler.Models
 open HsSqlCore.Compiler.SqlSyntax
 
 /// Internal type-evidence boundary shared by schema-family validation and
@@ -62,3 +63,59 @@ module internal RewriteScalarTypeEvidence =
 
     let hasFamily expected primitive =
         (ExactPrimitive primitive |> family) = Some expected
+
+    /// Narrower than the coarse Temporal family. No string parsing, session
+    /// timezone, unknown date range, or sub-second rounding is assumed.
+    let provesDateOnly (arguments: Expr list) =
+        match arguments with
+        | [operand] ->
+            match Expr.unspan operand with
+            | Literal(ScalarValue.Date date) -> date.Year >= 1753
+            | Literal(ScalarValue.LocalDateTime stamp) ->
+                stamp.Year >= 1753 && stamp.Ticks % TimeSpan.TicksPerSecond = 0L
+            | Literal ScalarValue.Null -> true
+            | _ -> false
+        | _ -> false
+
+    // PostgreSQL interval values cannot escape as generic numbers. Consume
+    // a single signed integral fixed-duration literal only inside arithmetic
+    // on a proven local timestamp. The CLR bound checks do not compute the
+    // result SQL: they only exclude target overflow/rounding; the database
+    // must execute DateAdd with the original operands.
+    let tryFixedIntervalArithmetic op left right =
+        let tryOperands value interval sign =
+            match Expr.unspan value, Expr.unspan interval with
+            | Literal(ScalarValue.LocalDateTime stamp), Interval raw
+                when stamp.Year >= 1753 && stamp.Ticks % TimeSpan.TicksPerSecond = 0L ->
+                let matched = System.Text.RegularExpressions.Regex.Match(
+                    IntervalLiteral.value raw,
+                    @"^\s*([+-]?[0-9]+)\s+(day|hour|minute|second)s?\s*$",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase
+                    ||| System.Text.RegularExpressions.RegexOptions.CultureInvariant)
+                if not matched.Success then None
+                else
+                    match Int32.TryParse(matched.Groups[1].Value, Globalization.NumberStyles.AllowLeadingSign, Globalization.CultureInfo.InvariantCulture) with
+                    | true, count ->
+                        let amount = int64 count * sign
+                        let unit, seconds =
+                            match matched.Groups[2].Value.ToLowerInvariant() with
+                            | "day" -> SqlDateMathUnit.Day, 86400L
+                            | "hour" -> SqlDateMathUnit.Hour, 3600L
+                            | "minute" -> SqlDateMathUnit.Minute, 60L
+                            | _ -> SqlDateMathUnit.Second, 1L
+                        if amount < int64 Int32.MinValue || amount > int64 Int32.MaxValue then None
+                        else
+                            try
+                                let result = stamp.AddSeconds(float (amount * seconds))
+                                if result.Year < 1753 then None
+                                else Some(DateAdd(unit, Literal(ScalarValue.Integer amount), value))
+                            with :? ArgumentOutOfRangeException -> None
+                    | _ -> None
+            | _ -> None
+        match op with
+        | BinaryOperator.Add ->
+            match tryOperands left right 1L with
+            | Some result -> Some result
+            | None -> tryOperands right left 1L
+        | BinaryOperator.Subtract -> tryOperands left right -1L
+        | _ -> None

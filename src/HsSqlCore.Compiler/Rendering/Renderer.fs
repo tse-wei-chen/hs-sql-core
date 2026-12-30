@@ -1326,10 +1326,14 @@ module internal RewriteRenderer =
 
         | "CORE_DATE_ONLY" ->
             requireCount 1
-            match SqlDateOnlyCapabilityRules.TargetValidationError(tool) with
+            match SqlDateOnlyCapabilityRules.TargetValidationError(tool, RewriteScalarTypeEvidence.provesDateOnly call.Arguments) with
             | null -> ()
             | message -> fail message
-            "DATE(" + renderExpr ctx call.Arguments[0] + ")"
+            let operand = renderExpr ctx call.Arguments[0]
+            match ctx.Provider with
+            | MySql | SQLite -> "DATE(" + operand + ")"
+            | Oracle -> "TRUNC(CAST(" + operand + " AS DATE))"
+            | SqlServer | PostgreSql | Firebird -> "CAST(" + operand + " AS DATE)"
 
         | "CORE_DATE_PARSE" ->
             requireCount 2

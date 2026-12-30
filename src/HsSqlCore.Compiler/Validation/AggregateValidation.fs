@@ -348,11 +348,33 @@ module internal AggregateValidation =
                         match SqlLateralDerivedTableCapabilityRules.SourceValidationError(source, sourceProfile) with
                         | null -> ()
                         | message -> raise (SqlCompilationException(message))
-                    match SqlLateralDerivedTableCapabilityRules.TargetValidationError(target, targetProfile) with
+                    let targetError =
+                        if SqlLateralDerivedTableCapabilityRules.CanLowerToApply(source, target) then
+                            SqlApplyJoinCapabilityRules.TargetValidationError(target, targetProfile)
+                        else SqlLateralDerivedTableCapabilityRules.TargetValidationError(target, targetProfile)
+                    match targetError with
                     | null -> ()
                     | message -> raise (SqlCompilationException(message))
                     push (AggregateQuery query)
             | AggregateSelect select ->
+                if SqlLateralDerivedTableCapabilityRules.CanLowerToApply(source, target) then
+                    let reject () =
+                        raise (SqlCompilationException(
+                            "SQL capability 'select.lateral_derived' can lower to APPLY only for a joined derived SELECT and an absent or literal TRUE ON predicate."))
+                    match select.From with
+                    | Some (LateralDerivedTable _) -> reject ()
+                    | _ -> ()
+                    for join in select.Joins do
+                        match join with
+                        | CrossJoin(LateralDerivedTable _) -> ()
+                        | OnJoin((OnJoinKind.Inner | OnJoinKind.Left), LateralDerivedTable _, predicate) ->
+                            match Expr.unspan predicate with
+                            | Literal(ScalarValue.Boolean true) -> ()
+                            | _ -> reject ()
+                        | _ ->
+                            match join.Source with
+                            | LateralDerivedTable _ -> reject ()
+                            | _ -> ()
                 if (source = SqlAgentToolType.Firebird || target = SqlAgentToolType.Firebird)
                    && (select.Joins |> List.exists (function NaturalJoin _ -> true | _ -> false)) then
                     if source <> target then
@@ -381,7 +403,8 @@ module internal AggregateValidation =
                     if select.From.IsNone then
                         raise (SqlCompilationException(
                             "SQL capability 'select.apply_join' requires a preceding FROM source."))
-                    if source <> target then
+                    let lowerToLateral = SqlApplyJoinCapabilityRules.CanLowerToLateral(source, target)
+                    if source <> target && not lowerToLateral then
                         raise (SqlCompilationException(
                             "SQL capability 'select.apply_join' is native-only; cross-provider APPLY semantics are not proven. Source provider "
                             + string source + ", target provider " + string target + "."))
@@ -389,9 +412,14 @@ module internal AggregateValidation =
                         match SqlApplyJoinCapabilityRules.SourceValidationError(source, sourceProfile) with
                         | null -> ()
                         | message -> raise (SqlCompilationException(message))
-                    match SqlApplyJoinCapabilityRules.TargetValidationError(target, targetProfile) with
+                    let targetError =
+                        if lowerToLateral then
+                            SqlLateralDerivedTableCapabilityRules.TargetValidationError(target, targetProfile)
+                        else
+                            SqlApplyJoinCapabilityRules.TargetValidationError(target, targetProfile)
+                    match targetError with
                     | null -> ()
-                    | message -> raise (SqlCompilationException(message))
+                    | message -> raise (SqlCompilationException("select.apply_join: " + message))
                     for join in select.Joins do
                         match join with
                         | ApplyJoin(_, DerivedTable _) -> ()

@@ -5,18 +5,55 @@ import { fileURLToPath } from 'node:url';
 import { providers } from './inventory.mjs';
 
 const outcomes = new Set(['Executed','NativeError','TargetError','ParseRejected','CompileRejected']);
-const cells = new Set(['number','text','boolean','binary','null']);
+const cells = new Set(['number','text','boolean','binary','date','timestamp','null']);
 const input = (fixture, provider) => fixture.byProvider?.[provider] ?? fixture.sql;
 const key = (source,target,id) => [source,target,id].join('/');
 const add = (obj,k) => { obj[k]=(obj[k]??0)+1; };
-function canonical(result, ordered) {
+// The legacy corpus still defaults to all 30 directions. A directed fixture
+// must specify an exact source/target pair and cannot use a synthetic native control.
+export function fixtureDirections(fixture) {
+    const directions=fixture.directions ?? providers.flatMap(source=>
+        providers.filter(target=>target!==source).map(target=>({source,target})));
+    assert(Array.isArray(directions) && directions.length>0,'No directions: '+fixture.id);
+    const keys=new Set();
+    for(const {source,target} of directions) {
+        assert(providers.includes(source) && providers.includes(target) && source!==target,
+            'Invalid direction: '+fixture.id);
+        const k=key(source,target,fixture.id);
+        assert(!keys.has(k),'Duplicate direction: '+k);
+        keys.add(k);
+        if(fixture.directions) assert(typeof fixture.byProvider?.[source]==='string' &&
+            fixture.byProvider[source].trim().length>0,'Missing explicit native SQL: '+k);
+    }
+    return directions;
+}
+
+function canonical(result, ordered, dateColumns = [], timestampColumns = []) {
     assert(Number.isInteger(result.columns) && result.columns > 0);
     assert(Array.isArray(result.rows));
+    assert(Array.isArray(dateColumns) && new Set(dateColumns).size===dateColumns.length
+        && dateColumns.every(c=>Number.isInteger(c) && c>=0 && c<result.columns),'Invalid date result domain');
+    assert(Array.isArray(timestampColumns) && new Set([...dateColumns,...timestampColumns]).size===dateColumns.length+timestampColumns.length
+        && timestampColumns.every(c=>Number.isInteger(c) && c>=0 && c<result.columns),'Invalid timestamp result domain');
     const encoded=result.rows.map(row=>{
         assert.equal(row.length,result.columns);
-        for (const cell of row) {
+        for (const [column,cell] of row.entries()) {
             assert(cells.has(cell.kind));
             assert(cell.kind==='null' ? cell.value===null : typeof cell.value==='string');
+            if(cell.kind!=='null') {
+                assert.equal(cell.kind==='date',dateColumns.includes(column),'Incorrect date result domain');
+                assert.equal(cell.kind==='timestamp',timestampColumns.includes(column),'Incorrect timestamp result domain');
+            }
+            if(cell.kind==='date') {
+                assert(/^\d{4}-\d{2}-\d{2}$/.test(cell.value) && !cell.value.startsWith('0000-'),'Invalid date');
+                const stamp=new Date(cell.value+'T00:00:00.000Z');
+                assert(Number.isFinite(stamp.valueOf()) && stamp.toISOString().slice(0,10)===cell.value,'Invalid calendar date');
+            }
+            if(cell.kind==='timestamp') {
+                assert(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(cell.value) && !cell.value.startsWith('0000-'),'Invalid local timestamp');
+                const stamp=new Date(cell.value.replace(' ','T')+'Z');
+                assert(Number.isFinite(stamp.valueOf()) && stamp.toISOString().slice(0,19).replace('T',' ')===cell.value,'Invalid local timestamp');
+            }
         }
         return JSON.stringify(row.map(c=>[c.kind,c.value]));
     });
@@ -29,6 +66,16 @@ export function compare(cases, observations) {
     const sorted = new Map();
     const fixtureMap = new Map(cases.map(f=>[f.id,f]));
     const versions = {};
+    const expected = new Set();
+    const directions = new Map();
+    for(const fixture of cases) {
+        const pairs=fixtureDirections(fixture);
+        directions.set(fixture.id,pairs);
+        for(const {source,target} of pairs) {
+            expected.add(key(source,source,fixture.id));
+            expected.add(key(source,target,fixture.id));
+        }
+    }
     for (const obs of observations) {
         const fixture=fixtureMap.get(obs.id);
         assert(fixture && providers.includes(obs.source) && providers.includes(obs.target));
@@ -41,30 +88,33 @@ export function compare(cases, observations) {
         if (obs.kind==='native') assert(['Executed','NativeError'].includes(obs.outcome));
         else assert(obs.outcome!=='NativeError');
         if (obs.outcome==='Executed') {
-            canonical(obs.result,fixture.ordered);
+            canonical(obs.result,fixture.ordered,fixture.dateColumns,fixture.timestampColumns);
             if(obs.kind==='compiled') assert(typeof obs.rendered==='string' && obs.rendered.length>0);
         }
         const k = key(obs.source,obs.target,obs.id);
+        assert(expected.has(k),'Unexpected observation: '+k);
         assert(!sorted.has(k),'Duplicate observation: '+k);
         sorted.set(k,obs);
     }
-    assert.equal(sorted.size,36*cases.length,'Incomplete native and translated observations');
+    assert.equal(sorted.size,expected.size,'Incomplete native and translated observations');
     const results = [], native = [];
     const totals = {}, byDirection={};
     for (const source of providers) {
         for(const fixture of cases) {
+            const targets=directions.get(fixture.id).filter(d=>d.source===source).map(d=>d.target);
+            if(targets.length===0) continue;
             const control=sorted.get(key(source,source,fixture.id));
             assert(control, 'Missing native control');
             native.push(control);
             for (const target of providers) {
-                if(source===target) continue;
+                if(!targets.includes(target)) continue;
                 const obs=sorted.get(key(source,target,fixture.id));
                 assert(obs,'Missing target observation');
                 let status;
                 if(control.outcome!=='Executed') status='SourceNativeError';
                 else if(obs.outcome!=='Executed') status=obs.outcome;
-                else status=JSON.stringify(canonical(control.result,fixture.ordered))===
-                    JSON.stringify(canonical(obs.result,fixture.ordered)) ? 'Equivalent' : 'SemanticMismatch';
+                else status=JSON.stringify(canonical(control.result,fixture.ordered,fixture.dateColumns,fixture.timestampColumns))===
+                    JSON.stringify(canonical(obs.result,fixture.ordered,fixture.dateColumns,fixture.timestampColumns)) ? 'Equivalent' : 'SemanticMismatch';
                 add(totals,status);
                 add(byDirection[source+'->'+target]??={},status);
                 results.push({source,target,id:fixture.id,capability:fixture.capability,required:fixture.required,

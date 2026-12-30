@@ -607,6 +607,10 @@ module internal RewriteSchemaTypeValidation =
                     let result =
                         match op with
                         | BinaryOperator.Add | BinaryOperator.Subtract
+                            when catalog.Dialect = SqlAgentToolType.Postgres
+                                 && (RewriteScalarTypeEvidence.tryFixedIntervalArithmetic op left right).IsSome ->
+                            Some SqlSchemaValueKind.Temporal
+                        | BinaryOperator.Add | BinaryOperator.Subtract
                         | BinaryOperator.Multiply | BinaryOperator.Divide | BinaryOperator.Modulo ->
                             if knownKindMismatch SqlSchemaValueKind.Numeric leftKind then
                                 requireKindWith currentSpan SqlSchemaValueKind.Numeric leftKind
@@ -915,11 +919,15 @@ module internal RewriteSchemaTypeValidation =
                     match joinOverride with
                     | Some (targetIndex, resolved) when targetIndex = joinIndex -> resolved
                     | _ ->
+                        let input =
+                            match join with
+                            | ApplyJoin(_, DerivedTable(query, alias)) -> LateralDerivedTable(query, alias)
+                            | _ -> join.Source
                         let sourceParent =
-                            match join.Source with
+                            match input with
                             | LateralDerivedTable _ -> Some scope
                             | _ -> scope.Parent
-                        tableSource catalog ctes sourceParent join.Source
+                        tableSource catalog ctes sourceParent input
                 joinIndex <- joinIndex + 1
                 let left = scope.Unqualified
                 let right = sourceOutput added

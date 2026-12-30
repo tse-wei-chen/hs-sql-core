@@ -119,6 +119,26 @@ module internal RewriteStages =
                 AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
                 AggregateSeparator = None }
 
+    let private normalizeJoin source target join =
+        if SqlApplyJoinCapabilityRules.CanLowerToLateral(sourceProvider source, TargetRuntime.provider target) then
+            match join with
+            | ApplyJoin(ApplyKind.CrossApply, DerivedTable(query, alias)) ->
+                CrossJoin(LateralDerivedTable(query, alias))
+            | ApplyJoin(ApplyKind.OuterApply, DerivedTable(query, alias)) ->
+                OnJoin(OnJoinKind.Left, LateralDerivedTable(query, alias), Literal(ScalarValue.Boolean true))
+            | other -> other
+        elif SqlLateralDerivedTableCapabilityRules.CanLowerToApply(sourceProvider source, TargetRuntime.provider target) then
+            match join with
+            | CrossJoin(LateralDerivedTable(query, alias)) -> ApplyJoin(ApplyKind.CrossApply, DerivedTable(query, alias))
+            | OnJoin((OnJoinKind.Inner | OnJoinKind.Left) as kind, LateralDerivedTable(query, alias), predicate) ->
+                match Expr.unspan predicate with
+                | Literal(ScalarValue.Boolean true) ->
+                    let applied = if kind = OnJoinKind.Left then ApplyKind.OuterApply else ApplyKind.CrossApply
+                    ApplyJoin(applied, DerivedTable(query, alias))
+                | _ -> join
+            | other -> other
+        else join
+
     let rec private normalizeExpr source target expression =
         // Standalone DML expression trees use the existing scalar mapper.
         // Its Query callback delegates to the mixed graph mapper below,
@@ -132,6 +152,9 @@ module internal RewriteStages =
     and private normalizeScalarNode source target (rebuilt: Expr) =
         match rebuilt with
         | Unary(Positive, operand) -> operand
+        | Binary(op, left, right) when sourceProvider source = SqlAgentToolType.Postgres
+                                      && TargetRuntime.provider target <> SqlAgentToolType.Postgres ->
+            RewriteScalarTypeEvidence.tryFixedIntervalArithmetic op left right |> Option.defaultValue rebuilt
         | RawRegexCall(arguments, _) ->
             match arguments with
             | [ value; pattern ] -> RegexMatch(value, pattern)
@@ -194,6 +217,23 @@ module internal RewriteStages =
                 if not arguments.IsEmpty then
                     compilationError (sourceName + " does not accept arguments.")
                 canonicalCall call canonical []
+            | None when sourceTool = SqlAgentToolType.Postgres
+                        && (targetTool = SqlAgentToolType.MsSqlServer || targetTool = SqlAgentToolType.MySQL)
+                        && (sourceName = "LAG" || sourceName = "LEAD")
+                        && (arguments.Length = 2 || arguments.Length = 3)
+                        && not call.IsDistinct && call.AggregateOrderBy.IsEmpty
+                        && call.AggregateSeparator.IsNone ->
+                // PostgreSQL defines negative navigation offsets as the
+                // opposite navigation direction. Lower only an exact int4
+                // literal whose absolute value is representable as int4.
+                match arguments with
+                | value :: offset :: rest ->
+                    match Expr.unspan offset with
+                    | Literal(ScalarValue.Integer n) when n < 0L && n >= -(int64 Int32.MaxValue) ->
+                        let opposite = if sourceName = "LAG" then "LEAD" else "LAG"
+                        canonicalCall call opposite (value :: Literal(ScalarValue.Integer(-n)) :: rest)
+                    | _ -> FunctionCall call
+                | _ -> FunctionCall call
             | None when InventoryCalls.contains sourceTool sourceName ->
                 if sourceTool <> targetTool then compilationError (sourceName + " is native-only.")
                 if not (InventoryCalls.accepts sourceTool sourceName arguments.Length) then
@@ -650,19 +690,21 @@ module internal RewriteStages =
                 // Mixed Query/Expr/Select/CTE/Source/Join edges are handled
                 // by one heap-backed post-order frame machine, never by a
                 // depth-proportional callback chain.
-                RewriteAstTraversal.mapQueryGraphPostOrder
+                RewriteAstTraversal.mapQueryGraphPostOrderWithJoins
                     (fun _ -> RewriteStackSafety.compile SqlDiagnosticStage.SemanticValidation)
                     (normalizeScalarNode sourceDialect target)
                     (fun _ -> RewriteStackSafety.compile SqlDiagnosticStage.SemanticValidation)
                     normalizeCteAliases
+                    (normalizeJoin sourceDialect target)
                     query
 
     and private normalizeSource sourceDialect target (source: TableSource) =
-        RewriteAstTraversal.mapSourceGraphPostOrder
+        RewriteAstTraversal.mapSourceGraphPostOrderWithJoins
             (fun _ -> RewriteStackSafety.compile SqlDiagnosticStage.SemanticValidation)
             (normalizeScalarNode sourceDialect target)
             (fun _ -> RewriteStackSafety.compile SqlDiagnosticStage.SemanticValidation)
             normalizeCteAliases
+            (normalizeJoin sourceDialect target)
             source
 
     let private normalizeReturning source target (items: ReturningItem list) =
@@ -765,6 +807,217 @@ module internal RewriteStages =
             { document with Statement = QueryStatement rewritten }
         | _ -> document
 
+    // The portable multiset rewrite is confined to a single root binary
+    // set operation on two filtered scans of the same physical table and
+    // the same numeric columns. This is a genuine duplicate-preserving
+    // rowset operation, not DISTINCT or a comparison of row counts alone.
+    // Other shapes (collation-dependent text, coercion, nested/tail queries,
+    // unknown schema, volatile predicates) retain the native capability fence.
+    let private lowerSetAllRoot source target (schema: SqlSchemaSnapshot | null) (document: Document) =
+        let targetSupported =
+            target = SqlAgentToolType.Firebird || target = SqlAgentToolType.MsSqlServer || target = SqlAgentToolType.Sqlite
+        let sourceSupported = source = SqlAgentToolType.Postgres || source = SqlAgentToolType.MySQL
+        let plain (query: Query) =
+            query.OrderBy.IsEmpty && query.Limit.IsNone && query.Offset.IsNone
+            && query.FetchPercent.IsNone && not query.FetchWithTies
+            && query.Head.Ctes.IsEmpty && query.Head.DistinctMode = SelectDistinct.AllRows
+            && query.Head.Joins.IsEmpty && query.Head.GroupBy.IsEmpty && query.Head.Having.IsNone
+        let direct expression =
+            match Expr.unspan expression with
+            | BoundColumn(identifier, LocalRowSource) -> Some(Identifier.parts identifier |> List.last)
+            | _ -> None
+        let name (part: IdentifierPart) =
+            if source = SqlAgentToolType.Postgres && not part.WasQuoted && not part.PreserveSpelling
+            then part.Value.ToLowerInvariant()
+            else part.Value
+        let simpleName (part: IdentifierPart) =
+            RewriteCatalogIdentifierProof.isSimpleAsciiIdentifier (name part)
+        let generated value =
+            { Value = value; WasQuoted = false; PreserveSpelling = false; Span = Span.unknown }
+        let reference alias part =
+            BoundColumn(Identifier.create [alias; part], LocalRowSource)
+        let combine op expressions = expressions |> List.reduce (fun left right -> Binary(op, left, right))
+        match document.Statement, schema with
+        | QueryStatement query, proof when targetSupported && sourceSupported && not (isNull proof)
+                                             && (nonNull proof).Provider = source && plain query ->
+            match query.SetOperations with
+            | [branch] when (branch.Operator = SetOperator.ExceptAll || branch.Operator = SetOperator.IntersectAll)
+                            && plain branch.Query && branch.Query.SetOperations.IsEmpty ->
+                match query.Head.From, branch.Query.Head.From with
+                | Some(NamedTable(leftTable, _)), Some(NamedTable(rightTable, _))
+                    when Identifier.equivalent leftTable rightTable
+                         && (Identifier.parts leftTable |> List.forall simpleName) ->
+                    let tableName = Identifier.parts leftTable |> List.map name |> String.concat "."
+                    let table = (nonNull proof).Tables |> Seq.tryFind (fun t -> t.Name = tableName)
+                    match table with
+                    | None -> document
+                    | Some table ->
+                        let numeric part =
+                            simpleName part && (table.TypedColumns |> Seq.exists (fun c -> c.Name = name part && c.Kind = SqlSchemaValueKind.Numeric))
+                        let safePredicate =
+                            function
+                            | Spanned _ -> false // traverse the inner expression
+                            | BoundColumn(identifier, LocalRowSource) ->
+                                not (numeric (Identifier.parts identifier |> List.last))
+                            | Literal(ScalarValue.Integer _) | Literal(ScalarValue.Decimal _)
+                            | Literal ScalarValue.Null | Literal(ScalarValue.Boolean _) -> false
+                            | IsNull _ | InList _ | Between _ -> false
+                            | Unary(UnaryOperator.Not, _) -> false
+                            | Binary(op, _, _) ->
+                                match op with
+                                | BinaryOperator.Equal | BinaryOperator.NotEqual | BinaryOperator.GreaterThan
+                                | BinaryOperator.GreaterThanOrEqual | BinaryOperator.LessThan | BinaryOperator.LessThanOrEqual
+                                | BinaryOperator.And | BinaryOperator.Or -> false
+                                | _ -> true
+                            | _ -> true
+                        let safeWhere (select: Select) =
+                            select.Where |> Option.forall (fun predicate -> not (RewriteAstTraversal.exists true safePredicate predicate))
+                        let leftItems = query.Head.Projection
+                        let rightItems = branch.Query.Head.Projection
+                        let leftColumns = leftItems |> List.map (fun item -> direct item.Expression)
+                        let rightColumns = rightItems |> List.map (fun item -> direct item.Expression)
+                        let sameColumns =
+                            leftColumns.Length = rightColumns.Length
+                            && List.forall2 (fun left right ->
+                                match left, right with
+                                | Some l, Some r -> numeric l && numeric r && name l = name r
+                                | _ -> false) leftColumns rightColumns
+                        if not sameColumns || not (safeWhere query.Head && safeWhere branch.Query.Head) then document
+                        else
+                            let columns = leftItems |> List.mapi (fun index _ -> generated ("_sa_c" + string index))
+                            let ordinal = generated "_sa_n"
+                            let leftAlias = generated "_sa_l"
+                            let rightAlias = generated "_sa_r"
+                            let numbered (input: Query) =
+                                let values = input.Head.Projection |> List.map (fun item -> item.Expression)
+                                let rank =
+                                    Windowed(FunctionCall(emptyFunction "ROW_NUMBER" []),
+                                        { PartitionBy = values
+                                          OrderBy = values |> List.map (fun value ->
+                                              { Expression = value; Descending = false; NullOrdering = NullOrdering.Default })
+                                          Frame = None
+                                          NullTreatment = WindowNullTreatment.DefaultNullTreatment })
+                                let projected =
+                                    List.map2 (fun (item: SelectItem) alias -> { item with Alias = Some alias }) input.Head.Projection columns
+                                    @ [{ Expression = rank; Alias = Some ordinal }]
+                                { input with Head = { input.Head with ProjectionItems = NonEmpty.ofList "set all ordinal projection" projected }
+                                             SetOperations = [] }
+                            let equalValue part =
+                                let l, r = reference leftAlias part, reference rightAlias part
+                                Binary(BinaryOperator.Or, Binary(BinaryOperator.Equal, l, r),
+                                    Binary(BinaryOperator.And, IsNull(l, false), IsNull(r, false)))
+                            let predicate =
+                                Binary(BinaryOperator.And,
+                                    Binary(BinaryOperator.Equal, reference leftAlias ordinal, reference rightAlias ordinal),
+                                    columns |> List.map equalValue |> combine BinaryOperator.And)
+                            let isExcept = branch.Operator = SetOperator.ExceptAll
+                            let outputs =
+                                List.map2 (fun (item: SelectItem) part ->
+                                    { Expression = reference leftAlias part
+                                      Alias = item.Alias |> Option.orElseWith (fun () -> direct item.Expression) }) leftItems columns
+                            let rewritten =
+                                { query with
+                                    Head =
+                                        { query.Head with
+                                            From = Some(DerivedTable(numbered query, leftAlias))
+                                            ProjectionItems = NonEmpty.ofList "set all output" outputs
+                                            Joins = [OnJoin((if isExcept then OnJoinKind.Left else OnJoinKind.Inner),
+                                                                DerivedTable(numbered branch.Query, rightAlias), predicate)]
+                                            Where = if isExcept then Some(IsNull(reference rightAlias ordinal, false)) else None }
+                                    SetOperations = [] }
+                            { document with Statement = QueryStatement rewritten }
+                | _ -> document
+            | _ -> document
+        | _ -> document
+
+    // DISTINCT ON chooses the first row in each partition. Here every
+    // visible value is a direct numeric column and participates in the
+    // source ORDER BY: ties cannot change any visible value. Preserve the
+    // source's NULL ordering both inside the window and on the visible tail.
+    let private lowerDistinctOnRoot source target (schema: SqlSchemaSnapshot | null) (document: Document) =
+        match document.Statement, schema with
+        | QueryStatement query, proof when source = SqlAgentToolType.Postgres
+                                             && target <> SqlAgentToolType.Postgres
+                                             && not (isNull proof) && (nonNull proof).Provider = source
+                                             && query.SetOperations.IsEmpty && query.Limit.IsNone
+                                             && query.Offset.IsNone && query.FetchPercent.IsNone && not query.FetchWithTies
+                                             && query.Head.Ctes.IsEmpty && query.Head.Joins.IsEmpty
+                                             && query.Head.GroupBy.IsEmpty && query.Head.Having.IsNone ->
+            match query.Head.DistinctMode, query.Head.From with
+            | SelectDistinct.DistinctOn distinct, Some(NamedTable(tableId, _)) ->
+                let name (part: IdentifierPart) =
+                    if part.WasQuoted || part.PreserveSpelling then part.Value else part.Value.ToLowerInvariant()
+                let simple part = RewriteCatalogIdentifierProof.isSimpleAsciiIdentifier (name part)
+                let tableName = Identifier.parts tableId |> List.map name |> String.concat "."
+                match (nonNull proof).Tables |> Seq.tryFind (fun t -> t.Name = tableName) with
+                | Some table when Identifier.parts tableId |> List.forall simple ->
+                    let direct expression =
+                        match Expr.unspan expression with
+                        | BoundColumn(identifier, LocalRowSource) ->
+                            let part = Identifier.parts identifier |> List.last
+                            if simple part && (table.TypedColumns |> Seq.exists (fun c -> c.Name = name part && c.Kind = SqlSchemaValueKind.Numeric))
+                            then Some part else None
+                        | _ -> None
+                    let items = query.Head.Projection
+                    let fields = items |> List.map (fun item -> direct item.Expression)
+                    let keys = distinct |> NonEmpty.toList |> List.map direct
+                    let orders = query.OrderBy |> List.map (fun order -> direct order.Expression)
+                    let same a b =
+                        match a,b with
+                        | Some a, Some b -> name a = name b
+                        | _ -> false
+                    let allProven values = values |> List.forall Option.isSome
+                    let prefix = orders |> List.truncate keys.Length
+                    let orderCoversProjection =
+                        fields |> List.forall (fun field -> orders |> List.exists (same field))
+                    let projectionCoversOrder =
+                        orders |> List.forall (fun order -> fields |> List.exists (same order))
+                    if not (allProven fields && allProven keys && allProven orders
+                            && prefix.Length = keys.Length && List.forall2 same keys prefix
+                            && orderCoversProjection && projectionCoversOrder) then document
+                    else
+                        let generated value = { Value = value; WasQuoted = false; PreserveSpelling = false; Span = Span.unknown }
+                        let alias = generated "_do_rows"
+                        let ordinal = generated "_do_n"
+                        let columns = items |> List.mapi (fun index _ -> generated ("_do_c" + string index))
+                        let reference part = BoundColumn(Identifier.create [alias; part], LocalRowSource)
+                        let withPgNullOrder (order: OrderBy) =
+                            if order.NullOrdering = NullOrdering.Default then
+                                { order with NullOrdering = if order.Descending then NullOrdering.NullsFirst else NullOrdering.NullsLast }
+                            else order
+                        let sourceOrders = query.OrderBy |> List.map withPgNullOrder
+                        let rank =
+                            Windowed(FunctionCall(emptyFunction "ROW_NUMBER" []),
+                                { PartitionBy = distinct |> NonEmpty.toList
+                                  OrderBy = sourceOrders; Frame = None
+                                  NullTreatment = WindowNullTreatment.DefaultNullTreatment })
+                        let innerProjection =
+                            List.map2 (fun (item: SelectItem) column -> { item with Alias = Some column }) items columns
+                            @ [{ Expression = rank; Alias = Some ordinal }]
+                        let inner =
+                            { query with
+                                Head = { query.Head with DistinctMode = SelectDistinct.AllRows
+                                                         ProjectionItems = NonEmpty.ofList "distinct on rank" innerProjection }
+                                OrderBy = [] }
+                        let outputs =
+                            List.map2 (fun (item: SelectItem) column ->
+                                { Expression = reference column; Alias = item.Alias |> Option.orElseWith (fun () -> direct item.Expression) }) items columns
+                        let outerOrder =
+                            List.map2 (fun (order: OrderBy) key ->
+                                let index = fields |> List.findIndex (same key)
+                                { order with Expression = reference columns.[index] }) sourceOrders orders
+                        let rewritten =
+                            { query with
+                                Head = { query.Head with DistinctMode = SelectDistinct.AllRows
+                                                         From = Some(DerivedTable(inner, alias))
+                                                         ProjectionItems = NonEmpty.ofList "distinct on output" outputs
+                                                         Where = Some(Binary(BinaryOperator.Equal, reference ordinal, Literal(ScalarValue.Integer 1L))) }
+                                OrderBy = outerOrder }
+                        { document with Statement = QueryStatement rewritten }
+                | _ -> document
+            | _ -> document
+        | _ -> document
+
     let normalize bindings enforceDialectSyntax sourceDialect targetRuntime sourceRegexProof sourceOrdering mySqlPipes sourceProfile targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot bound =
         Transition.normalize
             (fun document ->
@@ -815,7 +1068,9 @@ module internal RewriteStages =
                     document.Span
                     (fun () ->
                         bindExtensions bindings source target document
-                        |> normalizeDocument sourceDialect targetRuntime))
+                        |> normalizeDocument sourceDialect targetRuntime
+                        |> lowerSetAllRoot source target schemaSnapshot
+                        |> lowerDistinctOnRoot source target schemaSnapshot))
             bound
 
     let private identifierText = Identifier.text

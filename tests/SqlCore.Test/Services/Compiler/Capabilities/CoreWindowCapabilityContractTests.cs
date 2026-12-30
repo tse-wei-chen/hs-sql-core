@@ -104,24 +104,29 @@ public sealed class CoreWindowCapabilityContractTests
     }
 
     [Theory]
-    [InlineData("LAG", SqlAgentToolType.MsSqlServer, "function.lag.negative_offset")]
-    [InlineData("LEAD", SqlAgentToolType.MsSqlServer, "function.lead.negative_offset")]
-    [InlineData("LAG", SqlAgentToolType.MySQL, "function.lag.negative_offset")]
-    [InlineData("LEAD", SqlAgentToolType.MySQL, "function.lead.negative_offset")]
-    public void Compile_NegativeLagLeadOffset_RejectedTargets_RemainFailClosed(
-        string functionName,
-        SqlAgentToolType targetProvider,
-        string capability)
+    [InlineData("LAG", SqlAgentToolType.MsSqlServer, "LEAD")]
+    [InlineData("LEAD", SqlAgentToolType.MsSqlServer, "LAG")]
+    [InlineData("LAG", SqlAgentToolType.MySQL, "LEAD")]
+    [InlineData("LEAD", SqlAgentToolType.MySQL, "LAG")]
+    public void Compile_PostgresNegativeNavigationOffset_ReversesDirection(
+        string functionName, SqlAgentToolType targetProvider, string opposite)
     {
-        var error = Assert.Throws<SqlCompilationException>(() => Compile(
+        var command = Compile(
             $"SELECT {functionName}(amount, -1) OVER (ORDER BY id) FROM orders",
-            SqlAgentToolType.Postgres,
-            targetProvider));
+            SqlAgentToolType.Postgres, targetProvider);
+        Assert.Contains(opposite + "(", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(functionName + "(", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(command.Parameters, p => Convert.ToInt64(p.Value) == 1);
+    }
 
-        Assert.Contains(
-            capability,
-            error.Message,
-            StringComparison.OrdinalIgnoreCase);
+    [Theory]
+    [InlineData(SqlAgentToolType.MsSqlServer)]
+    [InlineData(SqlAgentToolType.MySQL)]
+    public void Compile_NegativeNavigationOffset_OutsideBoundRemainsRejected(SqlAgentToolType targetProvider)
+    {
+        Assert.Throws<SqlCompilationException>(() => Compile(
+            "SELECT LAG(amount, -2147483648) OVER (ORDER BY id) FROM orders",
+            SqlAgentToolType.Postgres, targetProvider));
     }
 
     [Fact]

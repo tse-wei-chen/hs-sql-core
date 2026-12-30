@@ -556,6 +556,7 @@ module internal RewriteAstTraversal =
         (onRebuiltExpr: Expr -> Expr)
         (onEnterQuery: Query -> unit)
         (onRebuiltCte: Cte -> Cte)
+        (onRebuiltJoin: Join -> Join)
         (root: GraphRebuildRoot) =
         let pending = ResizeArray<GraphRebuildFrame>()
         let expressions = ResizeArray<Expr>()
@@ -826,23 +827,29 @@ module internal RewriteAstTraversal =
                     | ApplyJoin(kind, _) -> ApplyJoin(kind, popSource ())
                     | NaturalJoin(kind, _) -> NaturalJoin(kind, popSource ())
                     | UsingJoin(kind, _, columns) -> UsingJoin(kind, popSource (), columns)
-                joins.Add mapped
+                joins.Add(onRebuiltJoin mapped)
 
         match root with
         | QueryGraphRoot _ when queries.Count = 1 -> Choice1Of2 queries.[0]
         | SourceGraphRoot _ when sources.Count = 1 -> Choice2Of2 sources.[0]
         | _ -> invalidOp "Mixed AST post-order frames did not reconstruct one root."
 
-    let mapQueryGraphPostOrder onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte query =
+    let mapQueryGraphPostOrderWithJoins onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte onRebuiltJoin query =
         match mapGraphPostOrder
-                  onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte
+                  onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte onRebuiltJoin
                   (QueryGraphRoot query) with
         | Choice1Of2 result -> result
         | Choice2Of2 _ -> invalidOp "Query graph mapper returned a source."
 
-    let mapSourceGraphPostOrder onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte source =
+    let mapQueryGraphPostOrder onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte query =
+        mapQueryGraphPostOrderWithJoins onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte id query
+
+    let mapSourceGraphPostOrderWithJoins onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte onRebuiltJoin source =
         match mapGraphPostOrder
-                  onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte
+                  onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte onRebuiltJoin
                   (SourceGraphRoot source) with
         | Choice2Of2 result -> result
         | Choice1Of2 _ -> invalidOp "Source graph mapper returned a query."
+
+    let mapSourceGraphPostOrder onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte source =
+        mapSourceGraphPostOrderWithJoins onEnterExpr onRebuiltExpr onEnterQuery onRebuiltCte id source

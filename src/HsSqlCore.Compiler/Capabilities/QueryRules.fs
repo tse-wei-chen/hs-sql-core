@@ -383,6 +383,14 @@ module internal SqlFetchWithTiesCapabilityRules =
 module internal SqlApplyJoinCapabilityRules =
     let OracleMinimumVersion = Version(12,1)
 
+    // Only the already-modeled SQL Server derived SELECT contract is
+    // admitted for APPLY-to-LATERAL. Runtime LATERAL gates still apply.
+    let CanLowerToLateral(source, target) =
+        source = SqlAgentToolType.MsSqlServer
+        && (target = SqlAgentToolType.Postgres
+            || target = SqlAgentToolType.MySQL
+            || target = SqlAgentToolType.Firebird)
+
     let private validationError provider (profile: SqlProviderCapabilityProfile | null) side : string | null =
         match provider with
         | SqlAgentToolType.MsSqlServer ->
@@ -418,6 +426,9 @@ module internal SqlLateralDerivedTableCapabilityRules =
     let MySqlMinimumVersion = Version(8,0,14)
     let OracleMinimumVersion = Version(12,1)
     let FirebirdMinimumVersion = Version(4,0)
+
+    let CanLowerToApply(source, target) =
+        source = SqlAgentToolType.Postgres && target = SqlAgentToolType.MsSqlServer
 
     /// After source/target runtime proof, emission needs only a native
     /// dialect check. Never infer a runtime version from the renderer.

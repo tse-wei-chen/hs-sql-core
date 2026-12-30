@@ -1,0 +1,71 @@
+using HsSqlCore.Compiler;
+using Xunit;
+
+namespace SqlCore.Test.Services.Compiler.Dialects.Postgres;
+
+public sealed class CorePostgresBoundedRowsetTranslationsTests
+{
+    private static SqlSchemaSnapshot Snapshot(SqlAgentToolType source) =>
+        new(source, "rowset-v1",
+        [SqlSchemaTable.WithTypes("items", [
+            new SqlSchemaColumn("id", SqlSchemaValueKind.Numeric),
+            new SqlSchemaColumn("grp", SqlSchemaValueKind.Numeric),
+            new SqlSchemaColumn("score", SqlSchemaValueKind.Numeric),
+            new SqlSchemaColumn("label", SqlSchemaValueKind.Text)])]);
+
+    private static CompiledSqlCommand Compile(string sql, SqlAgentToolType target, bool typed = true,
+        SqlAgentToolType source = SqlAgentToolType.Postgres)
+    {
+        var context = new SqlPlanValidationContext("bounded-rowset-v1");
+        if (typed) context = context.WithSchemaSnapshot(Snapshot(source));
+        return SqlCoreFacade.CompileQuery(
+            SqlDocument.ParseQuery(sql, source, source == SqlAgentToolType.MySQL
+                ? new SqlProviderCapabilityProfile(source, new Version(8, 0, 31)) : null),
+            target, context, new SqlExecutionPlanPolicy(0));
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Firebird)]
+    [InlineData(SqlAgentToolType.MsSqlServer)]
+    [InlineData(SqlAgentToolType.Sqlite)]
+    public void NumericSetAllPairingPreservesDuplicatesAndNulls(SqlAgentToolType target)
+    {
+        foreach (var source in new[] { SqlAgentToolType.Postgres, SqlAgentToolType.MySQL })
+        foreach (var op in new[] { "EXCEPT ALL", "INTERSECT ALL" })
+        {
+            var command = Compile($"SELECT grp, score FROM items {op} SELECT grp, score FROM items WHERE id IN (1, 2)", target, source: source);
+            Assert.Contains("ROW_NUMBER()", command.Sql, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("IS NULL", command.Sql, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(op, command.Sql, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Theory]
+    [InlineData("SELECT label FROM items EXCEPT ALL SELECT label FROM items", true)]
+    [InlineData("SELECT score FROM items INTERSECT ALL SELECT score FROM items", false)]
+    [InlineData("SELECT grp FROM items INTERSECT ALL SELECT score FROM items", true)]
+    [InlineData("SELECT score FROM items EXCEPT ALL SELECT score FROM items ORDER BY score", true)]
+    public void UnprovedSetAllRemainsRejected(string sql, bool typed) =>
+        Assert.Throws<SqlCompilationException>(() => Compile(sql, SqlAgentToolType.Sqlite, typed));
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Firebird)]
+    [InlineData(SqlAgentToolType.MsSqlServer)]
+    [InlineData(SqlAgentToolType.MySQL)]
+    [InlineData(SqlAgentToolType.Oracle)]
+    [InlineData(SqlAgentToolType.Sqlite)]
+    public void NumericDistinctOnPreservesVisibleProjectionAndOrder(SqlAgentToolType target)
+    {
+        var command = Compile("SELECT DISTINCT ON (grp) grp, score, id FROM items ORDER BY grp, score DESC NULLS LAST, id", target);
+        Assert.Contains("ROW_NUMBER()", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("PARTITION BY", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("DISTINCT ON", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("SELECT DISTINCT ON (grp) grp, score FROM items ORDER BY grp", true)]
+    [InlineData("SELECT DISTINCT ON (label) label, id FROM items ORDER BY label, id", true)]
+    [InlineData("SELECT DISTINCT ON (grp) grp, id FROM items ORDER BY grp, id", false)]
+    public void UnprovedDistinctOnRemainsRejected(string sql, bool typed) =>
+        Assert.Throws<SqlCompilationException>(() => Compile(sql, SqlAgentToolType.Sqlite, typed));
+}

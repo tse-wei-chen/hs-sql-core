@@ -261,7 +261,7 @@ module internal SemanticValidation =
                             "Canonical function '" + contract.Name
                             + "' requires a literal date-part unit."))
             | SqlCanonicalTargetCapabilityFamily.DateOnly ->
-                match SqlDateOnlyCapabilityRules.TargetValidationError(provider) with
+                match SqlDateOnlyCapabilityRules.TargetValidationError(provider, RewriteScalarTypeEvidence.provesDateOnly call.Arguments) with
                 | null -> ()
                 | message -> raise (SqlCompilationException(message))
             | SqlCanonicalTargetCapabilityFamily.CurrentTemporal ->
