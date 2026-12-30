@@ -138,9 +138,8 @@ inspected separately. Store protected credentials outside fixtures.
 
 The baseline on `develop` at `99cb1d5` had 48 verified conditional calls
 out of 376. The remaining 328 are in `conditional-328.json`. The
-[probe definitions](../../tools/native-inventory/value-cases.json) and
-[documented gaps](../../tools/native-inventory/value-gaps.json) partition
-that group. `remaining.json` lists every entry still lacking proof, with a
+[probe definitions](../../tools/native-inventory/value-cases.json) cover
+all 328 entries, including checks for missing database prerequisites. `remaining.json` lists every entry still lacking proof, with a
 blocker. The [fixed follow-up list](../../tools/native-inventory/followup-34.json)
 contains the 34 unresolved names at `3dd5fb6`. Compare `followup-34.json`
 with `regressions.json` to see new evidence and any previously verified
@@ -161,13 +160,26 @@ cases that lost proof separately.
   The pattern form supports one repeated variable and a numeric threshold.
   `ORA_END_USER_CONTEXT.USERNAME` requires `ORACLE_DEEP_SEC=1` and a
   configured end-user session. The two DST prepare probes target the
-  dedicated 23.26.0 instance. Their records distinguish its version
-  from the primary 23.26.3 database. No upgrade runs.
+  dedicated 23.26.0 instance. Once prepare has ended, the workflow opens
+  an upgrade window in that same disposable container, reads an existing
+  UTC value with `ORA_DST_CONVERT` and destroys the container. Only the
+  workflow runs the PDB restart through local SQL*Plus. The client checks
+  the upgrade state and timestamp including its offset. All three records
+  distinguish the fixture version from the primary 23.26.3 database.
 * Oracle collection and mining functions return their elements via
-  `TABLE`. Prediction bounds expose both interval endpoints. Object
-  methods return actual geometry coordinates and URI text. The hierarchy
-  predicate accepts only `CURRENT MEMBER WITHIN HIERARCHY` in an analytic
-  view. A bare call remains blocked even with its native flag.
+  `TABLE`. Prediction bounds expose both interval endpoints. Prediction
+  cost uses the stored scoring matrix with `COST MODEL`. Object methods
+  return actual geometry coordinates and URI text. `HIER_HAS_CHILDREN`
+  is a condition in an analytic view calculated measure. Its fixture
+  checks both leaf values and the parent total. Bare calls remain blocked.
+* `SHARD_CHUNK_ID` requires a sharded root table
+  `REPLAY_SHARDS.REPLAY_SHARD_ROOT` with a unique sharding key `K` and
+  an `EXPECTED_CHUNK` column populated from the shard catalog. The probe
+  checks `ALL_TABLES.SHARDED` and requires at least two distinct chunk
+  numbers. An ordinary single-instance database leaves this unverified.
+* `BFILENAME` reads the bytes from the open file locator. The Real
+  Application Security check uses a separate connection, detaches the
+  application session and destroys it by ID. No session ID is logged.
 * For `MODEL`, `QUALIFY`, `COLLATE`, `SUBMULTISET OF`, SQL/JSON, graph and
   tree queries the comparison pins the entire rendered statement and
   checks the values selected by that statement. Oracle LONG conversion
@@ -176,13 +188,16 @@ cases that lost proof separately.
 * SQLite MATCH checks the exact ordered matches against a mixed FTS5
   fixture. The tokenizer check compares module bytes with a repeated
   lookup and a different tokenizer. Only per-run keyed digests leave
-  the process. `Sqlite.build-values.jsonl` records a separate 3.50.3
+  the process. `Sqlite.bundled-values.jsonl` records the original client's
+  actual commands and results, including missing-function errors.
+  `Sqlite.build-values.jsonl` records a separate 3.50.3
   build with `SQLITE_SOUNDEX` and `SQLITE_ENABLE_OFFSET_SQL_FUNC`.
   Its offsets are checked against the record headers and UTF-8 data
   in the database file. Neither option is credited to the bundled build.
 * Generated values use specific checks. Firebird consumes the actual output
   in a decrypt or signature verification step, with no keys in the artifacts.
   Oracle compares vector dimensions, finite components and per-row variation.
+  `VECTOR_RANDOM` must repeat within one statement and change across sessions.
   Large binary values are recorded as SHA-256 digests.
 * Missing or duplicate probes, scope violations and a failed `required`
   check fail comparison. Other failed value checks remain in the report.

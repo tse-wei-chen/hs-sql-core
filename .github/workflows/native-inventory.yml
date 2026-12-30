@@ -180,7 +180,8 @@ jobs:
           docker exec inventory sh -ec 'mkdir /tmp/replay-files && printf native-value > /tmp/replay-files/native.txt'
           zones=/opt/oracle/product/26ai/dbhomeFree/oracore/zoneinfo
           docker cp "inventory:$zones/$file" "$RUNNER_TEMP/$file"
-          docker run -d --name dst -p 127.0.0.1:1522:1521 -e ORACLE_PASSWORD gvenzl/oracle-free:23.26.0-slim-faststart
+          dst_id=$(docker run -d --name dst -p 127.0.0.1:1522:1521 -e ORACLE_PASSWORD gvenzl/oracle-free:23.26.0-slim-faststart)
+          echo "DST_ID=$dst_id" >> "$GITHUB_ENV"
           docker exec dst sh -c 'ls "$ORACLE_HOME"/oracore/zoneinfo/timezlrg*'
           docker cp "$RUNNER_TEMP/$file" "dst:$zones/$file"
           for i in {1..90}; do
@@ -215,6 +216,44 @@ jobs:
           INVENTORY_DST_CONNECTION: User Id=system;Password=${{ env.INVENTORY_PASSWORD }};Data Source=127.0.0.1:1522/FREEPDB1;Pooling=false;Connection Timeout=5
           INVENTORY_ORACLE_FIXTURES: ${{ matrix.provider == 'Oracle' && '1' || '0' }}
           INVENTORY_DISPOSABLE_DST: ${{ matrix.provider == 'Oracle' && '1' || '0' }}
+      - name: Check ORA_DST_CONVERT in the disposable DST container
+        if: matrix.provider == 'Oracle'
+        env:
+          INVENTORY_DISPOSABLE_DST: '1'
+          INVENTORY_DST_CONNECTION: User Id=system;Password=${{ env.INVENTORY_PASSWORD }};Data Source=127.0.0.1:1522/FREEPDB1;Pooling=false;Connection Timeout=10
+        run: |
+          set -euo pipefail
+          # No upgrade statements are sent through an application connection.
+          # Scope the PDB restart to the new, unmounted test instance only.
+          test "$(docker inspect -f '{{.Id}}' dst)" = "$DST_ID"
+          test "$(docker inspect -f '{{.Config.Image}}' "$DST_ID")" = gvenzl/oracle-free:23.26.0-slim-faststart
+          trap 'docker rm -fv "$DST_ID"' EXIT
+          docker exec -i "$DST_ID" sqlplus -L -s / as sysdba <<'SQL'
+          WHENEVER OSERROR EXIT FAILURE
+          WHENEVER SQLERROR EXIT FAILURE
+          ALTER SESSION SET CONTAINER=FREEPDB1;
+          CREATE TABLE system.replay_conversion (stampval TIMESTAMP WITH TIME ZONE);
+          INSERT INTO system.replay_conversion VALUES (TO_TIMESTAMP_TZ('2024-01-03 12:34:56 UTC','YYYY-MM-DD HH24:MI:SS TZR'));
+          COMMIT;
+          ALTER SESSION SET CONTAINER=CDB$ROOT;
+          ALTER PLUGGABLE DATABASE FREEPDB1 CLOSE IMMEDIATE;
+          ALTER PLUGGABLE DATABASE FREEPDB1 OPEN UPGRADE;
+          ALTER SESSION SET CONTAINER=FREEPDB1;
+          BEGIN
+            DBMS_DST.BEGIN_UPGRADE(DBMS_DST.GET_LATEST_TIMEZONE_VERSION);
+          END;
+          /
+          ALTER SESSION SET CONTAINER=CDB$ROOT;
+          ALTER PLUGGABLE DATABASE FREEPDB1 CLOSE IMMEDIATE;
+          ALTER PLUGGABLE DATABASE FREEPDB1 OPEN;
+          ALTER SYSTEM REGISTER;
+          EXIT
+          SQL
+          for i in {1..30}; do
+            if docker exec "$DST_ID" healthcheck.sh >/dev/null; then break; fi
+            sleep 2
+          done
+          dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll --oracle-upgrade-values
       - if: matrix.provider == 'Sqlite'
         run: |
           python3 tools/native-inventory/check-soundex.py

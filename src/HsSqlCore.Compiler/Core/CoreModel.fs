@@ -564,7 +564,7 @@ module SqlSyntax =
 
     [<RequireQualifiedAccess>]
     type MemberMetric =
-        | HIER_CAPTION | HIER_CHILD_COUNT | HIER_HAS_CHILDREN | HIER_COUNT | HIER_DEPTH | HIER_DESCRIPTION
+        | HIER_CAPTION | HIER_CHILD_COUNT | HIER_COUNT | HIER_DEPTH | HIER_DESCRIPTION
         | HIER_LEVEL | HIER_MEMBER_NAME | HIER_MEMBER_UNIQUE_NAME | HIER_ORDER | HIER_POSITION
 
     type AnalyticMeasure =
@@ -572,9 +572,11 @@ module SqlSyntax =
         | ShareOfParent of IdentifierPart
         | AverageRankDescending of IdentifierPart
         | Difference of measure: IdentifierPart * lead: bool * percent: bool * offset: int64
+        | ParentMeasure of measure: IdentifierPart * leafValue: int64
         member this.FunctionName =
             match this with
             | CurrentMember metric -> string metric
+            | ParentMeasure _ -> "HIER_HAS_CHILDREN"
             | ShareOfParent _ -> "SHARE_OF"
             | AverageRankDescending _ -> "AVERAGE_RANK"
             | Difference(_, lead, percent, _) ->
@@ -640,7 +642,7 @@ module SqlSyntax =
         | PreviousUntil of iterations: int64 * stop: int64 * increment: int64
 
     type OracleQueryClause =
-        | QualifyRowNumber of order: IdentifierPart * position: int64
+        | QualifyRowNumber of order: Identifier * position: int64
         | HierarchyPath of root: IdentifierPart * value: int64 * prior: IdentifierPart * parent: IdentifierPart
         | CellModel of dimension: IdentifierPart * measure: IdentifierPart * index: int64 * rule: CellRule
         member this.FunctionName =
@@ -660,11 +662,15 @@ module SqlSyntax =
         | Pivot of aggregate: PivotAggregate * measure: IdentifierPart * key: IdentifierPart * items: NonEmpty<PivotItem>
         | Unpivot of value: IdentifierPart * key: IdentifierPart * columns: NonEmpty<IdentifierPart> * includeNulls: bool
 
+        // Keep the public Select record constructor compatible. This outer
+        // modifier belongs to the entire query block, never a joined table.
+        | OracleQueryTail of OracleQueryClause
+
     module TableClause =
         /// The input columns consumed by a rotation disappear from its output.
         /// All other input columns remain visible, in their original order.
         let columns key = function
-            | FactRows | TableSample _ -> [], []
+            | OracleQueryTail _ | FactRows | TableSample _ -> [], []
             | AnalyticView(_, output) -> [], [key output]
             | MatchRecognize pattern -> [], [key pattern.Output]
             | Pivot(_, measure, category, items) ->
@@ -743,13 +749,13 @@ module SqlSyntax =
           Span: Span }
 
     and TableSource =
-        | OracleRows of OracleRowExpression * alias: IdentifierPart
         | JsonRecords of JsonRecordSource
         | NamedTable of Identifier * IdentifierPart option
         | CteTable of Identifier * IdentifierPart option
         | DerivedTable of Query * IdentifierPart
         | LateralDerivedTable of Query * IdentifierPart
         | ModifiedTable of input: TableSource * modifier: TableModifier
+        | OracleRows of OracleRowExpression * alias: IdentifierPart
 
     and Join =
         | CrossJoin of TableSource
@@ -810,8 +816,11 @@ module SqlSyntax =
           Where: Expr option
           GroupBy: Expr list
           Having: Expr option
-          OracleClause: OracleQueryClause option
           Span: Span }
+        member internal this.OracleClause =
+            match this.From with
+            | Some(ModifiedTable(_, { Clause = OracleQueryTail clause })) -> Some clause
+            | _ -> None
         member this.Distinct =
             match this.DistinctMode with
             | SelectDistinct.AllRows -> false

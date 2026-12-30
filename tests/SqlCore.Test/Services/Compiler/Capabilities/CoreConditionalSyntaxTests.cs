@@ -174,10 +174,32 @@ public sealed class CoreConditionalSyntaxTests
         Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery(sql,Oracle));
 
     [Fact]
+    public void MiningCostUsesTheStoredMatrix()
+    {
+        const string flags = "NATIVE_PREDICTION_COST ORACLE_MINING_MODEL";
+        const string query = "SELECT PREDICTION_COST(m COST MODEL USING x,z) FROM s";
+        Assert.Equal("SELECT PREDICTION_COST(\"M\" COST MODEL USING \"X\", \"Z\") FROM \"S\"", Compile(query,Oracle,flags).Sql);
+        Assert.Throws<SqlCompilationException>(() => Compile(query,Oracle,"NATIVE_PREDICTION_COST"));
+        Assert.Throws<SqlCompilationException>(() => Compile(query.Replace(" COST MODEL",""),Oracle,flags));
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery(query.Replace("COST MODEL","COST x"),Oracle));
+    }
+
+    [Fact]
+    public void OracleQualifyFollowsJoinsAndFilters()
+    {
+        const string query = "SELECT a.v FROM t a JOIN u b ON a.id = b.id WHERE b.v > 1 QUALIFY ROW_NUMBER() OVER (ORDER BY a.v) = 2";
+        var result = Compile(query,Oracle,"NATIVE_QUALIFY");
+        Assert.Contains("WHERE (\"B\".\"V\" > :p0) QUALIFY ROW_NUMBER() OVER (ORDER BY \"A\".\"V\") = :p1",result.Sql);
+        Assert.Throws<SqlCompilationException>(() => Compile(query,Oracle,""));
+    }
+
+    [Fact]
     public void HierarchyBooleanCannotBeUsedAsABareCall()
     {
         const string flags = "NATIVE_HIER_HAS_CHILDREN ORACLE_ANALYTIC_VIEW";
-        const string query = "SELECT v FROM ANALYTIC VIEW (USING av HIERARCHIES (h) ADD MEASURES (v AS (HIER_HAS_CHILDREN(CURRENT MEMBER WITHIN HIERARCHY h))))";
+        const string query = "SELECT v FROM ANALYTIC VIEW (USING av HIERARCHIES (h) ADD MEASURES (v AS (CASE WHEN HIER_HAS_CHILDREN(CURRENT MEMBER WITHIN HIERARCHY h) THEN amt ELSE 0 END)))";
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery(
+            query.Replace("CASE WHEN ", "").Replace(" THEN amt ELSE 0 END", ""), Oracle));
         Assert.Contains("HIER_HAS_CHILDREN(CURRENT MEMBER WITHIN HIERARCHY \"H\")", Compile(query,Oracle,flags).Sql);
         Assert.Throws<SqlCompilationException>(() => Compile("SELECT HIER_HAS_CHILDREN(h) FROM av",Oracle,flags));
         Assert.Throws<SqlCompilationException>(() => Compile(query,Oracle,"NATIVE_HIER_HAS_CHILDREN"));

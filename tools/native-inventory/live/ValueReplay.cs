@@ -78,6 +78,10 @@ internal static class ValueReplay
                 (Starts("SELECT observed FROM replay_pattern MATCH_RECOGNIZE ") ||
                  Starts("SELECT \"OBSERVED\" FROM \"REPLAY_PATTERN\" MATCH_RECOGNIZE ")) &&
                 sql.Contains(" MEASURES "+call,StringComparison.Ordinal),
+            ("Oracle","parents") => name=="hier_has_children" &&
+                (Starts("SELECT observed FROM ANALYTIC VIEW (USING ") ||
+                 Starts("SELECT \"OBSERVED\" FROM ANALYTIC VIEW (USING ")) &&
+                sql.Contains("AS (CASE WHEN "+call+"CURRENT MEMBER WITHIN HIERARCHY "),
             ("Oracle","measure") =>
                 (Starts("SELECT observed FROM ANALYTIC VIEW (USING ") &&
                  sql.Contains("ADD MEASURES (observed AS ("+call,StringComparison.Ordinal)) ||
@@ -100,7 +104,7 @@ internal static class ValueReplay
         if (input.Contains("WHERE MATCH(")) settings["NATIVE_MATCH"]="1";
         if (name=="xmlcast") settings["NATIVE_XMLQUERY"]="1";
         if (name=="ora_check_acl") settings["NATIVE_TO_ACLID"]="1";
-        if (check is "measure" or "view") settings["ORACLE_ANALYTIC_VIEW"]="1";
+        if (check is "measure" or "view" or "parents") settings["ORACLE_ANALYTIC_VIEW"]="1";
         if (check=="rank")
         {
             settings["NATIVE_APPROX_RANK"]="1";
@@ -109,6 +113,7 @@ internal static class ValueReplay
         if (check=="identity") settings["ORACLE_DEEP_SEC"]="1";
         if (check=="model" || name is "cluster_set" or "feature_set" or "prediction_set" or "prediction_bounds")
             settings["ORACLE_MINING_MODEL"]="1";
+        if (check=="upgrade") settings["ORACLE_DST_UPGRADE"]="1";
         if (check=="dst") settings["ORACLE_DST_PREPARE"]="1";
         var profile = new SqlProviderCapabilityProfile(dialect,release,null,null,settings);
         var context=new SqlPlanValidationContext("inventory-value");
@@ -121,9 +126,9 @@ internal static class ValueReplay
         return plan;
     }
 
-    // This separate profile uses the exact bundled SQLite revision with
-    // two additional compile options. It cannot establish bundled support.
-    internal static async Task SqliteBuild()
+    // Use identical disk fixtures in separate processes. Only the primary
+    // client can supply bundled results, including any missing functions.
+    internal static async Task SqliteBuild(bool bundled)
     {
         var path=Path.Combine(Path.GetTempPath(),"inventory-"+Guid.NewGuid().ToString("N")+".db");
         try
@@ -133,9 +138,7 @@ internal static class ValueReplay
             await db.OpenAsync();
             var version=db.ServerVersion;
             var source=await Scalar(db,"SELECT sqlite_source_id()");
-            foreach (var flag in new[] {"SOUNDEX","ENABLE_OFFSET_SQL_FUNC"})
-                if (!Equals(await Scalar(db,"SELECT sqlite_compileoption_used('"+flag+"')"),1L))
-                    throw new InvalidDataException("Missing native SQLite option "+flag);
+            var profile=bundled ? "bundled" : "options";
             await using var setup=db.CreateCommand();
             setup.CommandText="""
                 PRAGMA page_size=4096;
@@ -145,19 +148,31 @@ internal static class ValueReplay
             await setup.ExecuteNonQueryAsync();
             var data=await File.ReadAllBytesAsync(path);
             var messages=new List<string>();
-            foreach (var name in new[] {"soundex","sqlite_offset"})
+            foreach (var (name,probe,input) in Queries("Sqlite").Where(q=>q.Probe.check=="build"))
             {
-                if (!NativeReplay.InScope("Sqlite",name)) throw new InvalidDataException(name);
-                var input="SELECT "+name.ToUpperInvariant()+"(v) FROM samples ORDER BY k";
+                var flag=name=="soundex" ? "SOUNDEX" : "ENABLE_OFFSET_SQL_FUNC";
+                var enabled=Equals(await Scalar(db,"SELECT sqlite_compileoption_used('"+flag+"')"),1L);
+                if (!bundled && !enabled) throw new InvalidDataException("Missing native SQLite option "+flag);
                 var plan=Compile(SqlAgentToolType.Sqlite,Version.Parse(version),name,input,"build");
-                if (plan.Parameters.Length!=0) throw new InvalidDataException(name);
+                if (plan.Sql!=probe.compiled || plan.Parameters.Length!=0) throw new InvalidDataException(name);
                 await using var compiled=db.CreateCommand();
                 compiled.CommandText=plan.Sql;
                 await using var literal=db.CreateCommand();
                 literal.CommandText=input;
-                var reference=await Fetch(literal);
-                var actual=await Fetch(compiled);
-                if (actual.Count!=2 || !actual.SequenceEqual(reference)) throw new InvalidDataException(name);
+                List<string?> actual,reference;
+                try
+                {
+                    actual=await Fetch(compiled);
+                    reference=await Fetch(literal);
+                }
+                catch (Microsoft.Data.Sqlite.SqliteException ex) when (bundled && !enabled &&
+                    ex.SqliteErrorCode==1 && ex.Message.Contains("no such function: "+name,StringComparison.OrdinalIgnoreCase))
+                {
+                    messages.Add(JsonSerializer.Serialize(new {provider="Sqlite",version,source,profile,enabled,
+                        name,input,control=input,sql=plan.Sql,executedSql=compiled.CommandText,error=ex.Message}));
+                    continue;
+                }
+                if (!enabled || actual.Count!=2 || !actual.SequenceEqual(reference)) throw new InvalidDataException(name);
                 if (name=="sqlite_offset")
                 {
                     // Require an on-disk record header and the exact UTF-8
@@ -171,10 +186,11 @@ internal static class ValueReplay
                     }
                 }
                 else if (!actual.SequenceEqual(new[] {"R163","A226"})) throw new InvalidDataException(name);
-                messages.Add(JsonSerializer.Serialize(new {provider="Sqlite",version,source,name,input,
-                    sql=plan.Sql,executedSql=compiled.CommandText,actual,reference}));
+                messages.Add(JsonSerializer.Serialize(new {provider="Sqlite",version,source,profile,enabled,
+                    name,input,control=input,sql=plan.Sql,executedSql=compiled.CommandText,actual,reference}));
             }
-            File.WriteAllLines("artifacts/native-live/Sqlite.build-values.jsonl",messages);
+            var output=bundled ? "Sqlite.bundled-values.jsonl" : "Sqlite.build-values.jsonl";
+            File.WriteAllLines(Path.Combine("artifacts/native-live",output),messages);
         }
         finally { File.Delete(path); }
     }
@@ -202,11 +218,17 @@ internal static class ValueReplay
     // Use native PostgreSQL text output (including for anonymous records) and
     // materialize the actual contents of Oracle XML/LOB values before closing
     // the reader. Never accept a driver's type name as a value.
-    private static string? ReadValue(DbDataReader reader)
+    private static string? ReadValue(DbDataReader reader,bool timestamp)
     {
         if (reader.IsDBNull(0)) return null;
         if (reader is OracleDataReader oracle)
         {
+            if (timestamp)
+            {
+                var stamp=oracle.GetOracleTimeStampTZ(0);
+                return new DateTimeOffset(DateTime.SpecifyKind(stamp.Value,DateTimeKind.Unspecified),
+                    stamp.GetTimeZoneOffset()).ToString("yyyy-MM-dd HH:mm:ss zzz",CultureInfo.InvariantCulture);
+            }
             switch (oracle.GetDataTypeName(0).ToUpperInvariant())
             {
                 case "XMLTYPE": case "SYS.XMLTYPE":
@@ -217,7 +239,12 @@ internal static class ValueReplay
                 case "BLOB":
                     using (var blob=oracle.GetOracleBlob(0)) return Bytes(blob.Value);
                 case "BFILE":
-                    using (var file=oracle.GetOracleBFile(0)) return Bytes(file.Value);
+                    using (var file=oracle.GetOracleBFile(0))
+                    {
+                        file.OpenFile();
+                        try { return Bytes(file.Value); }
+                        finally { file.CloseFile(); }
+                    }
                 case "REF": return oracle.GetOracleRef(0).Value;
                 case "VECTOR": case "VECTOR_FLOAT32": case "VECTOR_FLOAT64":
                     return JsonSerializer.Serialize(oracle.GetOracleVector(0).Value);
@@ -249,7 +276,7 @@ internal static class ValueReplay
         ? Convert.ToHexString(value)
         : "sha256:"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(value));
 
-    private static async Task<List<string?>> Fetch(DbCommand command)
+    private static async Task<List<string?>> Fetch(DbCommand command,bool timestamp=false)
     {
         if (command is NpgsqlCommand pg) pg.AllResultTypesAreUnknown=true;
         command.CommandTimeout=20;
@@ -259,7 +286,7 @@ internal static class ValueReplay
         while (await reader.ReadAsync())
         {
             if (values.Count>=5000) throw new InvalidDataException("Unexpected inventory result size");
-            values.Add(ReadValue(reader));
+            values.Add(ReadValue(reader,timestamp));
         }
         return values;
     }
@@ -272,19 +299,34 @@ internal static class ValueReplay
         return await command.ExecuteScalarAsync();
     }
 
+    // Read-only. Only the workflow can open the upgrade window, inside
+    // the throwaway DST container after the prepare tests have completed.
+    internal static async Task UpgradeWindow()
+    {
+        var config=new OracleConnectionStringBuilder(Environment.GetEnvironmentVariable("INVENTORY_DST_CONNECTION"));
+        if (Environment.GetEnvironmentVariable("INVENTORY_DISPOSABLE_DST")!="1" ||
+            config.DataSource!="127.0.0.1:1522/FREEPDB1" || config.Pooling)
+            throw new InvalidOperationException("Expected disposable DST fixture");
+        await using var db=new OracleConnection(config.ConnectionString);
+        await db.OpenAsync();
+        if (db.ServerVersion!="23.26.0.0.0") throw new InvalidDataException(db.ServerVersion);
+        await Run(db,SqlAgentToolType.Oracle,db.ServerVersion,new Version(23,26),upgrade:true);
+    }
+
     internal static async Task Run(DbConnection db, SqlAgentToolType dialect, string version, Version release,
-        bool dst=false, bool identity=false)
+        bool dst=false, bool identity=false, bool upgrade=false)
     {
         var provider=dialect.ToString();
-        var path=$"artifacts/native-live/{provider}."+(dst?"dst-values":identity?"identity-values":"values")+".jsonl";
+        var path=$"artifacts/native-live/{provider}."+(upgrade?"upgrade-values":dst?"dst-values":identity?"identity-values":"values")+".jsonl";
         using var writer=new StreamWriter(path);
         foreach (var (name,probe,sqlInput) in Queries(provider))
         {
-            if (dst!=(probe.check=="dst") || identity!=(probe.check=="identity")) continue;
+            if (probe.check=="build") continue;
+            if (upgrade!=(probe.check=="upgrade") || dst!=(probe.check=="dst") || identity!=(probe.check=="identity")) continue;
             var input=sqlInput;
             var control=probe.control ?? input;
             string? sql=null,executedSql=null,error=null;
-            List<string?>? actual=null,reference=null;
+            List<string?>? actual=null,reference=null,chunkMap=null;
             bool origin=name=="pg_replication_origin_session_progress";
             try
             {
@@ -295,6 +337,9 @@ internal static class ValueReplay
                     if (id<=0) throw new InvalidDataException("Missing partition");
                     input=control=input.Replace(",1)",","+id.ToString(CultureInfo.InvariantCulture)+")");
                 }
+                if (upgrade && !Equals(await Scalar(db,
+                    "SELECT property_value FROM database_properties WHERE property_name='DST_UPGRADE_STATE'"),"UPGRADE"))
+                    throw new InvalidDataException("No active time zone upgrade window");
                 var plan=Compile(dialect,release,name,input,probe.check);
                 sql=plan.Sql;
                 if (probe.compiled!=null && probe.compiled!=sql)
@@ -308,6 +353,18 @@ internal static class ValueReplay
                     param.ParameterName=bind.Name;
                     param.Value=bind.Value ?? DBNull.Value;
                     compiled.Parameters.Add(param);
+                }
+                if (probe.check=="shard")
+                {
+                    // Never create a mock root table or call the operator on
+                    // an ordinary instance. These keys and their expected chunk
+                    // numbers must be supplied from the real shard catalog.
+                    if (!Equals(await Scalar(db,
+                        "SELECT sharded FROM all_tables WHERE owner='REPLAY_SHARDS' AND table_name='REPLAY_SHARD_ROOT'"),"Y"))
+                        throw new InvalidDataException("Requires a mapped REPLAY_SHARDS.REPLAY_SHARD_ROOT on a real shard");
+                    await using var mapping=db.CreateCommand();
+                    mapping.CommandText="SELECT expected_chunk FROM replay_shards.replay_shard_root ORDER BY k";
+                    chunkMap=await Fetch(mapping);
                 }
                 if (origin) await Scalar(db,"SELECT pg_replication_origin_session_setup('inventory')");
                 if (probe.check=="event")
@@ -325,6 +382,21 @@ internal static class ValueReplay
                 {
                     (reference,actual)=await Tokenizer(db,compiled,control);
                 }
+                else if (name=="vector_random" && dialect==SqlAgentToolType.Oracle)
+                {
+                    // Exercise two independent sessions and seed intervals. The
+                    // value must repeat within, but change between, statements.
+                    if (!Followup89.DisposableOracle(db)) throw new InvalidDataException("Disposable session required");
+                    await using var other=new OracleConnection(Environment.GetEnvironmentVariable("INVENTORY_CONNECTION"));
+                    await other.OpenAsync();
+                    if (!Followup89.DisposableOracle(other) || other.ServerVersion!=db.ServerVersion)
+                        throw new InvalidDataException("Unexpected vector fixture");
+                    await using var literal=other.CreateCommand();
+                    literal.CommandText=control;
+                    reference=await Fetch(literal);
+                    await Task.Delay(TimeSpan.FromSeconds(1.2));
+                    actual=await Fetch(compiled);
+                }
                 else if (probe.check=="ras")
                 {
                     (reference,actual)=await ApplicationSession(db,compiled,control);
@@ -341,11 +413,11 @@ internal static class ValueReplay
                     await using var literal=db.CreateCommand();
                     literal.CommandText=control;
                     if (probe.check=="seed") await Scalar(db,"SELECT setseed(0.125)");
-                    reference=await Fetch(literal);
+                    reference=await Fetch(literal,upgrade);
                     if (name=="lo_open") await CheckDescriptor(db,reference);
 
                     if (probe.check=="seed") await Scalar(db,"SELECT setseed(0.125)");
-                    actual=await Fetch(compiled);
+                    actual=await Fetch(compiled,upgrade);
                     if (name=="lo_open") await CheckDescriptor(db,actual);
                     if (probe.check=="snapshot" && actual.Count==1 && actual[0]!=null)
                         await VerifySnapshot(db,actual[0]!);
@@ -369,7 +441,7 @@ internal static class ValueReplay
                 if (origin) await Scalar(db,"SELECT pg_replication_origin_session_reset()");
             }
             writer.WriteLine(JsonSerializer.Serialize(new {provider,version,name,input,control,sql,executedSql,
-                actual,reference,error}));
+                actual,reference,chunkMap,error}));
             Console.WriteLine($"VALUE {provider} {name} {actual?.Count} {error}");
         }
     }
@@ -444,24 +516,35 @@ internal static class ValueReplay
         await using var session=new OracleConnection(options.ConnectionString);
         await session.OpenAsync();
         if (!Followup89.DisposableOracle(session)) throw new InvalidDataException("Unexpected fixture source");
-        await Scalar(session,"""
-            DECLARE
-              sid RAW(16);
-            BEGIN
-              SYS.DBMS_XS_SESSIONS.CREATE_SESSION('REPLAY_XS',sid);
-              SYS.DBMS_XS_SESSIONS.ATTACH_SESSION(sid,NULL);
-            END;
-            """);
+        await using var create=session.CreateCommand();
+        create.CommandText="BEGIN SYS.DBMS_XS_SESSIONS.CREATE_SESSION('REPLAY_XS',:sid); END;";
+        var output=create.Parameters.Add("sid",OracleDbType.Raw,16);
+        output.Direction=ParameterDirection.Output;
+        await create.ExecuteNonQueryAsync();
+        var sid=output.Value is OracleBinary binary ? binary.Value : (byte[])output.Value;
+        async Task WithSession(string sql)
+        {
+            await using var command=session.CreateCommand();
+            command.CommandText=sql;
+            command.Parameters.Add("sid",OracleDbType.Raw,16).Value=sid;
+            await command.ExecuteNonQueryAsync();
+        }
         try
         {
-            compiled.Connection=session;
-            await using var literal=session.CreateCommand();
-            literal.CommandText=control;
-            return (await Fetch(literal),await Fetch(compiled));
+            await WithSession("BEGIN SYS.DBMS_XS_SESSIONS.ATTACH_SESSION(:sid,NULL); END;");
+            try
+            {
+                compiled.Connection=session;
+                await using var literal=session.CreateCommand();
+                literal.CommandText=control;
+                return (await Fetch(literal),await Fetch(compiled));
+            }
+            finally { await Scalar(session,"BEGIN SYS.DBMS_XS_SESSIONS.DETACH_SESSION; END;"); }
         }
         finally
         {
-            await Scalar(session,"BEGIN SYS.DBMS_XS_SESSIONS.DESTROY_SESSION(NULL); END;");
+            try { await WithSession("BEGIN SYS.DBMS_XS_SESSIONS.DESTROY_SESSION(:sid); END;"); }
+            finally { Array.Clear(sid); }
         }
     }
 

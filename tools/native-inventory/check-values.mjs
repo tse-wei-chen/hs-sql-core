@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {fixtures} from './check-scope.mjs'
 
 export const specs=JSON.parse(readFileSync(new URL('./value-cases.json',import.meta.url)))
-export const gaps=JSON.parse(readFileSync(new URL('./value-gaps.json',import.meta.url)))
+const sqliteSource='2025-07-17 13:25:10 3ce993b8657d6d9deda380a93cdd6404a8c8ba1b185b2bc423703e41ae5f2543'
 const key=r=>r.provider+'.'+r.name
 const fields=(values)=>Array.isArray(values) && values.length>0 &&
   values.every(v=>typeof v==='string' && v.length>0 && !/^(?:System\.|Oracle\.ManagedDataAccess\.)/.test(v))
@@ -75,6 +75,14 @@ function matches(row,r,spec) {
   if (spec.expected && (!same(spec.expected,a) || !same(spec.expected,b))) return false
   if (key(row)==='Oracle.prediction_cost' && !(a.length===1 && Number(a[0])>=0 && Number(a[0])<=1)) return false
   switch (spec.check) {
+    case 'build': return row.provider==='Sqlite' && r.enabled===true && same(a,b)
+    case 'shard':
+      return key(row)==='Oracle.shard_chunk_id' && same(a,b) && fields(r.chunkMap) &&
+        same(a,r.chunkMap) && new Set(a).size>=2 && a.every(id=>/^[1-9][0-9]*$/.test(id))
+    case 'parents':
+      // HIER_HAS_CHILDREN is a condition in a calculated measure.
+      // Both leaves must return zero and the parent must return their total.
+      return key(row)==='Oracle.hier_has_children' && same(a,b) && same(a,['0','0','21'])
     case 'tokenizer':
       return key(row)==='Sqlite.fts3_tokenizer' && same(a,b) && a.length===1 && /^[0-9A-F]{64}$/.test(a[0])
     case 'migration':
@@ -125,7 +133,7 @@ function matches(row,r,spec) {
       if (row.name.endsWith('_reason') && !same(a,['4'])) return false
       if (!row.name.includes('_rewrite_') && !a.includes('public.replay_event_target')) return false
       break
-    case 'rank': case 'pattern': case 'view': case 'measure': case 'record': case 'model': case 'seed': case 'activity': case 'partition': case 'dst': case undefined: break
+    case 'rank': case 'pattern': case 'view': case 'measure': case 'record': case 'model': case 'seed': case 'activity': case 'partition': case 'dst': case 'upgrade': case undefined: break
     default: assert.fail('Unknown check '+spec.check)
   }
   // Sets have no guaranteed iteration order. Preserve multiplicity and compare
@@ -137,7 +145,7 @@ export function verifyValues(row,r,spec) {
   const id=key(row)
   assert.equal(row.scope,'Conditional',id)
   assert.equal(key(r),id)
-  assert.equal(r.version,spec.check==='dst'?'23.26.0.0.0':row.version,id)
+  assert.equal(r.version,['dst','upgrade'].includes(spec.check)?'23.26.0.0.0':row.version,id)
   let input=spec.input??fixtures[row.provider][row.name].Sql
   if (spec.check==='partition') {
     const number=r.input.match(/,([1-9][0-9]*)\) FROM dual$/)?.[1]
@@ -147,6 +155,12 @@ export function verifyValues(row,r,spec) {
   assert.equal(r.input,input,id)
   assert.equal(r.control,spec.control??input,id)
   assert(projects(row,r.input) && projects(row,r.control),id)
+  if (spec.check==='build') {
+    assert.equal(r.profile,'bundled',id)
+    assert.equal(r.source,sqliteSource,id)
+    assert.equal(r.sql,spec.compiled,id)
+    assert.equal(r.sql,r.executedSql,id)
+  }
   if (r.error) return 'ExecutionFailed'
   assert(r.sql && r.sql===r.executedSql && projects(row,r.sql),id)
   if (spec.compiled) assert.equal(r.sql,spec.compiled,id)
@@ -159,19 +173,13 @@ export function applyValues(scope,observations) {
   const pending=new Map(scope.rows.filter(row=>row.scope==='Conditional' && !row.verified)
     .map(row=>[key(row),row]))
   const expected=new Set()
-  for (const [provider,table] of Object.entries(gaps))
-    for (const [name,reason] of Object.entries(table)) {
-      const id=provider+'.'+name
-      assert(pending.has(id) && reason && !specs[provider]?.[name],id)
-      pending.get(id).blocker=reason
-    }
   for (const [provider,table] of Object.entries(specs))
     for (const name of Object.keys(table)) {
       const id=provider+'.'+name
       assert(pending.has(id),id)
       expected.add(id)
     }
-  for (const [id,row] of pending) assert(row.blocker || expected.has(id),'Unreviewed case '+id)
+  for (const id of pending.keys()) assert(expected.has(id),'Unreviewed case '+id)
   for (const r of observations) {
     const id=key(r)
     assert(expected.delete(id),'Duplicate, excluded or unknown value case '+id)
@@ -179,7 +187,7 @@ export function applyValues(scope,observations) {
     const spec=specs[r.provider][r.name]
     const result=verifyValues(row,r,spec)
     row.previousResult=row.result
-    if (spec.check==='dst') {
+    if (['dst','upgrade'].includes(spec.check)) {
       row.primaryVersion=row.version
       row.version=r.version
     }
@@ -203,13 +211,14 @@ export function applyValues(scope,observations) {
 // This evidence belongs only to a build with both opt-in features. It is
 // deliberately independent of applyValues and cannot credit the bundled DB.
 export function checkSqliteOptions(rows) {
-  const source='2025-07-17 13:25:10 3ce993b8657d6d9deda380a93cdd6404a8c8ba1b185b2bc423703e41ae5f2543'
   const results={soundex:['R163','A226'],sqlite_offset:['8183','8170']}
   assert.deepEqual(rows.map(r=>r.name).sort(),Object.keys(results))
   for (const r of rows) {
     assert.equal(r.provider,'Sqlite')
     assert.equal(r.version,'3.50.3')
-    assert.equal(r.source,source)
+    assert.equal(r.source,sqliteSource)
+    assert.equal(r.profile,'options')
+    assert.equal(r.enabled,true)
     const fn=r.name.toUpperCase()
     assert.equal(r.input,'SELECT '+fn+'(v) FROM samples ORDER BY k')
     assert.equal(r.sql,'SELECT '+fn+'("v") FROM "samples" ORDER BY "k" ASC')

@@ -208,7 +208,9 @@ for (const r of checkSqliteOptions(read("artifacts/ci-live/live-Sqlite/Sqlite.bu
   supplemental("Sqlite",r.name,"sqlite3503WithBuildOptions",r)
 const save=(name,value)=>writeFileSync(out+name+'.json',JSON.stringify(value,null,2)+'\n')
 const observations=providers.flatMap(p=>read('artifacts/ci-live/live-'+p+'/'+p+'.values.jsonl'))
+observations.push(...read('artifacts/ci-live/live-Sqlite/Sqlite.bundled-values.jsonl'))
 observations.push(...read('artifacts/ci-live/live-Oracle/Oracle.dst-values.jsonl'))
+observations.push(...read('artifacts/ci-live/live-Oracle/Oracle.upgrade-values.jsonl'))
 observations.push(...read('artifacts/ci-live/live-Oracle/Oracle.identity-values.jsonl'))
 const conditional=applyValues(scope,observations)
 // The fixed denominator is the unresolved set from 3dd5fb6. Show a

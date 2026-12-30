@@ -114,6 +114,7 @@ module internal RenderLeaves =
                 + pattern.Measure.FunctionName + "(" + argument + ") AS " + part pattern.Output
                 + " ALL ROWS PER MATCH PATTERN (" + variables + ") DEFINE " + variable
                 + " AS " + part pattern.Column + " > " + ctx.Bind(box pattern.Threshold) + ")"
+            | OracleQueryTail _ -> invalidDocument ctx "Expected a query block around this Oracle clause."
             | FactRows -> doc ctx " FACT ROWS"
             | AnalyticView _ -> invalidDocument ctx "Analytic views require a named source."
             | TableSample(method, amount, seed) ->
@@ -159,6 +160,9 @@ module internal RenderLeaves =
                     | MemberMetric.HIER_COUNT -> "HIER_MEMBER_SET(CURRENT MEMBER)"
                     | _ -> "CURRENT MEMBER"
                 name + "(" + memberExpr + " WITHIN HIERARCHY " + h + ")"
+            | ParentMeasure(measure, leaf) ->
+                "CASE WHEN HIER_HAS_CHILDREN(CURRENT MEMBER WITHIN HIERARCHY " + h
+                + ") THEN " + part measure + " ELSE " + leaf.ToString(Globalization.CultureInfo.InvariantCulture) + " END"
             | ShareOfParent value -> name + "(" + part value + " HIERARCHY " + h + " PARENT)"
             | AverageRankDescending value ->
                 name + "() OVER (HIERARCHY " + h + " ORDER BY " + part value + " DESC)"
@@ -322,7 +326,7 @@ module internal RenderLeaves =
         let number (n: int64) = n.ToString(Globalization.CultureInfo.InvariantCulture)
         match clause with
         | QualifyRowNumber(order, position) ->
-            " QUALIFY ROW_NUMBER() OVER (ORDER BY " + part order + ") = " + bind position
+            " QUALIFY ROW_NUMBER() OVER (ORDER BY " + renderIdentifier ctx order + ") = " + bind position
         | HierarchyPath(root, value, prior, parent) ->
             " START WITH " + part root + " = " + bind value + " CONNECT BY PRIOR " + part prior + " = " + part parent
         | CellModel(dimension, measure, index, rule) ->

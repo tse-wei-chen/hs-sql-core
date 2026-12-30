@@ -631,7 +631,6 @@ module internal RewriteCapabilityValidation =
             | null -> ()
             | message -> raise (SqlCompilationException(message))
         let onSelect (select: Select) =
-            select.OracleClause |> Option.iter (fun clause -> oracleClause clause.FunctionName)
             if provider = SqlAgentToolType.Oracle then checkVectorProjection select
             if select.Ctes |> List.exists (fun cte -> cte.RecursiveScope) then
                 if not (SqlRecursiveCteCapabilityRules.SupportsWithRecursiveSyntax(provider)) then
@@ -673,6 +672,9 @@ module internal RewriteCapabilityValidation =
                             InventoryCalls.targetError provider pattern.Measure.FunctionName targetProfile
                         else "Row pattern measures require the Oracle 23.26 profile."
                     | AnalyticView(measure, _) -> InventoryCalls.analyticError provider measure.FunctionName targetProfile
+                    | OracleQueryTail clause ->
+                        oracleClause clause.FunctionName
+                        null
                     | FactRows -> InventoryCalls.analyticError provider "AV_AGGREGATE" targetProfile
                     | TableSample _ -> SqlTableClauseRules.sampleError provider targetProfile
                     | Pivot _ | Unpivot _ -> SqlTableClauseRules.rotationError provider targetProfile

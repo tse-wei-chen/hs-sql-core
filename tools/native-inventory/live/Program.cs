@@ -16,7 +16,12 @@ using Oracle.ManagedDataAccess.Client;
 var provider = args.Single();
 if (provider == "--sqlite-build-values")
 {
-    await ValueReplay.SqliteBuild();
+    await ValueReplay.SqliteBuild(bundled:false);
+    return;
+}
+if (provider == "--oracle-upgrade-values")
+{
+    await ValueReplay.UpgradeWindow();
     return;
 }
 if (provider == "--check-values")

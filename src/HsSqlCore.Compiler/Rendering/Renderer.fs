@@ -1000,6 +1000,11 @@ module internal RewriteRenderer =
             match args with
             | [model; x; y] ->
                 name + "(" + column model + " USING " + column x + ", " + column y + ")"
+            | [model; x; y; marker] when name = "PREDICTION_COST" ->
+                match Expr.unspan marker with
+                | Literal(ScalarValue.Text "COST MODEL") ->
+                    "PREDICTION_COST(" + column model + " COST MODEL USING " + column x + ", " + column y + ")"
+                | _ -> fail "Invalid prediction cost matrix."
             | [model; x; y; bound] when name = "PREDICTION_BOUNDS" ->
                 match Expr.unspan bound with
                 | Literal(ScalarValue.Text (("LOWER" | "UPPER") as field)) ->
@@ -1745,7 +1750,13 @@ module internal RewriteRenderer =
         sql.Append(distinctSql).Append(projection) |> ignore
         select.From
         |> Option.iter (fun source ->
-            sql.Append(" FROM ").Append(renderSource ctx source) |> ignore)
+            // Unwrap only at the SELECT boundary. The query clause is
+            // rendered after JOIN, WHERE, GROUP BY and HAVING below.
+            let input =
+                match source with
+                | ModifiedTable(input, { Clause = OracleQueryTail _ }) -> input
+                | _ -> source
+            sql.Append(" FROM ").Append(renderSource ctx input) |> ignore)
         if select.From.IsNone then
             match ctx.Provider with
             | Oracle -> sql.Append(" FROM DUAL") |> ignore

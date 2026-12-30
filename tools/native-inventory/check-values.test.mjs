@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {fixtures,readScope} from './check-scope.mjs'
-import {applyValues,checkSqliteOptions,gaps,projects,specs,verifyValues} from './check-values.mjs'
+import {applyValues,checkSqliteOptions,projects,specs,verifyValues} from './check-values.mjs'
 
 const all=readScope()
 const keys=table=>Object.entries(table).flatMap(([p,cases])=>Object.keys(cases).map(n=>p+'.'+n))
@@ -12,7 +12,7 @@ const check=overrides=>verifyValues(row,{...result,...overrides},specs.Postgres.
 
 test('review covers 328 conditional cases once and excludes implementation names',()=>{
   const inventory=new Set(all.filter(r=>r.scope==='Conditional').map(r=>r.provider+'.'+r.name))
-  const reviewed=[...keys(specs),...keys(gaps)]
+  const reviewed=keys(specs)
   assert.equal(reviewed.length,328)
   for (const id of reviewed) assert(inventory.delete(id),id)
   assert.equal(inventory.size,48)
@@ -21,8 +21,9 @@ test('review covers 328 conditional cases once and excludes implementation names
       const sql=spec.input??fixtures[provider][name].Sql
       for (const text of [sql,spec.control??sql]) assert(projects({provider,name},text),provider+'.'+name)
     }
-  for (const name of ['shard_chunk_id','ora_dst_convert']) assert(gaps.Oracle[name])
-  assert(gaps.Sqlite.soundex && gaps.Sqlite.sqlite_offset)
+  assert.equal(specs.Oracle.shard_chunk_id.check,'shard')
+  assert.equal(specs.Oracle.ora_dst_convert.check,'upgrade')
+  for (const name of ['soundex','sqlite_offset']) assert.equal(specs.Sqlite[name].check,'build')
 })
 
 test('actual and independent results must agree with each pinned value',()=>{
@@ -55,10 +56,10 @@ test('a row count, a wrapper, a rewritten measure or a different projected colum
 
 test('missing, repeated and out-of-scope probes cannot disappear from a green report',()=>{
   const scope=()=>({rows:all.map(r=>({...r,version:row.version,
-    verified:!specs[r.provider]?.[r.name]&&!gaps[r.provider]?.[r.name]}))})
+    verified:!specs[r.provider]?.[r.name]}))})
   assert.throws(()=>applyValues(scope(),[]),/Missing value probes/)
   assert.throws(()=>applyValues(scope(),[result,result]),/Duplicate/)
-  for (const name of ['sys_op_rankm','shard_chunk_id','json_value'])
+  for (const name of ['sys_op_rankm','shard_chunk_id_all_ru','json_value'])
     assert.throws(()=>applyValues(scope(),[{provider:'Oracle',name}]),/excluded/)
   assert.throws(()=>applyValues(scope(),[{...result,actual:[]}]),/Postgres.unnest/)
 })
@@ -84,8 +85,8 @@ test('reviewed native clauses require the entire compiled command and fixture va
       assert(projects(row,sql),name)
       assert(!projects(row,sql.replace(name.toUpperCase(),'OTHER')),name)
       assert(!projects(row,sql.replace('SELECT ','SELECT 1, ')),name)
-      if (!spec.expected) continue
-      const record={...row,input:spec.input,control:spec.control??spec.input,sql,executedSql:sql,
+      if (!spec.expected || spec.check==='build') continue
+      const record={...row,version:spec.check==='upgrade'?'23.26.0.0.0':row.version,input:spec.input,control:spec.control??spec.input,sql,executedSql:sql,
         actual:spec.expected,reference:spec.expected}
       assert.equal(verifyValues(row,record,spec),'NativeValue',name)
       assert.equal(verifyValues(row,{...record,actual:['wrong'],reference:['wrong']},spec),'ValueMismatch',name)
@@ -121,13 +122,56 @@ test('same-source SQLite build evidence cannot replace missing bundled calls',()
     const fn=name.toUpperCase()
     const sql='SELECT '+fn+'("v") FROM "samples" ORDER BY "k" ASC'
     const actual=name==='soundex'?['R163','A226']:['8183','8170']
-    assert(gaps.Sqlite[name] && !specs.Sqlite[name])
-    return {provider:'Sqlite',version:'3.50.3',name,input:'SELECT '+fn+'(v) FROM samples ORDER BY k',
+    return {provider:'Sqlite',version:'3.50.3',profile:'options',enabled:true,name,input:'SELECT '+fn+'(v) FROM samples ORDER BY k',
       source:'2025-07-17 13:25:10 3ce993b8657d6d9deda380a93cdd6404a8c8ba1b185b2bc423703e41ae5f2543',
       actual,reference:actual,sql,executedSql:sql}
   })
   assert.equal(checkSqliteOptions(rows),rows)
+  for (const r of rows) {
+    const row={...r,scope:'Conditional'},spec=specs.Sqlite[r.name]
+    const run=patch=>verifyValues(row,{...r,control:r.input,...patch},spec)
+    assert.throws(()=>run({}))
+    assert.throws(()=>checkSqliteOptions(rows.map(x=>({...x,profile:'bundled'}))))
+    assert.equal(run({profile:'bundled',enabled:false,error:'no such function'}),'ExecutionFailed')
+    assert.equal(run({profile:'bundled',enabled:false}),'ValueMismatch')
+    assert.equal(run({profile:'bundled',actual:['0','0'],reference:['0','0']}),'ValueMismatch')
+  }
   for (const patch of [{actual:['1','1']},{executedSql:'SELECT 1'},{source:'other'},{version:'3.46.0'}])
     assert.throws(()=>checkSqliteOptions([rows[0],{...rows[1],...patch}]))
   assert.throws(()=>checkSqliteOptions([rows[0],rows[0]]))
+})
+
+test('only the dedicated DST instance can prove the converted timestamp',()=>{
+  const row={provider:'Oracle',name:'ora_dst_convert',scope:'Conditional',version:'23.26.3.0.0'}
+  const spec=specs.Oracle.ora_dst_convert
+  const record={...row,input:spec.input,control:spec.input,sql:spec.compiled,executedSql:spec.compiled,
+    actual:spec.expected,reference:spec.expected}
+  assert.throws(()=>verifyValues(row,record,spec))
+  const run=changes=>verifyValues(row,{...record,version:'23.26.0.0.0',...changes},spec)
+  assert.equal(run({}),'NativeValue')
+  assert.equal(run({error:'No active time zone upgrade window'}),'ExecutionFailed')
+  assert.equal(run({actual:['2024-01-03 12:34:56 +01:00']}),'ValueMismatch')
+})
+
+test('statement vectors must repeat across rows and change across executions',()=>{
+  const name='vector_random',spec=specs.Oracle[name]
+  const row={provider:'Oracle',name,scope:'Conditional',version:'test'}
+  const reference=Array(4).fill('[1,2,3]')
+  const run=actual=>verifyValues(row,{...row,input:spec.input,control:spec.input,sql:spec.compiled,
+    executedSql:spec.compiled,actual,reference},spec)
+  assert.equal(run(reference),'ValueMismatch')
+  assert.equal(run(['[2,3,4]',...reference.slice(1)]),'ValueMismatch')
+  assert.equal(run(Array(4).fill('[2,3,4]')),'NativeValue')
+})
+
+test('shard IDs need two distinct chunks and the independent key mapping',()=>{
+  const name='shard_chunk_id',spec=specs.Oracle[name]
+  const row={provider:'Oracle',name,scope:'Conditional',version:'test'}
+  const run=(chunkMap,actual=['12','31'])=>verifyValues(row,{...row,input:spec.input,
+    control:spec.input,sql:spec.compiled,executedSql:spec.compiled,actual,reference:actual,chunkMap},spec)
+  assert.equal(run(['12','31']),'NativeValue')
+  assert.equal(run(['31','12']),'ValueMismatch')
+  assert.equal(run(undefined),'ValueMismatch')
+  for (const values of [['0','31'],['12','12'],['12.5','31']])
+    assert.equal(run(values,values),'ValueMismatch')
 })

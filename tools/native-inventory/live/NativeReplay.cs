@@ -578,6 +578,7 @@ internal static class NativeReplay
         }
         if (provider=="Sqlite")
         {
+            await ValueReplay.SqliteBuild(bundled:true);
             await Setup("CREATE VIRTUAL TABLE replay_match USING fts5(body); INSERT INTO replay_match VALUES('blue sky'),('green'),('deep blue'),('blueberry')");
             await Setup("CREATE VIRTUAL TABLE localized USING fts5(body,locale=1); INSERT INTO localized VALUES(fts5_locale('en_US','hello world'))");
         }

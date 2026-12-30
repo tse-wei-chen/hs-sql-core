@@ -185,14 +185,32 @@ module internal TableModifiers =
             let part = identifierPart cursor
             let key (p: IdentifierPart) = if p.WasQuoted then p.Value else p.Value.ToUpperInvariant()
             if key hierarchy <> key part then fail token "Unknown analytic view hierarchy"
+        // HIER_HAS_CHILDREN is a condition. It cannot be selected as a
+        // standalone analytic measure, even on a SQL BOOLEAN release.
+        let conditional = accept "CASE" cursor
+        if conditional then expect "WHEN" cursor
         let functionToken = cursor.Take()
         let name =
             match functionToken.Kind with
             | Identifier(raw, false) | Keyword raw -> raw.ToUpperInvariant()
             | _ -> fail functionToken "Expected a native analytic measure"
+        if conditional <> (name = "HIER_HAS_CHILDREN") then fail functionToken "Expected a hierarchy condition in CASE WHEN"
         left ()
         let calculation =
             match name with
+            | "HIER_HAS_CHILDREN" ->
+                words ["CURRENT"; "MEMBER"; "WITHIN"]
+                sameHierarchy ()
+                right ()
+                expect "THEN" cursor
+                let measure = identifierPart cursor
+                expect "ELSE" cursor
+                let leaf =
+                    match cursor.Take().Kind with
+                    | IntegerLiteral n -> n
+                    | _ -> fail functionToken "Expected a numeric leaf value"
+                expect "END" cursor
+                ParentMeasure(measure, leaf)
             | "AVERAGE_RANK" ->
                 right ()
                 expect "OVER" cursor
@@ -224,7 +242,6 @@ module internal TableModifiers =
                     match name with
                     | "HIER_CAPTION" -> MemberMetric.HIER_CAPTION
                     | "HIER_CHILD_COUNT" -> MemberMetric.HIER_CHILD_COUNT
-                    | "HIER_HAS_CHILDREN" -> MemberMetric.HIER_HAS_CHILDREN
                     | "HIER_COUNT" -> MemberMetric.HIER_COUNT
                     | "HIER_DEPTH" -> MemberMetric.HIER_DEPTH
                     | "HIER_DESCRIPTION" -> MemberMetric.HIER_DESCRIPTION
@@ -244,7 +261,8 @@ module internal TableModifiers =
                 expect "WITHIN" cursor
                 sameHierarchy ()
                 CurrentMember metric
-        for _ in 1..4 do right ()
+        if not conditional then right ()
+        for _ in 1..3 do right ()
         // The hierarchy is the visible qualifier for its level attributes.
         modified cursor token input (AnalyticView(calculation, output)) (Some hierarchy)
 
@@ -451,7 +469,7 @@ module internal TableModifiers =
 
     // Parse query clauses only after the rest of the SELECT block. MODEL
     // references must resolve to the declared dimension, measure and cell.
-    let queryClause (cursor: Cursor) =
+    let private queryClause (cursor: Cursor) =
         if not (startsClause cursor) then None
         else
             cursor.TableModifierToken <- ValueSome cursor.Current
@@ -467,7 +485,7 @@ module internal TableModifiers =
                 keyword "OVER"
                 symbol '('
                 words ["ORDER"; "BY"]
-                let order = part ()
+                let order = identifier cursor
                 symbol ')'
                 expectOperator "=" cursor
                 Some(QualifyRowNumber(order, positive cursor (int64 Int32.MaxValue)))
@@ -541,6 +559,13 @@ module internal TableModifiers =
                         index, rule
                 symbol ')'
                 Some(CellModel(dimension, measure, index, rule))
+
+    let withQueryClause (cursor: Cursor) source =
+        let token = cursor.Current
+        match queryClause cursor, source with
+        | None, _ -> source
+        | Some clause, Some input -> Some(modified cursor token input (OracleQueryTail clause) None)
+        | Some _, None -> fail token "Oracle query clauses require a FROM source"
 
     let named (cursor: Cursor) =
         if cursor.Dialect = SourceDialect.PostgreSql && isSymbol '(' (cursor.Peek 1)

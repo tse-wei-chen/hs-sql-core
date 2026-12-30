@@ -309,9 +309,10 @@ module internal InventoryCalls =
     let modelCounts = function
         | "CLUSTER_DETAILS" | "CLUSTER_DISTANCE" | "CLUSTER_ID" | "CLUSTER_PROBABILITY"
         | "CLUSTER_SET" | "FEATURE_DETAILS" | "FEATURE_ID" | "FEATURE_SET" | "FEATURE_VALUE"
-        | "PREDICTION" | "PREDICTION_PROBABILITY" | "PREDICTION_COST" | "PREDICTION_DETAILS"
-        | "PREDICTION_BOUNDS" -> [3; 4]
+        | "PREDICTION" | "PREDICTION_PROBABILITY" | "PREDICTION_DETAILS"
         | "PREDICTION_SET" | "ORA_DM_PARTITION_NAME" | "VECTOR_EMBEDDING" -> [3]
+        | "PREDICTION_BOUNDS" -> [3; 4]
+        | "PREDICTION_COST" -> [4]
         | "FEATURE_COMPARE" -> [5]
         | _ -> []
 

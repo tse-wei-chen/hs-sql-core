@@ -876,6 +876,8 @@ module internal RewriteParser =
             if acceptSymbol ')' cursor then oracleCall []
             else
                 let model = parseExpression cursor
+                let costModel = named "PREDICTION_COST" && acceptOracleWord cursor "COST"
+                if costModel then expectOracleWord cursor "MODEL"
                 if acceptOracleWord cursor "USING" then
                     match Expr.unspan model with
                     | Column _ -> ()
@@ -892,13 +894,16 @@ module internal RewriteParser =
                             pair ()
                         else []
                     expectSymbol ')' cursor
-                    if named "PREDICTION_BOUNDS" && acceptSymbol '.' cursor then
+                    if costModel then
+                        oracleCall (model :: (first @ [Literal(ScalarValue.Text "COST MODEL")]))
+                    elif named "PREDICTION_BOUNDS" && acceptSymbol '.' cursor then
                         let bound =
                             if acceptOracleWord cursor "LOWER" then "LOWER"
                             elif acceptOracleWord cursor "UPPER" then "UPPER"
                             else fail cursor.Current "Expected LOWER or UPPER"
                         oracleCall (model :: (first @ [Literal(ScalarValue.Text bound)]))
                     else oracleCall (model :: (first @ second))
+                elif costModel then fail cursor.Current "COST MODEL requires USING"
                 else
                     // Preserve the original zero-, one- and two-operand diagnostics.
                     let rest = if acceptSymbol ',' cursor then [parseExpression cursor] else []
@@ -1889,12 +1894,11 @@ module internal RewriteParser =
                 { Ctes = ctes
                   DistinctMode = distinctMode
                   ProjectionItems = projection |> Seq.toList |> NonEmpty.ofList "projection"
-                  From = from
+                  From = TableModifiers.withQueryClause cursor from
                   Joins = joins
                   Where = where
                   GroupBy = groupBy |> Seq.toList
                   Having = having
-                  OracleClause = TableModifiers.queryClause cursor
                   Span = parsedSpan start cursor }
             select, top
 
