@@ -141,4 +141,23 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
         Assert.Throws<SqlCompilationException>(() => Compile(
             $"SELECT COUNT(*) OVER (ORDER BY score {frame}) AS result_value FROM items",
             SqlAgentToolType.MsSqlServer));
+
+    [Fact]
+    public void FullNumericJoinUsesBagUnionAndNullAntiMatch()
+    {
+        var command = Compile("SELECT a.id AS left_id, b.id AS right_id FROM items a FULL OUTER JOIN items b ON a.score = b.score",
+            SqlAgentToolType.MySQL);
+        Assert.Contains("LEFT JOIN", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("RIGHT JOIN", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("UNION ALL", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("IS NULL", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("a.label = b.label")]
+    [InlineData("a.score > b.score")]
+    public void UnprovedFullJoinRemainsRejected(string predicate) =>
+        Assert.Throws<SqlCompilationException>(() => Compile(
+            $"SELECT a.id AS left_id, b.id AS right_id FROM items a FULL OUTER JOIN items b ON {predicate}",
+            SqlAgentToolType.MySQL));
 }

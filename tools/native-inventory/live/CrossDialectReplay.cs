@@ -142,6 +142,8 @@ internal static class CrossDialectReplay
                 "Oracle" => new(dialect, new Version(26, 0)),
                 _ => null
             };
+        if (fixture.capability == "join.full" && provider == "Sqlite")
+            return new(dialect, new Version(3, 39));
         if (fixture.capability is "window.groups" or "window.exclude")
             return provider switch
             {
@@ -190,11 +192,11 @@ internal static class CrossDialectReplay
         var valid = provider switch
         {
             "Firebird" => version >= new Version(4, 0),
-            "Sqlite" => version >= new Version(3, 30),
+            "Sqlite" => version >= new Version(3, 39),
             "Oracle" => version.Major == 23 && version.Minor >= 26 || version.Major >= 26,
             _ => false
         };
-        if (!valid) throw new InvalidDataException($"Runtime {provider} {raw} does not satisfy the FILTER profile.");
+        if (!valid) throw new InvalidDataException($"Runtime {provider} {raw} does not satisfy the candidate runtime profiles.");
     }
 
     // Snapshot identifiers are exact physical catalog names, not the raw unquoted SQL spelling.

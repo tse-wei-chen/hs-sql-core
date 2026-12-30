@@ -1432,6 +1432,60 @@ module internal RewriteStages =
             | _ -> document
         | _ -> document
 
+    // A full numeric equijoin on two visible table aliases is the bag
+    // union of its left join and the unmatched rows from its right join.
+    // Equality is null-rejecting, so the left key is NULL for precisely
+    // the unmatched right rows in that second branch. UNION ALL is vital.
+    let private lowerFullJoinRoot source target (schema: SqlSchemaSnapshot | null) (document: Document) =
+        match document.Statement, schema with
+        | QueryStatement query, proof when target = SqlAgentToolType.MySQL && source <> target
+                                             && not (isNull proof) && (nonNull proof).Provider = source
+                                             && query.SetOperations.IsEmpty && query.Head.Ctes.IsEmpty
+                                             && query.Head.Where.IsNone && query.Head.GroupBy.IsEmpty && query.Head.Having.IsNone
+                                             && query.Head.DistinctMode = SelectDistinct.AllRows
+                                             && query.OrderBy.IsEmpty && query.Limit.IsNone && query.Offset.IsNone
+                                             && query.FetchPercent.IsNone && not query.FetchWithTies ->
+            match query.Head.From, query.Head.Joins with
+            | Some(NamedTable(leftTable,Some leftAlias)), [OnJoin(OnJoinKind.Full,(NamedTable(rightTable,Some rightAlias) as right),on)] ->
+                let name (part: IdentifierPart) =
+                    if part.WasQuoted || part.PreserveSpelling then part.Value
+                    elif source = SqlAgentToolType.Oracle || source = SqlAgentToolType.Firebird then part.Value.ToUpperInvariant()
+                    elif source = SqlAgentToolType.Postgres then part.Value.ToLowerInvariant()
+                    else part.Value
+                let findTable id =
+                    let key = Identifier.parts id |> List.map name |> String.concat "."
+                    (nonNull proof).Tables |> Seq.tryFind (fun t -> t.Name = key)
+                match findTable leftTable, findTable rightTable with
+                | Some left, Some rightColumns when name leftAlias <> name rightAlias ->
+                    let belongs alias (table: SqlSchemaTable) expr =
+                        match Expr.unspan expr with
+                        | BoundColumn(id,LocalRowSource) ->
+                            match Identifier.parts id with
+                            | [qualifier; column] when name qualifier = name alias ->
+                                table.TypedColumns |> Seq.exists (fun c -> c.Name = name column && c.Kind = SqlSchemaValueKind.Numeric)
+                            | _ -> false
+                        | _ -> false
+                    let leftKey = belongs leftAlias left
+                    let rightKey = belongs rightAlias rightColumns
+                    let projected =
+                        query.Head.Projection |> List.forall (fun item ->
+                            item.Alias.IsSome && (leftKey item.Expression || rightKey item.Expression))
+                    match Expr.unspan on with
+                    | Binary(BinaryOperator.Equal,l,r) when projected && ((leftKey l && rightKey r) || (leftKey r && rightKey l)) ->
+                        let marker = if leftKey l then l else r
+                        let head = { query.Head with Joins = [OnJoin(OnJoinKind.Left,right,on)] }
+                        let unmatched =
+                            { query with
+                                Head =
+                                    { query.Head with
+                                        Joins = [OnJoin(OnJoinKind.Right,right,on)]
+                                        Where = Some(IsNull(marker,false)) } }
+                        { document with Statement = QueryStatement { query with Head = head; SetOperations = [{ Operator = SetOperator.UnionAll; Query = unmatched }] } }
+                    | _ -> document
+                | _ -> document
+            | _ -> document
+        | _ -> document
+
     // Peer-aligned GROUPS boundaries without offsets denote the same rows as
     // RANGE. EXCLUDE NO OTHERS is the default, and excluding the current row
     // from a complete ROWS partition reduces COUNT(*) by exactly one.
@@ -1602,6 +1656,7 @@ module internal RewriteStages =
                         |> lowerBooleanProjection source target schemaSnapshot
                         |> lowerNamedJoinRoot source target schemaSnapshot
                         |> lowerNthValueRoot source target schemaSnapshot
+                        |> lowerFullJoinRoot source target schemaSnapshot
                         |> (if allowCardinalityLowering then lowerFetchRoot source target schemaSnapshot else id)))
             bound
 
