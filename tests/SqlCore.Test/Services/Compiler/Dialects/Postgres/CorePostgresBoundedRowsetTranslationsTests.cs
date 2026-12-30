@@ -118,4 +118,27 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
         Assert.Throws<SqlCompilationException>(() => Compile(
             $"SELECT id, grp, score, NTH_VALUE(score,2) OVER (PARTITION BY grp {window}) AS result_value FROM items",
             SqlAgentToolType.MsSqlServer));
+
+    [Theory]
+    [InlineData("GROUPS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW", "RANGE")]
+    [InlineData("GROUPS BETWEEN CURRENT ROW AND CURRENT ROW", "RANGE")]
+    [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW", " - ")]
+    [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE NO OTHERS", "ROWS")]
+    public void ProvenCountPeerFrameLowers(string frame, string targetFragment)
+    {
+        var command = Compile($"SELECT id, COUNT(*) OVER (ORDER BY score NULLS LAST {frame}) AS result_value FROM items",
+            SqlAgentToolType.MsSqlServer);
+        Assert.Contains(targetFragment, command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("GROUPS", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("EXCLUDE", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW")]
+    [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE CURRENT ROW")]
+    [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE TIES")]
+    public void UnprovedPeerFrameRemainsRejected(string frame) =>
+        Assert.Throws<SqlCompilationException>(() => Compile(
+            $"SELECT COUNT(*) OVER (ORDER BY score {frame}) AS result_value FROM items",
+            SqlAgentToolType.MsSqlServer));
 }

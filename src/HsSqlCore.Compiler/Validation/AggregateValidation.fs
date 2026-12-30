@@ -184,7 +184,7 @@ module internal AggregateValidation =
                      + "+; declared version is " + string declared + ".")
             | _ -> None
 
-    let private validateAggregateWalk allowRootFetchLowering enforceSource source sourceProfile target targetProfile root =
+    let private validateAggregateWalk allowRootFetchLowering (provedPeerFrames: HashSet<WindowSpec>) enforceSource source sourceProfile target targetProfile root =
         let pending = ResizeArray<AggregateFrame>()
         let inline push frame = pending.Add frame
         let pushExprs (values: Expr list) =
@@ -274,16 +274,18 @@ module internal AggregateValidation =
                     | Some frame ->
                         let prove capability =
                             let oracleNative = source = SqlAgentToolType.Oracle || target = SqlAgentToolType.Oracle
-                            if oracleNative && source <> target then
+                            let lowered = provedPeerFrames.Contains window
+                            if oracleNative && source <> target && not lowered then
                                 raise (SqlCompilationException(
                                     "SQL capability '" + capability + "' is native-only when Oracle participates."))
-                            if enforceSource || oracleNative then
+                            if enforceSource || oracleNative || lowered then
                                 match peerFrameVersionError capability "source" source sourceProfile with
                                 | Some message -> raise (SqlCompilationException(message))
                                 | None -> ()
-                            match peerFrameVersionError capability "target" target targetProfile with
-                            | Some message -> raise (SqlCompilationException(message))
-                            | None -> ()
+                            if not lowered then
+                                match peerFrameVersionError capability "target" target targetProfile with
+                                | Some message -> raise (SqlCompilationException(message))
+                                | None -> ()
                         // A CLR/structured statement cannot bypass the source grammar
                         // simply by selecting a target which supports numeric RANGE.
                         // Structured CLR statements must satisfy this source
@@ -506,15 +508,15 @@ module internal AggregateValidation =
                 push (AggregateSelect query.Head)
 
     let private validateAggregateExpr enforceSource source sourceProfile target targetProfile expression =
-        validateAggregateWalk false enforceSource source sourceProfile target targetProfile
+        validateAggregateWalk false (HashSet<WindowSpec>(HashIdentity.Reference)) enforceSource source sourceProfile target targetProfile
             (AggregateExpr expression)
 
     let private validateAggregateSource enforceSource source sourceProfile target targetProfile table =
-        validateAggregateWalk false enforceSource source sourceProfile target targetProfile
+        validateAggregateWalk false (HashSet<WindowSpec>(HashIdentity.Reference)) enforceSource source sourceProfile target targetProfile
             (AggregateSource table)
 
     let private validateAggregateQuery enforceSource source sourceProfile target targetProfile query =
-        validateAggregateWalk false enforceSource source sourceProfile target targetProfile
+        validateAggregateWalk false (HashSet<WindowSpec>(HashIdentity.Reference)) enforceSource source sourceProfile target targetProfile
             (AggregateQuery query)
 
     let private hasRichReturning items =
@@ -532,10 +534,10 @@ module internal AggregateValidation =
                 "SQL capability 'dml.returning.expression' is native-only for SQLite and remains fail-closed cross-provider because RETURNING row-source visibility and expression semantics are provider-bound. Source provider "
                 + string source + ", target provider " + string target + "."))
 
-    let validateDocument allowRootFetchLowering enforceSource source sourceProfile target targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot document =
+    let validateDocument allowRootFetchLowering provedPeerFrames enforceSource source sourceProfile target targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot document =
         match document.Statement with
         | QueryStatement query ->
-            validateAggregateWalk allowRootFetchLowering enforceSource source sourceProfile target targetProfile (AggregateQuery query)
+            validateAggregateWalk allowRootFetchLowering provedPeerFrames enforceSource source sourceProfile target targetProfile (AggregateQuery query)
         | InsertStatement insert ->
             requireNativeSqliteRichReturning source target insert.Returning
             match insert.Input with

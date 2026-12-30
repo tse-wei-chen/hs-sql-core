@@ -1432,6 +1432,97 @@ module internal RewriteStages =
             | _ -> document
         | _ -> document
 
+    // Peer-aligned GROUPS boundaries without offsets denote the same rows as
+    // RANGE. EXCLUDE NO OTHERS is the default, and excluding the current row
+    // from a complete ROWS partition reduces COUNT(*) by exactly one.
+    // Scope this proof to direct numeric partition/order keys in a single
+    // schema-attested table, and retain all native source version checks.
+    let private lowerPeerFramesRoot source target (schema: SqlSchemaSnapshot | null) (document: Document) =
+        let proved = HashSet<WindowSpec>(HashIdentity.Reference)
+        let lowered =
+            match document.Statement, schema with
+            | QueryStatement query, proof when
+                (source = SqlAgentToolType.Oracle || source = SqlAgentToolType.Postgres || source = SqlAgentToolType.Sqlite)
+                && (target = SqlAgentToolType.Firebird || target = SqlAgentToolType.MsSqlServer || target = SqlAgentToolType.MySQL)
+                && not (isNull proof) && (nonNull proof).Provider = source
+                && query.Head.Ctes.IsEmpty && query.Head.Joins.IsEmpty && query.SetOperations.IsEmpty
+                && query.Head.GroupBy.IsEmpty && query.Head.Having.IsNone ->
+                match query.Head.From with
+                | Some(NamedTable(tableId,_)) ->
+                    let name (part: IdentifierPart) =
+                        if part.WasQuoted || part.PreserveSpelling then part.Value
+                        elif source = SqlAgentToolType.Oracle then part.Value.ToUpperInvariant()
+                        elif source = SqlAgentToolType.Postgres then part.Value.ToLowerInvariant()
+                        else part.Value
+                    let tableName = Identifier.parts tableId |> List.map name |> String.concat "."
+                    match (nonNull proof).Tables |> Seq.tryFind (fun t -> t.Name = tableName) with
+                    | Some table ->
+                        let numeric expr =
+                            match Expr.unspan expr with
+                            | BoundColumn(id,LocalRowSource) ->
+                                let part = Identifier.parts id |> List.last
+                                table.TypedColumns |> Seq.exists (fun c -> c.Name = name part && c.Kind = SqlSchemaValueKind.Numeric)
+                            | _ -> false
+                        let orderFromSource order =
+                            if order.NullOrdering = NullOrdering.Default then
+                                let nullsFirst = (source = SqlAgentToolType.Postgres || source = SqlAgentToolType.Oracle) = order.Descending
+                                { order with NullOrdering = if nullsFirst then NullOrdering.NullsFirst else NullOrdering.NullsLast }
+                            else order
+                        let countStar value =
+                            match Expr.unspan value with
+                            | FunctionCall call when FunctionName.value call.Name = "COUNT"
+                                                     && not (FunctionName.requiresNativeIdentifierSemantics call.Name)
+                                                     && not call.IsDistinct && call.AggregateOrderBy.IsEmpty ->
+                                match call.Arguments with
+                                | [arg] -> match Expr.unspan arg with Wildcard None -> true | _ -> false
+                                | [] -> true
+                                | _ -> false
+                            | _ -> false
+                        let rewrite (item: SelectItem) =
+                            match Expr.unspan item.Expression with
+                            | Windowed(value,window) when item.Alias.IsSome
+                                                           && window.NullTreatment = WindowNullTreatment.DefaultNullTreatment
+                                                           && not window.OrderBy.IsEmpty
+                                                           && (window.PartitionBy |> List.forall numeric)
+                                                           && (window.OrderBy |> List.forall (fun o -> numeric o.Expression))
+                                                           && countStar value ->
+                                match window.Frame with
+                                | Some frame ->
+                                    let noExclusion =
+                                        frame.Exclusion.IsNone || frame.Exclusion = Some WindowFrameExclusion.ExcludeNoOthers
+                                    // Restrict to the three unambiguous peer-aligned extents.
+                                    let peerAligned =
+                                        match frame.Extent with
+                                        | WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding, WindowFrameBound.CurrentRow)
+                                        | WindowFrameExtent.BetweenBounds(WindowFrameBound.CurrentRow, WindowFrameBound.CurrentRow)
+                                        | WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding, WindowFrameBound.UnboundedFollowing) -> true
+                                        | _ -> false
+                                    let normalized next =
+                                        Windowed(value,{ window with Frame = Some next; OrderBy = window.OrderBy |> List.map orderFromSource })
+                                    let replacement =
+                                        if frame.Unit = WindowFrameUnit.Groups && peerAligned && noExclusion then
+                                            Some(normalized { frame with Unit = WindowFrameUnit.Range; Exclusion = None })
+                                        elif frame.Unit = WindowFrameUnit.Rows && frame.Exclusion = Some WindowFrameExclusion.ExcludeNoOthers
+                                             && frame.Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding,WindowFrameBound.UnboundedFollowing) then
+                                            Some(normalized { frame with Exclusion = None })
+                                        elif frame.Unit = WindowFrameUnit.Rows && frame.Exclusion = Some WindowFrameExclusion.ExcludeCurrentRow
+                                             && frame.Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding,WindowFrameBound.UnboundedFollowing) then
+                                            Some(Binary(BinaryOperator.Subtract,normalized { frame with Exclusion = None },Literal(ScalarValue.Integer 1L)))
+                                        else None
+                                    match replacement with
+                                    | Some expr -> proved.Add window |> ignore; { item with Expression = expr }
+                                    | None -> item
+                                | None -> item
+                            | _ -> item
+                        let items = query.Head.Projection |> List.map rewrite
+                        if proved.Count = 0 then document
+                        else
+                            { document with Statement = QueryStatement { query with Head = { query.Head with ProjectionItems = NonEmpty.ofList "peer frame projection" items } } }
+                    | None -> document
+                | _ -> document
+            | _ -> document
+        lowered, proved
+
     let normalize bindings enforceDialectSyntax sourceDialect targetRuntime sourceRegexProof sourceOrdering mySqlPipes sourceProfile targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot allowCardinalityLowering bound =
         Transition.normalize
             (fun document ->
@@ -1444,6 +1535,7 @@ module internal RewriteStages =
 
                 let source = sourceProvider sourceDialect
                 let target = TargetRuntime.provider targetRuntime
+                let peerLowered, provedPeerFrames = lowerPeerFramesRoot source target schemaSnapshot document
 
                 withCompilationDiagnostic
                     "SQL_SEMANTIC_VALIDATION_FAILED"
@@ -1456,6 +1548,7 @@ module internal RewriteStages =
                             not (obj.ReferenceEquals(document, lowerFetchRoot source target schemaSnapshot document))
                         AggregateValidation.validateDocument
                             canLowerFetch
+                            provedPeerFrames
                             enforceDialectSyntax
                             source
                             sourceProfile
@@ -1464,7 +1557,23 @@ module internal RewriteStages =
                             liveKeyAssurance
                             sqlServerLiveProof
                             schemaSnapshot
-                            document)
+                            document
+                        // Revalidate the transformed tree with no exemptions.
+                        // This prevents a shared structured AST node elsewhere
+                        // in the query from inheriting the projection proof.
+                        if provedPeerFrames.Count > 0 then
+                            AggregateValidation.validateDocument
+                                canLowerFetch
+                                (HashSet<WindowSpec>(HashIdentity.Reference))
+                                enforceDialectSyntax
+                                source
+                                sourceProfile
+                                target
+                                targetProfile
+                                liveKeyAssurance
+                                sqlServerLiveProof
+                                schemaSnapshot
+                                peerLowered)
 
                 if enforceDialectSyntax then
                     withCompilationDiagnostic
@@ -1485,7 +1594,7 @@ module internal RewriteStages =
                     SqlDiagnosticCategory.Semantic
                     document.Span
                     (fun () ->
-                        bindExtensions bindings source target document
+                        bindExtensions bindings source target peerLowered
                         |> normalizeDocument sourceDialect targetRuntime
                         |> lowerSetAllRoot source target schemaSnapshot
                         |> lowerDistinctOnRoot source target schemaSnapshot

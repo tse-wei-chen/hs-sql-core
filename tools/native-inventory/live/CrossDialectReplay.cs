@@ -142,6 +142,13 @@ internal static class CrossDialectReplay
                 "Oracle" => new(dialect, new Version(26, 0)),
                 _ => null
             };
+        if (fixture.capability is "window.groups" or "window.exclude")
+            return provider switch
+            {
+                "Oracle" => new(dialect, new Version(26, 0)),
+                "Sqlite" => new(dialect, new Version(3, 30)),
+                _ => null
+            };
         if (fixture.capability == "select.fetch_percent" && provider == "Firebird")
             return new(dialect, new Version(4, 0));
         if (fixture.capability is "set.except_all" or "set.intersect_all" or "select.distinct_on")
