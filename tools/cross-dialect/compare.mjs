@@ -28,13 +28,15 @@ export function fixtureDirections(fixture) {
     return directions;
 }
 
-function canonical(result, ordered, dateColumns = [], timestampColumns = []) {
+function canonical(result, ordered, dateColumns = [], timestampColumns = [], booleanColumns = []) {
     assert(Number.isInteger(result.columns) && result.columns > 0);
     assert(Array.isArray(result.rows));
     assert(Array.isArray(dateColumns) && new Set(dateColumns).size===dateColumns.length
         && dateColumns.every(c=>Number.isInteger(c) && c>=0 && c<result.columns),'Invalid date result domain');
     assert(Array.isArray(timestampColumns) && new Set([...dateColumns,...timestampColumns]).size===dateColumns.length+timestampColumns.length
         && timestampColumns.every(c=>Number.isInteger(c) && c>=0 && c<result.columns),'Invalid timestamp result domain');
+    assert(Array.isArray(booleanColumns) && new Set([...dateColumns,...timestampColumns,...booleanColumns]).size===dateColumns.length+timestampColumns.length+booleanColumns.length
+        && booleanColumns.every(c=>Number.isInteger(c) && c>=0 && c<result.columns),'Invalid Boolean result domain');
     const encoded=result.rows.map(row=>{
         assert.equal(row.length,result.columns);
         for (const [column,cell] of row.entries()) {
@@ -43,6 +45,7 @@ function canonical(result, ordered, dateColumns = [], timestampColumns = []) {
             if(cell.kind!=='null') {
                 assert.equal(cell.kind==='date',dateColumns.includes(column),'Incorrect date result domain');
                 assert.equal(cell.kind==='timestamp',timestampColumns.includes(column),'Incorrect timestamp result domain');
+                if(booleanColumns.includes(column)) assert(cell.kind==='boolean' && ['true','false'].includes(cell.value),'Incorrect Boolean result domain');
             }
             if(cell.kind==='date') {
                 assert(/^\d{4}-\d{2}-\d{2}$/.test(cell.value) && !cell.value.startsWith('0000-'),'Invalid date');
@@ -88,7 +91,7 @@ export function compare(cases, observations) {
         if (obs.kind==='native') assert(['Executed','NativeError'].includes(obs.outcome));
         else assert(obs.outcome!=='NativeError');
         if (obs.outcome==='Executed') {
-            canonical(obs.result,fixture.ordered,fixture.dateColumns,fixture.timestampColumns);
+            canonical(obs.result,fixture.ordered,fixture.dateColumns,fixture.timestampColumns,fixture.booleanColumns);
             if(obs.kind==='compiled') assert(typeof obs.rendered==='string' && obs.rendered.length>0);
         }
         const k = key(obs.source,obs.target,obs.id);
@@ -113,8 +116,8 @@ export function compare(cases, observations) {
                 let status;
                 if(control.outcome!=='Executed') status='SourceNativeError';
                 else if(obs.outcome!=='Executed') status=obs.outcome;
-                else status=JSON.stringify(canonical(control.result,fixture.ordered,fixture.dateColumns,fixture.timestampColumns))===
-                    JSON.stringify(canonical(obs.result,fixture.ordered,fixture.dateColumns,fixture.timestampColumns)) ? 'Equivalent' : 'SemanticMismatch';
+                else status=JSON.stringify(canonical(control.result,fixture.ordered,fixture.dateColumns,fixture.timestampColumns,fixture.booleanColumns))===
+                    JSON.stringify(canonical(obs.result,fixture.ordered,fixture.dateColumns,fixture.timestampColumns,fixture.booleanColumns)) ? 'Equivalent' : 'SemanticMismatch';
                 add(totals,status);
                 add(byDirection[source+'->'+target]??={},status);
                 results.push({source,target,id:fixture.id,capability:fixture.capability,required:fixture.required,

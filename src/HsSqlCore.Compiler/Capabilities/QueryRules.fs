@@ -386,7 +386,7 @@ module internal SqlApplyJoinCapabilityRules =
     // Only the already-modeled SQL Server derived SELECT contract is
     // admitted for APPLY-to-LATERAL. Runtime LATERAL gates still apply.
     let CanLowerToLateral(source, target) =
-        source = SqlAgentToolType.MsSqlServer
+        (source = SqlAgentToolType.MsSqlServer || source = SqlAgentToolType.Oracle)
         && (target = SqlAgentToolType.Postgres
             || target = SqlAgentToolType.MySQL
             || target = SqlAgentToolType.Firebird)
@@ -428,7 +428,9 @@ module internal SqlLateralDerivedTableCapabilityRules =
     let FirebirdMinimumVersion = Version(4,0)
 
     let CanLowerToApply(source, target) =
-        source = SqlAgentToolType.Postgres && target = SqlAgentToolType.MsSqlServer
+        (source = SqlAgentToolType.Postgres || source = SqlAgentToolType.Firebird
+         || source = SqlAgentToolType.MySQL || source = SqlAgentToolType.Oracle)
+        && target = SqlAgentToolType.MsSqlServer
 
     /// After source/target runtime proof, emission needs only a native
     /// dialect check. Never infer a runtime version from the renderer.

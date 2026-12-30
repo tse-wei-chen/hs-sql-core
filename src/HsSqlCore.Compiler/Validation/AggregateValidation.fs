@@ -335,6 +335,7 @@ module internal AggregateValidation =
                     // shape, but provider-specific correlation, cardinality
                     // and row-source visibility do not imply translation.
                     if source <> target
+                       && not (SqlLateralDerivedTableCapabilityRules.CanLowerToApply(source, target))
                        && (source = SqlAgentToolType.MySQL
                            || target = SqlAgentToolType.MySQL
                            || source = SqlAgentToolType.Oracle
@@ -472,9 +473,12 @@ module internal AggregateValidation =
                         match SqlFetchPercentCapabilityRules.SourceValidationError(source, sourceProfile) with
                         | null -> ()
                         | message -> raise (SqlCompilationException(message))
-                    match SqlFetchPercentCapabilityRules.TargetValidationError(target, targetProfile) with
-                    | null -> ()
-                    | message -> raise (SqlCompilationException(message))
+                    // Cross-provider root lowering may remove the percentage.
+                    // Any residual target syntax is rejected after normalization.
+                    if source = target || target = SqlAgentToolType.Oracle then
+                        match SqlFetchPercentCapabilityRules.TargetValidationError(target, targetProfile) with
+                        | null -> ()
+                        | message -> raise (SqlCompilationException(message))
                 if query.FetchWithTies then
                     if query.Limit.IsNone && query.FetchPercent.IsNone then
                         raise (SqlCompilationException(
@@ -486,9 +490,12 @@ module internal AggregateValidation =
                         match SqlFetchWithTiesCapabilityRules.SourceValidationError(source, sourceProfile) with
                         | null -> ()
                         | message -> raise (SqlCompilationException(message))
-                    match SqlFetchWithTiesCapabilityRules.TargetValidationError(target, targetProfile) with
-                    | null -> ()
-                    | message -> raise (SqlCompilationException(message))
+                    // Preserve native version validation; other providers must
+                    // remove WITH TIES before the target capability boundary.
+                    if source = target || target = SqlAgentToolType.Oracle || target = SqlAgentToolType.Postgres then
+                        match SqlFetchWithTiesCapabilityRules.TargetValidationError(target, targetProfile) with
+                        | null -> ()
+                        | message -> raise (SqlCompilationException(message))
                 pushOrders query.OrderBy
                 let branches = List.toArray query.SetOperations
                 for index = branches.Length - 1 downto 0 do

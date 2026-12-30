@@ -160,6 +160,7 @@ module internal RewritePipeline =
                 (options.SqliteUpdateFromKeyAssurance |> Option.toObj)
                 (options.SqlServerCteUniqueKeyAssurance |> Option.toObj)
                 (options.SchemaSnapshot |> Option.toObj)
+                (match options.Policy.QueryRows with RewritePolicy.Unlimited -> true | _ -> false)
                 bound)
 
     let private validate options canonical =

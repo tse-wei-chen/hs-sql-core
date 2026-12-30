@@ -23,7 +23,7 @@ internal static class CrossDialectReplay
     private const string Table = "sqlcore_cross_fixture";
     private sealed record Direction(string source, string target);
     private sealed record Case(string id, string capability, bool ordered, bool required,
-        string sql, Dictionary<string,string>? byProvider = null, Direction[]? directions = null, int[]? dateColumns = null, int[]? timestampColumns = null)
+        string sql, Dictionary<string,string>? byProvider = null, Direction[]? directions = null, int[]? dateColumns = null, int[]? timestampColumns = null, int[]? booleanColumns = null)
     {
         public string Input(string provider) => byProvider?.GetValueOrDefault(provider) ?? sql;
         public bool HasNative(string provider) => directions == null || directions.Any(d => d.source == provider);
@@ -134,11 +134,12 @@ internal static class CrossDialectReplay
     private static SqlProviderCapabilityProfile? FixtureProfile(string provider, Case fixture)
     {
         var dialect = Enum.Parse<SqlAgentToolType>(provider);
-        if (fixture.capability == "select.apply_join")
+        if (fixture.capability is "select.apply_join" or "select.lateral_derived")
             return provider switch
             {
                 "Firebird" => new(dialect, new Version(4, 0)),
                 "MySQL" => new(dialect, new Version(8, 0, 14)),
+                "Oracle" => new(dialect, new Version(26, 0)),
                 _ => null
             };
         if (fixture.capability is "set.except_all" or "set.intersect_all" or "select.distinct_on")
@@ -254,10 +255,11 @@ internal static class CrossDialectReplay
         var rows = new List<Cell[]>();
         var dateColumns = fixture.dateColumns ?? [];
         var timestampColumns = fixture.timestampColumns ?? [];
-        var temporalColumns = dateColumns.Concat(timestampColumns).ToArray();
-        if (temporalColumns.Distinct().Count() != temporalColumns.Length ||
-            temporalColumns.Any(c => c < 0 || c >= reader.FieldCount))
-            throw new InvalidDataException("Invalid temporal result domain: " + fixture.id);
+        var booleanColumns = fixture.booleanColumns ?? [];
+        var domainColumns = dateColumns.Concat(timestampColumns).Concat(booleanColumns).ToArray();
+        if (domainColumns.Distinct().Count() != domainColumns.Length ||
+            domainColumns.Any(c => c < 0 || c >= reader.FieldCount))
+            throw new InvalidDataException("Invalid declared result domain: " + fixture.id);
         while (await reader.ReadAsync())
         {
             var values = new Cell[reader.FieldCount];
@@ -265,11 +267,27 @@ internal static class CrossDialectReplay
                 values[column] = reader.IsDBNull(column) ? new("null",null)
                     : dateColumns.Contains(column) ? NormalizeDate(reader.GetValue(column), provider)
                     : timestampColumns.Contains(column) ? NormalizeTimestamp(reader.GetValue(column), provider)
+                    : booleanColumns.Contains(column) ? NormalizeBoolean(reader.GetValue(column), provider)
                     : Normalize(reader.GetValue(column));
             rows.Add(values);
         }
         return new(reader.FieldCount,rows);
     }
+    // MySQL/SQLite transport comparison truth values as integers. Only
+    // explicitly declared Boolean fixture columns may use that encoding;
+    // strict 0/1, no truthiness or text coercion.
+    private static Cell NormalizeBoolean(object value, string provider)
+    {
+        if (value is bool b) return new("boolean", b ? "true" : "false");
+        if (provider is "MySQL" or "Sqlite")
+        {
+            var cell = Normalize(value);
+            if (cell.kind == "number" && cell.value is "0" or "1")
+                return new("boolean", cell.value == "1" ? "true" : "false");
+        }
+        throw new InvalidDataException("Non-Boolean result from " + provider + ": " + value.GetType().FullName);
+    }
+
     // DATE is a distinct logical domain. SQLite alone transports dates as
     // ISO calendar strings; never reinterpret general text or discard a
     // non-midnight clock value to manufacture semantic equality.

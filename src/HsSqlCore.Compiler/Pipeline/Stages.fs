@@ -1018,7 +1018,206 @@ module internal RewriteStages =
             | _ -> document
         | _ -> document
 
-    let normalize bindings enforceDialectSyntax sourceDialect targetRuntime sourceRegexProof sourceOrdering mySqlPipes sourceProfile targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot bound =
+    // Move only nonrecursive, single-use, collision-free CTE definitions
+    // to the statement root. Binder has already resolved CteTable versus
+    // NamedTable, and CTE bodies cannot access parent correlation scope.
+    // Hoisting in lexical postorder preserves dependencies, including
+    // nested definitions that refer to earlier definitions.
+    let private lowerNestedCtes source target (schema: SqlSchemaSnapshot | null) (document: Document) =
+        match document.Statement with
+        | QueryStatement root when not (isNull schema) && source <> target
+                                   && SqlNestedCteCapabilityRules.SupportsTarget(source)
+                                   && not (SqlNestedCteCapabilityRules.SupportsTarget(target)) ->
+            let names = HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            let physical = HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            let uses = Dictionary<string,int>(StringComparer.OrdinalIgnoreCase)
+            let mutable valid = true
+            let mutable count = 0
+            // This first bounded contract excludes volatile/computed
+            // expressions, modified sources, recursion and repeated CTE
+            // references; unsupported shapes retain normal diagnostics.
+            RewriteAstTraversal.iterIncludingQueries (function
+                | RewriteAstTraversal.SelectNode select ->
+                    for cte in select.Ctes do
+                        count <- count + 1
+                        if cte.RecursiveScope || not (names.Add cte.Name.Value) then valid <- false
+                | RewriteAstTraversal.SourceNode(NamedTable(name, _)) ->
+                    physical.Add((Identifier.parts name |> List.last).Value) |> ignore
+                | RewriteAstTraversal.SourceNode(CteTable(name, _)) ->
+                    let name = (Identifier.parts name |> List.last).Value
+                    match uses.TryGetValue name with
+                    | true, n -> uses.[name] <- n + 1
+                    | _ -> uses.Add(name, 1)
+                | RewriteAstTraversal.SourceNode(ModifiedTable _ | JsonRecords _ | OracleRows _ | LateralDerivedTable _) ->
+                    valid <- false
+                | RewriteAstTraversal.ExprNode expr ->
+                    match Expr.unspan expr with
+                    | Column _ | BoundColumn _ | Literal _ | Wildcard _ | OrderOrdinal _
+                    | Binary((BinaryOperator.Equal | BinaryOperator.NotEqual | BinaryOperator.LessThan
+                             | BinaryOperator.GreaterThan | BinaryOperator.LessThanOrEqual
+                             | BinaryOperator.GreaterThanOrEqual | BinaryOperator.And | BinaryOperator.Or), _, _)
+                    | IsNull _ | ScalarSubquery _ | Exists _ | InSubquery _ -> ()
+                    | _ -> valid <- false
+                | _ -> ()) (RewriteAstTraversal.QueryNode root)
+            let nested = count > root.Head.Ctes.Length
+            let allSingleUse =
+                names |> Seq.forall (fun n ->
+                    not (physical.Contains n)
+                    && (match uses.TryGetValue n with true, 1 -> true | _ -> false))
+            if not nested || not valid || not allSingleUse then document
+            else
+                let hoisted = ResizeArray<Cte>()
+                let rewritten =
+                    RewriteAstTraversal.mapQueryGraphPostOrderWithQueries
+                        ignore id ignore
+                        (fun query -> { query with Head = { query.Head with Ctes = [] } })
+                        (fun cte -> hoisted.Add cte; cte)
+                        id root
+                { document with
+                    Statement = QueryStatement { rewritten with Head = { rewritten.Head with Ctes = List.ofSeq hoisted } } }
+        | _ -> document
+
+    // SQL Server predicates are not scalar bit values. Lower only pure,
+    // schema-proven numeric comparisons in a root projection, preserving
+    // three-valued logic rather than conflating UNKNOWN with FALSE.
+    let private lowerBooleanProjection source target (schema: SqlSchemaSnapshot | null) (document: Document) =
+        match document.Statement, schema with
+        | QueryStatement query, proof when target = SqlAgentToolType.MsSqlServer
+                                             && source <> target && not (isNull proof)
+                                             && (nonNull proof).Provider = source
+                                             && query.SetOperations.IsEmpty && query.Head.Ctes.IsEmpty
+                                             && query.Head.Joins.IsEmpty && query.Head.GroupBy.IsEmpty
+                                             && query.Head.Having.IsNone
+                                             && query.Head.DistinctMode = SelectDistinct.AllRows ->
+            match query.Head.From with
+            | Some(NamedTable(tableId, _)) ->
+                let name (part: IdentifierPart) =
+                    if source = SqlAgentToolType.Firebird && not part.WasQuoted && not part.PreserveSpelling then part.Value.ToUpperInvariant()
+                    elif source = SqlAgentToolType.Postgres && not part.WasQuoted && not part.PreserveSpelling then part.Value.ToLowerInvariant()
+                    else part.Value
+                let tableName = Identifier.parts tableId |> List.map name |> String.concat "."
+                match (nonNull proof).Tables |> Seq.tryFind (fun t -> t.Name = tableName) with
+                | Some table ->
+                    let numeric expr =
+                        match Expr.unspan expr with
+                        | Literal(ScalarValue.Integer _) | Literal ScalarValue.Null -> true
+                        | BoundColumn(id, LocalRowSource) ->
+                            let columnName = (Identifier.parts id |> List.last) |> name
+                            table.TypedColumns |> Seq.exists (fun c -> c.Name = columnName && c.Kind = SqlSchemaValueKind.Numeric)
+                        | _ -> false
+                    let comparison expr =
+                        match Expr.unspan expr with
+                        | Binary((BinaryOperator.Equal | BinaryOperator.NotEqual | BinaryOperator.GreaterThan
+                                 | BinaryOperator.LessThan | BinaryOperator.GreaterThanOrEqual | BinaryOperator.LessThanOrEqual),
+                                 l,r) -> numeric l && numeric r
+                        | IsNull(value, _) -> numeric value
+                        | _ -> false
+                    let lower (item: SelectItem) =
+                        if item.Alias.IsSome && comparison item.Expression then
+                            let branches : SearchedCaseBranch list =
+                                [{ Condition = item.Expression; Result = Literal(ScalarValue.Integer 1L) }
+                                 { Condition = Unary(UnaryOperator.Not, item.Expression); Result = Literal(ScalarValue.Integer 0L) }]
+                            let value = SearchedCase(NonEmpty.ofList "boolean scalar" branches, Some(Literal ScalarValue.Null))
+                            { item with Expression = Cast(value, CastType.forTarget target SqlType.SqlBoolean "BIT") }
+                        else item
+                    { document with
+                        Statement = QueryStatement { query with Head = { query.Head with ProjectionItems = NonEmpty.map lower query.Head.ProjectionItems } } }
+                | _ -> document
+            | _ -> document
+        | _ -> document
+
+    // For simple numeric rowsets without OFFSET, ties are exactly RANK <= n.
+    // Oracle integral percentage uses the strict inequality
+    // (row_number - 1)*100 < total_rows*percent, i.e. ceiling of the
+    // requested fraction. No LIMIT is substituted for a tied result.
+    let private lowerFetchRoot source target (schema: SqlSchemaSnapshot | null) (document: Document) =
+        match document.Statement, schema with
+        | QueryStatement query, proof when source <> target && not (isNull proof)
+                                             && (nonNull proof).Provider = source
+                                             && query.Offset.IsNone && query.SetOperations.IsEmpty
+                                             && query.Head.Ctes.IsEmpty && query.Head.Joins.IsEmpty
+                                             && query.Head.GroupBy.IsEmpty && query.Head.Having.IsNone
+                                             && query.Head.DistinctMode = SelectDistinct.AllRows
+                                             && not query.OrderBy.IsEmpty ->
+            let percent = query.FetchPercent |> Option.map NonNegativePercentage.value
+            let percentage = source = SqlAgentToolType.Oracle && target <> SqlAgentToolType.Oracle
+                             && not query.FetchWithTies
+                             && (percent |> Option.exists (fun n -> n = Decimal.Truncate n && n <= 100M))
+            let ties = (source = SqlAgentToolType.Oracle || source = SqlAgentToolType.Postgres)
+                       && target <> SqlAgentToolType.Oracle && target <> SqlAgentToolType.Postgres
+                       && query.FetchWithTies && percent.IsNone && query.Limit.IsSome
+            match query.Head.From with
+            | Some(NamedTable(tableId, _)) when percentage || ties ->
+                let name (part: IdentifierPart) =
+                    if part.WasQuoted || part.PreserveSpelling then part.Value
+                    elif source = SqlAgentToolType.Oracle then part.Value.ToUpperInvariant()
+                    else part.Value.ToLowerInvariant()
+                let tableName = Identifier.parts tableId |> List.map name |> String.concat "."
+                match (nonNull proof).Tables |> Seq.tryFind (fun table -> table.Name = tableName) with
+                | Some table ->
+                    let direct expr =
+                        match Expr.unspan expr with
+                        | BoundColumn(id, LocalRowSource) ->
+                            let part = Identifier.parts id |> List.last
+                            if table.TypedColumns |> Seq.exists (fun c -> c.Name = name part && c.Kind = SqlSchemaValueKind.Numeric)
+                            then Some part else None
+                        | _ -> None
+                    let items = query.Head.Projection
+                    let fields = items |> List.map (fun item -> direct item.Expression)
+                    let orders = query.OrderBy |> List.map (fun order -> direct order.Expression)
+                    let same a b = match a,b with Some a,Some b -> name a = name b | _ -> false
+                    if not (fields |> List.forall Option.isSome) || not (orders |> List.forall Option.isSome)
+                       || not (orders |> List.forall (fun o -> fields |> List.exists (same o)))
+                       || (percentage && not (fields |> List.forall (fun f -> orders |> List.exists (same f)))) then document
+                    else
+                        let generated value = { Value = value; WasQuoted = false; PreserveSpelling = false; Span = Span.unknown }
+                        let alias = generated "_fetch_rows"
+                        let rankName = generated "_fetch_rank"
+                        let countName = generated "_fetch_total"
+                        let columns = items |> List.mapi (fun i _ -> generated ("_fetch_c" + string i))
+                        let reference part = BoundColumn(Identifier.create [alias; part], LocalRowSource)
+                        let sourceOrders = query.OrderBy |> List.map (fun order ->
+                            if order.NullOrdering = NullOrdering.Default then
+                                { order with NullOrdering = if order.Descending then NullOrdering.NullsFirst else NullOrdering.NullsLast }
+                            else order)
+                        let window order = { PartitionBy = []; OrderBy = order; Frame = None; NullTreatment = WindowNullTreatment.DefaultNullTreatment }
+                        let rank = Windowed(FunctionCall(emptyFunction (if ties then "RANK" else "ROW_NUMBER") []), window sourceOrders)
+                        let number n = Literal(ScalarValue.Integer n)
+                        // SUM of BIGINT ones avoids SQL Server COUNT's int
+                        // transport overflow. Wide exact decimal comparisons
+                        // preserve integer arithmetic on fixed-precision targets.
+                        let count = Windowed(FunctionCall(emptyFunction "SUM" [Cast(number 1L, CastType.forTarget target SqlType.SqlBigInteger (if target = SqlAgentToolType.MySQL then "SIGNED" else "BIGINT"))]), window [])
+                        let innerItems =
+                            List.map2 (fun (item: SelectItem) col -> { item with Alias = Some col }) items columns
+                            @ [{ Expression = rank; Alias = Some rankName }]
+                            @ (if percentage then [{ Expression = count; Alias = Some countName }] else [])
+                        let inner =
+                            { query with
+                                Head = { query.Head with ProjectionItems = NonEmpty.ofList "fetch rows" innerItems }
+                                OrderBy = []; Limit = None; FetchPercent = None; FetchWithTies = false }
+                        let outerItems = List.map2 (fun (item: SelectItem) col ->
+                            { Expression = reference col; Alias = item.Alias |> Option.orElseWith (fun () -> direct item.Expression) }) items columns
+                        let outerOrder = List.map2 (fun (order: OrderBy) key ->
+                            let index = fields |> List.findIndex (same key)
+                            { order with Expression = reference columns.[index] }) sourceOrders orders
+                        let predicate =
+                            if ties then Binary(BinaryOperator.LessThanOrEqual, reference rankName, number (int64 (NonNegativeRowCount.value query.Limit.Value)))
+                            else
+                                let wide expr = Cast(expr, CastType.forTarget target (SqlType.SqlDecimal(Some 38, Some 0)) "DECIMAL(38,0)")
+                                let left = Binary(BinaryOperator.Multiply, wide (Binary(BinaryOperator.Subtract, reference rankName, number 1L)), number 100L)
+                                let right = Binary(BinaryOperator.Multiply, wide (reference countName), number (int64 percent.Value))
+                                Binary(BinaryOperator.LessThan, left, right)
+                        let rewritten =
+                            { inner with Head = { inner.Head with From = Some(DerivedTable(inner, alias))
+                                                                  ProjectionItems = NonEmpty.ofList "fetch output" outerItems
+                                                                  Where = Some predicate }
+                                         OrderBy = outerOrder }
+                        { document with Statement = QueryStatement rewritten }
+                | _ -> document
+            | _ -> document
+        | _ -> document
+
+    let normalize bindings enforceDialectSyntax sourceDialect targetRuntime sourceRegexProof sourceOrdering mySqlPipes sourceProfile targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot allowCardinalityLowering bound =
         Transition.normalize
             (fun document ->
                 withCompilationDiagnostic
@@ -1070,7 +1269,10 @@ module internal RewriteStages =
                         bindExtensions bindings source target document
                         |> normalizeDocument sourceDialect targetRuntime
                         |> lowerSetAllRoot source target schemaSnapshot
-                        |> lowerDistinctOnRoot source target schemaSnapshot))
+                        |> lowerDistinctOnRoot source target schemaSnapshot
+                        |> lowerNestedCtes source target schemaSnapshot
+                        |> lowerBooleanProjection source target schemaSnapshot
+                        |> (if allowCardinalityLowering then lowerFetchRoot source target schemaSnapshot else id)))
             bound
 
     let private identifierText = Identifier.text
