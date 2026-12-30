@@ -1,0 +1,365 @@
+{
+  "matrix": "2026-12-30.3",
+  "records": 8056,
+  "capabilityIds": 2018,
+  "counts": {
+    "Rejected": 6397,
+    "Translated": 214,
+    "Supported": 1385,
+    "Analysis": 60
+  },
+  "profileCounts": {
+    "Supported": 1660,
+    "Translated": 226,
+    "Rejected": 6110,
+    "Analysis": 60
+  },
+  "providerCounts": {
+    "Firebird": {
+      "Rejected": 1051,
+      "Translated": 28,
+      "Supported": 129,
+      "Analysis": 10
+    },
+    "MsSqlServer": {
+      "Translated": 32,
+      "Rejected": 1069,
+      "Supported": 94,
+      "Analysis": 10
+    },
+    "MySQL": {
+      "Translated": 42,
+      "Rejected": 829,
+      "Supported": 328,
+      "Analysis": 10
+    },
+    "Oracle": {
+      "Rejected": 1513,
+      "Translated": 32,
+      "Supported": 218,
+      "Analysis": 10
+    },
+    "Postgres": {
+      "Supported": 538,
+      "Translated": 45,
+      "Rejected": 811,
+      "Analysis": 10
+    },
+    "Sqlite": {
+      "Rejected": 1124,
+      "Translated": 35,
+      "Supported": 78,
+      "Analysis": 10
+    }
+  },
+  "rejectedCounts": {
+    "VersionProfileReview": 287,
+    "NoAdmittedSameIdSourceReview": 51,
+    "PotentialDirectionalGapReview": 189,
+    "NativeOnlyContractReview": 5016,
+    "OutsideScopeOrUnimplemented": 439,
+    "EnvironmentPrerequisiteReview": 376,
+    "SourcePrerequisiteReview": 39
+  },
+  "directionCounts": {
+    "Firebird->MsSqlServer": {
+      "SourcePrerequisiteReview": 18,
+      "DeclaredTargetNeedsDirectionalProof": 69,
+      "SourceNotAdmitted": 1029,
+      "NativeOnlyContractReview": 79,
+      "RejectedTargetReview": 8,
+      "VersionProfileReview": 2,
+      "SourceUndeclared": 810,
+      "SourceOutsideScope": 2,
+      "TargetUndeclaredReview": 1
+    },
+    "Firebird->MySQL": {
+      "SourcePrerequisiteReview": 19,
+      "DeclaredTargetNeedsDirectionalProof": 76,
+      "SourceNotAdmitted": 1029,
+      "NativeOnlyContractReview": 78,
+      "RejectedTargetReview": 4,
+      "SourceUndeclared": 810,
+      "SourceOutsideScope": 2
+    },
+    "Firebird->Oracle": {
+      "SourcePrerequisiteReview": 19,
+      "DeclaredTargetNeedsDirectionalProof": 74,
+      "SourceNotAdmitted": 1029,
+      "NativeOnlyContractReview": 78,
+      "RejectedTargetReview": 5,
+      "SourceUndeclared": 810,
+      "SourceOutsideScope": 2,
+      "TargetUndeclaredReview": 1
+    },
+    "Firebird->Postgres": {
+      "SourcePrerequisiteReview": 19,
+      "DeclaredTargetNeedsDirectionalProof": 79,
+      "SourceNotAdmitted": 1029,
+      "NativeOnlyContractReview": 78,
+      "SourceUndeclared": 810,
+      "SourceOutsideScope": 2,
+      "TargetUndeclaredReview": 1
+    },
+    "Firebird->Sqlite": {
+      "SourcePrerequisiteReview": 18,
+      "DeclaredTargetNeedsDirectionalProof": 67,
+      "SourceNotAdmitted": 1029,
+      "NativeOnlyContractReview": 79,
+      "VersionProfileReview": 3,
+      "SourceUndeclared": 810,
+      "RejectedTargetReview": 9,
+      "SourceOutsideScope": 2,
+      "TargetUndeclaredReview": 1
+    },
+    "MsSqlServer->Firebird": {
+      "VersionProfileReview": 4,
+      "DeclaredTargetNeedsDirectionalProof": 69,
+      "SourceNotAdmitted": 1059,
+      "NativeOnlyContractReview": 53,
+      "RejectedTargetReview": 6,
+      "SourcePrerequisiteReview": 4,
+      "SourceUndeclared": 823
+    },
+    "MsSqlServer->MySQL": {
+      "DeclaredTargetNeedsDirectionalProof": 73,
+      "SourceNotAdmitted": 1059,
+      "NativeOnlyContractReview": 53,
+      "RejectedTargetReview": 6,
+      "SourcePrerequisiteReview": 4,
+      "SourceUndeclared": 823
+    },
+    "MsSqlServer->Oracle": {
+      "VersionProfileReview": 4,
+      "DeclaredTargetNeedsDirectionalProof": 73,
+      "SourceNotAdmitted": 1059,
+      "NativeOnlyContractReview": 52,
+      "SourcePrerequisiteReview": 4,
+      "SourceUndeclared": 823,
+      "RejectedTargetReview": 3
+    },
+    "MsSqlServer->Postgres": {
+      "DeclaredTargetNeedsDirectionalProof": 78,
+      "SourceNotAdmitted": 1059,
+      "NativeOnlyContractReview": 53,
+      "SourcePrerequisiteReview": 4,
+      "SourceUndeclared": 823,
+      "RejectedTargetReview": 1
+    },
+    "MsSqlServer->Sqlite": {
+      "VersionProfileReview": 4,
+      "DeclaredTargetNeedsDirectionalProof": 62,
+      "SourceNotAdmitted": 1059,
+      "NativeOnlyContractReview": 54,
+      "RejectedTargetReview": 12,
+      "SourcePrerequisiteReview": 4,
+      "SourceUndeclared": 823
+    },
+    "MySQL->Firebird": {
+      "VersionProfileReview": 4,
+      "DeclaredTargetNeedsDirectionalProof": 76,
+      "SourceNotAdmitted": 815,
+      "RejectedTargetReview": 16,
+      "NativeOnlyContractReview": 281,
+      "SourceUndeclared": 819,
+      "TargetUndeclaredReview": 3,
+      "SourcePrerequisiteReview": 4
+    },
+    "MySQL->MsSqlServer": {
+      "DeclaredTargetNeedsDirectionalProof": 73,
+      "SourceNotAdmitted": 815,
+      "RejectedTargetReview": 19,
+      "NativeOnlyContractReview": 281,
+      "VersionProfileReview": 3,
+      "SourceUndeclared": 819,
+      "TargetUndeclaredReview": 4,
+      "SourcePrerequisiteReview": 4
+    },
+    "MySQL->Oracle": {
+      "VersionProfileReview": 3,
+      "DeclaredTargetNeedsDirectionalProof": 77,
+      "SourceNotAdmitted": 815,
+      "NativeOnlyContractReview": 282,
+      "RejectedTargetReview": 14,
+      "SourceUndeclared": 819,
+      "TargetUndeclaredReview": 4,
+      "SourcePrerequisiteReview": 4
+    },
+    "MySQL->Postgres": {
+      "DeclaredTargetNeedsDirectionalProof": 92,
+      "SourceNotAdmitted": 815,
+      "NativeOnlyContractReview": 283,
+      "SourceUndeclared": 819,
+      "TargetUndeclaredReview": 4,
+      "SourcePrerequisiteReview": 4,
+      "RejectedTargetReview": 1
+    },
+    "MySQL->Sqlite": {
+      "VersionProfileReview": 4,
+      "DeclaredTargetNeedsDirectionalProof": 77,
+      "SourceNotAdmitted": 815,
+      "NativeOnlyContractReview": 281,
+      "SourceUndeclared": 819,
+      "RejectedTargetReview": 14,
+      "TargetUndeclaredReview": 4,
+      "SourcePrerequisiteReview": 4
+    },
+    "Oracle->Firebird": {
+      "SourcePrerequisiteReview": 254,
+      "DeclaredTargetNeedsDirectionalProof": 74,
+      "SourceNotAdmitted": 894,
+      "NativeOnlyContractReview": 189,
+      "SourceUndeclared": 255,
+      "SourceOutsideScope": 341,
+      "RejectedTargetReview": 8,
+      "VersionProfileReview": 3
+    },
+    "Oracle->MsSqlServer": {
+      "SourcePrerequisiteReview": 252,
+      "DeclaredTargetNeedsDirectionalProof": 73,
+      "SourceNotAdmitted": 894,
+      "NativeOnlyContractReview": 189,
+      "VersionProfileReview": 3,
+      "SourceUndeclared": 255,
+      "SourceOutsideScope": 341,
+      "RejectedTargetReview": 11
+    },
+    "Oracle->MySQL": {
+      "SourcePrerequisiteReview": 250,
+      "DeclaredTargetNeedsDirectionalProof": 77,
+      "SourceNotAdmitted": 894,
+      "NativeOnlyContractReview": 193,
+      "SourceUndeclared": 255,
+      "SourceOutsideScope": 341,
+      "RejectedTargetReview": 8
+    },
+    "Oracle->Postgres": {
+      "SourcePrerequisiteReview": 252,
+      "DeclaredTargetNeedsDirectionalProof": 83,
+      "SourceNotAdmitted": 894,
+      "NativeOnlyContractReview": 191,
+      "SourceUndeclared": 255,
+      "SourceOutsideScope": 341,
+      "RejectedTargetReview": 2
+    },
+    "Oracle->Sqlite": {
+      "SourcePrerequisiteReview": 253,
+      "DeclaredTargetNeedsDirectionalProof": 68,
+      "SourceNotAdmitted": 894,
+      "NativeOnlyContractReview": 190,
+      "SourceUndeclared": 255,
+      "RejectedTargetReview": 15,
+      "SourceOutsideScope": 341,
+      "VersionProfileReview": 2
+    },
+    "Postgres->Firebird": {
+      "VersionProfileReview": 9,
+      "DeclaredTargetNeedsDirectionalProof": 79,
+      "SourceNotAdmitted": 449,
+      "RejectedTargetReview": 27,
+      "NativeOnlyContractReview": 628,
+      "SourceOutsideScope": 82,
+      "SourcePrerequisiteReview": 118,
+      "SourceUndeclared": 624,
+      "TargetUndeclaredReview": 2
+    },
+    "Postgres->MsSqlServer": {
+      "DeclaredTargetNeedsDirectionalProof": 78,
+      "SourceNotAdmitted": 449,
+      "RejectedTargetReview": 34,
+      "NativeOnlyContractReview": 628,
+      "VersionProfileReview": 3,
+      "SourceOutsideScope": 82,
+      "SourcePrerequisiteReview": 118,
+      "SourceUndeclared": 624,
+      "TargetUndeclaredReview": 2
+    },
+    "Postgres->MySQL": {
+      "DeclaredTargetNeedsDirectionalProof": 92,
+      "SourceNotAdmitted": 449,
+      "NativeOnlyContractReview": 630,
+      "RejectedTargetReview": 19,
+      "SourceOutsideScope": 82,
+      "SourcePrerequisiteReview": 117,
+      "SourceUndeclared": 624,
+      "TargetUndeclaredReview": 2,
+      "VersionProfileReview": 3
+    },
+    "Postgres->Oracle": {
+      "VersionProfileReview": 5,
+      "DeclaredTargetNeedsDirectionalProof": 83,
+      "SourceNotAdmitted": 449,
+      "NativeOnlyContractReview": 624,
+      "RejectedTargetReview": 24,
+      "SourceOutsideScope": 82,
+      "SourcePrerequisiteReview": 118,
+      "SourceUndeclared": 624,
+      "TargetOutsideScope": 7,
+      "TargetUndeclaredReview": 2
+    },
+    "Postgres->Sqlite": {
+      "VersionProfileReview": 10,
+      "DeclaredTargetNeedsDirectionalProof": 83,
+      "SourceNotAdmitted": 449,
+      "NativeOnlyContractReview": 630,
+      "RejectedTargetReview": 23,
+      "SourceOutsideScope": 82,
+      "SourcePrerequisiteReview": 117,
+      "SourceUndeclared": 624
+    },
+    "Sqlite->Firebird": {
+      "SourcePrerequisiteReview": 38,
+      "DeclaredTargetNeedsDirectionalProof": 67,
+      "SourceNotAdmitted": 1030,
+      "NativeOnlyContractReview": 72,
+      "RejectedTargetReview": 12,
+      "SourceUndeclared": 781,
+      "SourceOutsideScope": 14,
+      "TargetUndeclaredReview": 1,
+      "VersionProfileReview": 3
+    },
+    "Sqlite->MsSqlServer": {
+      "SourcePrerequisiteReview": 36,
+      "DeclaredTargetNeedsDirectionalProof": 62,
+      "SourceNotAdmitted": 1030,
+      "NativeOnlyContractReview": 74,
+      "RejectedTargetReview": 17,
+      "VersionProfileReview": 3,
+      "SourceUndeclared": 781,
+      "SourceOutsideScope": 14,
+      "TargetUndeclaredReview": 1
+    },
+    "Sqlite->MySQL": {
+      "SourcePrerequisiteReview": 37,
+      "DeclaredTargetNeedsDirectionalProof": 77,
+      "SourceNotAdmitted": 1030,
+      "NativeOnlyContractReview": 73,
+      "SourceUndeclared": 781,
+      "SourceOutsideScope": 14,
+      "RejectedTargetReview": 5,
+      "TargetUndeclaredReview": 1
+    },
+    "Sqlite->Oracle": {
+      "SourcePrerequisiteReview": 37,
+      "DeclaredTargetNeedsDirectionalProof": 68,
+      "SourceNotAdmitted": 1030,
+      "NativeOnlyContractReview": 74,
+      "RejectedTargetReview": 12,
+      "SourceUndeclared": 781,
+      "SourceOutsideScope": 14,
+      "TargetOutsideScope": 1,
+      "TargetUndeclaredReview": 1
+    },
+    "Sqlite->Postgres": {
+      "SourcePrerequisiteReview": 38,
+      "DeclaredTargetNeedsDirectionalProof": 83,
+      "SourceNotAdmitted": 1030,
+      "NativeOnlyContractReview": 71,
+      "SourceUndeclared": 781,
+      "SourceOutsideScope": 14,
+      "TargetOutsideScope": 1
+    }
+  },
+  "directionRows": 60540,
+  "rejectedRows": 6397
+}

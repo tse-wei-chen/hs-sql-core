@@ -14,6 +14,11 @@ using Npgsql;
 using Oracle.ManagedDataAccess.Client;
 
 var provider = args.Single();
+if (provider.StartsWith("--cross-dialect:", StringComparison.Ordinal))
+{
+    await CrossDialectReplay.Run(provider["--cross-dialect:".Length..]);
+    return;
+}
 if (provider == "--sqlite-build-values")
 {
     await ValueReplay.SqliteBuild(bundled:false);

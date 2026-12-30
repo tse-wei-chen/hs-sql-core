@@ -1,0 +1,138 @@
+name: Cross-dialect semantic inventory
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: node --test tools/cross-dialect/*.test.mjs
+      - run: node tools/cross-dialect/inventory.mjs
+      - run: diff -u docs/cross-dialect-baseline.json artifacts/cross-dialect/inventory/summary.json
+      - run: node tools/cross-dialect/review.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cross-dialect-inventory
+          path: artifacts/cross-dialect/inventory/
+          if-no-files-found: error
+      - run: dotnet build tools/native-inventory/live/Live.csproj
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cross-dialect-build
+          path: tools/native-inventory/live/bin/Debug/net10.0/
+          if-no-files-found: error
+
+  live:
+    needs: inventory
+    name: Cross-dialect target ${{ matrix.provider }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: Postgres
+            image: postgres:17
+            port: 5432
+            options: -e POSTGRES_PASSWORD
+            connection: Host=127.0.0.1;Username=postgres;Database=postgres;Pooling=false
+          - provider: MySQL
+            image: mysql:8.4
+            port: 3306
+            options: -e MYSQL_ROOT_PASSWORD -e MYSQL_ROOT_HOST=% -e MYSQL_DATABASE=crossdialect
+            connection: Server=127.0.0.1;User ID=root;Database=crossdialect;Pooling=false;AllowPublicKeyRetrieval=true
+          - provider: MsSqlServer
+            image: mcr.microsoft.com/mssql/server:2022-latest
+            port: 1433
+            options: -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD
+            connection: Server=127.0.0.1;User Id=sa;Database=master;TrustServerCertificate=true;Pooling=false;Connect Timeout=5
+          - provider: Firebird
+            image: firebirdsql/firebird:5.0.4-bookworm
+            port: 3050
+            options: -e FIREBIRD_ROOT_PASSWORD -e FIREBIRD_DATABASE=crossdialect.fdb -e FIREBIRD_DATABASE_DEFAULT_CHARSET=UTF8
+            connection: DataSource=127.0.0.1;Database=/var/lib/firebird/data/crossdialect.fdb;User=SYSDBA;Charset=UTF8;Dialect=3;Pooling=false
+          - provider: Oracle
+            image: gvenzl/oracle-free:23.26.3-slim-faststart
+            port: 1521
+            options: -e ORACLE_PASSWORD -e APP_USER=crossdialect -e APP_USER_PASSWORD
+            connection: User Id=crossdialect;Data Source=127.0.0.1:1521/FREEPDB1;Pooling=false;Connection Timeout=5
+          - provider: Sqlite
+            connection: ':memory:'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: cross-dialect-build
+          path: tools/native-inventory/live/bin/Debug/net10.0/
+      - name: Generate masked disposable password
+        run: |
+          password="Ci_7$(openssl rand -hex 10)"
+          echo "::add-mask::$password"
+          echo "INVENTORY_PASSWORD=$password" >> "$GITHUB_ENV"
+      - name: Start disposable target on loopback
+        if: matrix.provider != 'Sqlite'
+        env:
+          POSTGRES_PASSWORD: ${{ env.INVENTORY_PASSWORD }}
+          MYSQL_ROOT_PASSWORD: ${{ env.INVENTORY_PASSWORD }}
+          MSSQL_SA_PASSWORD: ${{ env.INVENTORY_PASSWORD }}
+          FIREBIRD_ROOT_PASSWORD: ${{ env.INVENTORY_PASSWORD }}
+          ORACLE_PASSWORD: ${{ env.INVENTORY_PASSWORD }}
+          APP_USER_PASSWORD: ${{ env.INVENTORY_PASSWORD }}
+        run: docker run -d --name cross-dialect -p 127.0.0.1:${{ matrix.port }}:${{ matrix.port }} ${{ matrix.options }} ${{ matrix.image }}
+      - name: Execute source-native and compiler-output queries
+        env:
+          INVENTORY_CONNECTION: ${{ matrix.connection }}
+          CROSS_DIALECT_DISPOSABLE: '1'
+        run: |
+          if [[ "${{ matrix.provider }}" != Sqlite ]]; then
+            export INVENTORY_CONNECTION="$INVENTORY_CONNECTION;Password=$INVENTORY_PASSWORD"
+          fi
+          dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll --cross-dialect:${{ matrix.provider }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-dialect-live-${{ matrix.provider }}
+          path: artifacts/cross-dialect/live/${{ matrix.provider }}.json
+          if-no-files-found: error
+
+  compare:
+    needs: live
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cross-dialect-live-*
+          path: artifacts/cross-dialect/downloaded
+      - name: Compare independent native and translated values for all directions
+        run: node tools/cross-dialect/compare.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-dialect-comparison
+          path: artifacts/cross-dialect/comparison/
+          if-no-files-found: error
