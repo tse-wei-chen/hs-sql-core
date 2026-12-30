@@ -1916,6 +1916,7 @@ module internal RewriteParser =
             || isKeyword "LIMIT" next
             || isKeyword "OFFSET" next
             || isKeyword "FETCH" next
+            || (cursor.Dialect = SourceDialect.Firebird && isKeyword "ROWS" next)
             || match next.Kind with End | Symbol ')' -> true | _ -> false
 
         let expression =
@@ -2117,6 +2118,25 @@ module internal RewriteParser =
             offset <- Some(parseNonNegativeRowCount "OFFSET" cursor)
             parseOffsetRowKeyword ()
             if acceptKeyword "FETCH" cursor then parseFetch ()
+        elif cursor.Dialect = SourceDialect.Firebird && acceptKeyword "ROWS" cursor then
+            // Firebird ROWS m TO n uses one-based inclusive endpoints. Keep
+            // TO contextual (it is not a globally reserved identifier).
+            let first = parseNonNegativeRowCount "ROWS" cursor |> NonNegativeRowCount.value
+            match cursor.Current.Kind with
+            | Identifier(value, false) when value.Equals("TO", StringComparison.OrdinalIgnoreCase) ->
+                cursor.Advance()
+                let last = parseNonNegativeRowCount "ROWS TO" cursor |> NonNegativeRowCount.value
+                if first = 0 || last < first - 1 then
+                    fail cursor.Current "Firebird ROWS range requires a positive start and an inclusive end at least start - 1"
+                if last = first - 1 then
+                    // Firebird explicitly defines this adjacent inverted interval as empty.
+                    limit <- Some(NonNegativeRowCount.create 0)
+                else
+                    limit <- Some(NonNegativeRowCount.create (last - first + 1))
+                    if first > 1 then offset <- Some(NonNegativeRowCount.create (first - 1))
+            | _ -> limit <- Some(NonNegativeRowCount.create first)
+            if isKeyword "OFFSET" cursor.Current || isKeyword "FETCH" cursor.Current || isKeyword "LIMIT" cursor.Current then
+                fail cursor.Current "Firebird ROWS cannot be combined with LIMIT or OFFSET/FETCH"
         elif acceptKeyword "FETCH" cursor then
             parseFetch ()
 

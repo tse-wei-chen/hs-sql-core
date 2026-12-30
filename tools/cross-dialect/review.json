@@ -1,0 +1,927 @@
+{
+  "references": {
+    "Firebird": "https://www.firebirdsql.org/file/documentation/chunk/en/refdocs/fblangref50/firebird-50-language-reference.html",
+    "MsSqlServer": "https://learn.microsoft.com/en-us/sql/t-sql/language-reference?view=sql-server-ver16",
+    "MySQL": "https://dev.mysql.com/doc/refman/8.4/en/",
+    "Oracle": "https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/",
+    "Postgres": "https://www.postgresql.org/docs/17/",
+    "Sqlite": "https://www.sqlite.org/lang.html",
+    "pg-select": "https://www.postgresql.org/docs/17/sql-select.html",
+    "oracle-select": "https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html",
+    "sqlite-math": "https://www.sqlite.org/lang_mathfunc.html",
+    "sqlserver-stringagg": "https://learn.microsoft.com/en-us/sql/t-sql/functions/string-agg-transact-sql?view=sql-server-ver16",
+    "sqlserver-apply": "https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql?view=sql-server-ver17",
+    "sqlserver-regex": "https://learn.microsoft.com/en-us/sql/t-sql/functions/regexp-like-transact-sql?view=sql-server-ver17",
+    "pg-session": "https://www.postgresql.org/docs/17/functions-info.html",
+    "oracle-clock": "https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/EXTRACT-datetime.html",
+    "mysql-lateral": "https://dev.mysql.com/doc/refman/8.4/en/lateral-derived-tables.html",
+    "firebird-window": "https://www.firebirdsql.org/file/documentation/chunk/en/refdocs/fblangref50/fblangref50-windowfuncs.html"
+  },
+  "groups": {
+    "aggregate.string.ordering": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer"
+      ],
+      "disposition": "NoGeneralPortableContract",
+      "reason": "Firebird LIST does not provide a native aggregate-local order contract; input ordering alone is not a portable guarantee.",
+      "nextEvidence": "Prove deterministic aggregation, NULL and separator behavior without relying on optimizer order.",
+      "references": [
+        "firebird-window"
+      ],
+      "overrides": {
+        "MsSqlServer": {
+          "disposition": "ProfileOrEnvironment",
+          "reason": "Ordered STRING_AGG requires 14+ and compatibility >=110; existing gate is narrower than default.",
+          "nextEvidence": "Read actual version/compatibility and compare ordered aggregation with duplicate/NULL values.",
+          "references": [
+            "sqlserver-stringagg"
+          ]
+        }
+      }
+    },
+    "dml.delete.using": {
+      "targets": [
+        "Firebird",
+        "MySQL",
+        "Sqlite"
+      ],
+      "disposition": "DeferredSideEffect",
+      "reason": "Joined deletions must delete a target row once even with duplicate matches.",
+      "nextEvidence": "Disposable state-transition fixture, affected count, constraints, transaction and NULL matches.",
+      "references": []
+    },
+    "dml.nested_cte_scope": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle"
+      ],
+      "disposition": "DeferredSideEffect",
+      "reason": "Hoisting DML CTEs can change scope, visibility and data-modifying evaluation.",
+      "nextEvidence": "Isolated transaction and before/after state with shadowing, dependencies and rollback.",
+      "references": []
+    },
+    "dml.returning.expression": {
+      "targets": [
+        "MsSqlServer",
+        "MySQL",
+        "Oracle"
+      ],
+      "disposition": "DeferredSideEffect",
+      "reason": "RETURNING/OUTPUT expression restrictions and old/new row identity vary.",
+      "nextEvidence": "Test exact result row count, before/after values, trigger restrictions and rollback.",
+      "references": []
+    },
+    "dml.returning_output": {
+      "targets": [
+        "MySQL",
+        "Oracle"
+      ],
+      "disposition": "DeferredSideEffect",
+      "reason": "MySQL lacks the current result-row returning contract; Oracle RETURNING INTO is a bind-output contract.",
+      "nextEvidence": "Use separately designed execution API; do not replace with a race-prone follow-up SELECT.",
+      "references": []
+    },
+    "dml.target_alias": {
+      "targets": [
+        "MsSqlServer",
+        "MySQL",
+        "Oracle"
+      ],
+      "disposition": "DeferredSideEffect",
+      "reason": "Mutation target alias and qualification rules differ across providers.",
+      "nextEvidence": "Verify binding identity, nested reference, same-table source and affected rows.",
+      "references": []
+    },
+    "dml.update.boolean_assignment": {
+      "targets": [
+        "MsSqlServer",
+        "Oracle"
+      ],
+      "disposition": "DeferredSideEffect",
+      "reason": "Boolean storage and three-valued semantics depend on target type.",
+      "nextEvidence": "Verify typed TRUE/FALSE/NULL mutations, constraints and rollback.",
+      "references": []
+    },
+    "dml.update.from": {
+      "targets": [
+        "Firebird",
+        "MySQL"
+      ],
+      "disposition": "DeferredSideEffect",
+      "reason": "Multiple matching source rows can make UPDATE nondeterministic or provider-specific.",
+      "nextEvidence": "Require unique matching source row, then verify changes, row counts and rollback.",
+      "references": []
+    },
+    "expression.boolean_select": {
+      "targets": [
+        "MsSqlServer",
+        "Oracle"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "A scalar boolean has TRUE/FALSE/UNKNOWN; numeric or text encoding alone is not a result-domain proof.",
+      "nextEvidence": "Compare TRUE/FALSE/NULL projection and driver result metadata; require explicit target-native boolean or defined typed adapter.",
+      "references": [],
+      "overrides": {
+        "Oracle": {
+          "disposition": "ProfileOrEnvironment",
+          "reason": "Boolean projection requires a compatible Oracle version/profile and a real boolean transport.",
+          "nextEvidence": "Prove native TRUE/FALSE/NULL projection on the Oracle image and driver.",
+          "references": []
+        }
+      }
+    },
+    "expression.filter": {
+      "targets": [
+        "MsSqlServer",
+        "MySQL"
+      ],
+      "disposition": "ExistingBoundedContract",
+      "reason": "General filtered aggregates remain gated; COUNT(*) and direct-column COUNT, including separately bounded DISTINCT, already have translated contracts.",
+      "nextEvidence": "Use independent native controls for bounded COUNT shapes. SUM, computed operands, volatile predicates require separate contracts.",
+      "references": []
+    },
+    "expression.interval": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL",
+        "Oracle",
+        "Sqlite"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "PostgreSQL interval literals combine months, days and sub-day time; target day/time and calendar arithmetic differ.",
+      "nextEvidence": "Separate typed year-month and day-second intervals; verify month-end, DST, sign and fractional precision.",
+      "references": []
+    },
+    "function.acos": {
+      "targets": [
+        "Sqlite"
+      ],
+      "disposition": "ProfileOrEnvironment",
+      "reason": "SQLite math function requires 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS build option; numeric domains vary.",
+      "nextEvidence": "Probe sqlite_compileoption_used; then compare valid-domain representative values, NULL, domain errors and numeric result type.",
+      "references": [
+        "sqlite-math"
+      ]
+    },
+    "function.any_value": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Sqlite"
+      ],
+      "disposition": "NameOrOverloadAudit",
+      "reason": "Unspecified representative selection and NULL treatment are not generally deterministic.",
+      "nextEvidence": "Define permitted result set, no-row behavior, and NULL policy; not ordinary equality.",
+      "references": []
+    },
+    "function.asin": {
+      "targets": [
+        "Sqlite"
+      ],
+      "disposition": "ProfileOrEnvironment",
+      "reason": "SQLite math function requires 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS build option; numeric domains vary.",
+      "nextEvidence": "Probe sqlite_compileoption_used; then compare valid-domain representative values, NULL, domain errors and numeric result type.",
+      "references": [
+        "sqlite-math"
+      ]
+    },
+    "function.atan": {
+      "targets": [
+        "Sqlite"
+      ],
+      "disposition": "ProfileOrEnvironment",
+      "reason": "SQLite math function requires 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS build option; numeric domains vary.",
+      "nextEvidence": "Probe sqlite_compileoption_used; then compare valid-domain representative values, NULL, domain errors and numeric result type.",
+      "references": [
+        "sqlite-math"
+      ]
+    },
+    "function.cardinality": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL",
+        "Sqlite"
+      ],
+      "disposition": "NameOrOverloadAudit",
+      "reason": "Arrays and collections are provider-specific; length, dimension and NULL collection rules differ.",
+      "nextEvidence": "Model typed collection plus dimensionality, empty and NULL cases.",
+      "references": []
+    },
+    "function.cos": {
+      "targets": [
+        "Sqlite"
+      ],
+      "disposition": "ProfileOrEnvironment",
+      "reason": "SQLite math function requires 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS build option; numeric domains vary.",
+      "nextEvidence": "Probe sqlite_compileoption_used; then compare valid-domain representative values, NULL, domain errors and numeric result type.",
+      "references": [
+        "sqlite-math"
+      ]
+    },
+    "function.current_user": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL",
+        "Oracle",
+        "Sqlite"
+      ],
+      "disposition": "NoGeneralPortableContract",
+      "reason": "Session identity/timezone is local to an engine and connection; same spelling or a similar metadata function does not guarantee the same value.",
+      "nextEvidence": "Define session semantic intent and explicit mapping; never substitute a different principal or timezone.",
+      "references": [
+        "pg-session"
+      ]
+    },
+    "function.date_add": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle",
+        "Sqlite"
+      ],
+      "disposition": "NameOrOverloadAudit",
+      "reason": "Different syntax and interval month-end/DST/coercion semantics.",
+      "nextEvidence": "Separate typed date/time by unit and test month-end, DST, precision and invalid values.",
+      "references": []
+    },
+    "function.exp": {
+      "targets": [
+        "Sqlite"
+      ],
+      "disposition": "ProfileOrEnvironment",
+      "reason": "SQLite math function requires 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS build option; numeric domains vary.",
+      "nextEvidence": "Probe sqlite_compileoption_used; then compare valid-domain representative values, NULL, domain errors and numeric result type.",
+      "references": [
+        "sqlite-math"
+      ]
+    },
+    "function.extractvalue": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Postgres",
+        "Sqlite"
+      ],
+      "disposition": "NameOrOverloadAudit",
+      "reason": "XML scalar extraction, namespaces, error and deprecated/removed signatures differ.",
+      "nextEvidence": "Audit exact native signature/version and compare typed result and errors.",
+      "references": []
+    },
+    "function.floor": {
+      "targets": [
+        "Sqlite"
+      ],
+      "disposition": "ProfileOrEnvironment",
+      "reason": "SQLite math function requires 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS build option; numeric domains vary.",
+      "nextEvidence": "Probe sqlite_compileoption_used; then compare valid-domain representative values, NULL, domain errors and numeric result type.",
+      "references": [
+        "sqlite-math"
+      ]
+    },
+    "function.json_object": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer"
+      ],
+      "disposition": "NameOrOverloadAudit",
+      "reason": "Object construction key/value syntaxes, NULL policy, duplicate keys and return type differ.",
+      "nextEvidence": "Model typed JSON object with explicit NULL/duplicate policies and driver domain.",
+      "references": []
+    },
+    "function.json_objectagg": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Postgres",
+        "Sqlite"
+      ],
+      "disposition": "NameOrOverloadAudit",
+      "reason": "Object aggregation has duplicate-key ordering and NULL/value typing differences.",
+      "nextEvidence": "Prove unique keys, ordering policy, empty group and JSON type.",
+      "references": []
+    },
+    "function.json_query": {
+      "targets": [
+        "Firebird",
+        "MySQL",
+        "Postgres",
+        "Sqlite"
+      ],
+      "disposition": "NameOrOverloadAudit",
+      "reason": "JSON fragment extraction differs from scalar extraction.",
+      "nextEvidence": "Audit supported path mode, missing path, array/object and error policy.",
+      "references": []
+    },
+    "function.json_value": {
+      "targets": [
+        "Firebird",
+        "MySQL",
+        "Postgres",
+        "Sqlite"
+      ],
+      "disposition": "NameOrOverloadAudit",
+      "reason": "Scalar extraction, coercion, error/empty defaults and return type differ.",
+      "nextEvidence": "Audit bounded typed scalar paths and explicit error/empty handling.",
+      "references": []
+    },
+    "function.lag.negative_offset": {
+      "targets": [
+        "MsSqlServer",
+        "MySQL"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Changing the navigation direction is plausible only for a bounded literal offset and identical default/null treatment.",
+      "nextEvidence": "Compare negative, zero, beyond-partition offset, default expression, peers and NULL operands.",
+      "references": []
+    },
+    "function.lead.negative_offset": {
+      "targets": [
+        "MsSqlServer",
+        "MySQL"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Changing the navigation direction is plausible only for a bounded literal offset and identical default/null treatment.",
+      "nextEvidence": "Compare negative, zero, beyond-partition offset, default expression, peers and NULL operands.",
+      "references": []
+    },
+    "function.nth_value": {
+      "targets": [
+        "MsSqlServer"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "NTH_VALUE depends on the current window frame, not simply partition first/last row.",
+      "nextEvidence": "Verify varying frames, missing nth row, NULL treatment and tie order.",
+      "references": []
+    },
+    "function.session_user": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle",
+        "Sqlite"
+      ],
+      "disposition": "NoGeneralPortableContract",
+      "reason": "Session identity/timezone is local to an engine and connection; same spelling or a similar metadata function does not guarantee the same value.",
+      "nextEvidence": "Define session semantic intent and explicit mapping; never substitute a different principal or timezone.",
+      "references": [
+        "pg-session"
+      ]
+    },
+    "function.sessiontimezone": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL",
+        "Postgres",
+        "Sqlite"
+      ],
+      "disposition": "NoGeneralPortableContract",
+      "reason": "Session identity/timezone is local to an engine and connection; same spelling or a similar metadata function does not guarantee the same value.",
+      "nextEvidence": "Define session semantic intent and explicit mapping; never substitute a different principal or timezone.",
+      "references": [
+        "pg-session"
+      ]
+    },
+    "function.sin": {
+      "targets": [
+        "Sqlite"
+      ],
+      "disposition": "ProfileOrEnvironment",
+      "reason": "SQLite math function requires 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS build option; numeric domains vary.",
+      "nextEvidence": "Probe sqlite_compileoption_used; then compare valid-domain representative values, NULL, domain errors and numeric result type.",
+      "references": [
+        "sqlite-math"
+      ]
+    },
+    "function.soundex": {
+      "targets": [
+        "Firebird",
+        "Postgres"
+      ],
+      "disposition": "NameOrOverloadAudit",
+      "reason": "Phonetic algorithms are language/collation dependent and sometimes extension-gated.",
+      "nextEvidence": "Test exact supported algorithm/locale, Unicode and extension/version.",
+      "references": []
+    },
+    "function.sqrt": {
+      "targets": [
+        "Sqlite"
+      ],
+      "disposition": "ProfileOrEnvironment",
+      "reason": "SQLite math function requires 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS build option; numeric domains vary.",
+      "nextEvidence": "Probe sqlite_compileoption_used; then compare valid-domain representative values, NULL, domain errors and numeric result type.",
+      "references": [
+        "sqlite-math"
+      ]
+    },
+    "function.system_user": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle",
+        "Sqlite"
+      ],
+      "disposition": "NoGeneralPortableContract",
+      "reason": "Session identity/timezone is local to an engine and connection; same spelling or a similar metadata function does not guarantee the same value.",
+      "nextEvidence": "Define session semantic intent and explicit mapping; never substitute a different principal or timezone.",
+      "references": [
+        "pg-session"
+      ]
+    },
+    "function.tan": {
+      "targets": [
+        "Sqlite"
+      ],
+      "disposition": "ProfileOrEnvironment",
+      "reason": "SQLite math function requires 3.35+ and SQLITE_ENABLE_MATH_FUNCTIONS build option; numeric domains vary.",
+      "nextEvidence": "Probe sqlite_compileoption_used; then compare valid-domain representative values, NULL, domain errors and numeric result type.",
+      "references": [
+        "sqlite-math"
+      ]
+    },
+    "function.time": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL",
+        "Oracle"
+      ],
+      "disposition": "NameOrOverloadAudit",
+      "reason": "TIME(...) may mean conversion or constructor; standalone type/clock ranges differ.",
+      "nextEvidence": "Audit exact overload and temporal output domain including fractional/negative values.",
+      "references": []
+    },
+    "function.updatexml": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Postgres",
+        "Sqlite"
+      ],
+      "disposition": "NameOrOverloadAudit",
+      "reason": "XML mutation semantics and namespaces/target cardinality differ.",
+      "nextEvidence": "Audit documented exact signature and XML storage/serialization; no database-state mutation tests in this phase.",
+      "references": []
+    },
+    "join.full": {
+      "targets": [
+        "MySQL"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "A two-branch outer join UNION ALL may model a bounded equijoin, but duplicates, NULL, projection and anti-match identity must be proven.",
+      "nextEvidence": "Native full-join source control; MySQL target bag equality including unmatched NULL keys.",
+      "references": []
+    },
+    "join.natural": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Expanding NATURAL JOIN needs a schema-aware list of common columns, merged output names/order and NULL rules.",
+      "nextEvidence": "Compare INNER/LEFT/FULL, duplicate common names, star projection, no common columns and NULLs.",
+      "references": [
+        "pg-select"
+      ],
+      "overrides": {
+        "Firebird": {
+          "disposition": "ProfileOrEnvironment",
+          "reason": "Existing target gate requires Firebird 5+ and database/client SQL dialect 3.",
+          "nextEvidence": "Attest both dialect settings at runtime and test native merged projection.",
+          "references": []
+        }
+      }
+    },
+    "join.using": {
+      "targets": [
+        "MsSqlServer"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "ON equality alone does not preserve USING merged columns and outer join projection.",
+      "nextEvidence": "Prove explicit schema expansion, merged column value/order and wildcard handling.",
+      "references": [
+        "pg-select",
+        "sqlserver-apply"
+      ]
+    },
+    "json.extract": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Scalar vs JSON return domains and missing path, JSON null and SQL NULL differ.",
+      "nextEvidence": "Use typed string/number/bool/null/object/array and invalid/missing path cases.",
+      "references": []
+    },
+    "json.path.array_index_extract": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Array index syntax and missing/out-of-range results differ.",
+      "nextEvidence": "Bounded nonnegative index, scalar vs nested array and absent path, JSON versus SQL null.",
+      "references": []
+    },
+    "json.set": {
+      "targets": [
+        "Firebird",
+        "Oracle"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Mutation of missing keys, object vs array and JSON value vs string differ.",
+      "nextEvidence": "Typed existing-object member update, absent path and duplicate keys; retain array mutation rejection.",
+      "references": []
+    },
+    "operator.ilike": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL",
+        "Oracle",
+        "Sqlite"
+      ],
+      "disposition": "NoGeneralPortableContract",
+      "reason": "Case-insensitive comparison depends on locale, collation, Unicode folding and escape semantics; LOWER is not a universal equivalence.",
+      "nextEvidence": "Require explicitly matching collation and restricted character/escape domain; test Unicode and NULL.",
+      "references": []
+    },
+    "regex.match": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Sqlite"
+      ],
+      "disposition": "NoGeneralPortableContract",
+      "reason": "Different regex grammars, flags, Unicode and collation cannot be substituted generically.",
+      "nextEvidence": "Restrict a shared regex language, prove flags and absent/invalid input.",
+      "references": [],
+      "overrides": {
+        "MsSqlServer": {
+          "disposition": "ProfileOrEnvironment",
+          "reason": "REGEXP_LIKE is not available on CI SQL Server 2022; SQL Server 2025/compatibility 170 is required.",
+          "nextEvidence": "Add a separate target image and validate shared regex semantics.",
+          "references": [
+            "sqlserver-regex"
+          ]
+        }
+      }
+    },
+    "select.apply_join": {
+      "targets": [
+        "Firebird",
+        "MySQL",
+        "Postgres",
+        "Sqlite"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "CROSS/OUTER APPLY map to inner/left lateral scope only where target supports equivalent correlation.",
+      "nextEvidence": "Prove correlated zero/one/many-row right operand, left null-extension and alias visibility.",
+      "references": [
+        "sqlserver-apply",
+        "pg-select",
+        "mysql-lateral"
+      ],
+      "overrides": {
+        "Sqlite": {
+          "disposition": "NoGeneralPortableContract",
+          "reason": "No general correlated lateral-derived table contract in this target.",
+          "nextEvidence": "Only revisit decorrelatable bounded shapes with cardinality and outer-row proof.",
+          "references": []
+        }
+      }
+    },
+    "select.cte_definition_local": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Hoisting WITH from within CTE definition changes lexical visibility, shadowing and possibly materialization/correlation.",
+      "nextEvidence": "Use alpha-renaming, dependency graph and scope checks; compare shadowing, correlation and repeated references.",
+      "references": [
+        "pg-select",
+        "oracle-select"
+      ]
+    },
+    "select.cte_derived": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Hoisting WITH from derived SELECT changes lexical visibility, shadowing and possibly materialization/correlation.",
+      "nextEvidence": "Use alpha-renaming, dependency graph and scope checks; compare shadowing, correlation and repeated references.",
+      "references": [
+        "pg-select",
+        "oracle-select"
+      ]
+    },
+    "select.cte_scalar_root": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Hoisting WITH from scalar subquery changes lexical visibility, shadowing and possibly materialization/correlation.",
+      "nextEvidence": "Use alpha-renaming, dependency graph and scope checks; compare shadowing, correlation and repeated references.",
+      "references": [
+        "pg-select",
+        "oracle-select"
+      ]
+    },
+    "select.cte_set_branch": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Hoisting WITH from set-operation branch changes lexical visibility, shadowing and possibly materialization/correlation.",
+      "nextEvidence": "Use alpha-renaming, dependency graph and scope checks; compare shadowing, correlation and repeated references.",
+      "references": [
+        "pg-select",
+        "oracle-select"
+      ]
+    },
+    "select.distinct_on": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL",
+        "Oracle",
+        "Sqlite"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "ROW_NUMBER partition is plausible only with matching order, tie, NULL placement and projection rules.",
+      "nextEvidence": "Require deterministic unique tie-break; prove partition, visible output and NULL ordering.",
+      "references": [
+        "pg-select"
+      ]
+    },
+    "select.fetch_percent": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL",
+        "Postgres",
+        "Sqlite"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Percentage limiting needs exact rounding and cardinality before pagination, with stable ordering.",
+      "nextEvidence": "Compare zero, decimal percentage, boundary rounding, offset and ties on native source.",
+      "references": [
+        "oracle-select"
+      ],
+      "overrides": {
+        "MsSqlServer": {
+          "disposition": "BoundedImplementationCandidate",
+          "reason": "TOP PERCENT exists but is not interchangeable with Oracle offset/fetch in general.",
+          "nextEvidence": "Prove no-offset bounded subset, exact rounding and tie handling.",
+          "references": []
+        }
+      }
+    },
+    "select.fetch_with_ties": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL",
+        "Sqlite"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Target ranking/rewrite must retain all boundary peers; TOP WITH TIES alone does not reproduce arbitrary OFFSET.",
+      "nextEvidence": "Test tied boundary, empty result, offset and deterministic order keys.",
+      "references": [
+        "pg-select",
+        "oracle-select"
+      ]
+    },
+    "select.lateral_derived": {
+      "targets": [
+        "MsSqlServer",
+        "Sqlite"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Correlated derived tables could map to APPLY with equivalent INNER/LEFT semantics, not all lateral placements.",
+      "nextEvidence": "Prove zero/one/many rows, outer references and ON predicate placement.",
+      "references": [
+        "sqlserver-apply",
+        "mysql-lateral"
+      ],
+      "overrides": {
+        "Sqlite": {
+          "disposition": "NoGeneralPortableContract",
+          "reason": "No general native LATERAL contract in this target.",
+          "nextEvidence": "Revisit only independently proven decorrelatable shapes.",
+          "references": []
+        }
+      }
+    },
+    "select.recursive_cte": {
+      "targets": [
+        "MsSqlServer",
+        "Oracle"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "SQL Server and Oracle recursive syntax and recursive-member restrictions differ from WITH RECURSIVE.",
+      "nextEvidence": "Test bounded UNION ALL anchor/recursive member, column typing, depth, termination and cycle handling.",
+      "references": [
+        "pg-select",
+        "oracle-select"
+      ]
+    },
+    "select.tablesample": {
+      "targets": [
+        "Firebird",
+        "MySQL",
+        "Sqlite"
+      ],
+      "disposition": "NoGeneralPortableContract",
+      "reason": "Sampling algorithm, physical storage, seed and probability are not result-equivalent across engines.",
+      "nextEvidence": "Define a distinct statistical rather than rowset contract.",
+      "references": [
+        "pg-select"
+      ],
+      "overrides": {
+        "MySQL": {
+          "disposition": "ProfileOrEnvironment",
+          "reason": "Core documents a HeatWave secondary-engine requirement; ordinary MySQL 8.4 CI is not that environment.",
+          "nextEvidence": "Use authorized HeatWave environment and prove documented statistical contract.",
+          "references": []
+        }
+      }
+    },
+    "set.except_all": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle",
+        "Sqlite"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Duplicate-preserving subtraction requires NULL-safe equality and matching type/collation; DISTINCT is not equivalent.",
+      "nextEvidence": "Prove grouped/ordinal pairing with duplicate counts and NULLs.",
+      "references": [
+        "pg-select"
+      ],
+      "overrides": {
+        "Oracle": {
+          "disposition": "ProfileOrEnvironment",
+          "reason": "Existing Oracle 21c+ gate additionally requires NLS_SORT=BINARY.",
+          "nextEvidence": "Read actual NLS_SORT and server version; test duplicate/NULL cardinalities.",
+          "references": [
+            "oracle-select"
+          ]
+        }
+      }
+    },
+    "set.intersect_all": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle",
+        "Sqlite"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Duplicate-preserving minimum multiplicity requires NULL-safe equality and matching type/collation; DISTINCT is not equivalent.",
+      "nextEvidence": "Prove grouped/ordinal pairing with duplicate counts and NULLs.",
+      "references": [
+        "pg-select"
+      ],
+      "overrides": {
+        "Oracle": {
+          "disposition": "ProfileOrEnvironment",
+          "reason": "Existing Oracle 21c+ gate additionally requires NLS_SORT=BINARY.",
+          "nextEvidence": "Read actual NLS_SORT and server version; test duplicate/NULL cardinalities.",
+          "references": [
+            "oracle-select"
+          ]
+        }
+      }
+    },
+    "temporal.date_format": {
+      "targets": [
+        "Firebird"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Formatting tokens, locale, fractional seconds and unsupported specifiers differ.",
+      "nextEvidence": "Translate an explicit token subset and test locale, NULL, clock and fractional boundaries.",
+      "references": []
+    },
+    "temporal.date_only": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Oracle",
+        "Postgres",
+        "Sqlite"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "MySQL DATE(expr) coercion from strings or timestamps is not universal.",
+      "nextEvidence": "Require typed date/timestamp input, timezone rule and invalid-input behavior.",
+      "references": []
+    },
+    "temporal.date_part.clock": {
+      "targets": [
+        "Oracle"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Oracle EXTRACT hour/minute/second accepts timestamp/interval, not ANSI DATE.",
+      "nextEvidence": "Test typed TIMESTAMP vs DATE, precision, timezone and cast semantics.",
+      "references": [
+        "oracle-clock"
+      ]
+    },
+    "temporal.date_part.postgres_extended": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL",
+        "Oracle",
+        "Sqlite"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "ISO week/calendar, epoch and subsecond units differ; a field name is not enough.",
+      "nextEvidence": "Split fields into contracts; demonstrate ISO year boundary, pre-epoch and signed timezone offsets.",
+      "references": []
+    },
+    "temporal.formatted_parse": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "Sqlite"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Parsing format masks, locale, invalid dates and overflow vary.",
+      "nextEvidence": "Prove exact token subset, unambiguous input, invalid and leap-date behavior.",
+      "references": []
+    },
+    "temporal.offset_timestamp": {
+      "targets": [
+        "MySQL"
+      ],
+      "disposition": "NoGeneralPortableContract",
+      "reason": "MySQL timestamp storage/conversion does not provide a scalar preserving the original offset.",
+      "nextEvidence": "Require explicit schema/representation change, not silent offset loss.",
+      "references": []
+    },
+    "temporal.standalone_time": {
+      "targets": [
+        "Oracle"
+      ],
+      "disposition": "NoGeneralPortableContract",
+      "reason": "Oracle lacks a standalone TIME scalar with the same semantics.",
+      "nextEvidence": "A separate representation contract must preserve time-only domain and precision.",
+      "references": []
+    },
+    "window.exclude": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "Frame exclusion is sensitive to peer identity, current row and group/ties.",
+      "nextEvidence": "Prove aggregate-specific rewrite for empty frames and duplicate peers.",
+      "references": [
+        "firebird-window",
+        "pg-select"
+      ]
+    },
+    "window.groups": {
+      "targets": [
+        "Firebird",
+        "MsSqlServer",
+        "MySQL"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "GROUPS counts peer groups, not rows or numeric range offsets.",
+      "nextEvidence": "Test duplicate peers, boundaries, NULL keys and order/collation.",
+      "references": [
+        "firebird-window",
+        "pg-select"
+      ]
+    },
+    "window.range_offset": {
+      "targets": [
+        "MsSqlServer"
+      ],
+      "disposition": "BoundedImplementationCandidate",
+      "reason": "SQL Server does not model general numeric RANGE offset frames.",
+      "nextEvidence": "Require typed ordering and aggregate-specific rewrite, duplicates and boundary/NULL checks.",
+      "references": []
+    }
+  }
+}

@@ -51,7 +51,7 @@ For PostgreSQL, add only the packages you need alongside `HsSqlCore.Compiler`. E
 
 ## SQL support
 
-[Compiler matrix](docs/compiler-matrix.md) · [Version profiles](docs/capabilities.jsonl) · [Live database results](docs/native-inventory/README.md)
+[Compiler matrix](docs/compiler-matrix.md) · [Version profiles](docs/capabilities.jsonl) · [Live database results](docs/native-inventory/README.md) · [Cross-dialect inventory](docs/cross-dialect-inventory.md)
 
 ## Resources
 

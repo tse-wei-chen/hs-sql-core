@@ -11,6 +11,11 @@ public sealed class CoreSourceDialectRowLimitGrammarContractTests
     [InlineData(SqlAgentToolType.Postgres, "SELECT id FROM users FETCH FIRST 2 ROWS ONLY")]
     [InlineData(SqlAgentToolType.Oracle, "SELECT id FROM users FETCH FIRST 2 ROWS ONLY")]
     [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users FETCH FIRST 2 ROWS ONLY")]
+    [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users ORDER BY id ROWS 3")]
+    [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users ORDER BY 1 ROWS 2 TO 4")]
+    [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users ROWS 0")]
+    [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users ROWS 2 TO 1")]
+    [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users ROWS 2147483647 TO 2147483647")]
     [InlineData(SqlAgentToolType.MsSqlServer, "SELECT TOP 2 id FROM users")]
     [InlineData(SqlAgentToolType.MsSqlServer, "SELECT id FROM users ORDER BY id OFFSET 1 ROWS FETCH NEXT 2 ROWS ONLY")]
     public void Parse_DeclaredRowLimitForms_RemainAccepted(
@@ -20,6 +25,18 @@ public sealed class CoreSourceDialectRowLimitGrammarContractTests
         var parsed = SqlDocument.ParseQuery(sql, sourceDialect);
 
         Assert.NotNull(parsed.Syntax);
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres)]
+    [InlineData(SqlAgentToolType.MySQL)]
+    [InlineData(SqlAgentToolType.Sqlite)]
+    [InlineData(SqlAgentToolType.Oracle)]
+    [InlineData(SqlAgentToolType.MsSqlServer)]
+    public void FirebirdRows_RemainsDialectSpecific(SqlAgentToolType sourceDialect)
+    {
+        Assert.Throws<SqlParseException>(() =>
+            SqlDocument.ParseQuery("SELECT id FROM users ORDER BY id ROWS 3", sourceDialect));
     }
 
     [Theory]
@@ -38,6 +55,12 @@ public sealed class CoreSourceDialectRowLimitGrammarContractTests
     [InlineData(SqlAgentToolType.MsSqlServer, "SELECT id FROM users ORDER BY id OFFSET 1 ROWS FETCH NEXT ROWS ONLY", "explicit positive integer")]
     [InlineData(SqlAgentToolType.Oracle, "SELECT id FROM users OFFSET 1", "ROW or ROWS")]
     [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users OFFSET 1", "ROW or ROWS")]
+    [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users ROWS 0 TO 3", "positive start")]
+    [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users ROWS 4 TO 1", "inclusive end")]
+    [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users ROWS 2147483648", "non-negative integer")]
+    [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users ROWS -1", "non-negative integer")]
+    [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users ROWS id", "non-negative integer")]
+    [InlineData(SqlAgentToolType.Firebird, "SELECT id FROM users ROWS 3 OFFSET 1 ROWS", "cannot be combined")]
     public void Parse_UndeclaredRowLimitForms_RemainFailClosed(
         SqlAgentToolType sourceDialect,
         string sql,
