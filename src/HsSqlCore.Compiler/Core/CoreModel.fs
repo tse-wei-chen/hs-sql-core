@@ -562,16 +562,117 @@ module SqlSyntax =
         | PivotNumber of int64 * IdentifierPart option
         | PivotText of string * IdentifierPart option
 
+    [<RequireQualifiedAccess>]
+    type MemberMetric =
+        | HIER_CAPTION | HIER_CHILD_COUNT | HIER_COUNT | HIER_DEPTH | HIER_DESCRIPTION
+        | HIER_LEVEL | HIER_MEMBER_NAME | HIER_MEMBER_UNIQUE_NAME | HIER_ORDER | HIER_POSITION
+
+    type AnalyticMeasure =
+        | CurrentMember of MemberMetric
+        | ShareOfParent of IdentifierPart
+        | AverageRankDescending of IdentifierPart
+        | Difference of measure: IdentifierPart * lead: bool * percent: bool * offset: int64
+        | ParentMeasure of measure: IdentifierPart * leafValue: int64
+        member this.FunctionName =
+            match this with
+            | CurrentMember metric -> string metric
+            | ParentMeasure _ -> "HIER_HAS_CHILDREN"
+            | ShareOfParent _ -> "SHARE_OF"
+            | AverageRankDescending _ -> "AVERAGE_RANK"
+            | Difference(_, lead, percent, _) ->
+                (if lead then "LEAD_DIFF" else "LAG_DIFF") + (if percent then "_PERCENT" else "")
+
+    [<RequireQualifiedAccess>]
+    type JsonRecordType = Integer | Text | Boolean
+
+    type JsonRecordSource =
+        { BinaryJson: bool
+          RecordSet: bool
+          Json: string
+          Alias: IdentifierPart
+          Fields: NonEmpty<IdentifierPart * JsonRecordType> }
+        member this.InputType = if this.BinaryJson then "JSONB" else "JSON"
+        member this.FunctionName = this.InputType + (if this.RecordSet then "_TO_RECORDSET" else "_TO_RECORD")
+
+    [<RequireQualifiedAccess>]
+    type PatternMeasure =
+        | CLASSIFIER | MATCH_NUMBER
+        | FIRST of IdentifierPart | LAST of IdentifierPart
+        | PREV of IdentifierPart | NEXT of IdentifierPart
+        member this.FunctionName =
+            match this with
+            | CLASSIFIER -> "CLASSIFIER"
+            | MATCH_NUMBER -> "MATCH_NUMBER"
+            | FIRST _ -> "FIRST"
+            | LAST _ -> "LAST"
+            | PREV _ -> "PREV"
+            | NEXT _ -> "NEXT"
+
+    type RowPattern =
+        { Order: IdentifierPart
+          Measure: PatternMeasure
+          Output: IdentifierPart
+          Variable: IdentifierPart
+          Repetitions: int
+          Column: IdentifierPart
+          Threshold: int64 }
+
+    // Oracle collection rows and SQL/JSON and graph outputs have a
+    // mandatory range variable. No arbitrary expression or SQL fragment
+    // can be supplied as a table function or member accessor.
+    [<RequireQualifiedAccess>]
+    type MiningSet = CLUSTER_SET | FEATURE_SET | PREDICTION_SET
+
+    type OracleRowExpression =
+        | MiningRows of MiningSet * model: Identifier * first: Identifier * second: Identifier
+        | PowerRows of collection: Identifier * cardinality: int64 option
+        | JsonNumberRows of json: string * output: IdentifierPart
+        | GraphBindings of graph: Identifier * vertex: IdentifierPart * edge: IdentifierPart * endpoint: IdentifierPart * maximum: int64 * output: IdentifierPart
+        member this.FunctionName =
+            match this with
+            | MiningRows(kind, _, _, _) -> string kind
+            | PowerRows(_, None) -> "POWERMULTISET"
+            | PowerRows(_, Some _) -> "POWERMULTISET_BY_CARDINALITY"
+            | JsonNumberRows _ -> "COLUMNS"
+            | GraphBindings _ -> "BINDING_COUNT"
+
+    type CellRule =
+        | DimensionValue
+        | Presence of nonNull: bool * present: int64 * absent: int64
+        | PreviousUntil of iterations: int64 * stop: int64 * increment: int64
+
+    type OracleQueryClause =
+        | QualifyRowNumber of order: Identifier * position: int64
+        | HierarchyPath of root: IdentifierPart * value: int64 * prior: IdentifierPart * parent: IdentifierPart
+        | CellModel of dimension: IdentifierPart * measure: IdentifierPart * index: int64 * rule: CellRule
+        member this.FunctionName =
+            match this with
+            | QualifyRowNumber _ -> "QUALIFY"
+            | HierarchyPath _ -> "SYS_CONNECT_BY_PATH"
+            | CellModel(_, _, _, DimensionValue) -> "CV"
+            | CellModel(_, _, _, Presence(true, _, _)) -> "PRESENTNNV"
+            | CellModel(_, _, _, Presence(false, _, _)) -> "PRESENTV"
+            | CellModel(_, _, _, PreviousUntil _) -> "PREVIOUS"
+
     type TableClause =
+        | MatchRecognize of RowPattern
+        | AnalyticView of calculation: AnalyticMeasure * output: IdentifierPart
+        | FactRows
         | TableSample of method: SampleMethod * amount: decimal * seed: uint32 option
         | Pivot of aggregate: PivotAggregate * measure: IdentifierPart * key: IdentifierPart * items: NonEmpty<PivotItem>
         | Unpivot of value: IdentifierPart * key: IdentifierPart * columns: NonEmpty<IdentifierPart> * includeNulls: bool
+
+        // Keep the public Select record constructor compatible. This outer
+        // modifier belongs to the entire query block, never a joined table.
+        | OracleQueryTail of OracleQueryClause
 
     module TableClause =
         /// The input columns consumed by a rotation disappear from its output.
         /// All other input columns remain visible, in their original order.
         let columns key = function
-            | TableSample _ -> [], []
+            | OracleQueryTail _ | FactRows | TableSample _ -> [], []
+            | AnalyticView(_, output) -> [], [key output]
+            | MatchRecognize pattern -> [], [key pattern.Output]
             | Pivot(_, measure, category, items) ->
                 let output = function
                     | PivotColumn name | PivotNumber(_, Some name) | PivotText(_, Some name) -> key name
@@ -648,11 +749,13 @@ module SqlSyntax =
           Span: Span }
 
     and TableSource =
+        | JsonRecords of JsonRecordSource
         | NamedTable of Identifier * IdentifierPart option
         | CteTable of Identifier * IdentifierPart option
         | DerivedTable of Query * IdentifierPart
         | LateralDerivedTable of Query * IdentifierPart
         | ModifiedTable of input: TableSource * modifier: TableModifier
+        | OracleRows of OracleRowExpression * alias: IdentifierPart
 
     and Join =
         | CrossJoin of TableSource
@@ -714,6 +817,10 @@ module SqlSyntax =
           GroupBy: Expr list
           Having: Expr option
           Span: Span }
+        member internal this.OracleClause =
+            match this.From with
+            | Some(ModifiedTable(_, { Clause = OracleQueryTail clause })) -> Some clause
+            | _ -> None
         member this.Distinct =
             match this.DistinctMode with
             | SelectDistinct.AllRows -> false

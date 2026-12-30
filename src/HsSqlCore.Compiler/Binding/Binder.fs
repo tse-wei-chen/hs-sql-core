@@ -94,11 +94,13 @@ module internal RewriteBinder =
 
     let rec private sourceBinding dialect (source: TableSource) : SourceBinding =
         match source with
-        | ModifiedTable(input, { Alias = None }) -> sourceBinding dialect input
+        | OracleRows(_, alias)
+        | JsonRecords { Alias = alias }
         | ModifiedTable(_, { Alias = Some alias }) ->
             { QualifierKeys = [ partKey dialect alias ]
               Alias = Some alias.Value
               AliasKey = Some(partKey dialect alias) }
+        | ModifiedTable(input, { Alias = None }) -> sourceBinding dialect input
         | NamedTable(name, alias) | CteTable(name, alias) ->
             let parts = identifierParts name
             let tailKey = parts |> List.last |> partKey dialect
@@ -211,7 +213,7 @@ module internal RewriteBinder =
                 | CteProofSource source ->
                     match source with
                     | ModifiedTable(input, _) -> push (CteProofSource input)
-                    | NamedTable _ | CteTable _ -> ()
+                    | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> ()
                     | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                         push (CteProofQuery query)
                 | CteProofExpr expression ->
@@ -357,6 +359,8 @@ module internal RewriteBinder =
 
     let private bindModifier input modifier =
         match input, modifier.Clause with
+        | CteTable _, (AnalyticView _ | FactRows) ->
+            raise (SqlCompilationException("An analytic view cannot be a CTE."))
         | CteTable(name, _), TableSample _ ->
             let part = Identifier.parts name |> List.head
             let message = "Table sampling requires a base table. A CTE cannot be sampled."
@@ -376,7 +380,7 @@ module internal RewriteBinder =
                  | _ -> false) expr
         let isDerived = function
             | ModifiedTable _ | DerivedTable _ | LateralDerivedTable _ -> true
-            | NamedTable _ | CteTable _ -> false
+            | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> false
         let select = query.Head
         not select.Ctes.IsEmpty
         || not query.SetOperations.IsEmpty
@@ -453,7 +457,7 @@ module internal RewriteBinder =
         | NamedTable(name, alias) when containsName (identifierKey dialect name) visibleCtes -> CteTable(name, alias)
         | ModifiedTable(input, modifier) ->
             bindModifier (bindTableSource dialect parentScope visibleCtes input) modifier
-        | NamedTable _ | CteTable _ -> source
+        | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> source
         | DerivedTable(query, alias) -> DerivedTable(bindQuery dialect parentScope visibleCtes query, alias)
         | LateralDerivedTable(query, alias) ->
             LateralDerivedTable(bindQuery dialect parentScope visibleCtes query, alias)
@@ -1044,7 +1048,7 @@ module internal RewriteBinder =
                 | ModifiedTable(input, modifier) ->
                     push (GraphModifierDone modifier)
                     push (GraphSourceEnter(input, parent, visible))
-                | NamedTable _ | CteTable _ -> sourceResults.Add source
+                | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> sourceResults.Add source
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     push (GraphSourceDone source)
                     push (GraphQueryEnter(makeQuery query parent visible))

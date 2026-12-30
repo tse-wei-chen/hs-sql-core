@@ -134,6 +134,85 @@ nulls, metadata, setup failures, rejected calls and excluded names earn
 zero credit. The target release, recorded SQL and fetched values can be
 inspected separately. Store protected credentials outside fixtures.
 
+### Conditional value checks
+
+The baseline on `develop` at `99cb1d5` had 48 verified conditional calls
+out of 376. The remaining 328 are in `conditional-328.json`. The
+[probe definitions](../../tools/native-inventory/value-cases.json) cover
+all 328 entries, including checks for missing database prerequisites. `remaining.json` lists every entry still lacking proof, with a
+blocker. The [fixed follow-up list](../../tools/native-inventory/followup-34.json)
+contains the 34 unresolved names at `3dd5fb6`. Compare `followup-34.json`
+with `regressions.json` to see new evidence and any previously verified
+cases that lost proof separately.
+
+* `valueProof` records the submitted source, compiler output, executed SQL,
+  control, version and returned values. The compiled command must run
+  unchanged. Deterministic cases compare every returned value with a native
+  control on the same server. Pinned fixtures also check concrete results.
+  Empty sets and null values do not qualify.
+* PostgreSQL JSON record sources bind a JSON literal and declare the
+  record columns in FROM. The supported field types are INTEGER, TEXT and
+  BOOLEAN. Event checks run in a rolled-back transaction. A second session
+  imports the exported snapshot and compares visibility.
+* Oracle 23.26 uses `NATIVE_<NAME>=1` for each operation.
+  `ORACLE_MINING_MODEL=1` enables two attributes per USING clause.
+  `ORACLE_ANALYTIC_VIEW=1` enables named hierarchy measures and FACT ROWS.
+  The pattern form supports one repeated variable and a numeric threshold.
+  `ORA_END_USER_CONTEXT.USERNAME` requires `ORACLE_DEEP_SEC=1` and a
+  configured end-user session. The two DST prepare probes target the
+  dedicated 23.26.0 instance. Once prepare has ended, the workflow opens
+  an upgrade window in that same disposable container, reads an existing
+  UTC value with `ORA_DST_CONVERT` and destroys the container. Only the
+  workflow runs the PDB restart through local SQL*Plus. The client checks
+  the upgrade state and timestamp including its offset. All three records
+  distinguish the fixture version from the primary 23.26.3 database.
+* Oracle collection and mining functions return their elements via
+  `TABLE`. Prediction bounds expose both interval endpoints. Prediction
+  cost uses the stored scoring matrix with `COST MODEL`. Object methods
+  return actual geometry coordinates and URI text. `HIER_HAS_CHILDREN`
+  is a condition in an analytic view calculated measure. Its fixture
+  checks both leaf values and the parent total. Bare calls remain blocked.
+* `SHARD_CHUNK_ID` requires a sharded root table
+  `REPLAY_SHARDS.REPLAY_SHARD_ROOT` with a unique sharding key `K` and
+  an `EXPECTED_CHUNK` column populated from the shard catalog. The probe
+  checks `ALL_TABLES.SHARDED` and compares each nonempty result with its
+  independently mapped chunk in key order. Different keys can share one
+  chunk. See the [Oracle SQL reference](https://docs.oracle.com/cd/G47991_01/sqlrf/sql-language-reference.pdf#page=214).
+* `BFILENAME` reads the bytes from the open file locator. The Real
+  Application Security check uses a separate connection, detaches the
+  application session and destroys it by ID. No session ID is logged.
+* For `MODEL`, `QUALIFY`, `COLLATE`, `SUBMULTISET OF`, SQL/JSON, graph and
+  tree queries the comparison pins the entire rendered statement and
+  checks the values selected by that statement. Oracle LONG conversion
+  compiles the full `INSERT … SELECT TO_LOB` and reads the CLOB from
+  a transaction-local target before rollback.
+* SQLite MATCH checks the exact ordered matches against a mixed FTS5
+  fixture. The tokenizer check compares module bytes with a repeated
+  lookup and a different tokenizer. Only per-run keyed digests leave
+  the process. `Sqlite.bundled-values.jsonl` records the original client's
+  actual commands and results, including missing-function errors.
+  `Sqlite.build-values.jsonl` records a separate 3.50.3
+  build with `SQLITE_SOUNDEX` and `SQLITE_ENABLE_OFFSET_SQL_FUNC`.
+  Its offsets are checked against the record headers and UTF-8 data
+  in the database file. Neither option is credited to the bundled build.
+* Generated values use specific checks. Firebird consumes the actual output
+  in a decrypt or signature verification step, with no keys in the artifacts.
+  Oracle compares vector dimensions, finite components and per-row variation.
+  [Oracle VECTOR_RANDOM](https://docs.oracle.com/en/database/oracle/oracle-database/26/nfcoa/vector-data-type.html)
+  must return the same three finite components in all four rows of each
+  statement. The two sessions may agree. Both queries must execute.
+  Large binary values are recorded as SHA-256 digests.
+* Missing or duplicate probes, scope violations and a failed `required`
+  check fail comparison. Other failed value checks remain in the report.
+  `missing-environment.json` lists the absent sharded fixture and missing
+  [SQLite build options](https://www.sqlite.org/lang_corefunc.html) when detected.
+  `validation-failures.json` lists other unresolved checks. Both groups
+  remain unverified in `remaining.json` and in the full denominator.
+
+To check the SQL without opening database connections, build the live tool
+and run `dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll --check-values`.
+This step verifies compilation only.
+
 The [previous observations](a7bf9e1.tsv) come from
 [run 52473138413](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52473138413).
 `historicalCheck` is the old replay label. `observation` records the later

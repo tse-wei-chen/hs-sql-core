@@ -2323,7 +2323,7 @@
       "Expected": "9"
     },
     "sys_connect_by_path": {
-      "Sql": "SELECT SYS_CONNECT_BY_PATH(labelval,sepval) FROM dual",
+      "Sql": "SELECT SYS_CONNECT_BY_PATH(labelval,'/') FROM dual",
       "Expected": "/root"
     },
     "cv": {

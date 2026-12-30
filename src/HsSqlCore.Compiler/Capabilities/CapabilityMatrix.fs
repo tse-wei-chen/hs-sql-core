@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-29.1"
+    static member Version = "2026-12-30.3"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -49,12 +49,17 @@ type SqlCapabilityMatrix private () =
                 let detail =
                     if owner = SqlAgentToolType.Oracle && InventoryCalls.usesJsonArrays profile && not (InventoryCalls.jsonArrayCounts name).IsEmpty then
                         "Oracle SQL/JSON numeric array translation for " + name + " with argument counts " + arities + "."
+                    elif owner = SqlAgentToolType.Oracle && InventoryCalls.usesModel profile && not (InventoryCalls.modelCounts name).IsEmpty then
+                        "Oracle " + name + " requires a named model and two attribute columns per USING clause."
                     elif owner = SqlAgentToolType.Oracle && not (InventoryCalls.keyVectorCounts name).IsEmpty then
                         "Oracle grouped key vector " + name + " requires its native key clauses and vector ID 1."
                     else "Native-only " + name + " with argument counts " + arities + ". Offline shape only."
                 let id = "function." + name.ToLowerInvariant()
                 let scope, requirement = InventoryCalls.classification provider name
                 match InventoryCalls.targetError provider name profile with
+                | _ when requirement = "AnalyticView"
+                         && isNull (InventoryCalls.analyticError owner name profile) ->
+                    yield entry id ("Conditional (AnalyticView): Oracle " + name + " in its analytic view clause.") null
                 | null when scope = InventoryCalls.Unimplemented ->
                     yield SqlCapability(id, "function", SqlCapabilityStatus.Translated, detail)
                 | null -> yield entry id (InventoryCalls.label scope + " (" + requirement + "): " + detail) null

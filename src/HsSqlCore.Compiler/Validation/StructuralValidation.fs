@@ -163,7 +163,7 @@ module internal RewriteStructuralValidation =
     and private validateNestedCteTable targetRuntime source =
         match source with
         | ModifiedTable(input, _) -> validateNestedCteTable targetRuntime input
-        | NamedTable _ | CteTable _ -> ()
+        | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> ()
         | DerivedTable(query, _)
         | LateralDerivedTable(query, _) ->
             validateNestedCteQuery targetRuntime DerivedTablePosition query
@@ -210,7 +210,7 @@ module internal RewriteStructuralValidation =
             | CteProofSource source ->
                 match source with
                 | ModifiedTable(input, _) -> pending.Add(CteProofSource input)
-                | NamedTable _ | CteTable _ -> ()
+                | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     pending.Add(CteProofQuery(DerivedTablePosition, query))
             | CteProofJoin join ->
@@ -314,7 +314,7 @@ module internal RewriteStructuralValidation =
     and private validateNoFromSource source =
         match source with
         | ModifiedTable(input, _) -> validateNoFromSource input
-        | NamedTable _ | CteTable _ -> ()
+        | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> ()
         | DerivedTable(query, _)
         | LateralDerivedTable(query, _) ->
             validateNoFromQuery query
@@ -359,7 +359,7 @@ module internal RewriteStructuralValidation =
             | NoFromProofSource source ->
                 match source with
                 | ModifiedTable(input, _) -> pending.Add(NoFromProofSource input)
-                | NamedTable _ | CteTable _ -> ()
+                | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     pending.Add(NoFromProofQuery query)
             | NoFromProofJoin join ->

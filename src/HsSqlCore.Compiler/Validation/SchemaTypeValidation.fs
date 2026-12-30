@@ -640,6 +640,16 @@ module internal RewriteSchemaTypeValidation =
 
         and tableSource catalog ctes parent table =
             match table with
+            | OracleRows _ -> invalidOp "Unproven Oracle row shape reached type validation."
+            | JsonRecords records ->
+                let field (name, kind) =
+                    let result =
+                        match kind with
+                        | JsonRecordType.Integer -> SqlSchemaValueKind.Numeric
+                        | JsonRecordType.Text -> SqlSchemaValueKind.Text
+                        | JsonRecordType.Boolean -> SqlSchemaValueKind.Boolean
+                    keyPart catalog.Dialect name, Some result
+                sourceAlias catalog records.Alias (records.Fields |> NonEmpty.toList |> List.map field)
             | ModifiedTable(input, modifier) ->
                 let original = tableSource catalog ctes parent input
                 let key = keyPart catalog.Dialect

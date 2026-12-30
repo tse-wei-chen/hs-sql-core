@@ -4,26 +4,30 @@ using Oracle.ManagedDataAccess.Client;
 
 internal static partial class Followup89
 {
-    internal static async Task AnalyticFixture(Func<string,Task> setup)
+    internal static async Task AnalyticFixture(Func<string,Task> setup, bool pair = false)
     {
-        await setup("CREATE VIEW replay_dim AS SELECT 1 k, 'Leaf' labelval, 7 amount FROM dual");
-        await setup("""
-            CREATE ATTRIBUTE DIMENSION replay_attr USING replay_dim
+        // Leave the one-row controls unchanged. Two distinct members are
+        // necessary to obtain non-null lead and lag differences.
+        var prefix = pair ? "pair" : "replay";
+        var second = pair ? " UNION ALL SELECT 2, 'Second', 14 FROM dual" : "";
+        await setup($"CREATE VIEW {prefix}_dim AS SELECT 1 k, 'Leaf' labelval, 7 amount FROM dual{second}");
+        await setup($"""
+            CREATE ATTRIBUTE DIMENSION {prefix}_attr USING {prefix}_dim
             ATTRIBUTES (k, labelval)
             LEVEL leaf_level KEY k MEMBER NAME labelval MEMBER CAPTION labelval MEMBER DESCRIPTION labelval
             ALL MEMBER NAME 'Total'
             """);
-        await setup("CREATE HIERARCHY replay_h USING replay_attr (leaf_level)");
-        await setup("""
-            CREATE ANALYTIC VIEW replay_av USING replay_dim
-            DIMENSION BY (replay_attr KEY k REFERENCES k HIERARCHIES (replay_h DEFAULT))
+        await setup($"CREATE HIERARCHY {prefix}_h USING {prefix}_attr (leaf_level)");
+        await setup($"""
+            CREATE ANALYTIC VIEW {prefix}_av USING {prefix}_dim
+            DIMENSION BY ({prefix}_attr KEY k REFERENCES k HIERARCHIES ({prefix}_h DEFAULT))
             MEASURES (amt FACT amount AGGREGATE BY SUM)
             """);
     }
 
     private const string FixtureSource = "127.0.0.1:1521/FREEPDB1";
 
-    private static bool DisposableOracle(DbConnection db) =>
+    internal static bool DisposableOracle(DbConnection db) =>
         Environment.GetEnvironmentVariable("INVENTORY_ORACLE_FIXTURES")=="1" &&
         string.Equals(new OracleConnectionStringBuilder(db.ConnectionString).DataSource,
             FixtureSource,StringComparison.OrdinalIgnoreCase);
@@ -135,6 +139,8 @@ internal static partial class Followup89
         }
         var access = await EndUserFixture(db,Setup);
         await using var session = access.Session ?? throw new InvalidDataException(access.Problem);
+        if (version=="23.26.3.0.0")
+            await ValueReplay.Run(session,HsSqlCore.Compiler.Enums.SqlAgentToolType.Oracle,version,release,identity:true);
         foreach (var name in new[] { "ora_check_data_privilege", "ora_is_column_authorized" })
         {
             if (!NativeReplay.InScope("Oracle", name)) throw new InvalidDataException(name);

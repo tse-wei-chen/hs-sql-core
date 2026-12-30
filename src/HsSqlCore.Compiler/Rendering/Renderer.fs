@@ -967,6 +967,71 @@ module internal RewriteRenderer =
             "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
         | Oracle, name, args when ctx.TargetRuntime = OracleRuntime true && not (InventoryCalls.jsonArrayCounts name).IsEmpty ->
             OracleJsonArrays.render ctx render name args
+        | Oracle, "SUBMULTISET", [left; right; marker] ->
+            match Expr.unspan marker with
+            | Literal(ScalarValue.Text "OF") -> "(" + render left + " SUBMULTISET OF " + render right + ")"
+            | _ -> fail "Invalid SUBMULTISET predicate."
+        | Oracle, "COLLATE", [expr; collation; marker] ->
+            match Expr.unspan collation, Expr.unspan marker with
+            | Literal(ScalarValue.Text (("BINARY" | "BINARY_CI") as value)), Literal(ScalarValue.Text "COLLATE") ->
+                "(" + render expr + " COLLATE " + value + ")"
+            | _ -> fail "Invalid collation."
+        | Oracle, (("SYS_DBURIGEN" | "SDO_GEOM_MBR") as name), [value; methodName] ->
+            match name, Expr.unspan methodName with
+            | "SYS_DBURIGEN", Literal(ScalarValue.Text "GETURL") -> "SYS_DBURIGEN(" + render value + ").GETURL()"
+            | "SDO_GEOM_MBR", Literal(ScalarValue.Text "GET_WKT") -> "SDO_GEOM_MBR(" + render value + ").GET_WKT()"
+            | _ -> fail "Invalid Oracle object method."
+        | Oracle, "SYS_CONNECT_BY_PATH", [expr; separator] ->
+            match Expr.unspan separator with
+            | Literal(ScalarValue.Text text) when text.Length > 0 ->
+                "SYS_CONNECT_BY_PATH(" + render expr + ", " + quoteSqlLiteral ctx text + ")"
+            | _ -> "SYS_CONNECT_BY_PATH(" + render expr + ", " + render separator + ")"
+        | Oracle, ("VECTOR_RANDOM" | "VECTOR_RANDOM_PER_ROW"), [dimensions] ->
+            match Expr.unspan dimensions with
+            | Literal(ScalarValue.Integer n) when n >= 1L && n <= 65535L ->
+                original + "(" + n.ToString(Globalization.CultureInfo.InvariantCulture) + ")"
+            | Literal _ -> fail "Expected a vector dimension between 1 and 65535."
+            | _ -> original + "(" + render dimensions + ")"
+        | Oracle, name, args when List.contains args.Length (InventoryCalls.modelCounts name) ->
+            let column expr =
+                match Expr.unspan expr with
+                | Column _ | BoundColumn _ -> render expr
+                | _ -> fail "Expected a model or attribute identifier."
+            match args with
+            | [model; x; y] ->
+                name + "(" + column model + " USING " + column x + ", " + column y + ")"
+            | [model; x; y; marker] when name = "PREDICTION_COST" ->
+                match Expr.unspan marker with
+                | Literal(ScalarValue.Text "COST MODEL") ->
+                    "PREDICTION_COST(" + column model + " COST MODEL USING " + column x + ", " + column y + ")"
+                | _ -> fail "Invalid prediction cost matrix."
+            | [model; x; y; bound] when name = "PREDICTION_BOUNDS" ->
+                match Expr.unspan bound with
+                | Literal(ScalarValue.Text (("LOWER" | "UPPER") as field)) ->
+                    "PREDICTION_BOUNDS(" + column model + " USING " + column x + ", " + column y + ")." + field
+                | _ -> fail "Invalid prediction interval attribute."
+            | [model; x; y; a; b] ->
+                name + "(" + column model + " USING " + column x + ", " + column y
+                + " AND USING " + column a + ", " + column b + ")"
+            | _ -> fail "Invalid mining model arguments."
+        | Oracle, "ORA_END_USER_CONTEXT", [attribute] ->
+            match Expr.unspan attribute with
+            | Literal(ScalarValue.Text "USERNAME") -> doc ctx "ORA_END_USER_CONTEXT.USERNAME"
+            | _ -> fail "Unsupported end-user context attribute."
+        | Oracle, "JSON_TRANSFORM", [doc; path; value] ->
+            match Expr.unspan path with
+            | Literal(ScalarValue.Text text) ->
+                "JSON_TRANSFORM(" + render doc + ", SET " + quoteSqlLiteral ctx text + " = " + render value + ")"
+            | _ -> fail "JSON_TRANSFORM SET requires a literal path."
+        | Oracle, "APPROX_RANK", [group; aggregate] ->
+            match Expr.unspan group, Expr.unspan aggregate with
+            | (Column _ | BoundColumn _), FunctionCall nested
+                when [ "APPROX_COUNT"; "APPROX_SUM" ]
+                     |> List.exists (fun n -> InventoryCalls.canonical tool n = FunctionName.value nested.Name) ->
+                "APPROX_RANK(PARTITION BY " + render group + " ORDER BY " + render aggregate + " DESC)"
+            | _ -> fail "APPROX_RANK requires a partition column and an approximate count or sum."
+        | Oracle, "APPROX_PERCENTILE", [percentile; value] ->
+            "APPROX_PERCENTILE(" + render percentile + ") WITHIN GROUP (ORDER BY " + render value + ")"
         | Oracle, "JSON_CHECK", [value] ->
             "JSON_CHECK(" + render value + ",)"
         | Oracle, "JSON_COMPARE", [left; right; options] ->
@@ -1543,6 +1608,20 @@ module internal RewriteRenderer =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
         let invalidOp message = invalidDocument ctx message
         match source with
+        | OracleRows(rows, alias) ->
+            if ctx.Provider <> Oracle then invalidOp "Oracle row source reached a different target."
+            else renderOracleRows ctx rows alias
+        | JsonRecords source ->
+            if ctx.Provider <> PostgreSql then invalidOp "JSON record source reached a different dialect."
+            else
+                let field (column, kind) =
+                    renderAlias ctx column + " " + (string kind).ToUpperInvariant()
+                let fields = source.Fields |> NonEmpty.toList |> List.map field |> joinDocuments ctx ", "
+                source.FunctionName + "(CAST(" + renderLiteral ctx (ScalarValue.Text source.Json)
+                + " AS " + source.InputType + ")) AS " + renderAlias ctx source.Alias + "(" + fields + ")"
+        | ModifiedTable(NamedTable(input, None), { Clause = AnalyticView(calc, output); Alias = Some hierarchy; Provider = SqlAgentToolType.Oracle })
+            when ctx.Provider = Oracle ->
+            renderAnalyticView ctx input hierarchy calc output
         | TableSource.ModifiedTable(input, modifier) ->
             if modifier.Provider <> providerTool ctx.Provider then
                 invalidOp "Table clause reached a different target dialect."
@@ -1671,7 +1750,13 @@ module internal RewriteRenderer =
         sql.Append(distinctSql).Append(projection) |> ignore
         select.From
         |> Option.iter (fun source ->
-            sql.Append(" FROM ").Append(renderSource ctx source) |> ignore)
+            // Unwrap only at the SELECT boundary. The query clause is
+            // rendered after JOIN, WHERE, GROUP BY and HAVING below.
+            let input =
+                match source with
+                | ModifiedTable(input, { Clause = OracleQueryTail _ }) -> input
+                | _ -> source
+            sql.Append(" FROM ").Append(renderSource ctx input) |> ignore)
         if select.From.IsNone then
             match ctx.Provider with
             | Oracle -> sql.Append(" FROM DUAL") |> ignore
@@ -1728,6 +1813,9 @@ module internal RewriteRenderer =
         select.Having
         |> Option.iter (fun predicate ->
             sql.Append(" HAVING ").Append(renderPredicate ctx predicate) |> ignore)
+        select.OracleClause |> Option.iter (fun clause ->
+            if ctx.Provider <> Oracle then invalidDocument ctx "Oracle query clause reached a different target." |> ignore
+            sql.Append(renderOracleClause ctx clause) |> ignore)
         sql.ToDocument()
 
     // Stream SET arms into an existing bounded buffer. Consumers with

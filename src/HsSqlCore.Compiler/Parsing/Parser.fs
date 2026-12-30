@@ -31,6 +31,15 @@ module internal RewriteParser =
             true
         | _ -> false
 
+    let private oracleExpression name arguments =
+        FunctionCall
+            { Name = FunctionName.create name
+              Arguments = arguments
+              IsDistinct = false
+              AggregateOrderBy = []
+              AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+              AggregateSeparator = None }
+
     let private expectOracleWord cursor word =
         if not (acceptOracleWord cursor word) then fail cursor.Current ("Expected " + word)
 
@@ -168,6 +177,9 @@ module internal RewriteParser =
                 requireRegexSourceDialect cursor token SourceDialect.MySql ("MySQL " + value.ToUpperInvariant())
                 cursor.Advance()
                 RegexMatch(left, parseAdd cursor)
+            | _ when cursor.Dialect = SourceDialect.Oracle && acceptOracleWord cursor "SUBMULTISET" ->
+                expectOracleWord cursor "OF"
+                oracleExpression "SUBMULTISET" [left; parseAdd cursor; Literal(ScalarValue.Text "OF")]
             | Keyword "LIKE" -> cursor.Advance(); parseLikeTail cursor left false false
             | Keyword "ILIKE" ->
                 requireSourceCapability cursor.Current cursor.SourceExpressions.ILike
@@ -432,6 +444,12 @@ module internal RewriteParser =
 
         while scanning do
             match cursor.Current.Kind with
+            | _ when cursor.Dialect = SourceDialect.Oracle && acceptOracleWord cursor "COLLATE" ->
+                let collation =
+                    if acceptOracleWord cursor "BINARY_CI" then "BINARY_CI"
+                    elif acceptOracleWord cursor "BINARY" then "BINARY"
+                    else fail cursor.Current "Expected BINARY or BINARY_CI"
+                expression <- oracleExpression "COLLATE" [expression; Literal(ScalarValue.Text collation); Literal(ScalarValue.Text "COLLATE")]
             | Operator "->"
             | Operator "->>" ->
                 let operatorToken = cursor.Current
@@ -824,7 +842,120 @@ module internal RewriteParser =
                   AggregateOrderBy = []
                   AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
                   AggregateSeparator = None }
-        if cursor.Dialect = SourceDialect.Oracle && (named "JSON_CHECK" || named "JSON_COMPARE") then
+        let modelCounts =
+            if cursor.Dialect = SourceDialect.Oracle then InventoryCalls.modelCounts (simpleName.ToUpperInvariant())
+            else []
+        if cursor.Dialect = SourceDialect.Oracle && named "ORA_END_USER_CONTEXT" then
+            // Retain the old zero-argument diagnostic only. Attribute access
+            // has its own grammar and is never inferred from a scalar call.
+            expectSymbol ')' cursor
+            oracleCall []
+        elif cursor.Dialect = SourceDialect.Oracle &&
+             (named "COLLATE" || named "SUBMULTISET" || named "SYS_DBURIGEN" || named "SDO_GEOM_MBR") then
+            let value = parseExpression cursor
+            if named "COLLATE" || named "SUBMULTISET" then
+                expectSymbol ',' cursor
+                let second = parseExpression cursor
+                expectSymbol ')' cursor
+                oracleCall [value; second]
+            else
+                expectSymbol ')' cursor
+                if acceptSymbol '.' cursor then
+                    let methodName = if named "SYS_DBURIGEN" then "GETURL" else "GET_WKT"
+                    expectOracleWord cursor methodName
+                    expectSymbol '(' cursor
+                    expectSymbol ')' cursor
+                    oracleCall [value; Literal(ScalarValue.Text methodName)]
+                else oracleCall [value]
+        elif not modelCounts.IsEmpty then
+            let attribute () =
+                let value = parseIdentifierExpression cursor
+                match Expr.unspan value with
+                | Column _ -> value
+                | _ -> fail opening "USING requires attribute columns"
+            if acceptSymbol ')' cursor then oracleCall []
+            else
+                let model = parseExpression cursor
+                let costModel = named "PREDICTION_COST" && acceptOracleWord cursor "COST"
+                if costModel then expectOracleWord cursor "MODEL"
+                if acceptOracleWord cursor "USING" then
+                    match Expr.unspan model with
+                    | Column _ -> ()
+                    | _ -> fail opening "Expected a mining model identifier"
+                    let pair () =
+                        let first = attribute ()
+                        expectSymbol ',' cursor
+                        [first; attribute ()]
+                    let first = pair ()
+                    let second =
+                        if named "FEATURE_COMPARE" then
+                            expectKeyword "AND" cursor
+                            expectOracleWord cursor "USING"
+                            pair ()
+                        else []
+                    expectSymbol ')' cursor
+                    if costModel then
+                        oracleCall (model :: (first @ [Literal(ScalarValue.Text "COST MODEL")]))
+                    elif named "PREDICTION_BOUNDS" && acceptSymbol '.' cursor then
+                        let bound =
+                            if acceptOracleWord cursor "LOWER" then "LOWER"
+                            elif acceptOracleWord cursor "UPPER" then "UPPER"
+                            else fail cursor.Current "Expected LOWER or UPPER"
+                        oracleCall (model :: (first @ [Literal(ScalarValue.Text bound)]))
+                    else oracleCall (model :: (first @ second))
+                elif costModel then fail cursor.Current "COST MODEL requires USING"
+                else
+                    // Preserve the original zero-, one- and two-operand diagnostics.
+                    let rest = if acceptSymbol ',' cursor then [parseExpression cursor] else []
+                    expectSymbol ')' cursor
+                    oracleCall (model :: rest)
+        elif cursor.Dialect = SourceDialect.Oracle && named "JSON_TRANSFORM" then
+            let doc = parseExpression cursor
+            expectSymbol ',' cursor
+            if acceptOracleWord cursor "SET" then
+                let path =
+                    match cursor.Take().Kind with
+                    | StringLiteral text -> Literal(ScalarValue.Text text)
+                    | _ -> fail opening "JSON_TRANSFORM SET requires a literal path"
+                expectOperator "=" cursor
+                let value = parseExpression cursor
+                expectSymbol ')' cursor
+                oracleCall [doc; path; value]
+            else
+                let second = parseExpression cursor
+                expectSymbol ',' cursor
+                let third = parseExpression cursor
+                expectSymbol ',' cursor
+                let fourth = parseExpression cursor
+                expectSymbol ')' cursor
+                oracleCall [doc; second; third; fourth]
+        elif cursor.Dialect = SourceDialect.Oracle && named "APPROX_RANK" then
+            if acceptOracleWord cursor "PARTITION" then
+                expectOracleWord cursor "BY"
+                let group = parseIdentifierExpression cursor
+                expectOracleWord cursor "ORDER"
+                expectOracleWord cursor "BY"
+                let aggregate = parseIdentifierExpression cursor
+                expectOracleWord cursor "DESC"
+                expectSymbol ')' cursor
+                oracleCall [group; aggregate]
+            else
+                let value = parseExpression cursor
+                expectSymbol ')' cursor
+                oracleCall [value]
+        elif cursor.Dialect = SourceDialect.Oracle && named "APPROX_PERCENTILE" then
+            let percentile = parseExpression cursor
+            expectSymbol ')' cursor
+            if acceptOracleWord cursor "WITHIN" then
+                expectOracleWord cursor "GROUP"
+                expectSymbol '(' cursor
+                expectOracleWord cursor "ORDER"
+                expectOracleWord cursor "BY"
+                let value = parseExpression cursor
+                expectSymbol ')' cursor
+                oracleCall [percentile; value]
+            else oracleCall [percentile]
+        elif cursor.Dialect = SourceDialect.Oracle && (named "JSON_CHECK" || named "JSON_COMPARE") then
             let first = parseExpression cursor
             expectSymbol ',' cursor
             // Only CHECK admits an empty options slot. Preserve the older
@@ -1219,6 +1350,17 @@ module internal RewriteParser =
         let name = Identifier.create (parts |> Seq.toList)
         if wildcard then Wildcard(Some name)
         elif isSymbol '(' cursor.Current then parseFunctionExpression name cursor
+        elif cursor.Dialect = SourceDialect.Oracle && parts.Count = 2
+             && not parts.[0].WasQuoted && not parts.[1].WasQuoted
+             && parts.[0].Value.Equals("ORA_END_USER_CONTEXT", StringComparison.OrdinalIgnoreCase)
+             && parts.[1].Value.Equals("USERNAME", StringComparison.OrdinalIgnoreCase) then
+            FunctionCall
+                { Name = functionName (Identifier.create [parts.[0]])
+                  Arguments = [Literal(ScalarValue.Text "USERNAME")]
+                  IsDistinct = false
+                  AggregateOrderBy = []
+                  AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+                  AggregateSeparator = None }
         else Column name
 
     and private parsePrimary cursor =
@@ -1752,7 +1894,7 @@ module internal RewriteParser =
                 { Ctes = ctes
                   DistinctMode = distinctMode
                   ProjectionItems = projection |> Seq.toList |> NonEmpty.ofList "projection"
-                  From = from
+                  From = TableModifiers.withQueryClause cursor from
                   Joins = joins
                   Where = where
                   GroupBy = groupBy |> Seq.toList

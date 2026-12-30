@@ -328,7 +328,7 @@ module internal AggregateValidation =
             | AggregateSource table ->
                 match table with
                 | ModifiedTable(input, _) -> push (AggregateSource input)
-                | NamedTable _ | CteTable _ -> ()
+                | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) -> push (AggregateQuery query)
                 | LateralDerivedTable(query, _) ->
                     // The native providers share a typed lateral
