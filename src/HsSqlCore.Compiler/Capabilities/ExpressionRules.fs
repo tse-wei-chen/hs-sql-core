@@ -244,6 +244,7 @@ module internal InventoryCalls =
     let private reviewedOracleCount = function
         | "SYS_AGG_ETAGS" | "SYS_CTX_MKIVIDX" | "JSON_CHECK" -> Some 1
         | "ETAG_MATCHES" | "SYS_XOR_ETAGS" | "GET_MVISPEC" | "GET_MVISPECS"
+        | "MAKE_REF" | "DATAOBJ_TO_PARTITION"
         | "DATAOBJ_TO_MAT_PARTITION" | "SYS_XMLI_LOC_ISTEXT" -> Some 2
         | "SYS_CHECK_PRIVILEGE" | "JSON_COMPARE" -> Some 3
         | "SYS_OP_PAR" -> Some 4
@@ -283,6 +284,7 @@ module internal InventoryCalls =
     // Deep Sec calls have distinct signatures. Keep the original scalar
     // inventory probes on their old arities unless the host attests Deep Sec.
     let accessCounts = function
+        | "ORA_END_USER_CONTEXT" -> [1]
         | "ORA_IS_COLUMN_AUTHORIZED" | "SYS_GET_ACLIDS" -> [1; 2]
         | "SYS_GET_COL_ACLIDS" -> [2]
         | "ORA_CHECK_DATA_PRIVILEGE" -> [2; 3]
@@ -302,6 +304,24 @@ module internal InventoryCalls =
         | "SYS_OP_KEY_VECTOR_PAYLOAD" -> [3]
         | _ -> []
 
+    // Each model signature contains a model identifier and two attributes
+    // per USING list. FEATURE_COMPARE compares two separate lists.
+    let modelCounts = function
+        | "CLUSTER_DETAILS" | "CLUSTER_DISTANCE" | "CLUSTER_ID" | "CLUSTER_PROBABILITY"
+        | "CLUSTER_SET" | "FEATURE_DETAILS" | "FEATURE_ID" | "FEATURE_SET" | "FEATURE_VALUE"
+        | "PREDICTION" | "PREDICTION_PROBABILITY" | "PREDICTION_COST" | "PREDICTION_DETAILS"
+        | "PREDICTION_SET" | "PREDICTION_BOUNDS" | "ORA_DM_PARTITION_NAME" | "VECTOR_EMBEDDING" -> [3]
+        | "FEATURE_COMPARE" -> [5]
+        | _ -> []
+
+    let usesModel (profile: SqlProviderCapabilityProfile | null) =
+        oracle2326 profile && (nonNull profile).GetSessionSetting("ORACLE_MINING_MODEL") = "1"
+
+    let private clauseCounts = function
+        | "JSON_TRANSFORM" -> [3]
+        | "APPROX_RANK" | "APPROX_PERCENTILE" -> [2]
+        | name -> modelCounts name
+
     let private originalCounts =
         [ for provider, counts, names in groups do
               for name in names.Split(' ') do
@@ -309,6 +329,12 @@ module internal InventoryCalls =
 
     let targetCounts provider name counts (profile: SqlProviderCapabilityProfile | null) =
         if provider <> SqlAgentToolType.Oracle then counts
+        elif not (modelCounts name).IsEmpty then
+            if usesModel profile then modelCounts name
+            else originalCounts[(provider, name)]
+        elif not (clauseCounts name).IsEmpty then
+            if oracle2326 profile then counts
+            else originalCounts[(provider, name)]
         elif not (accessCounts name).IsEmpty then
             if usesDeepSec profile then accessCounts name
             else originalCounts[(provider, name)]
@@ -328,7 +354,7 @@ module internal InventoryCalls =
               for name in names.Split(' ') do
                   match provider, reviewedOracleCount name with
                   | SqlAgentToolType.Oracle, Some n -> yield provider, name, List.sort (n :: counts)
-                  | SqlAgentToolType.Oracle, None -> yield provider, name, (counts @ jsonArrayCounts name @ keyVectorCounts name @ accessCounts name |> List.distinct |> List.sort)
+                  | SqlAgentToolType.Oracle, None -> yield provider, name, (counts @ jsonArrayCounts name @ keyVectorCounts name @ accessCounts name @ clauseCounts name |> List.distinct |> List.sort)
                   | _ -> yield provider, name, counts ]
 
     let private bySource =
@@ -339,6 +365,14 @@ module internal InventoryCalls =
     let canonical provider name = "CORE_INVENTORY_" + string provider |> fun prefix -> prefix.ToUpperInvariant() + "_" + name
     let byCanonical =
         entries |> Seq.map (fun (provider, name, counts) -> canonical provider name, (provider, name, counts)) |> dict
+
+    let analyticError provider name (profile: SqlProviderCapabilityProfile | null) : string | null =
+        if provider <> SqlAgentToolType.Oracle || not (oracle2326 profile)
+           || classification provider name <> (Conditional, "AnalyticView")
+           || (nonNull profile).GetSessionSetting("ORACLE_ANALYTIC_VIEW") <> "1"
+           || (nonNull profile).GetSessionSetting("NATIVE_" + name) <> "1" then
+            name + " requires an Oracle 23.26 analytic view and explicit native opt-in."
+        else null
 
     let targetError provider (name: string) (profile: SqlProviderCapabilityProfile | null) : string | null =
         let key = "NATIVE_" + name
@@ -381,13 +415,13 @@ module internal InventoryCalls =
                 | "LOBNVL" | "SYS_EXTRACT_BINXML" | "SYS_OP_ADT2BIN" | "SYS_OP_VECTOR_POS_GET"
                 | "SYS_OP_XPTHIDX" | "SYS_OP_XPTHOP" | "SYS_XQ_ASQLCNV" ->
                     name + " is unimplemented on Oracle 23.26 (ORA-03001)."
-                | "ORA_IS_COLUMN_AUTHORIZED" | "ORA_CHECK_DATA_PRIVILEGE" | "SYS_GET_ACLIDS" | "SYS_GET_COL_ACLIDS"
+                | "ORA_END_USER_CONTEXT" | "ORA_IS_COLUMN_AUTHORIZED" | "ORA_CHECK_DATA_PRIVILEGE" | "SYS_GET_ACLIDS" | "SYS_GET_COL_ACLIDS"
                     when usesDeepSec profile -> null
                 | "TO_TIME" | "TO_TIME_TZ" | "OPTCNVTLAB" | "OPTTERR" | "ORA_IS_COLUMN_AUTHORIZED" ->
                     name + " is not a resolvable scalar on Oracle 23.26 (ORA-00904)."
                 | "SYS_PLSQL_COUNT" | "SYS_PLSQL_CPU" | "SYS_PLSQL_IO" ->
                     name + " requires a WITH clause context (ORA-39966)."
-                | "FEATURE_COMPARE" | "ORA_DM_PARTITION_NAME" | "VECTOR_EMBEDDING" ->
+                | "FEATURE_COMPARE" | "ORA_DM_PARTITION_NAME" | "VECTOR_EMBEDDING" when not (usesModel profile) ->
                     name + " requires a model and USING clause."
                 | "HIER_COLUMN" | "HIER_COUNT" | "HIER_POSITION" | "HIER_HAS_CHILDREN" | "HIER_LISTAGG" ->
                     name + " requires an analytic view hierarchy expression."

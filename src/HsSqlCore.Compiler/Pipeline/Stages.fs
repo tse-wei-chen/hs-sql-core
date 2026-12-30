@@ -587,7 +587,7 @@ module internal RewriteStages =
         else
             let select = query.Head
             let plainSource = function
-                | NamedTable _ | CteTable _ -> true
+                | JsonRecords _ | NamedTable _ | CteTable _ -> true
                 | ModifiedTable _ | DerivedTable _ | LateralDerivedTable _ -> false
             let queryFree expression =
                 not (RewriteAstTraversal.exists true

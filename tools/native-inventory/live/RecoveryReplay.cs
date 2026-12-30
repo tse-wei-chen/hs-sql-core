@@ -110,6 +110,7 @@ internal static class RecoveryReplay
                       TO_TIMESTAMP_TZ('2024-01-03 12:34:56 UTC','YYYY-MM-DD HH24:MI:SS TZR') stampval FROM dual
                     """;
                 await command.ExecuteNonQueryAsync();
+                await ValueReplay.Run(dst,provider,dst.ServerVersion,release,dst:true);
                 foreach (var (name,plan) in plans.Where(p => p.Value.Kind == "Dst"))
                     await Test(dst,name,plan);
             }

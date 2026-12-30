@@ -562,7 +562,63 @@ module SqlSyntax =
         | PivotNumber of int64 * IdentifierPart option
         | PivotText of string * IdentifierPart option
 
+    [<RequireQualifiedAccess>]
+    type MemberMetric =
+        | HIER_CAPTION | HIER_CHILD_COUNT | HIER_COUNT | HIER_DEPTH | HIER_DESCRIPTION
+        | HIER_LEVEL | HIER_MEMBER_NAME | HIER_MEMBER_UNIQUE_NAME | HIER_ORDER | HIER_POSITION
+
+    type AnalyticMeasure =
+        | CurrentMember of MemberMetric
+        | ShareOfParent of IdentifierPart
+        | AverageRankDescending of IdentifierPart
+        | Difference of measure: IdentifierPart * lead: bool * percent: bool * offset: int64
+        member this.FunctionName =
+            match this with
+            | CurrentMember metric -> string metric
+            | ShareOfParent _ -> "SHARE_OF"
+            | AverageRankDescending _ -> "AVERAGE_RANK"
+            | Difference(_, lead, percent, _) ->
+                (if lead then "LEAD_DIFF" else "LAG_DIFF") + (if percent then "_PERCENT" else "")
+
+    [<RequireQualifiedAccess>]
+    type JsonRecordType = Integer | Text | Boolean
+
+    type JsonRecordSource =
+        { BinaryJson: bool
+          RecordSet: bool
+          Json: string
+          Alias: IdentifierPart
+          Fields: NonEmpty<IdentifierPart * JsonRecordType> }
+        member this.InputType = if this.BinaryJson then "JSONB" else "JSON"
+        member this.FunctionName = this.InputType + (if this.RecordSet then "_TO_RECORDSET" else "_TO_RECORD")
+
+    [<RequireQualifiedAccess>]
+    type PatternMeasure =
+        | CLASSIFIER | MATCH_NUMBER
+        | FIRST of IdentifierPart | LAST of IdentifierPart
+        | PREV of IdentifierPart | NEXT of IdentifierPart
+        member this.FunctionName =
+            match this with
+            | CLASSIFIER -> "CLASSIFIER"
+            | MATCH_NUMBER -> "MATCH_NUMBER"
+            | FIRST _ -> "FIRST"
+            | LAST _ -> "LAST"
+            | PREV _ -> "PREV"
+            | NEXT _ -> "NEXT"
+
+    type RowPattern =
+        { Order: IdentifierPart
+          Measure: PatternMeasure
+          Output: IdentifierPart
+          Variable: IdentifierPart
+          Repetitions: int
+          Column: IdentifierPart
+          Threshold: int64 }
+
     type TableClause =
+        | MatchRecognize of RowPattern
+        | AnalyticView of calculation: AnalyticMeasure * output: IdentifierPart
+        | FactRows
         | TableSample of method: SampleMethod * amount: decimal * seed: uint32 option
         | Pivot of aggregate: PivotAggregate * measure: IdentifierPart * key: IdentifierPart * items: NonEmpty<PivotItem>
         | Unpivot of value: IdentifierPart * key: IdentifierPart * columns: NonEmpty<IdentifierPart> * includeNulls: bool
@@ -571,7 +627,9 @@ module SqlSyntax =
         /// The input columns consumed by a rotation disappear from its output.
         /// All other input columns remain visible, in their original order.
         let columns key = function
-            | TableSample _ -> [], []
+            | FactRows | TableSample _ -> [], []
+            | AnalyticView(_, output) -> [], [key output]
+            | MatchRecognize pattern -> [], [key pattern.Output]
             | Pivot(_, measure, category, items) ->
                 let output = function
                     | PivotColumn name | PivotNumber(_, Some name) | PivotText(_, Some name) -> key name
@@ -648,6 +706,7 @@ module SqlSyntax =
           Span: Span }
 
     and TableSource =
+        | JsonRecords of JsonRecordSource
         | NamedTable of Identifier * IdentifierPart option
         | CteTable of Identifier * IdentifierPart option
         | DerivedTable of Query * IdentifierPart

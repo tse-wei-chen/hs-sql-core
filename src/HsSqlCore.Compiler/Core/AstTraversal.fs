@@ -161,7 +161,7 @@ module internal RewriteAstTraversal =
                 | _ -> false) expression)
         let terminalSource = function
             | ModifiedTable _ -> false
-            | NamedTable _ | CteTable _ -> true
+            | JsonRecords _ | NamedTable _ | CteTable _ -> true
             | DerivedTable _ | LateralDerivedTable _ -> false
         let head = query.Head
         head.Ctes.IsEmpty && query.SetOperations.IsEmpty
@@ -189,7 +189,7 @@ module internal RewriteAstTraversal =
                 | _ -> false) expression)
         let localSource = function
             | ModifiedTable _ -> false
-            | NamedTable _ | CteTable _ -> true
+            | JsonRecords _ | NamedTable _ | CteTable _ -> true
             | DerivedTable(child, _) | LateralDerivedTable(child, _) -> isTerminalQuery child
         let head = query.Head
         (head.Ctes |> List.forall (fun cte -> isTerminalQuery cte.Query))
@@ -317,7 +317,7 @@ module internal RewriteAstTraversal =
             | SourceNode source ->
                 match source with
                 | ModifiedTable(input, _) -> push (SourceNode input)
-                | NamedTable _ | CteTable _ -> ()
+                | JsonRecords _ | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     push (QueryNode query)
             | AfterQueryHead query ->
@@ -799,14 +799,14 @@ module internal RewriteAstTraversal =
                 match source with
                 | ModifiedTable(input, _) -> pushSource input
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) -> pushQuery query
-                | NamedTable _ | CteTable _ -> ()
+                | JsonRecords _ | NamedTable _ | CteTable _ -> ()
             | ExitGraphSource source ->
                 let mapped =
                     match source with
                     | ModifiedTable(_, modifier) -> ModifiedTable(popSource (), modifier)
                     | DerivedTable(_, alias) -> DerivedTable(popQuery (), alias)
                     | LateralDerivedTable(_, alias) -> LateralDerivedTable(popQuery (), alias)
-                    | NamedTable _ | CteTable _ -> source
+                    | JsonRecords _ | NamedTable _ | CteTable _ -> source
                 sources.Add mapped
             | EnterGraphJoin join ->
                 pending.Add(ExitGraphJoin join)

@@ -159,6 +159,7 @@ module internal RewriteInspection =
                     pending.Add(VisitQuery cte.Query)
             | VisitSource(scope, source) ->
                 match source with
+                | JsonRecords records -> registerAlias state scope records.FunctionName (Some records.Alias)
                 | ModifiedTable(input, modifier) ->
                     // Only the resulting alias is visible in this SELECT.
                     let visible =

@@ -1,0 +1,23 @@
+{
+  "Oracle": {
+    "binding_count": "Requires a GRAPH_TABLE path pattern and its COLUMNS projection.",
+    "collate": "COLLATE is an infix collation clause. The existing comparison is a context check.",
+    "columns": "COLUMNS declares the output of JSON_TABLE. It has no standalone value.",
+    "cv": "Requires MODEL dimensions, measures and a cell rule.",
+    "hier_has_children": "Keep the analytic-view predicate diagnostic only. The previous bare call caused ORA-00600.",
+    "ora_dst_convert": "Requires a time zone upgrade. The isolated prepare window does not authorize conversion.",
+    "presentnnv": "Requires a MODEL rule with a dimensioned cell reference.",
+    "presentv": "Requires a MODEL rule with a dimensioned cell reference.",
+    "previous": "The existing MODEL iteration uses PREVIOUS in a stop condition, not as its returned value.",
+    "qualify": "QUALIFY filters analytic rows. The existing direct query does not verify compiler output.",
+    "shard_chunk_id": "Requires a sharded database and a mapped sharding key.",
+    "sys_connect_by_path": "Requires a hierarchical SELECT with CONNECT BY and a literal separator.",
+    "to_lob": "LONG migration writes a destination table. The migration check remains separate."
+  },
+  "Sqlite": {
+    "fts3_tokenizer": "The result is a process-local pointer. Do not log or reuse it.",
+    "match": "The FTS virtual table consumes MATCH as a constraint. A matching row does not prove a scalar result.",
+    "soundex": "The primary library lacks SOUNDEX. An optional build cannot verify it.",
+    "sqlite_offset": "The primary library lacks SQLITE_ENABLE_OFFSET_SQL_FUNC. An optional build cannot verify it."
+  }
+}

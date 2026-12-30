@@ -134,6 +134,44 @@ nulls, metadata, setup failures, rejected calls and excluded names earn
 zero credit. The target release, recorded SQL and fetched values can be
 inspected separately. Store protected credentials outside fixtures.
 
+### Conditional value checks
+
+The baseline on `develop` at `99cb1d5` had 48 verified conditional calls
+out of 376. The remaining 328 are in `conditional-328.json`. The
+[probe definitions](../../tools/native-inventory/value-cases.json) and
+[documented gaps](../../tools/native-inventory/value-gaps.json) partition
+that group. `remaining.json` lists every entry still lacking proof, with a
+blocker. This keeps the scope policy and prior results intact.
+
+* `valueProof` records the submitted source, compiler output, executed SQL,
+  control, version and returned values. The compiled command must run
+  unchanged. Deterministic cases compare every returned value with a native
+  control on the same server. Pinned fixtures also check concrete results.
+  Empty sets and null values do not qualify.
+* PostgreSQL JSON record sources bind a JSON literal and declare the
+  record columns in FROM. The supported field types are INTEGER, TEXT and
+  BOOLEAN. Event checks run in a rolled-back transaction. A second session
+  imports the exported snapshot and compares visibility.
+* Oracle 23.26 uses `NATIVE_<NAME>=1` for each operation.
+  `ORACLE_MINING_MODEL=1` enables two attributes per USING clause.
+  `ORACLE_ANALYTIC_VIEW=1` enables named hierarchy measures and FACT ROWS.
+  The pattern form supports one repeated variable and a numeric threshold.
+  `ORA_END_USER_CONTEXT.USERNAME` requires `ORACLE_DEEP_SEC=1` and a
+  configured end-user session. The two DST prepare probes target the
+  dedicated 23.26.0 instance. Their records distinguish its version
+  from the primary 23.26.3 database. No upgrade runs.
+* Generated values use specific checks. Firebird consumes the actual output
+  in a decrypt or signature verification step, with no keys in the artifacts.
+  Oracle compares vector dimensions, finite components and per-row variation.
+  Large binary values are recorded as SHA-256 digests.
+* Missing or duplicate probes, scope violations and a failed `required`
+  check fail comparison. Other failed value checks remain in the report.
+  A green workflow alone does not establish complete native coverage.
+
+To check the SQL without opening database connections, build the live tool
+and run `dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll --check-values`.
+This step verifies compilation only.
+
 The [previous observations](a7bf9e1.tsv) come from
 [run 52473138413](https://github.com/tse-wei-chen/hs-sql-core/actions/runs/52473138413).
 `historicalCheck` is the old replay label. `observation` records the later

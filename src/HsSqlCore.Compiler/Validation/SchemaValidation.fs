@@ -375,6 +375,9 @@ module internal RewriteSchemaValidation =
 
         and source catalog ctes parent value =
             match value with
+            | JsonRecords records ->
+                let columns = records.Fields |> NonEmpty.toList |> List.map (fst >> keyPart catalog.Dialect)
+                aliasedSource catalog.Dialect records.Alias columns
             | ModifiedTable(input, modifier) ->
                 let original =
                     match input, modifier.Clause with

@@ -1,3 +1,4 @@
+import {applyValues} from "./check-values.mjs"
 import {readScope,compareScope,publicChecks} from './check-scope.mjs'
 import {appendFileSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -204,6 +205,12 @@ const sqlite=file=>JSON.parse(readFileSync('artifacts/ci-live/live-Sqlite/Sqlite
 supplemental('Sqlite','soundex','alternate',sqlite('soundex'))
 supplemental('Sqlite','sqlite_offset','alternate',sqlite('optional'))
 const save=(name,value)=>writeFileSync(out+name+'.json',JSON.stringify(value,null,2)+'\n')
+const observations=providers.flatMap(p=>read('artifacts/ci-live/live-'+p+'/'+p+'.values.jsonl'))
+observations.push(...read('artifacts/ci-live/live-Oracle/Oracle.dst-values.jsonl'))
+observations.push(...read('artifacts/ci-live/live-Oracle/Oracle.identity-values.jsonl'))
+const conditional=applyValues(scope,observations)
+save('conditional-328',conditional)
+save('remaining',conditional.filter(row=>!row.verified))
 save('scope-834',scope)
 for (const [cohort,file] of [['investigate28','native-28'],['engine37','engine-37']])
   save(file,scope.rows.filter(r=>r.cohort===cohort))

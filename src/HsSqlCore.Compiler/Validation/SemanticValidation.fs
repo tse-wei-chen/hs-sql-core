@@ -617,7 +617,7 @@ module internal SemanticValidation =
             | SemanticTable source ->
                 match source with
                 | ModifiedTable(input, _) -> push (SemanticTable input)
-                | NamedTable _ | CteTable _ -> ()
+                | JsonRecords _ | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     push (SemanticQuery query)
             | SemanticSelect select ->

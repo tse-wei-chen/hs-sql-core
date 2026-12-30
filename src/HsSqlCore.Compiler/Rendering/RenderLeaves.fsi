@@ -13,6 +13,7 @@ module internal RenderLeaves =
     val quoteSqlLiteral: ctx: RenderContext -> value: string -> SqlDocument
     val tableAliasPrefix: Provider -> string
     val renderTableModifier: ctx: RenderContext -> modifier: TableModifier -> SqlDocument
+    val renderAnalyticView: ctx: RenderContext -> input: Identifier -> hierarchy: IdentifierPart -> calculation: AnalyticMeasure -> output: IdentifierPart -> SqlDocument
     val providerTool: Provider -> SqlAgentToolType
     val capabilityError: provider: Provider -> capability: string -> string
     val renderLiteral: ctx: RenderContext -> value: ScalarValue -> string

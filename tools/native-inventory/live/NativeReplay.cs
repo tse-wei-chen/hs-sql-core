@@ -314,7 +314,7 @@ internal static class NativeReplay
         if (provider == "Firebird")
         {
             // Only in the disposable inventory database. Never log key material.
-            await Setup("CREATE GLOBAL TEMPORARY TABLE replay_keys (priv VARBINARY(2048), pub VARBINARY(1024), msg VARBINARY(16), k VARBINARY(16), nonce VARBINARY(16), digest VARBINARY(32), cipher VARBINARY(256), sig VARBINARY(256), blockval VARBINARY(32)) ON COMMIT PRESERVE ROWS");
+            await Setup("CREATE GLOBAL TEMPORARY TABLE replay_keys (priv VARBINARY(2048), pub VARBINARY(1024), msg VARBINARY(16), k VARBINARY(16), nonce VARBINARY(16), digest VARBINARY(32), cipher VARBINARY(256), sig VARBINARY(256), blockval VARBINARY(32), sample VARBINARY(2048)) ON COMMIT PRESERVE ROWS");
             await Setup("INSERT INTO replay_keys(priv,msg,k,nonce) VALUES(RSA_PRIVATE(256), '0123456789abcdef', GEN_UUID(), GEN_UUID())");
             await Setup("UPDATE replay_keys SET pub=RSA_PUBLIC(priv), digest=CRYPT_HASH(msg USING SHA256)");
             await Setup("UPDATE replay_keys SET cipher=RSA_ENCRYPT(msg KEY pub), sig=RSA_SIGN_HASH(digest KEY priv), blockval=ENCRYPT(msg USING AES MODE CBC KEY k IV nonce)");
@@ -556,8 +556,32 @@ internal static class NativeReplay
         if (provider == "Postgres")
         {
             await Setup("RESET default_transaction_read_only");
+            await Setup("CREATE TABLESPACE replay_space LOCATION '/tmp/inventory_tablespace'");
+            await Setup("CREATE TEMP VIEW replay_location AS SELECT oid AS spaceid FROM pg_tablespace WHERE spcname='replay_space'");
+            // The original empty snapshot and listening-channel probes remain
+            // untouched. Use a committed transaction and a populated snapshot
+            // for the separate native value checks.
+            await Setup("""
+                LISTEN inventory_values;
+                SELECT pg_replication_origin_advance('inventory','0/1234');
+                CREATE TEMP TABLE replay_tx AS SELECT pg_current_xact_id() AS xidval,
+                  pg_current_xact_id()::xid AS oldxid, txid_current() AS big,
+                  '10:20:12,15'::pg_snapshot AS snap, '10:20:12,15'::txid_snapshot AS tsnap,
+                  'hello:1A,2B'::tsvector AS vec, ARRAY['A'::"char"] AS allweights;
+                CREATE TEMP VIEW replay_backend AS SELECT i AS backend FROM pg_stat_get_backend_idset() AS i
+                  WHERE pg_stat_get_backend_pid(i)=pg_backend_pid()
+                """);
+            await Setup("SET default_transaction_read_only = on");
+            await ValueReplay.Run(db,dialect,version,release);
+            await Setup("RESET default_transaction_read_only");
+            await Setup("DROP TABLESPACE replay_space");
             await Setup("SELECT pg_drop_replication_slot('replay_slot')");
         }
+        if (provider=="Sqlite")
+        {
+            await Setup("CREATE VIRTUAL TABLE localized USING fts5(body,locale=1); INSERT INTO localized VALUES(fts5_locale('en_US','hello world'))");
+        }
+        if (provider is "Sqlite" or "Firebird") await ValueReplay.Run(db,dialect,version,release);
         File.WriteAllLines($"artifacts/native-live/{provider}.replay.jsonl", results);
         if (provider == "Oracle")
         {
@@ -586,6 +610,51 @@ internal static class NativeReplay
                     data_query=>'SELECT id,x,z FROM replay_training', case_id_column_name=>'ID', set_list=>settings);
                 END;
                 """);
+            // Use small independent training sets for the supervised,
+            // partitioned and clustering contracts. An unavailable algorithm
+            // must leave its own value cases failed without hiding the rest.
+            foreach (var (model, function, algorithm, query, target, extra) in new[]
+            {
+                ("REPLAY_KM", "CLUSTERING", "ALGO_KMEANS", "id,x,z", "NULL",
+                    "settings('CLUS_NUM_CLUSTERS') := '2';"),
+                ("REPLAY_NB", "CLASSIFICATION", "ALGO_NAIVE_BAYES",
+                    "id,x,z,CASE WHEN id<51 THEN 0 ELSE 1 END cls", "'CLS'", ""),
+                ("REPLAY_SEG", "REGRESSION", "ALGO_GENERALIZED_LINEAR_MODEL", "id,x,z,y", "'Y'",
+                    "settings('ODMS_PARTITION_COLUMNS') := 'Z';")
+            })
+            {
+                try
+                {
+                    await Setup($"""
+                        DECLARE
+                          settings DBMS_DATA_MINING.SETTING_LIST;
+                        BEGIN
+                          settings('ALGO_NAME') := '{algorithm}';
+                          {extra}
+                          DBMS_DATA_MINING.CREATE_MODEL2(model_name=>'{model}', mining_function=>'{function}',
+                            data_query=>'SELECT {query} FROM replay_training', case_id_column_name=>'ID',
+                            target_column_name=>{target}, set_list=>settings);
+                        END;
+                        """);
+                }
+                catch (OracleException error) when (error.Number is not (600 or 7445 or 3113 or 3114 or 1013))
+                {
+                    Console.WriteLine($"Model {model}: {error.Message}");
+                }
+            }
+            await Followup89.AnalyticFixture(Setup, pair:true);
+            await Setup("CREATE VIEW replay_pattern AS SELECT 7 v, 1 pos FROM dual UNION ALL SELECT 9, 2 FROM dual");
+            await Setup("CREATE VIEW replay_rank AS SELECT 1 v, 1 grp, 1 k FROM dual");
+            // SYS_TYPEID returns NULL for a final root type. Store a subtype
+            // in a substitutable column so its real type identifier is available.
+            await Setup("CREATE TYPE replay_base AS OBJECT (k NUMBER) NOT FINAL");
+            await Setup("CREATE TYPE replay_child UNDER replay_base (labelval VARCHAR2(12))");
+            await Setup("CREATE TABLE replay_types (instanceval replay_base)");
+            await Setup("INSERT INTO replay_types VALUES (replay_child(1,'child'))");
+            await Setup("CREATE VIEW replay_four AS SELECT LEVEL id FROM dual CONNECT BY LEVEL<=4");
+            await Setup("CREATE TABLE replay_domain (positiveval NUMBER, DOMAIN replay_positive(positiveval))");
+            await Setup("INSERT INTO replay_domain VALUES (7)");
+            await ValueReplay.Run(db,dialect,version,release);
             await OracleExecution.Run(db);
             await OracleIndexReplay.Run(db, release);
             await Followup89.CheckPublicOracle(db);

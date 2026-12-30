@@ -14,6 +14,11 @@ using Npgsql;
 using Oracle.ManagedDataAccess.Client;
 
 var provider = args.Single();
+if (provider == "--check-values")
+{
+    ValueReplay.CheckCompilation();
+    return;
+}
 if (provider == "--assess")
 {
     CompilerAssessment.Run();

@@ -967,6 +967,36 @@ module internal RewriteRenderer =
             "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
         | Oracle, name, args when ctx.TargetRuntime = OracleRuntime true && not (InventoryCalls.jsonArrayCounts name).IsEmpty ->
             OracleJsonArrays.render ctx render name args
+        | Oracle, name, args when List.contains args.Length (InventoryCalls.modelCounts name) ->
+            let column expr =
+                match Expr.unspan expr with
+                | Column _ | BoundColumn _ -> render expr
+                | _ -> fail "Expected a model or attribute identifier."
+            match args with
+            | [model; x; y] ->
+                name + "(" + column model + " USING " + column x + ", " + column y + ")"
+            | [model; x; y; a; b] ->
+                name + "(" + column model + " USING " + column x + ", " + column y
+                + " AND USING " + column a + ", " + column b + ")"
+            | _ -> fail "Invalid mining model arguments."
+        | Oracle, "ORA_END_USER_CONTEXT", [attribute] ->
+            match Expr.unspan attribute with
+            | Literal(ScalarValue.Text "USERNAME") -> doc ctx "ORA_END_USER_CONTEXT.USERNAME"
+            | _ -> fail "Unsupported end-user context attribute."
+        | Oracle, "JSON_TRANSFORM", [doc; path; value] ->
+            match Expr.unspan path with
+            | Literal(ScalarValue.Text text) ->
+                "JSON_TRANSFORM(" + render doc + ", SET " + quoteSqlLiteral ctx text + " = " + render value + ")"
+            | _ -> fail "JSON_TRANSFORM SET requires a literal path."
+        | Oracle, "APPROX_RANK", [group; aggregate] ->
+            match Expr.unspan group, Expr.unspan aggregate with
+            | (Column _ | BoundColumn _), FunctionCall nested
+                when [ "APPROX_COUNT"; "APPROX_SUM" ]
+                     |> List.exists (fun n -> InventoryCalls.canonical tool n = FunctionName.value nested.Name) ->
+                "APPROX_RANK(PARTITION BY " + render group + " ORDER BY " + render aggregate + " DESC)"
+            | _ -> fail "APPROX_RANK requires a partition column and an approximate count or sum."
+        | Oracle, "APPROX_PERCENTILE", [percentile; value] ->
+            "APPROX_PERCENTILE(" + render percentile + ") WITHIN GROUP (ORDER BY " + render value + ")"
         | Oracle, "JSON_CHECK", [value] ->
             "JSON_CHECK(" + render value + ",)"
         | Oracle, "JSON_COMPARE", [left; right; options] ->
@@ -1543,6 +1573,17 @@ module internal RewriteRenderer =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
         let invalidOp message = invalidDocument ctx message
         match source with
+        | JsonRecords source ->
+            if ctx.Provider <> PostgreSql then invalidOp "JSON record source reached a different dialect."
+            else
+                let field (column, kind) =
+                    renderAlias ctx column + " " + (string kind).ToUpperInvariant()
+                let fields = source.Fields |> NonEmpty.toList |> List.map field |> joinDocuments ctx ", "
+                source.FunctionName + "(CAST(" + renderLiteral ctx (ScalarValue.Text source.Json)
+                + " AS " + source.InputType + ")) AS " + renderAlias ctx source.Alias + "(" + fields + ")"
+        | ModifiedTable(NamedTable(input, None), { Clause = AnalyticView(calc, output); Alias = Some hierarchy; Provider = SqlAgentToolType.Oracle })
+            when ctx.Provider = Oracle ->
+            renderAnalyticView ctx input hierarchy calc output
         | TableSource.ModifiedTable(input, modifier) ->
             if modifier.Provider <> providerTool ctx.Provider then
                 invalidOp "Table clause reached a different target dialect."

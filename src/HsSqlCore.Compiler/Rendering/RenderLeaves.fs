@@ -102,6 +102,20 @@ module internal RenderLeaves =
             | PivotText(value, name) -> quoteSqlLiteral ctx value + alias " AS " name
         let clause =
             match modifier.Clause with
+            | MatchRecognize pattern ->
+                let argument =
+                    match pattern.Measure with
+                    | PatternMeasure.CLASSIFIER | PatternMeasure.MATCH_NUMBER -> doc ctx ""
+                    | PatternMeasure.FIRST value | PatternMeasure.LAST value
+                    | PatternMeasure.PREV value | PatternMeasure.NEXT value -> part value
+                let variable = part pattern.Variable
+                let variables = List.replicate pattern.Repetitions variable |> joinDocuments ctx " "
+                " MATCH_RECOGNIZE (ORDER BY " + part pattern.Order + " MEASURES "
+                + pattern.Measure.FunctionName + "(" + argument + ") AS " + part pattern.Output
+                + " ALL ROWS PER MATCH PATTERN (" + variables + ") DEFINE " + variable
+                + " AS " + part pattern.Column + " > " + ctx.Bind(box pattern.Threshold) + ")"
+            | FactRows -> doc ctx " FACT ROWS"
+            | AnalyticView _ -> invalidDocument ctx "Analytic views require a named source."
             | TableSample(method, amount, seed) ->
                 let prefix, unit =
                     match method with
@@ -130,6 +144,29 @@ module internal RenderLeaves =
                 (if includeNulls then " UNPIVOT INCLUDE NULLS (" else " UNPIVOT (")
                 + part value + " FOR " + part key + " IN (" + columns + "))"
         clause + alias (tableAliasPrefix ctx.Provider) modifier.Alias
+
+    let renderAnalyticView ctx input hierarchy (calculation: AnalyticMeasure) output =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let part = renderAlias ctx
+        let h = part hierarchy
+        let name = calculation.FunctionName
+        let expression =
+            match calculation with
+            | CurrentMember metric ->
+                let memberExpr =
+                    match metric with
+                    | MemberMetric.HIER_POSITION -> "CURRENT MEMBER IN HIER_MEMBER_SET(CURRENT MEMBER)"
+                    | MemberMetric.HIER_COUNT -> "HIER_MEMBER_SET(CURRENT MEMBER)"
+                    | _ -> "CURRENT MEMBER"
+                name + "(" + memberExpr + " WITHIN HIERARCHY " + h + ")"
+            | ShareOfParent value -> name + "(" + part value + " HIERARCHY " + h + " PARENT)"
+            | AverageRankDescending value ->
+                name + "() OVER (HIERARCHY " + h + " ORDER BY " + part value + " DESC)"
+            | Difference(value, _, _, offset) ->
+                name + "(" + part value + ") OVER (HIERARCHY " + h + " OFFSET "
+                + offset.ToString(Globalization.CultureInfo.InvariantCulture) + ")"
+        "ANALYTIC VIEW (USING " + renderIdentifier ctx input + " HIERARCHIES (" + h
+        + ") ADD MEASURES (" + part output + " AS (" + expression + ")))"
 
     let private providerName = function
         | PostgreSql -> "Postgres"
