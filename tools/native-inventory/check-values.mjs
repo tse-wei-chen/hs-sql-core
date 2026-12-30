@@ -15,6 +15,14 @@ const same=(a,b)=>a.length===b.length && a.every((v,i)=>v===b[i])
 export function projects(row,sql) {
   if (!sql || /;|--|\/\*/.test(sql)) return false
   const spec=specs[row.provider]?.[row.name]
+  // Clause projections, member accesses and mutations cannot be recognized
+  // by a scalar prefix. Pin both complete statements, including qualifiers,
+  // clause position, filters and returned columns.
+  if (spec?.compiled) {
+    const token=row.name.toUpperCase()
+    if (![spec.input,spec.compiled].every(s=>s.includes(token))) return false
+    return sql===spec.input || sql===spec.compiled || sql===spec.control
+  }
   if (spec?.check==='identity')
     return sql===spec.input || sql==='SELECT ORA_END_USER_CONTEXT.USERNAME FROM "DUAL"'
   if (spec?.check==='pattern') {
@@ -65,7 +73,35 @@ function matches(row,r,spec) {
   const a=r.actual,b=r.reference
   if (!fields(a) || !fields(b) || a.length!==b.length) return false
   if (spec.expected && (!same(spec.expected,a) || !same(spec.expected,b))) return false
+  if (key(row)==='Oracle.prediction_cost' && !(a.length===1 && Number(a[0])>=0 && Number(a[0])<=1)) return false
   switch (spec.check) {
+    case 'tokenizer':
+      return key(row)==='Sqlite.fts3_tokenizer' && same(a,b) && a.length===1 && /^[0-9A-F]{64}$/.test(a[0])
+    case 'migration':
+      return key(row)==='Oracle.to_lob' && same(a,b) && same(a,['migration sample'])
+    case 'ras':
+      return key(row)==='Oracle.xs_sys_context' && same(a,b) && same(a,['REPLAY_XS'])
+    case 'clause': {
+      const sorted=[...a].sort()
+      if (!same(sorted,[...b].sort())) return false
+      switch (key(row)) {
+        case 'Oracle.powermultiset': return same(sorted,['[1,2]','[1]','[2]'])
+        case 'Oracle.powermultiset_by_cardinality': return same(a,['[1,2]'])
+        case 'Oracle.prediction_set': return same(sorted,['0','1'])
+        case 'Oracle.cluster_set': case 'Oracle.feature_set':
+          return new Set(a).size===a.length && a.every(id=>/^[1-9][0-9]*$/.test(id))
+        case 'Oracle.prediction_bounds': {
+          const [lower,upper]=a.map(Number)
+          return a.length===2 && Number.isFinite(lower) && Number.isFinite(upper) &&
+            lower<upper && lower>0 && upper<30
+        }
+        case 'Oracle.sdo_geom_mbr':
+          return a.length===1 && /^POINT\s*\(\s*1(?:\.0+)?\s+2(?:\.0+)?\s*\)$/i.test(a[0].trim())
+        case 'Oracle.sys_dburigen':
+          return a.length===1 && /REPLAY_PK/i.test(a[0]) && /ITEM_ID/i.test(a[0]) && /\b7\b/.test(a[0])
+        default: return !!spec.expected && same(a,b)
+      }
+    }
     case 'identity':
       return key(row)==='Oracle.ora_end_user_context' && same(a,b) && a.length===1 &&
         ['REPLAY_READER','"REPLAY_READER"'].includes(a[0])
@@ -113,6 +149,7 @@ export function verifyValues(row,r,spec) {
   assert(projects(row,r.input) && projects(row,r.control),id)
   if (r.error) return 'ExecutionFailed'
   assert(r.sql && r.sql===r.executedSql && projects(row,r.sql),id)
+  if (spec.compiled) assert.equal(r.sql,spec.compiled,id)
   if (!r.actual?.length || !r.reference?.length) return 'EmptyResult'
   if (!fields(r.actual) || !fields(r.reference)) return 'MissingValue'
   return matches(row,r,spec)?'NativeValue':'ValueMismatch'
@@ -161,4 +198,25 @@ export function applyValues(scope,observations) {
   conditional.verified=scope.rows.filter(r=>r.scope==='Conditional' && r.verified).length
   conditional.unverified=conditional.total-conditional.verified
   return [...pending.values()]
+}
+
+// This evidence belongs only to a build with both opt-in features. It is
+// deliberately independent of applyValues and cannot credit the bundled DB.
+export function checkSqliteOptions(rows) {
+  const source='2025-07-17 13:25:10 3ce993b8657d6d9deda380a93cdd6404a8c8ba1b185b2bc423703e41ae5f2543'
+  const results={soundex:['R163','A226'],sqlite_offset:['8183','8170']}
+  assert.deepEqual(rows.map(r=>r.name).sort(),Object.keys(results))
+  for (const r of rows) {
+    assert.equal(r.provider,'Sqlite')
+    assert.equal(r.version,'3.50.3')
+    assert.equal(r.source,source)
+    const fn=r.name.toUpperCase()
+    assert.equal(r.input,'SELECT '+fn+'(v) FROM samples ORDER BY k')
+    assert.equal(r.sql,'SELECT '+fn+'("v") FROM "samples" ORDER BY "k" ASC')
+    assert.equal(r.executedSql,r.sql)
+    assert.deepEqual(r.reference,results[r.name])
+    assert.deepEqual(r.actual,results[r.name])
+    assert(!r.error)
+  }
+  return rows
 }

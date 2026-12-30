@@ -287,7 +287,7 @@ module internal RewriteCapabilityValidation =
                 onSource source
                 match source with
                 | ModifiedTable(input, _) -> pending.Add(VisitCapabilitySource input)
-                | JsonRecords _ | NamedTable _ | CteTable _ -> ()
+                | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     pending.Add(VisitCapabilityQuery query)
             | VisitCapabilityJoin join ->
@@ -486,6 +486,14 @@ module internal RewriteCapabilityValidation =
                         else
                             match InventoryCalls.targetError provider original targetProfile with
                             | null when provider = SqlAgentToolType.Oracle && InventoryCalls.oracle2326 targetProfile
+                                        && (original = "VECTOR_RANDOM" || original = "VECTOR_RANDOM_PER_ROW"
+                                            || original = "SYS_CONNECT_BY_PATH") ->
+                                match original, List.map Expr.unspan call.Arguments with
+                                | "SYS_CONNECT_BY_PATH", [_; Literal(ScalarValue.Text separator)] when separator.Length > 0 -> null
+                                | "SYS_CONNECT_BY_PATH", _ -> original + " requires a nonempty literal separator."
+                                | _, [Literal(ScalarValue.Integer n)] when n >= 1L && n <= 65535L -> null
+                                | _ -> original + " requires a literal dimension between 1 and 65535."
+                            | null when provider = SqlAgentToolType.Oracle && InventoryCalls.oracle2326 targetProfile
                                         && (original = "JSON_TEXTCONTAINS2" || original = "SYS_OPTXICMP") ->
                                 // The historical all-column calls are diagnostics only.
                                 match original, List.map Expr.unspan call.Arguments with
@@ -616,7 +624,14 @@ module internal RewriteCapabilityValidation =
                 match SqlFetchWithTiesCapabilityRules.TargetValidationError(provider, null) with
                 | null -> ()
                 | message -> raise (SqlCompilationException(message))
+        let oracleClause name =
+            if provider <> SqlAgentToolType.Oracle || not (InventoryCalls.oracle2326 targetProfile) then
+                raise (SqlCompilationException("This clause requires an Oracle 23.26 profile."))
+            match InventoryCalls.targetError provider name targetProfile with
+            | null -> ()
+            | message -> raise (SqlCompilationException(message))
         let onSelect (select: Select) =
+            select.OracleClause |> Option.iter (fun clause -> oracleClause clause.FunctionName)
             if provider = SqlAgentToolType.Oracle then checkVectorProjection select
             if select.Ctes |> List.exists (fun cte -> cte.RecursiveScope) then
                 if not (SqlRecursiveCteCapabilityRules.SupportsWithRecursiveSyntax(provider)) then
@@ -632,6 +647,12 @@ module internal RewriteCapabilityValidation =
             | SelectDistinct.AllRows | SelectDistinct.DistinctRows -> ()
         let onSource source =
             match source with
+            | OracleRows(rows, _) ->
+                oracleClause rows.FunctionName
+                match rows with
+                | MiningRows _ when not (InventoryCalls.usesModel targetProfile) ->
+                    raise (SqlCompilationException("A mining row source requires a configured model."))
+                | _ -> ()
             | JsonRecords source ->
                 if provider <> SqlAgentToolType.Postgres then
                     raise (SqlCompilationException("JSON record sources require PostgreSQL."))

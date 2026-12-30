@@ -375,6 +375,8 @@ module internal RewriteSchemaValidation =
 
         and source catalog ctes parent value =
             match value with
+            | OracleRows _ ->
+                reject "SQL_SCHEMA_SHAPE_UNPROVABLE" Span.unknown "Oracle row expressions require catalog metadata."
             | JsonRecords records ->
                 let columns = records.Fields |> NonEmpty.toList |> List.map (fst >> keyPart catalog.Dialect)
                 aliasedSource catalog.Dialect records.Alias columns
@@ -510,6 +512,8 @@ module internal RewriteSchemaValidation =
             select.Projection |> List.iter (fun item -> inspect item.Expression)
             select.Where |> Option.iter inspect
             select.GroupBy |> List.iter inspect
+            if select.OracleClause.IsSome then
+                reject "SQL_SCHEMA_SHAPE_UNPROVABLE" select.Span "Oracle query clause columns require catalog metadata."
             select.Having |> Option.iter inspect
             let output =
                 select.Projection

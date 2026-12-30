@@ -64,7 +64,7 @@ module internal RewritePlanCapabilityValidation =
             | VisitJoinSource source ->
                 match source with
                 | ModifiedTable(input, _) -> pending.Add(VisitJoinSource input)
-                | JsonRecords _ | NamedTable _ | CteTable _ -> ()
+                | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     pending.Add(VisitJoinQuery query)
             | VisitJoinKindAndSource join ->
@@ -74,7 +74,7 @@ module internal RewritePlanCapabilityValidation =
     let rec private proveJoinSource capabilityMessage proofs source =
         match source with
         | ModifiedTable(input, _) -> proveJoinSource capabilityMessage proofs input
-        | JsonRecords _ | NamedTable _ | CteTable _ -> ()
+        | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> ()
         | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
             proveJoinQuery capabilityMessage proofs query
 
@@ -435,7 +435,7 @@ module internal RewritePlanCapabilityValidation =
             | OrderingSource source ->
                 match source with
                 | ModifiedTable(input, _) -> push (OrderingSource input)
-                | JsonRecords _ | NamedTable _ | CteTable _ -> ()
+                | OracleRows _ | JsonRecords _ | NamedTable _ | CteTable _ -> ()
                 | DerivedTable(query, _) | LateralDerivedTable(query, _) ->
                     push (OrderingQuery query)
             | OrderingQuery query ->

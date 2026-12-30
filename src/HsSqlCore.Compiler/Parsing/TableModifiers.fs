@@ -31,10 +31,16 @@ module internal TableModifiers =
              || word "pg_catalog" (cursor.Peek 1)))
         || (word "SAMPLE" cursor.Current && (isSymbol '(' (cursor.Peek 1) || word "BLOCK" (cursor.Peek 1)))
 
+    let private startsClause (cursor: Cursor) =
+        cursor.Dialect = SourceDialect.Oracle &&
+        ((word "QUALIFY" cursor.Current && word "ROW_NUMBER" (cursor.Peek 1))
+         || (word "START" cursor.Current && word "WITH" (cursor.Peek 1))
+         || (word "MODEL" cursor.Current && word "DIMENSION" (cursor.Peek 1)))
+
     let private alias (cursor: Cursor) =
         if acceptKeyword "AS" cursor then Some(identifierPart cursor)
         elif cursor.Dialect = SourceDialect.Oracle && word "MINUS" cursor.Current then None
-        elif sampling cursor || rotation cursor then None
+        elif sampling cursor || rotation cursor || startsClause cursor then None
         else
             match cursor.Current.Kind with
             | Identifier _ -> Some(identifierPart cursor)
@@ -218,6 +224,7 @@ module internal TableModifiers =
                     match name with
                     | "HIER_CAPTION" -> MemberMetric.HIER_CAPTION
                     | "HIER_CHILD_COUNT" -> MemberMetric.HIER_CHILD_COUNT
+                    | "HIER_HAS_CHILDREN" -> MemberMetric.HIER_HAS_CHILDREN
                     | "HIER_COUNT" -> MemberMetric.HIER_COUNT
                     | "HIER_DEPTH" -> MemberMetric.HIER_DEPTH
                     | "HIER_DESCRIPTION" -> MemberMetric.HIER_DESCRIPTION
@@ -347,12 +354,203 @@ module internal TableModifiers =
         expectSymbol ')' cursor
         JsonRecords { BinaryJson = binary; RecordSet = many; Json = json; Alias = name; Fields = fields }
 
+    let private unsigned (cursor: Cursor) =
+        let token = cursor.Take()
+        match token.Kind with
+        | IntegerLiteral n when n >= 0L -> n
+        | _ -> fail token "Expected a nonnegative integer literal"
+
+    let private positive cursor limit =
+        let n = unsigned cursor
+        if n = 0L || n > limit then fail cursor.Current "Integer outside the supported range"
+        n
+
+    let private samePart (expected: IdentifierPart) cursor =
+        let key (p: IdentifierPart) = if p.WasQuoted then p.Value else p.Value.ToUpperInvariant()
+        if key (identifierPart cursor) <> key expected then fail cursor.Current "Unexpected column or variable"
+
+    let private oracleRows (cursor: Cursor) =
+        let token = cursor.Take()
+        cursor.TableModifierToken <- ValueSome token
+        let symbol ch = expectSymbol ch cursor
+        let keyword name = expect name cursor
+        let part () = identifierPart cursor
+        let identifierValue () = identifier cursor
+        let text () =
+            match cursor.Take().Kind with
+            | StringLiteral value -> value
+            | _ -> fail token "Expected a literal string"
+        symbol '('
+        let source =
+            if word "JSON_TABLE" token then
+                let json = text ()
+                symbol ','
+                if text () <> "$[*]" then fail token "Expected an array row path"
+                keyword "COLUMNS"
+                symbol '('
+                let output = part ()
+                keyword "NUMBER"
+                keyword "PATH"
+                if text () <> "$" then fail token "Expected the current element path"
+                symbol ')'
+                JsonNumberRows(json, output)
+            elif word "GRAPH_TABLE" token then
+                let graph = identifierValue ()
+                keyword "MATCH"
+                symbol '('
+                let start = part ()
+                symbol ')'
+                symbol '('
+                expectOperator "-" cursor
+                symbol '['
+                let edge = part ()
+                symbol ']'
+                expectOperator "->" cursor
+                symbol '('
+                let endpoint = part ()
+                symbol ')'
+                symbol ')'
+                symbol '{'
+                if unsigned cursor <> 1L then fail token "Expected lower bound 1"
+                symbol ','
+                let upper = positive cursor 100L
+                symbol '}'
+                keyword "COLUMNS"
+                symbol '('
+                keyword "BINDING_COUNT"
+                symbol '('
+                samePart endpoint cursor
+                symbol ')'
+                keyword "AS"
+                let output = part ()
+                symbol ')'
+                GraphBindings(graph, start, edge, endpoint, upper, output)
+            else
+                let fn = cursor.Take()
+                symbol '('
+                let input = identifierValue ()
+                let rows =
+                    if word "POWERMULTISET" fn then PowerRows(input, None)
+                    elif word "POWERMULTISET_BY_CARDINALITY" fn then
+                        symbol ','
+                        PowerRows(input, Some(positive cursor 32L))
+                    else
+                        let kind =
+                            if word "CLUSTER_SET" fn then MiningSet.CLUSTER_SET
+                            elif word "FEATURE_SET" fn then MiningSet.FEATURE_SET
+                            elif word "PREDICTION_SET" fn then MiningSet.PREDICTION_SET
+                            else fail fn "Unsupported Oracle TABLE expression"
+                        keyword "USING"
+                        let x = identifierValue ()
+                        symbol ','
+                        MiningRows(kind, input, x, identifierValue ())
+                symbol ')'
+                rows
+        symbol ')'
+        OracleRows(source, part ())
+
+    // Parse query clauses only after the rest of the SELECT block. MODEL
+    // references must resolve to the declared dimension, measure and cell.
+    let queryClause (cursor: Cursor) =
+        if not (startsClause cursor) then None
+        else
+            cursor.TableModifierToken <- ValueSome cursor.Current
+            let symbol ch = expectSymbol ch cursor
+            let keyword name = expect name cursor
+            let words names = List.iter keyword names
+            let part () = identifierPart cursor
+            let number () = unsigned cursor
+            if accept "QUALIFY" cursor then
+                keyword "ROW_NUMBER"
+                symbol '('
+                symbol ')'
+                keyword "OVER"
+                symbol '('
+                words ["ORDER"; "BY"]
+                let order = part ()
+                symbol ')'
+                expectOperator "=" cursor
+                Some(QualifyRowNumber(order, positive cursor (int64 Int32.MaxValue)))
+            elif accept "START" cursor then
+                keyword "WITH"
+                let root = part ()
+                expectOperator "=" cursor
+                let value = number ()
+                words ["CONNECT"; "BY"; "PRIOR"]
+                let prior = part ()
+                expectOperator "=" cursor
+                Some(HierarchyPath(root, value, prior, part ()))
+            else
+                words ["MODEL"; "DIMENSION"; "BY"]
+                let declared () =
+                    symbol '('
+                    let name = part ()
+                    symbol ')'
+                    name
+                let dimension = declared ()
+                keyword "MEASURES"
+                let measure = declared ()
+                keyword "RULES"
+                let cell () =
+                    samePart measure cursor
+                    symbol '['
+                    let n = number ()
+                    symbol ']'
+                    n
+                let sameCell index =
+                    if cell () <> index then fail cursor.Current "Expected the same MODEL cell"
+                let index, rule =
+                    if accept "ITERATE" cursor then
+                        symbol '('
+                        let count = positive cursor 1000L
+                        symbol ')'
+                        keyword "UNTIL"
+                        symbol '('
+                        keyword "PREVIOUS"
+                        symbol '('
+                        let index = cell ()
+                        symbol ')'
+                        expectOperator "=" cursor
+                        let stop = number ()
+                        symbol ')'
+                        symbol '('
+                        sameCell index
+                        expectOperator "=" cursor
+                        sameCell index
+                        expectOperator "+" cursor
+                        index, PreviousUntil(count, stop, number ())
+                    else
+                        symbol '('
+                        let index = cell ()
+                        expectOperator "=" cursor
+                        let rule =
+                            if accept "CV" cursor then
+                                symbol '('
+                                samePart dimension cursor
+                                DimensionValue
+                            else
+                                let nonNull = accept "PRESENTNNV" cursor
+                                if not nonNull then keyword "PRESENTV"
+                                symbol '('
+                                sameCell index
+                                symbol ','
+                                let yes = number ()
+                                symbol ','
+                                Presence(nonNull, yes, number ())
+                        symbol ')'
+                        index, rule
+                symbol ')'
+                Some(CellModel(dimension, measure, index, rule))
+
     let named (cursor: Cursor) =
         if cursor.Dialect = SourceDialect.PostgreSql && isSymbol '(' (cursor.Peek 1)
            && (word "JSON_TO_RECORD" cursor.Current || word "JSON_TO_RECORDSET" cursor.Current
                || word "JSONB_TO_RECORD" cursor.Current || word "JSONB_TO_RECORDSET" cursor.Current) then records cursor
         elif cursor.Dialect = SourceDialect.Oracle && word "ANALYTIC" cursor.Current
            && word "VIEW" (cursor.Peek 1) && isSymbol '(' (cursor.Peek 2) then analytic cursor
+        elif cursor.Dialect = SourceDialect.Oracle && isSymbol '(' (cursor.Peek 1)
+             && (word "TABLE" cursor.Current || word "JSON_TABLE" cursor.Current || word "GRAPH_TABLE" cursor.Current) then
+            oracleRows cursor
         else ordinary cursor
 
     let derived (cursor: Cursor) query isLateral =

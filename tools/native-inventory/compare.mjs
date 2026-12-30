@@ -1,4 +1,4 @@
-import {applyValues} from "./check-values.mjs"
+import {applyValues,checkSqliteOptions} from "./check-values.mjs"
 import {readScope,compareScope,publicChecks} from './check-scope.mjs'
 import {appendFileSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -204,11 +204,24 @@ for (const [kind,n] of [['context',52],['execution',7]]) {
 const sqlite=file=>JSON.parse(readFileSync('artifacts/ci-live/live-Sqlite/Sqlite.'+file+'.json','utf8'))
 supplemental('Sqlite','soundex','alternate',sqlite('soundex'))
 supplemental('Sqlite','sqlite_offset','alternate',sqlite('optional'))
+for (const r of checkSqliteOptions(read("artifacts/ci-live/live-Sqlite/Sqlite.build-values.jsonl")))
+  supplemental("Sqlite",r.name,"sqlite3503WithBuildOptions",r)
 const save=(name,value)=>writeFileSync(out+name+'.json',JSON.stringify(value,null,2)+'\n')
 const observations=providers.flatMap(p=>read('artifacts/ci-live/live-'+p+'/'+p+'.values.jsonl'))
 observations.push(...read('artifacts/ci-live/live-Oracle/Oracle.dst-values.jsonl'))
 observations.push(...read('artifacts/ci-live/live-Oracle/Oracle.identity-values.jsonl'))
 const conditional=applyValues(scope,observations)
+// The fixed denominator is the unresolved set from 3dd5fb6. Show a
+// regression elsewhere separately so it cannot cancel a newly proved case.
+const followup=new Set(JSON.parse(readFileSync(new URL('./followup-34.json',import.meta.url))))
+const inBatch=row=>followup.has(row.provider+'.'+row.name)
+const batch=conditional.filter(inBatch)
+assert.equal(followup.size,34)
+assert.equal(batch.length,34)
+const regressions=conditional.filter(row=>!inBatch(row) && !row.verified)
+save('followup-34',batch)
+save('regressions',regressions)
+console.log('Follow-up native values',batch.filter(row=>row.verified).length,'of 34, regressions',regressions.length)
 save('conditional-328',conditional)
 save('remaining',conditional.filter(row=>!row.verified))
 save('scope-834',scope)

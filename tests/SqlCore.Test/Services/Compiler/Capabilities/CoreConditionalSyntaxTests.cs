@@ -117,4 +117,69 @@ public sealed class CoreConditionalSyntaxTests
         Assert.Throws<SqlCompilationException>(() => Compile(sql, Oracle, ""));
         Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery(sql.Replace("DEFINE A", "DEFINE B"), Oracle));
     }
+
+    [Theory]
+    [InlineData("SELECT v FROM t QUALIFY ROW_NUMBER() OVER (ORDER BY v) = 2", "QUALIFY", "QUALIFY ROW_NUMBER() OVER (ORDER BY \"V\") = :p0")]
+    [InlineData("SELECT p.v FROM JSON_TABLE('[7]', '$[*]' COLUMNS (v NUMBER PATH '$')) p", "COLUMNS", "JSON_TABLE(:p0, '$[*]' COLUMNS")]
+    [InlineData("SELECT p.cnt FROM GRAPH_TABLE (g MATCH (a) (-[e]->(b)){1,3} COLUMNS (BINDING_COUNT(b) AS cnt)) p", "BINDING_COUNT", "BINDING_COUNT(\"B\")")]
+    [InlineData("SELECT t.column_value FROM s CROSS JOIN TABLE(POWERMULTISET(s.v)) t", "POWERMULTISET", "TABLE(POWERMULTISET(\"S\".\"V\"))")]
+    [InlineData("SELECT v FROM t MODEL DIMENSION BY (k) MEASURES (v) RULES (v[2] = CV(k))", "CV", "RULES (\"V\"[2] = CV(\"K\"))")]
+    [InlineData("SELECT SYS_CONNECT_BY_PATH(label,'/') FROM nodes START WITH id = 1 CONNECT BY PRIOR id = parentid", "SYS_CONNECT_BY_PATH", "START WITH \"ID\" = :p0 CONNECT BY PRIOR \"ID\" = \"PARENTID\"")]
+    [InlineData("SELECT lhs SUBMULTISET OF rhs FROM bags", "SUBMULTISET", "\"LHS\" SUBMULTISET OF \"RHS\"")]
+    [InlineData("SELECT v FROM t WHERE v COLLATE BINARY_CI = 'a'", "COLLATE", "\"V\" COLLATE BINARY_CI")]
+    [InlineData("SELECT SDO_GEOM_MBR(geom).GET_WKT() FROM t", "SDO_GEOM_MBR", "SDO_GEOM_MBR(\"GEOM\").GET_WKT()")]
+    [InlineData("SELECT SYS_DBURIGEN(t.id).GETURL() FROM t", "SYS_DBURIGEN", "SYS_DBURIGEN(\"T\".\"ID\").GETURL()")]
+    public void OracleClausesRequireNativeTargetAndReviewedRelease(string sql, string name, string expected)
+    {
+        string flag = "NATIVE_" + name;
+        Assert.Contains(expected, Compile(sql, Oracle, flag).Sql);
+        Assert.Throws<SqlCompilationException>(() => Compile(sql, Oracle, ""));
+        Assert.Throws<SqlCompilationException>(() => Compile(sql, Oracle, flag, minor:25));
+        Assert.Throws<SqlCompilationException>(() => Compile(sql, Oracle, flag, Postgres));
+    }
+
+    [Theory]
+    [InlineData("SELECT t.prediction FROM s CROSS JOIN TABLE(PREDICTION_SET(m USING x,z)) t", "PREDICTION_SET")]
+    [InlineData("SELECT PREDICTION_BOUNDS(m USING x,z).UPPER FROM s", "PREDICTION_BOUNDS")]
+    public void ModelOutputsNeedTheMiningProfile(string sql, string name)
+    {
+        var flag = "NATIVE_" + name;
+        Assert.Contains(name + "(\"M\" USING \"X\", \"Z\")", Compile(sql, Oracle, flag+" ORACLE_MINING_MODEL").Sql);
+        Assert.Throws<SqlCompilationException>(() => Compile(sql, Oracle, flag));
+        Assert.Throws<SqlCompilationException>(() => Compile(sql, Oracle, "ORACLE_MINING_MODEL"));
+    }
+
+    [Theory]
+    [InlineData("VECTOR_RANDOM")]
+    [InlineData("VECTOR_RANDOM_PER_ROW")]
+    public void VectorDimensionsAreBoundedGrammarLiterals(string name)
+    {
+        var plan = Compile($"SELECT {name}(3) FROM t", Oracle, "NATIVE_"+name);
+        Assert.Empty(plan.Parameters);
+        Assert.Contains(name+"(3)",plan.Sql);
+        foreach (var bad in new[] {"0","65536","'3'","v"})
+            Assert.Throws<SqlCompilationException>(() => Compile($"SELECT {name}({bad}) FROM t", Oracle, "NATIVE_"+name));
+    }
+
+    [Theory]
+    [InlineData("SELECT v FROM t MODEL DIMENSION BY (k) MEASURES (v) RULES (v[1] = CV(wrong))")]
+    [InlineData("SELECT v FROM t MODEL DIMENSION BY (k) MEASURES (v) RULES (v[1] = PRESENTV(v[2],4,5))")]
+    [InlineData("SELECT v FROM t QUALIFY ROW_NUMBER() OVER (ORDER BY v) = 0")]
+    [InlineData("SELECT v COLLATE arbitrary FROM t")]
+    [InlineData("SELECT SYS_DBURIGEN(t.id).OTHER() FROM t")]
+    [InlineData("SELECT t.v FROM TABLE(SYS_OP_PIVOT(v)) t")]
+    [InlineData("SELECT t.v FROM TABLE(POWERMULTISET_BY_CARDINALITY(v,0)) t")]
+    [InlineData("SELECT p.cnt FROM GRAPH_TABLE (g MATCH (a) (-[e]->(b)){1,2} COLUMNS (BINDING_COUNT(a) AS cnt)) p")]
+    public void UnsupportedClauseShapesAreRejected(string sql) =>
+        Assert.Throws<SqlParseException>(() => SqlDocument.ParseQuery(sql,Oracle));
+
+    [Fact]
+    public void HierarchyBooleanCannotBeUsedAsABareCall()
+    {
+        const string flags = "NATIVE_HIER_HAS_CHILDREN ORACLE_ANALYTIC_VIEW";
+        const string query = "SELECT v FROM ANALYTIC VIEW (USING av HIERARCHIES (h) ADD MEASURES (v AS (HIER_HAS_CHILDREN(CURRENT MEMBER WITHIN HIERARCHY h))))";
+        Assert.Contains("HIER_HAS_CHILDREN(CURRENT MEMBER WITHIN HIERARCHY \"H\")", Compile(query,Oracle,flags).Sql);
+        Assert.Throws<SqlCompilationException>(() => Compile("SELECT HIER_HAS_CHILDREN(h) FROM av",Oracle,flags));
+        Assert.Throws<SqlCompilationException>(() => Compile(query,Oracle,"NATIVE_HIER_HAS_CHILDREN"));
+    }
 }

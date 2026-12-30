@@ -580,7 +580,7 @@ public sealed class CoreNativeInventoryFixtureTests
         var key = "NATIVE_" + name;
         Assert.Throws<SqlCompilationException>(() => CompileWith(provider, "NATIVE_UNRELATED"));
         Assert.Throws<SqlCompilationException>(() => CompileWith(SqlAgentToolType.MsSqlServer, key));
-        if (Excluded.Contains((provider,name)))
+        if (Excluded.Contains((provider,name)) || (provider==SqlAgentToolType.Oracle && name=="HIER_HAS_CHILDREN"))
         {
             Assert.Throws<SqlCompilationException>(() => CompileWith(provider, key));
             return;

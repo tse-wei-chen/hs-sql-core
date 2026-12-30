@@ -612,6 +612,10 @@ module internal RewriteLexer =
                 | RejectIdentifierDelimiter ->
                     parseError "Backtick-quoted identifiers are not valid for the configured provider." start 1
                 readQuoted start i '`' "quoted identifier"
+            elif semantics.OracleQuotedString &&
+                 (c = '[' || c = ']' || c = '}' || (c = '{' && (i+1 >= length || sql[i+1] <> '{'))) then
+                add (Symbol c) i (i + 1)
+                i <- i + 1
             elif c = '[' then
                 let start = i
                 match semantics.Bracket with

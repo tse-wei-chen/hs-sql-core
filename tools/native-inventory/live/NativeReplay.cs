@@ -314,6 +314,7 @@ internal static class NativeReplay
         if (provider == "Firebird")
         {
             // Only in the disposable inventory database. Never log key material.
+            await Setup("CREATE GLOBAL TEMPORARY TABLE replay_encrypted (blockval VARBINARY(32)) ON COMMIT PRESERVE ROWS");
             await Setup("CREATE GLOBAL TEMPORARY TABLE replay_keys (priv VARBINARY(2048), pub VARBINARY(1024), msg VARBINARY(16), k VARBINARY(16), nonce VARBINARY(16), digest VARBINARY(32), cipher VARBINARY(256), sig VARBINARY(256), blockval VARBINARY(32), sample VARBINARY(2048)) ON COMMIT PRESERVE ROWS");
             await Setup("INSERT INTO replay_keys(priv,msg,k,nonce) VALUES(RSA_PRIVATE(256), '0123456789abcdef', GEN_UUID(), GEN_UUID())");
             await Setup("UPDATE replay_keys SET pub=RSA_PUBLIC(priv), digest=CRYPT_HASH(msg USING SHA256)");
@@ -446,8 +447,6 @@ internal static class NativeReplay
                             var call = sql[start..(sql.IndexOf(')', start) + 1)];
                             if (name == "sys_connect_by_path")
                             {
-                                // Oracle requires a constant separator, supplied by this test harness.
-                                call = System.Text.RegularExpressions.Regex.Replace(call, "(?i)\"?sepval\"?", "'/'");
                                 command.CommandText = $"SELECT {call} FROM (SELECT 'root' labelval, 1 id FROM dual) START WITH id=1 CONNECT BY PRIOR id=id-1";
                             }
                             else if (name == "approx_percentile")
@@ -579,6 +578,7 @@ internal static class NativeReplay
         }
         if (provider=="Sqlite")
         {
+            await Setup("CREATE VIRTUAL TABLE replay_match USING fts5(body); INSERT INTO replay_match VALUES('blue sky'),('green'),('deep blue'),('blueberry')");
             await Setup("CREATE VIRTUAL TABLE localized USING fts5(body,locale=1); INSERT INTO localized VALUES(fts5_locale('en_US','hello world'))");
         }
         if (provider is "Sqlite" or "Firebird") await ValueReplay.Run(db,dialect,version,release);
@@ -652,7 +652,39 @@ internal static class NativeReplay
             await Setup("CREATE TABLE replay_types (instanceval replay_base)");
             await Setup("INSERT INTO replay_types VALUES (replay_child(1,'child'))");
             await Setup("CREATE VIEW replay_four AS SELECT LEVEL id FROM dual CONNECT BY LEVEL<=4");
-            await Setup("CREATE TABLE replay_domain (positiveval NUMBER, DOMAIN replay_positive(positiveval))");
+            await Setup("CREATE GLOBAL TEMPORARY TABLE replay_lob_check (content CLOB) ON COMMIT DELETE ROWS");
+            await Setup("CREATE VIEW replay_cells AS SELECT 1 dimval, 0 cellval FROM dual");
+            await Setup("CREATE VIEW replay_null_cell AS SELECT 1 dimval, CAST(NULL AS NUMBER) cellval FROM dual");
+            await Setup("CREATE VIEW replay_numbers_input AS SELECT replay_numbers(1,2) collectionval FROM dual");
+            await Setup("""
+                CREATE TABLE replay_bags (pos NUMBER, lhs replay_numbers, rhs replay_numbers)
+                NESTED TABLE lhs STORE AS replay_lhs NESTED TABLE rhs STORE AS replay_rhs
+                """);
+            await Setup("INSERT INTO replay_bags VALUES (1,replay_numbers(1,2,2),replay_numbers(2,1,2,3))");
+            await Setup("INSERT INTO replay_bags VALUES (2,replay_numbers(1,2,2),replay_numbers(1,2,3))");
+            await Setup("""
+                CREATE VIEW replay_tree AS SELECT 1 nodeid, 0 parentid, 'root' labelval FROM dual
+                    UNION ALL SELECT 2, 1, 'leaf' FROM dual
+                """);
+            await Setup("""
+                CREATE VIEW replay_letters AS SELECT 1 pos, 'A' labelval FROM dual
+                    UNION ALL SELECT 2, 'a' FROM dual UNION ALL SELECT 3, 'b' FROM dual
+                """);
+            await Setup("CREATE VIEW replay_point AS SELECT MDSYS.SDO_GEOMETRY(2001,NULL,MDSYS.SDO_POINT_TYPE(1,2,NULL),NULL,NULL) geom FROM dual");
+            if (Followup89.DisposableOracle(db))
+                await Setup("CREATE DIRECTORY replay_files AS '/tmp/replay-files'");
+            try
+            {
+                await Setup("CREATE TABLE replay_cost (actual_target_value NUMBER, predicted_target_value NUMBER, cost NUMBER)");
+                await Setup("INSERT ALL INTO replay_cost VALUES(0,0,0) INTO replay_cost VALUES(0,1,1) INTO replay_cost VALUES(1,0,1) INTO replay_cost VALUES(1,1,0) SELECT 1 FROM dual");
+                await Setup("BEGIN DBMS_DATA_MINING.ADD_COST_MATRIX('REPLAY_NB','REPLAY_COST'); END;");
+            }
+            catch (OracleException error) when (error.Number is not (600 or 7445 or 3113 or 3114 or 1013))
+            {
+                Console.WriteLine($"Cost matrix: {error.Message}");
+            }
+            await Setup("CREATE DOMAIN replay_score AS NUMBER DISPLAY 'level-' || TO_CHAR(replay_score) ORDER -replay_score");
+            await Setup("CREATE TABLE replay_domain (positiveval NUMBER, DOMAIN replay_score(positiveval))");
             await Setup("INSERT INTO replay_domain VALUES (7)");
             await ValueReplay.Run(db,dialect,version,release);
             await OracleExecution.Run(db);

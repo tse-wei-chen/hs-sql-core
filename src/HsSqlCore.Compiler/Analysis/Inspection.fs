@@ -159,6 +159,9 @@ module internal RewriteInspection =
                     pending.Add(VisitQuery cte.Query)
             | VisitSource(scope, source) ->
                 match source with
+                | OracleRows(GraphBindings(graph, _, _, _, _, _), alias) ->
+                    pending.Add(VisitSource(scope, NamedTable(graph, Some alias)))
+                | OracleRows(rows, alias) -> registerAlias state scope rows.FunctionName (Some alias)
                 | JsonRecords records -> registerAlias state scope records.FunctionName (Some records.Alias)
                 | ModifiedTable(input, modifier) ->
                     // Only the resulting alias is visible in this SELECT.

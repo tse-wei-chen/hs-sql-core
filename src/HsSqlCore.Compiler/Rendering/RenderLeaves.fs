@@ -294,6 +294,49 @@ module internal RenderLeaves =
             "CAST(" + bind value + " AS TIMESTAMP WITH TIME ZONE)"
         | _ -> bind value
 
+    let renderOracleRows (ctx: RenderContext) (rows: OracleRowExpression) alias =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let part = renderAlias ctx
+        let name = renderIdentifier ctx
+        let number (n: int64) = n.ToString(Globalization.CultureInfo.InvariantCulture)
+        let expression =
+            match rows with
+            | MiningRows(kind, model, x, y) ->
+                "TABLE(" + (string kind) + "(" + name model + " USING " + name x + ", " + name y + "))"
+            | PowerRows(collection, cardinality) ->
+                let size = cardinality |> Option.map (fun n -> ", " + number n) |> Option.defaultValue (doc ctx "")
+                "TABLE(" + rows.FunctionName + "(" + name collection + size + "))"
+            | JsonNumberRows(json, output) ->
+                "JSON_TABLE(" + renderLiteral ctx (ScalarValue.Text json)
+                + ", '$[*]' COLUMNS (" + part output + " NUMBER PATH '$'))"
+            | GraphBindings(graph, vertex, edge, endpoint, maximum, output) ->
+                "GRAPH_TABLE (" + name graph + " MATCH (" + part vertex + ") (-[" + part edge + "]->("
+                + part endpoint + ")){1," + number maximum + "} COLUMNS (BINDING_COUNT("
+                + part endpoint + ") AS " + part output + "))"
+        expression + " " + part alias
+
+    let renderOracleClause (ctx: RenderContext) (clause: OracleQueryClause) =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let part = renderAlias ctx
+        let bind n = renderLiteral ctx (ScalarValue.Integer n)
+        let number (n: int64) = n.ToString(Globalization.CultureInfo.InvariantCulture)
+        match clause with
+        | QualifyRowNumber(order, position) ->
+            " QUALIFY ROW_NUMBER() OVER (ORDER BY " + part order + ") = " + bind position
+        | HierarchyPath(root, value, prior, parent) ->
+            " START WITH " + part root + " = " + bind value + " CONNECT BY PRIOR " + part prior + " = " + part parent
+        | CellModel(dimension, measure, index, rule) ->
+            let cell = part measure + "[" + number index + "]"
+            let head =
+                " MODEL DIMENSION BY (" + part dimension + ") MEASURES (" + part measure + ") RULES "
+            match rule with
+            | DimensionValue -> head + "(" + cell + " = CV(" + part dimension + "))"
+            | Presence(_, yes, no) ->
+                head + "(" + cell + " = " + clause.FunctionName + "(" + cell + ", " + bind yes + ", " + bind no + "))"
+            | PreviousUntil(count, stop, increment) ->
+                head + "ITERATE (" + number count + ") UNTIL (PREVIOUS(" + cell + ") = " + bind stop
+                + ") (" + cell + " = " + cell + " + " + bind increment + ")"
+
     let renderLikeEscape provider escape =
         let value = LikeEscape.value escape
         let escaped = (string value).Replace("'", "''", StringComparison.Ordinal)

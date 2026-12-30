@@ -14,6 +14,11 @@ using Npgsql;
 using Oracle.ManagedDataAccess.Client;
 
 var provider = args.Single();
+if (provider == "--sqlite-build-values")
+{
+    await ValueReplay.SqliteBuild();
+    return;
+}
 if (provider == "--check-values")
 {
     ValueReplay.CheckCompilation();

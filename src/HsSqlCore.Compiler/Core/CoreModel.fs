@@ -564,7 +564,7 @@ module SqlSyntax =
 
     [<RequireQualifiedAccess>]
     type MemberMetric =
-        | HIER_CAPTION | HIER_CHILD_COUNT | HIER_COUNT | HIER_DEPTH | HIER_DESCRIPTION
+        | HIER_CAPTION | HIER_CHILD_COUNT | HIER_HAS_CHILDREN | HIER_COUNT | HIER_DEPTH | HIER_DESCRIPTION
         | HIER_LEVEL | HIER_MEMBER_NAME | HIER_MEMBER_UNIQUE_NAME | HIER_ORDER | HIER_POSITION
 
     type AnalyticMeasure =
@@ -614,6 +614,43 @@ module SqlSyntax =
           Repetitions: int
           Column: IdentifierPart
           Threshold: int64 }
+
+    // Oracle collection rows and SQL/JSON and graph outputs have a
+    // mandatory range variable. No arbitrary expression or SQL fragment
+    // can be supplied as a table function or member accessor.
+    [<RequireQualifiedAccess>]
+    type MiningSet = CLUSTER_SET | FEATURE_SET | PREDICTION_SET
+
+    type OracleRowExpression =
+        | MiningRows of MiningSet * model: Identifier * first: Identifier * second: Identifier
+        | PowerRows of collection: Identifier * cardinality: int64 option
+        | JsonNumberRows of json: string * output: IdentifierPart
+        | GraphBindings of graph: Identifier * vertex: IdentifierPart * edge: IdentifierPart * endpoint: IdentifierPart * maximum: int64 * output: IdentifierPart
+        member this.FunctionName =
+            match this with
+            | MiningRows(kind, _, _, _) -> string kind
+            | PowerRows(_, None) -> "POWERMULTISET"
+            | PowerRows(_, Some _) -> "POWERMULTISET_BY_CARDINALITY"
+            | JsonNumberRows _ -> "COLUMNS"
+            | GraphBindings _ -> "BINDING_COUNT"
+
+    type CellRule =
+        | DimensionValue
+        | Presence of nonNull: bool * present: int64 * absent: int64
+        | PreviousUntil of iterations: int64 * stop: int64 * increment: int64
+
+    type OracleQueryClause =
+        | QualifyRowNumber of order: IdentifierPart * position: int64
+        | HierarchyPath of root: IdentifierPart * value: int64 * prior: IdentifierPart * parent: IdentifierPart
+        | CellModel of dimension: IdentifierPart * measure: IdentifierPart * index: int64 * rule: CellRule
+        member this.FunctionName =
+            match this with
+            | QualifyRowNumber _ -> "QUALIFY"
+            | HierarchyPath _ -> "SYS_CONNECT_BY_PATH"
+            | CellModel(_, _, _, DimensionValue) -> "CV"
+            | CellModel(_, _, _, Presence(true, _, _)) -> "PRESENTNNV"
+            | CellModel(_, _, _, Presence(false, _, _)) -> "PRESENTV"
+            | CellModel(_, _, _, PreviousUntil _) -> "PREVIOUS"
 
     type TableClause =
         | MatchRecognize of RowPattern
@@ -706,6 +743,7 @@ module SqlSyntax =
           Span: Span }
 
     and TableSource =
+        | OracleRows of OracleRowExpression * alias: IdentifierPart
         | JsonRecords of JsonRecordSource
         | NamedTable of Identifier * IdentifierPart option
         | CteTable of Identifier * IdentifierPart option
@@ -772,6 +810,7 @@ module SqlSyntax =
           Where: Expr option
           GroupBy: Expr list
           Having: Expr option
+          OracleClause: OracleQueryClause option
           Span: Span }
         member this.Distinct =
             match this.DistinctMode with

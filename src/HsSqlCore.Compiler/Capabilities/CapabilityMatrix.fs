@@ -13,7 +13,7 @@ type SqlQuarterDatePartCapabilityRules private () =
 
 [<AbstractClass; Sealed>]
 type SqlCapabilityMatrix private () =
-    static member Version = "2026-12-30.1"
+    static member Version = "2026-12-30.2"
 
     static member private DirectFunctions(provider, profile) = seq {
         let entry id detail (error: string | null) =
@@ -57,7 +57,7 @@ type SqlCapabilityMatrix private () =
                 let id = "function." + name.ToLowerInvariant()
                 let scope, requirement = InventoryCalls.classification provider name
                 match InventoryCalls.targetError provider name profile with
-                | _ when requirement = "AnalyticView" && name <> "HIER_HAS_CHILDREN"
+                | _ when requirement = "AnalyticView"
                          && isNull (InventoryCalls.analyticError owner name profile) ->
                     yield entry id ("Conditional (AnalyticView): Oracle " + name + " in its analytic view clause.") null
                 | null when scope = InventoryCalls.Unimplemented ->

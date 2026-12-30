@@ -8,6 +8,22 @@ internal static class FirebirdValues
 {
     internal static async Task<List<string?>> Verify(DbConnection db, DbCommand compiled, string name)
     {
+        if (name=="encrypt")
+        {
+            // Keep binary data in the engine. Execute the entire compiled
+            // INSERT verbatim and decrypt only the block it just produced.
+            if (await compiled.ExecuteNonQueryAsync()!=1)
+                throw new InvalidDataException("Expected one encrypted block");
+            await using var control=db.CreateCommand();
+            control.CommandText="""
+                SELECT DECRYPT(e.blockval USING AES MODE CBC KEY r.k IV r.nonce)
+                FROM replay_encrypted e CROSS JOIN replay_keys r
+                """;
+            await using var row=await control.ExecuteReaderAsync();
+            if (!await row.ReadAsync() || row.GetValue(0) is not byte[] message || await row.ReadAsync())
+                throw new InvalidDataException("Missing recovered message");
+            return [Encoding.ASCII.GetString(message)];
+        }
         byte[] value;
         await using (var reader=await compiled.ExecuteReaderAsync())
         {
@@ -31,7 +47,6 @@ internal static class FirebirdValues
             await using var verify=db.CreateCommand();
             verify.CommandText="SELECT "+(name switch
             {
-                "encrypt"=>"DECRYPT(sample USING AES MODE CBC KEY k IV nonce)",
                 "rsa_encrypt"=>"RSA_DECRYPT(sample KEY priv)",
                 "rsa_public"=>"RSA_DECRYPT(RSA_ENCRYPT(msg KEY sample) KEY priv)",
                 "rsa_private"=>"RSA_DECRYPT(RSA_ENCRYPT(msg KEY RSA_PUBLIC(sample)) KEY sample)",

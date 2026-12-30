@@ -27,7 +27,7 @@ internal static partial class Followup89
 
     private const string FixtureSource = "127.0.0.1:1521/FREEPDB1";
 
-    private static bool DisposableOracle(DbConnection db) =>
+    internal static bool DisposableOracle(DbConnection db) =>
         Environment.GetEnvironmentVariable("INVENTORY_ORACLE_FIXTURES")=="1" &&
         string.Equals(new OracleConnectionStringBuilder(db.ConnectionString).DataSource,
             FixtureSource,StringComparison.OrdinalIgnoreCase);

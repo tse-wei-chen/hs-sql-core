@@ -12,6 +12,8 @@ module internal RenderLeaves =
     val renderFunctionName: ctx: RenderContext -> functionName: FunctionName -> SqlDocument
     val quoteSqlLiteral: ctx: RenderContext -> value: string -> SqlDocument
     val tableAliasPrefix: Provider -> string
+    val renderOracleClause: ctx: RenderContext -> clause: OracleQueryClause -> SqlDocument
+    val renderOracleRows: ctx: RenderContext -> rows: OracleRowExpression -> alias: IdentifierPart -> SqlDocument
     val renderTableModifier: ctx: RenderContext -> modifier: TableModifier -> SqlDocument
     val renderAnalyticView: ctx: RenderContext -> input: Identifier -> hierarchy: IdentifierPart -> calculation: AnalyticMeasure -> output: IdentifierPart -> SqlDocument
     val providerTool: Provider -> SqlAgentToolType

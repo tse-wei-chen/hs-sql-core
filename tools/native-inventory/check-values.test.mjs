@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {fixtures,readScope} from './check-scope.mjs'
-import {applyValues,gaps,projects,specs,verifyValues} from './check-values.mjs'
+import {applyValues,checkSqliteOptions,gaps,projects,specs,verifyValues} from './check-values.mjs'
 
 const all=readScope()
 const keys=table=>Object.entries(table).flatMap(([p,cases])=>Object.keys(cases).map(n=>p+'.'+n))
@@ -21,7 +21,7 @@ test('review covers 328 conditional cases once and excludes implementation names
       const sql=spec.input??fixtures[provider][name].Sql
       for (const text of [sql,spec.control??sql]) assert(projects({provider,name},text),provider+'.'+name)
     }
-  for (const name of ['hier_has_children','ora_dst_convert','to_lob']) assert(gaps.Oracle[name])
+  for (const name of ['shard_chunk_id','ora_dst_convert']) assert(gaps.Oracle[name])
   assert(gaps.Sqlite.soundex && gaps.Sqlite.sqlite_offset)
 })
 
@@ -58,7 +58,7 @@ test('missing, repeated and out-of-scope probes cannot disappear from a green re
     verified:!specs[r.provider]?.[r.name]&&!gaps[r.provider]?.[r.name]}))})
   assert.throws(()=>applyValues(scope(),[]),/Missing value probes/)
   assert.throws(()=>applyValues(scope(),[result,result]),/Duplicate/)
-  for (const name of ['sys_op_rankm','hier_has_children','json_value'])
+  for (const name of ['sys_op_rankm','shard_chunk_id','json_value'])
     assert.throws(()=>applyValues(scope(),[{provider:'Oracle',name}]),/excluded/)
   assert.throws(()=>applyValues(scope(),[{...result,actual:[]}]),/Postgres.unnest/)
 })
@@ -73,4 +73,61 @@ test('generated vectors must show the correct within-statement behavior',()=>{
   assert.equal(run(vectors(2)),'NativeValue')
   assert.equal(run(vectors(1)),'ValueMismatch')
   assert.equal(run(Array(4).fill('[1,2,3]')),'ValueMismatch')
+})
+
+test('reviewed native clauses require the entire compiled command and fixture values',()=>{
+  for (const [provider,cases] of Object.entries(specs)) {
+    for (const [name,spec] of Object.entries(cases)) {
+      if (!spec.compiled) continue
+      const row={provider,name,scope:'Conditional',version:'test'}
+      const sql=spec.compiled
+      assert(projects(row,sql),name)
+      assert(!projects(row,sql.replace(name.toUpperCase(),'OTHER')),name)
+      assert(!projects(row,sql.replace('SELECT ','SELECT 1, ')),name)
+      if (!spec.expected) continue
+      const record={...row,input:spec.input,control:spec.control??spec.input,sql,executedSql:sql,
+        actual:spec.expected,reference:spec.expected}
+      assert.equal(verifyValues(row,record,spec),'NativeValue',name)
+      assert.equal(verifyValues(row,{...record,actual:['wrong'],reference:['wrong']},spec),'ValueMismatch',name)
+      assert.throws(()=>verifyValues(row,{...record,sql:spec.input,executedSql:spec.input},spec),name)
+    }
+  }
+})
+
+test('sets, bounds, object attributes and tokenizer comparisons need actual data',()=>{
+  const verify=(name,values,ref=values)=>{
+    const provider=name==='fts3_tokenizer'?'Sqlite':'Oracle'
+    const s=specs[provider][name]
+    const row={provider,name,scope:'Conditional',version:'test'}
+    return verifyValues(row,{...row,input:s.input,control:s.control??s.input,sql:s.compiled,executedSql:s.compiled,
+      actual:values,reference:ref},s)
+  }
+  assert.equal(verify('prediction_bounds',['14','16']),'NativeValue')
+  assert.equal(verify('prediction_bounds',['16','14']),'ValueMismatch')
+  assert.equal(verify('powermultiset',['[2]','[1]','[1,2]']),'NativeValue')
+  assert.equal(verify('powermultiset',['[1]','[1]','[1,2]']),'ValueMismatch')
+  assert.equal(verify('prediction_set',['1','0'],['0','1']),'NativeValue')
+  assert.equal(verify('prediction_set',['0','0']),'ValueMismatch')
+  assert.equal(verify('sdo_geom_mbr',['POINT (1 2)']),'NativeValue')
+  assert.equal(verify('sdo_geom_mbr',['POINT (2 1)']),'ValueMismatch')
+  assert.equal(verify('sys_dburigen',['/SYSTEM/REPLAY_PK/ROW[ITEM_ID=7]/ITEM_ID']),'NativeValue')
+  assert.equal(verify('sys_dburigen',['/SYSTEM/REPLAY_PK/ROW[ITEM_ID=17]/ITEM_ID']),'ValueMismatch')
+  assert.equal(verify('fts3_tokenizer',['8']),'ValueMismatch')
+  assert.equal(verify('fts3_tokenizer',['A'.repeat(64)],['B'.repeat(64)]),'ValueMismatch')
+})
+
+test('same-source SQLite build evidence cannot replace missing bundled calls',()=>{
+  const rows=['soundex','sqlite_offset'].map(name=>{
+    const fn=name.toUpperCase()
+    const sql='SELECT '+fn+'("v") FROM "samples" ORDER BY "k" ASC'
+    const actual=name==='soundex'?['R163','A226']:['8183','8170']
+    assert(gaps.Sqlite[name] && !specs.Sqlite[name])
+    return {provider:'Sqlite',version:'3.50.3',name,input:'SELECT '+fn+'(v) FROM samples ORDER BY k',
+      source:'2025-07-17 13:25:10 3ce993b8657d6d9deda380a93cdd6404a8c8ba1b185b2bc423703e41ae5f2543',
+      actual,reference:actual,sql,executedSql:sql}
+  })
+  assert.equal(checkSqliteOptions(rows),rows)
+  for (const patch of [{actual:['1','1']},{executedSql:'SELECT 1'},{source:'other'},{version:'3.46.0'}])
+    assert.throws(()=>checkSqliteOptions([rows[0],{...rows[1],...patch}]))
+  assert.throws(()=>checkSqliteOptions([rows[0],rows[0]]))
 })

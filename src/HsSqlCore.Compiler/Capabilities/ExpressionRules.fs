@@ -310,7 +310,8 @@ module internal InventoryCalls =
         | "CLUSTER_DETAILS" | "CLUSTER_DISTANCE" | "CLUSTER_ID" | "CLUSTER_PROBABILITY"
         | "CLUSTER_SET" | "FEATURE_DETAILS" | "FEATURE_ID" | "FEATURE_SET" | "FEATURE_VALUE"
         | "PREDICTION" | "PREDICTION_PROBABILITY" | "PREDICTION_COST" | "PREDICTION_DETAILS"
-        | "PREDICTION_SET" | "PREDICTION_BOUNDS" | "ORA_DM_PARTITION_NAME" | "VECTOR_EMBEDDING" -> [3]
+        | "PREDICTION_BOUNDS" -> [3; 4]
+        | "PREDICTION_SET" | "ORA_DM_PARTITION_NAME" | "VECTOR_EMBEDDING" -> [3]
         | "FEATURE_COMPARE" -> [5]
         | _ -> []
 
@@ -318,6 +319,8 @@ module internal InventoryCalls =
         oracle2326 profile && (nonNull profile).GetSessionSetting("ORACLE_MINING_MODEL") = "1"
 
     let private clauseCounts = function
+        | "SYS_DBURIGEN" | "SDO_GEOM_MBR" -> [2]
+        | "COLLATE" | "SUBMULTISET" -> [3]
         | "JSON_TRANSFORM" -> [3]
         | "APPROX_RANK" | "APPROX_PERCENTILE" -> [2]
         | name -> modelCounts name
@@ -392,6 +395,10 @@ module internal InventoryCalls =
             match provider, target.ServerVersion, name with
             | SqlAgentToolType.Sqlite, _, "SOUNDEX" when target.GetSessionSetting("SQLITE_SOUNDEX") <> "1" ->
                 "SQLite SOUNDEX requires SQLITE_SOUNDEX=1 on a build that registers the function."
+            // Never allow a bare hierarchy predicate, even on an unversioned
+            // profile. Only the typed CURRENT MEMBER clause may emit it.
+            | SqlAgentToolType.Oracle, _, "HIER_HAS_CHILDREN" ->
+                name + " requires CURRENT MEMBER WITHIN HIERARCHY in an analytic view."
             | _, null, _ -> null
             | SqlAgentToolType.Postgres, v, ("ACLINSERT" | "ACLREMOVE") when v.Major = 17 ->
                 name + " is no longer supported by PostgreSQL 17."
@@ -423,7 +430,7 @@ module internal InventoryCalls =
                     name + " requires a WITH clause context (ORA-39966)."
                 | "FEATURE_COMPARE" | "ORA_DM_PARTITION_NAME" | "VECTOR_EMBEDDING" when not (usesModel profile) ->
                     name + " requires a model and USING clause."
-                | "HIER_COLUMN" | "HIER_COUNT" | "HIER_POSITION" | "HIER_HAS_CHILDREN" | "HIER_LISTAGG" ->
+                | "HIER_COLUMN" | "HIER_COUNT" | "HIER_POSITION" | "HIER_LISTAGG" ->
                     name + " requires an analytic view hierarchy expression."
                 | "SYS_OP_PIVOT" | "SYS_OP_DENSE_RANKM" | "SYS_OP_RANKM" | "SYS_OP_PERCENT_RANKM"
                 | "SYS_OP_FIRSTM" | "SYS_OP_CUME_DISTM" | "SYS_ROW_DELTA" ->

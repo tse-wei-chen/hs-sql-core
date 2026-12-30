@@ -967,6 +967,31 @@ module internal RewriteRenderer =
             "pg_catalog." + original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
         | Oracle, name, args when ctx.TargetRuntime = OracleRuntime true && not (InventoryCalls.jsonArrayCounts name).IsEmpty ->
             OracleJsonArrays.render ctx render name args
+        | Oracle, "SUBMULTISET", [left; right; marker] ->
+            match Expr.unspan marker with
+            | Literal(ScalarValue.Text "OF") -> "(" + render left + " SUBMULTISET OF " + render right + ")"
+            | _ -> fail "Invalid SUBMULTISET predicate."
+        | Oracle, "COLLATE", [expr; collation; marker] ->
+            match Expr.unspan collation, Expr.unspan marker with
+            | Literal(ScalarValue.Text (("BINARY" | "BINARY_CI") as value)), Literal(ScalarValue.Text "COLLATE") ->
+                "(" + render expr + " COLLATE " + value + ")"
+            | _ -> fail "Invalid collation."
+        | Oracle, (("SYS_DBURIGEN" | "SDO_GEOM_MBR") as name), [value; methodName] ->
+            match name, Expr.unspan methodName with
+            | "SYS_DBURIGEN", Literal(ScalarValue.Text "GETURL") -> "SYS_DBURIGEN(" + render value + ").GETURL()"
+            | "SDO_GEOM_MBR", Literal(ScalarValue.Text "GET_WKT") -> "SDO_GEOM_MBR(" + render value + ").GET_WKT()"
+            | _ -> fail "Invalid Oracle object method."
+        | Oracle, "SYS_CONNECT_BY_PATH", [expr; separator] ->
+            match Expr.unspan separator with
+            | Literal(ScalarValue.Text text) when text.Length > 0 ->
+                "SYS_CONNECT_BY_PATH(" + render expr + ", " + quoteSqlLiteral ctx text + ")"
+            | _ -> "SYS_CONNECT_BY_PATH(" + render expr + ", " + render separator + ")"
+        | Oracle, ("VECTOR_RANDOM" | "VECTOR_RANDOM_PER_ROW"), [dimensions] ->
+            match Expr.unspan dimensions with
+            | Literal(ScalarValue.Integer n) when n >= 1L && n <= 65535L ->
+                original + "(" + n.ToString(Globalization.CultureInfo.InvariantCulture) + ")"
+            | Literal _ -> fail "Expected a vector dimension between 1 and 65535."
+            | _ -> original + "(" + render dimensions + ")"
         | Oracle, name, args when List.contains args.Length (InventoryCalls.modelCounts name) ->
             let column expr =
                 match Expr.unspan expr with
@@ -975,6 +1000,11 @@ module internal RewriteRenderer =
             match args with
             | [model; x; y] ->
                 name + "(" + column model + " USING " + column x + ", " + column y + ")"
+            | [model; x; y; bound] when name = "PREDICTION_BOUNDS" ->
+                match Expr.unspan bound with
+                | Literal(ScalarValue.Text (("LOWER" | "UPPER") as field)) ->
+                    "PREDICTION_BOUNDS(" + column model + " USING " + column x + ", " + column y + ")." + field
+                | _ -> fail "Invalid prediction interval attribute."
             | [model; x; y; a; b] ->
                 name + "(" + column model + " USING " + column x + ", " + column y
                 + " AND USING " + column a + ", " + column b + ")"
@@ -1573,6 +1603,9 @@ module internal RewriteRenderer =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
         let invalidOp message = invalidDocument ctx message
         match source with
+        | OracleRows(rows, alias) ->
+            if ctx.Provider <> Oracle then invalidOp "Oracle row source reached a different target."
+            else renderOracleRows ctx rows alias
         | JsonRecords source ->
             if ctx.Provider <> PostgreSql then invalidOp "JSON record source reached a different dialect."
             else
@@ -1769,6 +1802,9 @@ module internal RewriteRenderer =
         select.Having
         |> Option.iter (fun predicate ->
             sql.Append(" HAVING ").Append(renderPredicate ctx predicate) |> ignore)
+        select.OracleClause |> Option.iter (fun clause ->
+            if ctx.Provider <> Oracle then invalidDocument ctx "Oracle query clause reached a different target." |> ignore
+            sql.Append(renderOracleClause ctx clause) |> ignore)
         sql.ToDocument()
 
     // Stream SET arms into an existing bounded buffer. Consumers with

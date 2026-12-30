@@ -177,6 +177,7 @@ jobs:
         run: |
           set -euo pipefail
           file=timezlrg_45.dat
+          docker exec inventory sh -ec 'mkdir /tmp/replay-files && printf native-value > /tmp/replay-files/native.txt'
           zones=/opt/oracle/product/26ai/dbhomeFree/oracore/zoneinfo
           docker cp "inventory:$zones/$file" "$RUNNER_TEMP/$file"
           docker run -d --name dst -p 127.0.0.1:1522:1521 -e ORACLE_PASSWORD gvenzl/oracle-free:23.26.0-slim-faststart

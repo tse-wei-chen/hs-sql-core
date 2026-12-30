@@ -141,7 +141,10 @@ out of 376. The remaining 328 are in `conditional-328.json`. The
 [probe definitions](../../tools/native-inventory/value-cases.json) and
 [documented gaps](../../tools/native-inventory/value-gaps.json) partition
 that group. `remaining.json` lists every entry still lacking proof, with a
-blocker. This keeps the scope policy and prior results intact.
+blocker. The [fixed follow-up list](../../tools/native-inventory/followup-34.json)
+contains the 34 unresolved names at `3dd5fb6`. Compare `followup-34.json`
+with `regressions.json` to see new evidence and any previously verified
+cases that lost proof separately.
 
 * `valueProof` records the submitted source, compiler output, executed SQL,
   control, version and returned values. The compiled command must run
@@ -160,6 +163,23 @@ blocker. This keeps the scope policy and prior results intact.
   configured end-user session. The two DST prepare probes target the
   dedicated 23.26.0 instance. Their records distinguish its version
   from the primary 23.26.3 database. No upgrade runs.
+* Oracle collection and mining functions return their elements via
+  `TABLE`. Prediction bounds expose both interval endpoints. Object
+  methods return actual geometry coordinates and URI text. The hierarchy
+  predicate accepts only `CURRENT MEMBER WITHIN HIERARCHY` in an analytic
+  view. A bare call remains blocked even with its native flag.
+* For `MODEL`, `QUALIFY`, `COLLATE`, `SUBMULTISET OF`, SQL/JSON, graph and
+  tree queries the comparison pins the entire rendered statement and
+  checks the values selected by that statement. Oracle LONG conversion
+  compiles the full `INSERT … SELECT TO_LOB` and reads the CLOB from
+  a transaction-local target before rollback.
+* SQLite MATCH checks the exact ordered matches against a mixed FTS5
+  fixture. The tokenizer check compares module bytes with a repeated
+  lookup and a different tokenizer. Only per-run keyed digests leave
+  the process. `Sqlite.build-values.jsonl` records a separate 3.50.3
+  build with `SQLITE_SOUNDEX` and `SQLITE_ENABLE_OFFSET_SQL_FUNC`.
+  Its offsets are checked against the record headers and UTF-8 data
+  in the database file. Neither option is credited to the bundled build.
 * Generated values use specific checks. Firebird consumes the actual output
   in a decrypt or signature verification step, with no keys in the artifacts.
   Oracle compares vector dimensions, finite components and per-row variation.

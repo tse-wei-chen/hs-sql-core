@@ -640,6 +640,7 @@ module internal RewriteSchemaTypeValidation =
 
         and tableSource catalog ctes parent table =
             match table with
+            | OracleRows _ -> invalidOp "Unproven Oracle row shape reached type validation."
             | JsonRecords records ->
                 let field (name, kind) =
                     let result =

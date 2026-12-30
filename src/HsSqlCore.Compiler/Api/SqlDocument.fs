@@ -25,6 +25,7 @@ module private DocumentQueries =
               Where = predicate
               GroupBy = []
               Having = None
+              OracleClause = None
               Span = Span.unknown }
         { Head = head; SetOperations = []; OrderBy = []
           Limit = Option.map NonNegativeRowCount.create limit

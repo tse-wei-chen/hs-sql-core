@@ -31,6 +31,15 @@ module internal RewriteParser =
             true
         | _ -> false
 
+    let private oracleExpression name arguments =
+        FunctionCall
+            { Name = FunctionName.create name
+              Arguments = arguments
+              IsDistinct = false
+              AggregateOrderBy = []
+              AggregateOrderSyntax = AggregateOrderSyntax.NoAggregateOrder
+              AggregateSeparator = None }
+
     let private expectOracleWord cursor word =
         if not (acceptOracleWord cursor word) then fail cursor.Current ("Expected " + word)
 
@@ -168,6 +177,9 @@ module internal RewriteParser =
                 requireRegexSourceDialect cursor token SourceDialect.MySql ("MySQL " + value.ToUpperInvariant())
                 cursor.Advance()
                 RegexMatch(left, parseAdd cursor)
+            | _ when cursor.Dialect = SourceDialect.Oracle && acceptOracleWord cursor "SUBMULTISET" ->
+                expectOracleWord cursor "OF"
+                oracleExpression "SUBMULTISET" [left; parseAdd cursor; Literal(ScalarValue.Text "OF")]
             | Keyword "LIKE" -> cursor.Advance(); parseLikeTail cursor left false false
             | Keyword "ILIKE" ->
                 requireSourceCapability cursor.Current cursor.SourceExpressions.ILike
@@ -432,6 +444,12 @@ module internal RewriteParser =
 
         while scanning do
             match cursor.Current.Kind with
+            | _ when cursor.Dialect = SourceDialect.Oracle && acceptOracleWord cursor "COLLATE" ->
+                let collation =
+                    if acceptOracleWord cursor "BINARY_CI" then "BINARY_CI"
+                    elif acceptOracleWord cursor "BINARY" then "BINARY"
+                    else fail cursor.Current "Expected BINARY or BINARY_CI"
+                expression <- oracleExpression "COLLATE" [expression; Literal(ScalarValue.Text collation); Literal(ScalarValue.Text "COLLATE")]
             | Operator "->"
             | Operator "->>" ->
                 let operatorToken = cursor.Current
@@ -832,6 +850,23 @@ module internal RewriteParser =
             // has its own grammar and is never inferred from a scalar call.
             expectSymbol ')' cursor
             oracleCall []
+        elif cursor.Dialect = SourceDialect.Oracle &&
+             (named "COLLATE" || named "SUBMULTISET" || named "SYS_DBURIGEN" || named "SDO_GEOM_MBR") then
+            let value = parseExpression cursor
+            if named "COLLATE" || named "SUBMULTISET" then
+                expectSymbol ',' cursor
+                let second = parseExpression cursor
+                expectSymbol ')' cursor
+                oracleCall [value; second]
+            else
+                expectSymbol ')' cursor
+                if acceptSymbol '.' cursor then
+                    let methodName = if named "SYS_DBURIGEN" then "GETURL" else "GET_WKT"
+                    expectOracleWord cursor methodName
+                    expectSymbol '(' cursor
+                    expectSymbol ')' cursor
+                    oracleCall [value; Literal(ScalarValue.Text methodName)]
+                else oracleCall [value]
         elif not modelCounts.IsEmpty then
             let attribute () =
                 let value = parseIdentifierExpression cursor
@@ -857,7 +892,13 @@ module internal RewriteParser =
                             pair ()
                         else []
                     expectSymbol ')' cursor
-                    oracleCall (model :: (first @ second))
+                    if named "PREDICTION_BOUNDS" && acceptSymbol '.' cursor then
+                        let bound =
+                            if acceptOracleWord cursor "LOWER" then "LOWER"
+                            elif acceptOracleWord cursor "UPPER" then "UPPER"
+                            else fail cursor.Current "Expected LOWER or UPPER"
+                        oracleCall (model :: (first @ [Literal(ScalarValue.Text bound)]))
+                    else oracleCall (model :: (first @ second))
                 else
                     // Preserve the original zero-, one- and two-operand diagnostics.
                     let rest = if acceptSymbol ',' cursor then [parseExpression cursor] else []
@@ -1853,6 +1894,7 @@ module internal RewriteParser =
                   Where = where
                   GroupBy = groupBy |> Seq.toList
                   Having = having
+                  OracleClause = TableModifiers.queryClause cursor
                   Span = parsedSpan start cursor }
             select, top
 

@@ -17,7 +17,7 @@ using Oracle.ManagedDataAccess.Types;
 internal static class ValueReplay
 {
     private sealed record Spec(string? input = null, string? control = null, string? check = null,
-        string[]? expected = null, bool required = false);
+        string[]? expected = null, bool required = false, string? compiled = null);
 
     private static readonly Dictionary<string, Dictionary<string, Spec>> Cases =
         JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, Spec>>>(
@@ -47,6 +47,31 @@ internal static class ValueReplay
         bool Starts(string prefix) => sql.StartsWith(prefix,StringComparison.Ordinal);
         return (provider,check) switch
         {
+            ("Sqlite","clause") => name=="match" && sql.Contains("MATCH(") &&
+                (Starts("SELECT body FROM replay_match WHERE ") || Starts("SELECT \"body\" FROM \"replay_match\" WHERE ")),
+            ("Oracle","clause") => name switch
+            {
+                "collate" => sql.Contains(" COLLATE BINARY_CI"),
+                "submultiset" => sql.Contains(" SUBMULTISET OF "),
+                "columns" => sql.Contains(" FROM JSON_TABLE(") && sql.Contains(" COLUMNS ("),
+                "binding_count" => sql.Contains(" FROM GRAPH_TABLE (") && sql.Contains(" COLUMNS (BINDING_COUNT("),
+                "qualify" => sql.Contains(" QUALIFY ROW_NUMBER() OVER (ORDER BY "),
+                "cv" or "presentv" or "presentnnv" or "previous" =>
+                    sql.Contains(" MODEL DIMENSION BY (") && sql.Contains(call),
+                "cluster_set" or "feature_set" or "prediction_set" or "powermultiset" or "powermultiset_by_cardinality" =>
+                    sql.Contains(" CROSS JOIN TABLE("+call),
+                "prediction_bounds" => Starts("SELECT "+call) && sql.Contains(").LOWER ") && sql.Contains(").UPPER "),
+                "sdo_geom_mbr" => Starts("SELECT "+call) && sql.Contains(").GET_WKT() FROM "),
+                "sys_dburigen" => Starts("SELECT "+call) && sql.Contains(").GETURL() FROM "),
+                "sys_connect_by_path" => Starts("SELECT "+call) && sql.Contains(" CONNECT BY PRIOR "),
+                _ => false
+            },
+            ("Firebird","roundtrip") when name=="encrypt" =>
+                sql.Replace("\"","").Replace(" ","").ToUpperInvariant()==
+                    "INSERTINTOREPLAY_ENCRYPTED(BLOCKVAL)SELECTENCRYPT(MSGUSINGAESMODECBCKEYKIVNONCE)FROMREPLAY_KEYS",
+            ("Oracle","migration") => name=="to_lob" &&
+                sql.Replace("\"","").Replace(" ","").ToUpperInvariant()==
+                    "INSERTINTOREPLAY_LOB_CHECK(CONTENT)SELECTTO_LOB(LEGACY_TEXT)FROMREPLAY_LEGACY",
             ("Oracle","identity") => name=="ora_end_user_context" &&
                 sql is "SELECT ORA_END_USER_CONTEXT.USERNAME FROM dual" or "SELECT ORA_END_USER_CONTEXT.USERNAME FROM \"DUAL\"",
             ("Oracle","pattern") =>
@@ -70,6 +95,8 @@ internal static class ValueReplay
         string name, string input, string? check)
     {
         var settings = new Dictionary<string,string> { ["NATIVE_"+name.ToUpperInvariant()]="1" };
+        if (dialect==SqlAgentToolType.Sqlite && check=="build")
+            settings[name=="soundex" ? "SQLITE_SOUNDEX" : "SQLITE_ENABLE_OFFSET_SQL_FUNC"]="1";
         if (input.Contains("WHERE MATCH(")) settings["NATIVE_MATCH"]="1";
         if (name=="xmlcast") settings["NATIVE_XMLQUERY"]="1";
         if (name=="ora_check_acl") settings["NATIVE_TO_ACLID"]="1";
@@ -80,14 +107,76 @@ internal static class ValueReplay
             settings[name=="approx_count" ? "NATIVE_APPROX_COUNT" : "NATIVE_APPROX_SUM"]="1";
         }
         if (check=="identity") settings["ORACLE_DEEP_SEC"]="1";
-        if (check=="model") settings["ORACLE_MINING_MODEL"]="1";
+        if (check=="model" || name is "cluster_set" or "feature_set" or "prediction_set" or "prediction_bounds")
+            settings["ORACLE_MINING_MODEL"]="1";
         if (check=="dst") settings["ORACLE_DST_PREPARE"]="1";
         var profile = new SqlProviderCapabilityProfile(dialect,release,null,null,settings);
-        var plan = SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,dialect,profile),dialect,
-            new SqlPlanValidationContext("inventory-value"),new SqlExecutionPlanPolicy(),profile);
+        var context=new SqlPlanValidationContext("inventory-value");
+        var plan = check=="migration" || (dialect==SqlAgentToolType.Firebird && name=="encrypt")
+            ? SqlCoreFacade.CompileDml(SqlDocument.ParseDml(input,dialect,profile),dialect,context,null,profile,null)
+            : SqlCoreFacade.CompileQuery(SqlDocument.ParseQuery(input,dialect,profile),dialect,
+                context,new SqlExecutionPlanPolicy(),profile);
         if (!HasProjection(dialect.ToString(),name,check,plan.Sql))
             throw new InvalidDataException("Expected a native projection for "+name);
         return plan;
+    }
+
+    // This separate profile uses the exact bundled SQLite revision with
+    // two additional compile options. It cannot establish bundled support.
+    internal static async Task SqliteBuild()
+    {
+        var path=Path.Combine(Path.GetTempPath(),"inventory-"+Guid.NewGuid().ToString("N")+".db");
+        try
+        {
+            var options=new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource=path, Pooling=false };
+            await using var db=new Microsoft.Data.Sqlite.SqliteConnection(options.ConnectionString);
+            await db.OpenAsync();
+            var version=db.ServerVersion;
+            var source=await Scalar(db,"SELECT sqlite_source_id()");
+            foreach (var flag in new[] {"SOUNDEX","ENABLE_OFFSET_SQL_FUNC"})
+                if (!Equals(await Scalar(db,"SELECT sqlite_compileoption_used('"+flag+"')"),1L))
+                    throw new InvalidDataException("Missing native SQLite option "+flag);
+            await using var setup=db.CreateCommand();
+            setup.CommandText="""
+                PRAGMA page_size=4096;
+                CREATE TABLE samples(k INTEGER PRIMARY KEY,v TEXT);
+                INSERT INTO samples VALUES(1,'Robert'),(2,'Ashcraft');
+                """;
+            await setup.ExecuteNonQueryAsync();
+            var data=await File.ReadAllBytesAsync(path);
+            var messages=new List<string>();
+            foreach (var name in new[] {"soundex","sqlite_offset"})
+            {
+                if (!NativeReplay.InScope("Sqlite",name)) throw new InvalidDataException(name);
+                var input="SELECT "+name.ToUpperInvariant()+"(v) FROM samples ORDER BY k";
+                var plan=Compile(SqlAgentToolType.Sqlite,Version.Parse(version),name,input,"build");
+                if (plan.Parameters.Length!=0) throw new InvalidDataException(name);
+                await using var compiled=db.CreateCommand();
+                compiled.CommandText=plan.Sql;
+                await using var literal=db.CreateCommand();
+                literal.CommandText=input;
+                var reference=await Fetch(literal);
+                var actual=await Fetch(compiled);
+                if (actual.Count!=2 || !actual.SequenceEqual(reference)) throw new InvalidDataException(name);
+                if (name=="sqlite_offset")
+                {
+                    // Require an on-disk record header and the exact UTF-8
+                    // payload at each returned offset, not just a positive ID.
+                    for (var i=0;i<2;i++)
+                    {
+                        var offset=int.Parse(actual[i]!,CultureInfo.InvariantCulture);
+                        var text=System.Text.Encoding.UTF8.GetBytes(i==0 ? "Robert" : "Ashcraft");
+                        if (data[offset]!=3 || data[offset+1]!=0 || data[offset+2]!=13+2*text.Length ||
+                            !data.AsSpan(offset+3,text.Length).SequenceEqual(text)) throw new InvalidDataException(name);
+                    }
+                }
+                else if (!actual.SequenceEqual(new[] {"R163","A226"})) throw new InvalidDataException(name);
+                messages.Add(JsonSerializer.Serialize(new {provider="Sqlite",version,source,name,input,
+                    sql=plan.Sql,executedSql=compiled.CommandText,actual,reference}));
+            }
+            File.WriteAllLines("artifacts/native-live/Sqlite.build-values.jsonl",messages);
+        }
+        finally { File.Delete(path); }
     }
 
     internal static void CheckCompilation()
@@ -101,6 +190,8 @@ internal static class ValueReplay
             try
             {
                 var command = Compile(dialect,version,name,input,probe.check);
+                if (probe.compiled!=null && probe.compiled!=command.Sql)
+                    throw new InvalidDataException("Unreviewed statement for "+name);
                 Console.WriteLine(JsonSerializer.Serialize(new {provider=dialect.ToString(),name,input,sql=command.Sql}));
             }
             catch (Exception ex) { Console.Error.WriteLine(name+" "+ex.Message); errors++; }
@@ -126,7 +217,7 @@ internal static class ValueReplay
                 case "BLOB":
                     using (var blob=oracle.GetOracleBlob(0)) return Bytes(blob.Value);
                 case "BFILE":
-                    using (var file=oracle.GetOracleBFile(0)) return file.DirectoryName+"/"+file.FileName;
+                    using (var file=oracle.GetOracleBFile(0)) return Bytes(file.Value);
                 case "REF": return oracle.GetOracleRef(0).Value;
                 case "VECTOR": case "VECTOR_FLOAT32": case "VECTOR_FLOAT64":
                     return JsonSerializer.Serialize(oracle.GetOracleVector(0).Value);
@@ -206,6 +297,8 @@ internal static class ValueReplay
                 }
                 var plan=Compile(dialect,release,name,input,probe.check);
                 sql=plan.Sql;
+                if (probe.compiled!=null && probe.compiled!=sql)
+                    throw new InvalidDataException("Unreviewed statement for "+name);
                 await using var compiled=db.CreateCommand();
                 compiled.CommandText=sql;
                 compiled.CommandTimeout=20;
@@ -220,6 +313,21 @@ internal static class ValueReplay
                 if (probe.check=="event")
                 {
                     (reference,actual)=await PostgresEventReplay.Values(name,control,sql);
+                }
+                else if (probe.check=="migration")
+                {
+                    await using var literal=db.CreateCommand();
+                    literal.CommandText=control;
+                    reference=await Migration(db,literal);
+                    actual=await Migration(db,compiled);
+                }
+                else if (probe.check=="tokenizer")
+                {
+                    (reference,actual)=await Tokenizer(db,compiled,control);
+                }
+                else if (probe.check=="ras")
+                {
+                    (reference,actual)=await ApplicationSession(db,compiled,control);
                 }
                 else if (probe.check=="roundtrip")
                 {
@@ -251,7 +359,10 @@ internal static class ValueReplay
                 && db.State==ConnectionState.Open)
             {
                 error = ex is DbException e ? e.Message.Split('\n')[0] : ex.GetType().Name+": "+ex.Message.Split('\n')[0];
-                if (probe.check=="roundtrip") error=ex.GetType().Name;
+                if (probe.check=="ras" && ex is OracleException ras)
+                    error="Application session ORA-"+ras.Number.ToString("D5",CultureInfo.InvariantCulture);
+                if (probe.check=="roundtrip")
+                    error=ex is InvalidDataException ? ex.Message : ex.GetType().Name;
             }
             finally
             {
@@ -260,6 +371,97 @@ internal static class ValueReplay
             writer.WriteLine(JsonSerializer.Serialize(new {provider,version,name,input,control,sql,executedSql,
                 actual,reference,error}));
             Console.WriteLine($"VALUE {provider} {name} {actual?.Count} {error}");
+        }
+    }
+
+    // TO_LOB requires INSERT ... SELECT. Compile the whole mutation and
+    // read back the CLOB inside a transaction on a session-local target.
+    private static async Task<List<string?>> Migration(DbConnection db, DbCommand insert)
+    {
+        if (!Followup89.DisposableOracle(db)) throw new InvalidDataException("Disposable session required");
+        await using var transaction=await db.BeginTransactionAsync();
+        try
+        {
+            insert.Transaction=transaction;
+            if (await insert.ExecuteNonQueryAsync()!=1) throw new InvalidDataException("Expected one migrated LONG");
+            await using var read=db.CreateCommand();
+            read.Transaction=transaction;
+            read.CommandText="SELECT content FROM replay_lob_check";
+            return await Fetch(read);
+        }
+        finally { await transaction.RollbackAsync(); }
+    }
+
+    // Compare the returned module bytes on one connection. Never publish
+    // pointers, register a tokenizer, or dereference the result. A fresh HMAC
+    // key makes the proof values unlinkable between processes and runs.
+    private static async Task<(List<string?>,List<string?>)> Tokenizer(
+        DbConnection db, DbCommand compiled, string control)
+    {
+        using var hmac=new System.Security.Cryptography.HMACSHA256();
+        string Fingerprint(object? value)
+        {
+            if (value is not byte[] data || data.Length!=IntPtr.Size || data.All(b=>b==0))
+                throw new InvalidDataException("Missing tokenizer module");
+            try { return Convert.ToHexString(hmac.ComputeHash(data)); }
+            finally { Array.Clear(data); }
+        }
+        // The bundled SQLite deliberately returns NULL for a literal name.
+        // Prepare an independent one-argument lookup for both controls.
+        await using var lookup=db.CreateCommand();
+        lookup.CommandText=control;
+        var module=lookup.CreateParameter();
+        module.ParameterName="@module";
+        lookup.Parameters.Add(module);
+        async Task<string> Read(string name)
+        {
+            module.Value=name;
+            return Fingerprint(await lookup.ExecuteScalarAsync());
+        }
+        var simple=await Read("simple");
+        var porter=await Read("porter");
+        var result=Fingerprint(await compiled.ExecuteScalarAsync());
+        if (simple==porter || simple!=await Read("simple"))
+            throw new InvalidDataException("Tokenizer module comparison failed");
+        return ([simple],[result]);
+    }
+
+    private static async Task<(List<string?>,List<string?>)> ApplicationSession(
+        DbConnection db, DbCommand compiled, string control)
+    {
+        if (!Followup89.DisposableOracle(db)) throw new InvalidDataException("Disposable session required");
+        // Isolate the application identity from every other fixture, even if
+        // session cleanup fails. Never use a pooled login for this connection.
+        var password="Ax9_"+Guid.NewGuid().ToString("N")[..20];
+        await Scalar(db,"CREATE USER replay_xs_schema NO AUTHENTICATION");
+        await Scalar(db,"BEGIN SYS.XS_PRINCIPAL.CREATE_USER('REPLAY_XS','REPLAY_XS_SCHEMA'); END;");
+        await Scalar(db,$"CREATE USER replay_xs_pool IDENTIFIED BY \"{password}\"");
+        await Scalar(db,"GRANT CREATE SESSION, XS_SESSION_ADMIN TO replay_xs_pool");
+        var options=new OracleConnectionStringBuilder {
+            DataSource=new OracleConnectionStringBuilder(db.ConnectionString).DataSource,
+            UserID="REPLAY_XS_POOL", Password=password, Pooling=false, ConnectionTimeout=10
+        };
+        await using var session=new OracleConnection(options.ConnectionString);
+        await session.OpenAsync();
+        if (!Followup89.DisposableOracle(session)) throw new InvalidDataException("Unexpected fixture source");
+        await Scalar(session,"""
+            DECLARE
+              sid RAW(16);
+            BEGIN
+              SYS.DBMS_XS_SESSIONS.CREATE_SESSION('REPLAY_XS',sid);
+              SYS.DBMS_XS_SESSIONS.ATTACH_SESSION(sid,NULL);
+            END;
+            """);
+        try
+        {
+            compiled.Connection=session;
+            await using var literal=session.CreateCommand();
+            literal.CommandText=control;
+            return (await Fetch(literal),await Fetch(compiled));
+        }
+        finally
+        {
+            await Scalar(session,"BEGIN SYS.DBMS_XS_SESSIONS.DESTROY_SESSION(NULL); END;");
         }
     }
 
