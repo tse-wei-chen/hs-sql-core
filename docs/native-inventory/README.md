@@ -175,8 +175,9 @@ cases that lost proof separately.
 * `SHARD_CHUNK_ID` requires a sharded root table
   `REPLAY_SHARDS.REPLAY_SHARD_ROOT` with a unique sharding key `K` and
   an `EXPECTED_CHUNK` column populated from the shard catalog. The probe
-  checks `ALL_TABLES.SHARDED` and requires at least two distinct chunk
-  numbers. An ordinary single-instance database leaves this unverified.
+  checks `ALL_TABLES.SHARDED` and compares each nonempty result with its
+  independently mapped chunk in key order. Different keys can share one
+  chunk. See the [Oracle SQL reference](https://docs.oracle.com/cd/G47991_01/sqlrf/sql-language-reference.pdf#page=214).
 * `BFILENAME` reads the bytes from the open file locator. The Real
   Application Security check uses a separate connection, detaches the
   application session and destroys it by ID. No session ID is logged.
@@ -197,11 +198,16 @@ cases that lost proof separately.
 * Generated values use specific checks. Firebird consumes the actual output
   in a decrypt or signature verification step, with no keys in the artifacts.
   Oracle compares vector dimensions, finite components and per-row variation.
-  `VECTOR_RANDOM` must repeat within one statement and change across sessions.
+  [Oracle VECTOR_RANDOM](https://docs.oracle.com/en/database/oracle/oracle-database/26/nfcoa/vector-data-type.html)
+  must return the same three finite components in all four rows of each
+  statement. The two sessions may agree. Both queries must execute.
   Large binary values are recorded as SHA-256 digests.
 * Missing or duplicate probes, scope violations and a failed `required`
   check fail comparison. Other failed value checks remain in the report.
-  A green workflow alone does not establish complete native coverage.
+  `missing-environment.json` lists the absent sharded fixture and missing
+  [SQLite build options](https://www.sqlite.org/lang_corefunc.html) when detected.
+  `validation-failures.json` lists other unresolved checks. Both groups
+  remain unverified in `remaining.json` and in the full denominator.
 
 To check the SQL without opening database connections, build the live tool
 and run `dotnet tools/native-inventory/live/bin/Debug/net10.0/Live.dll --check-values`.

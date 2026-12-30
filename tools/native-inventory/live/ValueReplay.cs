@@ -384,8 +384,8 @@ internal static class ValueReplay
                 }
                 else if (name=="vector_random" && dialect==SqlAgentToolType.Oracle)
                 {
-                    // Exercise two independent sessions and seed intervals. The
-                    // value must repeat within, but change between, statements.
+                    // Compare statement-level behavior in independent sessions.
+                    // Oracle makes no guarantee about distinct seeds across sessions.
                     if (!Followup89.DisposableOracle(db)) throw new InvalidDataException("Disposable session required");
                     await using var other=new OracleConnection(Environment.GetEnvironmentVariable("INVENTORY_CONNECTION"));
                     await other.OpenAsync();
@@ -394,7 +394,6 @@ internal static class ValueReplay
                     await using var literal=other.CreateCommand();
                     literal.CommandText=control;
                     reference=await Fetch(literal);
-                    await Task.Delay(TimeSpan.FromSeconds(1.2));
                     actual=await Fetch(compiled);
                 }
                 else if (probe.check=="ras")

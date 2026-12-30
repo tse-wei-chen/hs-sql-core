@@ -78,7 +78,7 @@ function matches(row,r,spec) {
     case 'build': return row.provider==='Sqlite' && r.enabled===true && same(a,b)
     case 'shard':
       return key(row)==='Oracle.shard_chunk_id' && same(a,b) && fields(r.chunkMap) &&
-        same(a,r.chunkMap) && new Set(a).size>=2 && a.every(id=>/^[1-9][0-9]*$/.test(id))
+        same(a,r.chunkMap) && a.every(id=>/^[1-9][0-9]*$/.test(id))
     case 'parents':
       // HIER_HAS_CHILDREN is a condition in a calculated measure.
       // Both leaves must return zero and the parent must return their total.
@@ -120,7 +120,9 @@ function matches(row,r,spec) {
       return row.provider==='Firebird' && same(a,b) &&
         same(a,[row.name==='rsa_sign_hash'?'True':'0123456789abcdef'])
     case 'randomVector':
-      return a.length===4 && a[0]!==b[0] && [a,b].every(values=>
+      // VECTOR_RANDOM is constant within a statement. Separate statements
+      // may produce the same vector. Keep the per-row control independent.
+      return a.length===4 && (row.name==='vector_random' || a[0]!==b[0]) && [a,b].every(values=>
         new Set(values).size===(row.name==='vector_random'?1:4) &&
         values.every(x=>{
           const data=JSON.parse(x)
@@ -160,7 +162,12 @@ export function verifyValues(row,r,spec) {
     assert.equal(r.source,sqliteSource,id)
     assert.equal(r.sql,spec.compiled,id)
     assert.equal(r.sql,r.executedSql,id)
+    if (r.enabled===false && r.error==="SQLite Error 1: 'no such function: "+row.name.toUpperCase()+"'.")
+      return 'MissingEnvironment'
   }
+  if (id==='Oracle.shard_chunk_id' && r.sql===spec.compiled && !r.executedSql && !r.chunkMap &&
+      r.error==='InvalidDataException: Requires a mapped REPLAY_SHARDS.REPLAY_SHARD_ROOT on a real shard')
+    return 'MissingEnvironment'
   if (r.error) return 'ExecutionFailed'
   assert(r.sql && r.sql===r.executedSql && projects(row,r.sql),id)
   if (spec.compiled) assert.equal(r.sql,spec.compiled,id)

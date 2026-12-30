@@ -132,6 +132,9 @@ test('same-source SQLite build evidence cannot replace missing bundled calls',()
     const run=patch=>verifyValues(row,{...r,control:r.input,...patch},spec)
     assert.throws(()=>run({}))
     assert.throws(()=>checkSqliteOptions(rows.map(x=>({...x,profile:'bundled'}))))
+    const error="SQLite Error 1: 'no such function: "+r.name.toUpperCase()+"'."
+    assert.equal(run({profile:'bundled',enabled:false,error}),'MissingEnvironment')
+    assert.equal(run({profile:'bundled',enabled:true,error}),'ExecutionFailed')
     assert.equal(run({profile:'bundled',enabled:false,error:'no such function'}),'ExecutionFailed')
     assert.equal(run({profile:'bundled',enabled:false}),'ValueMismatch')
     assert.equal(run({profile:'bundled',actual:['0','0'],reference:['0','0']}),'ValueMismatch')
@@ -153,25 +156,33 @@ test('only the dedicated DST instance can prove the converted timestamp',()=>{
   assert.equal(run({actual:['2024-01-03 12:34:56 +01:00']}),'ValueMismatch')
 })
 
-test('statement vectors must repeat across rows and change across executions',()=>{
+test('statement vectors repeat within each execution and may match across sessions',()=>{
   const name='vector_random',spec=specs.Oracle[name]
   const row={provider:'Oracle',name,scope:'Conditional',version:'test'}
   const reference=Array(4).fill('[1,2,3]')
   const run=actual=>verifyValues(row,{...row,input:spec.input,control:spec.input,sql:spec.compiled,
     executedSql:spec.compiled,actual,reference},spec)
-  assert.equal(run(reference),'ValueMismatch')
+  assert.equal(run(reference),'NativeValue')
+  assert.equal(run(reference.slice(1)),'ValueMismatch')
+  for (const invalid of ['[1,2]','[1,null,3]','[1,2,1e999]'])
+    assert.equal(run(Array(4).fill(invalid)),'ValueMismatch')
   assert.equal(run(['[2,3,4]',...reference.slice(1)]),'ValueMismatch')
   assert.equal(run(Array(4).fill('[2,3,4]')),'NativeValue')
 })
 
-test('shard IDs need two distinct chunks and the independent key mapping',()=>{
+test('shard IDs must match the independently mapped chunks in key order',()=>{
   const name='shard_chunk_id',spec=specs.Oracle[name]
   const row={provider:'Oracle',name,scope:'Conditional',version:'test'}
   const run=(chunkMap,actual=['12','31'])=>verifyValues(row,{...row,input:spec.input,
     control:spec.input,sql:spec.compiled,executedSql:spec.compiled,actual,reference:actual,chunkMap},spec)
   assert.equal(run(['12','31']),'NativeValue')
+  assert.equal(run(['12','12'],['12','12']),'NativeValue')
+  const missing={...row,input:spec.input,control:spec.input,sql:spec.compiled,
+    error:'InvalidDataException: Requires a mapped REPLAY_SHARDS.REPLAY_SHARD_ROOT on a real shard'}
+  assert.equal(verifyValues(row,missing,spec),'MissingEnvironment')
+  assert.equal(verifyValues(row,{...missing,error:'ORA-00936'},spec),'ExecutionFailed')
   assert.equal(run(['31','12']),'ValueMismatch')
   assert.equal(run(undefined),'ValueMismatch')
-  for (const values of [['0','31'],['12','12'],['12.5','31']])
+  for (const values of [['0','31'],['12.5','31']])
     assert.equal(run(values,values),'ValueMismatch')
 })

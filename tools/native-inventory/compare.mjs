@@ -225,7 +225,12 @@ save('followup-34',batch)
 save('regressions',regressions)
 console.log('Follow-up native values',batch.filter(row=>row.verified).length,'of 34, regressions',regressions.length)
 save('conditional-328',conditional)
-save('remaining',conditional.filter(row=>!row.verified))
+const remaining=conditional.filter(row=>!row.verified)
+const missing=remaining.filter(row=>row.result==='MissingEnvironment')
+const failures=remaining.filter(row=>row.result!=='MissingEnvironment')
+save('remaining',remaining)
+save('missing-environment',missing)
+save('validation-failures',failures)
 save('scope-834',scope)
 for (const [cohort,file] of [['investigate28','native-28'],['engine37','engine-37']])
   save(file,scope.rows.filter(r=>r.cohort===cohort))
@@ -238,6 +243,8 @@ if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Native SQL scope\n\n'+
     '| Scope | Inventory | Native values | Without proof |\n|---|---:|---:|---:|\n'+
     scope.summary.map(r=>'| '+[r.scope,r.total,r.verified,r.unverified].join(' | ')+' |').join('\n')+
+    '\n\nConditional validation failures: '+failures.length+'. Missing environment: '+missing.length+'.\n'+
+    missing.map(row=>'- '+row.provider+'.'+row.name+' — '+row.blocker).join('\n')+
     '\n\nOnly target database values count. Excluded, unavailable, context-only and alternate-build rows receive no credit. See `scope-834.json`.\n')
 
 // The 38 provider/ID pairs removed from review in PR 88.
