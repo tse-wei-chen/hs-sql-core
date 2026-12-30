@@ -101,4 +101,21 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
             Compile("SELECT common_key FROM (SELECT grp AS common_key FROM items) a JOIN (SELECT grp AS common_key FROM items) b USING (common_key)",
                 SqlAgentToolType.MsSqlServer));
     }
+    [Fact]
+    public void FullPartitionNthValueLowersToRankAndSingleValueWindow()
+    {
+        var command = Compile("SELECT id, grp, score, NTH_VALUE(score,2) OVER (PARTITION BY grp ORDER BY id, score ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS result_value FROM items ORDER BY id",
+            SqlAgentToolType.MsSqlServer);
+        Assert.Contains("ROW_NUMBER()", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("MAX(CASE", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("NTH_VALUE", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING")]
+    [InlineData("ORDER BY id, score ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW")]
+    public void UnprovedNthFrameOrTieValueRemainsRejected(string window) =>
+        Assert.Throws<SqlCompilationException>(() => Compile(
+            $"SELECT id, grp, score, NTH_VALUE(score,2) OVER (PARTITION BY grp {window}) AS result_value FROM items",
+            SqlAgentToolType.MsSqlServer));
 }

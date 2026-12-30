@@ -1329,6 +1329,109 @@ module internal RewriteStages =
             | _ -> document
         | _ -> document
 
+    // NTH_VALUE over an explicitly complete ROWS partition is a single
+    // selected row, not an aggregate over the first n rows. Number the
+    // ordered partition, then select just the nth value via window MAX.
+    // Require that order keys cover the value so tied orderings cannot
+    // choose different visible nth values.
+    let private lowerNthValueRoot source target (schema: SqlSchemaSnapshot | null) (document: Document) =
+        match document.Statement, schema with
+        | QueryStatement query, proof when target = SqlAgentToolType.MsSqlServer
+                                             && source <> target && not (isNull proof)
+                                             && (nonNull proof).Provider = source
+                                             && query.SetOperations.IsEmpty && query.Head.Ctes.IsEmpty
+                                             && query.Head.Joins.IsEmpty && query.Head.GroupBy.IsEmpty
+                                             && query.Head.Having.IsNone && query.Head.DistinctMode = SelectDistinct.AllRows
+                                             && query.Limit.IsNone && query.Offset.IsNone
+                                             && query.FetchPercent.IsNone && not query.FetchWithTies ->
+            match query.Head.From with
+            | Some(NamedTable(tableId, _)) ->
+                let name (part: IdentifierPart) =
+                    if part.WasQuoted || part.PreserveSpelling then part.Value
+                    elif source = SqlAgentToolType.Oracle || source = SqlAgentToolType.Firebird then part.Value.ToUpperInvariant()
+                    elif source = SqlAgentToolType.Postgres then part.Value.ToLowerInvariant()
+                    else part.Value
+                let tableName = Identifier.parts tableId |> List.map name |> String.concat "."
+                match (nonNull proof).Tables |> Seq.tryFind (fun table -> table.Name = tableName) with
+                | Some table ->
+                    let direct expr =
+                        match Expr.unspan expr with
+                        | BoundColumn(id, LocalRowSource) ->
+                            let part = Identifier.parts id |> List.last
+                            if table.TypedColumns |> Seq.exists (fun c -> c.Name = name part && c.Kind = SqlSchemaValueKind.Numeric)
+                            then Some part else None
+                        | _ -> None
+                    let items = query.Head.Projection
+                    let windows = items |> List.choose (fun item ->
+                        match Expr.unspan item.Expression with
+                        | Windowed(value,window) ->
+                            match Expr.unspan value with
+                            | FunctionCall call when FunctionName.value call.Name = "NTH_VALUE" -> Some(item,call,window)
+                            | _ -> None
+                        | _ -> None)
+                    match windows with
+                    | [item,call,window] when window.NullTreatment = WindowNullTreatment.DefaultNullTreatment
+                                              && not window.OrderBy.IsEmpty && item.Alias.IsSome ->
+                        match call.Arguments, window.Frame with
+                        | [value; offset], Some frame when frame.Unit = WindowFrameUnit.Rows
+                                                           && frame.Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding,WindowFrameBound.UnboundedFollowing)
+                                                           && frame.Exclusion.IsNone ->
+                            match direct value, Expr.unspan offset with
+                            | Some valuePart, Literal(ScalarValue.Integer n) when n > 0L && n <= int64 Int32.MaxValue ->
+                                let ordinary = items |> List.filter (fun x -> not (obj.ReferenceEquals(x,item)))
+                                let fields = ordinary |> List.map (fun x -> direct x.Expression)
+                                let partition = window.PartitionBy |> List.map direct
+                                let ordering = window.OrderBy |> List.map (fun x -> direct x.Expression)
+                                let tail = query.OrderBy |> List.map (fun x -> direct x.Expression)
+                                let same a b = match a,b with Some a,Some b -> name a = name b | _ -> false
+                                let covered parts = parts |> List.forall (fun part -> fields |> List.exists (same part))
+                                if not (fields |> List.forall Option.isSome) || not (covered (partition @ ordering @ tail))
+                                   || not (ordering |> List.exists (same (Some valuePart))) then document
+                                else
+                                    let generated value = { Value = value; WasQuoted = false; PreserveSpelling = false; Span = Span.unknown }
+                                    let alias = generated "_nth_rows"
+                                    let ordinal = generated "_nth_rank"
+                                    let columns = ordinary |> List.mapi (fun i _ -> generated ("_nth_c" + string i))
+                                    let reference part = BoundColumn(Identifier.create [alias;part],LocalRowSource)
+                                    let byField field = reference columns.[fields |> List.findIndex (same field)]
+                                    let sourceOrder order =
+                                        if order.NullOrdering = NullOrdering.Default then
+                                            let nullsFirst = (source = SqlAgentToolType.Oracle || source = SqlAgentToolType.Postgres) = order.Descending
+                                            { order with NullOrdering = if nullsFirst then NullOrdering.NullsFirst else NullOrdering.NullsLast }
+                                        else order
+                                    let rank = Windowed(FunctionCall(emptyFunction "ROW_NUMBER" []),
+                                            { window with Frame = None; OrderBy = window.OrderBy |> List.map sourceOrder })
+                                    let innerItems = List.map2 (fun (i: SelectItem) col -> { i with Alias = Some col }) ordinary columns
+                                                     @ [{ Expression = rank; Alias = Some ordinal }]
+                                    let inner =
+                                        { query with Head = { query.Head with ProjectionItems = NonEmpty.ofList "nth rank" innerItems }
+                                                     OrderBy = [] }
+                                    let pick = SearchedCase(NonEmpty.ofList "nth value"
+                                                    [{ Condition = Binary(BinaryOperator.Equal, reference ordinal, Literal(ScalarValue.Integer n))
+                                                       Result = byField (Some valuePart) }], Some(Literal ScalarValue.Null))
+                                    let nth = Windowed(FunctionCall(emptyFunction "MAX" [pick]),
+                                                { PartitionBy = partition |> List.map byField; OrderBy = []; Frame = None
+                                                  NullTreatment = WindowNullTreatment.DefaultNullTreatment })
+                                    let outerItems = items |> List.map (fun x ->
+                                        if obj.ReferenceEquals(x,item) then { x with Expression = nth }
+                                        else { Expression = byField (direct x.Expression); Alias = x.Alias |> Option.orElseWith (fun () -> direct x.Expression) })
+                                    let outerOrder = List.map2 (fun (o:OrderBy) field -> { sourceOrder o with Expression = byField field }) query.OrderBy tail
+                                    let outer =
+                                        { query with
+                                            Head =
+                                                { query.Head with
+                                                    From = Some(DerivedTable(inner,alias))
+                                                    Where = None
+                                                    ProjectionItems = NonEmpty.ofList "nth output" outerItems }
+                                            OrderBy = outerOrder }
+                                    { document with Statement = QueryStatement outer }
+                            | _ -> document
+                        | _ -> document
+                    | _ -> document
+                | _ -> document
+            | _ -> document
+        | _ -> document
+
     let normalize bindings enforceDialectSyntax sourceDialect targetRuntime sourceRegexProof sourceOrdering mySqlPipes sourceProfile targetProfile liveKeyAssurance sqlServerLiveProof schemaSnapshot allowCardinalityLowering bound =
         Transition.normalize
             (fun document ->
@@ -1389,6 +1492,7 @@ module internal RewriteStages =
                         |> lowerNestedCtes source target schemaSnapshot
                         |> lowerBooleanProjection source target schemaSnapshot
                         |> lowerNamedJoinRoot source target schemaSnapshot
+                        |> lowerNthValueRoot source target schemaSnapshot
                         |> (if allowCardinalityLowering then lowerFetchRoot source target schemaSnapshot else id)))
             bound
 
