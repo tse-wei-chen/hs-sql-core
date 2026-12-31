@@ -1143,26 +1143,18 @@ module internal RewriteStages =
         | QueryStatement root when not (isNull schema) && source <> target
                                    && SqlNestedCteCapabilityRules.SupportsTarget(source)
                                    && not (SqlNestedCteCapabilityRules.SupportsTarget(target)) ->
-            let names = HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            let physical = HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            let uses = Dictionary<string,int>(StringComparer.OrdinalIgnoreCase)
+            let reserved = HashSet<string>(StringComparer.OrdinalIgnoreCase)
             let mutable valid = true
             let mutable count = 0
-            // This first bounded contract excludes volatile/computed
-            // expressions, modified sources, recursion and repeated CTE
-            // references; unsupported shapes retain normal diagnostics.
+            // Repeated reads require deterministic definitions with no row limits.
             RewriteAstTraversal.iterIncludingQueries (function
                 | RewriteAstTraversal.SelectNode select ->
                     for cte in select.Ctes do
                         count <- count + 1
-                        if cte.RecursiveScope || not (names.Add cte.Name.Value) then valid <- false
+                        if cte.RecursiveScope || cte.Name.WasQuoted then valid <- false
+                        reserved.Add cte.Name.Value |> ignore
                 | RewriteAstTraversal.SourceNode(NamedTable(name, _)) ->
-                    physical.Add((Identifier.parts name |> List.last).Value) |> ignore
-                | RewriteAstTraversal.SourceNode(CteTable(name, _)) ->
-                    let name = (Identifier.parts name |> List.last).Value
-                    match uses.TryGetValue name with
-                    | true, n -> uses.[name] <- n + 1
-                    | _ -> uses.Add(name, 1)
+                    reserved.Add((Identifier.parts name |> List.last).Value) |> ignore
                 | RewriteAstTraversal.SourceNode(ModifiedTable _ | JsonRecords _ | OracleRows _ | LateralDerivedTable _) ->
                     valid <- false
                 | RewriteAstTraversal.ExprNode expr ->
@@ -1175,21 +1167,58 @@ module internal RewriteStages =
                     | _ -> valid <- false
                 | _ -> ()) (RewriteAstTraversal.QueryNode root)
             let nested = count > root.Head.Ctes.Length
-            let allSingleUse =
-                names |> Seq.forall (fun n ->
-                    not (physical.Contains n)
-                    && (match uses.TryGetValue n with true, 1 -> true | _ -> false))
-            if not nested || not valid || not allSingleUse then document
+            if not nested || not valid then document
             else
                 let hoisted = ResizeArray<Cte>()
+                let scopes = Stack<Map<string,IdentifierPart>>()
+                let mutable active = Map.empty<string,IdentifierPart>
+                let used = HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                let mutable serial = 0
+                let enter (query: Query) =
+                    scopes.Push active
+                    if scopes.Count > 1 && (query.Limit.IsSome || query.Offset.IsSome || query.FetchPercent.IsSome) then
+                        valid <- false
+                // Install each binding after its body. This keeps earlier
+                // siblings visible without capturing an outer reference.
+                let define (cte: Cte) =
+                    serial <- serial + 1
+                    let mutable fresh = "hs_cte_" + string serial
+                    while not (reserved.Add fresh) do
+                        serial <- serial + 1
+                        fresh <- "hs_cte_" + string serial
+                    let name = { cte.Name with Value = fresh }
+                    active <- active.Add(cte.Name.Value.ToUpperInvariant(), name)
+                    let renamed = { cte with Name = name }
+                    hoisted.Add renamed
+                    renamed
+                let bind = function
+                    | CteTable(id, alias) as original ->
+                        let part = Identifier.parts id |> List.last
+                        match active.TryFind(part.Value.ToUpperInvariant()) with
+                        | Some name when not part.WasQuoted ->
+                            used.Add name.Value |> ignore
+                            // Preserve qualified column references verbatim.
+                            CteTable(Identifier.create [name], Some(defaultArg alias part))
+                        | _ ->
+                            valid <- false
+                            original
+                    | source -> source
+                let bindJoin = function
+                    | CrossJoin t -> CrossJoin(bind t)
+                    | OnJoin(k,t,p) -> OnJoin(k,bind t,p)
+                    | NaturalJoin(k,t) -> NaturalJoin(k,bind t)
+                    | UsingJoin(k,t,c) -> UsingJoin(k,bind t,c)
+                    | ApplyJoin(k,t) -> ApplyJoin(k,bind t)
+                let leave (query: Query) =
+                    let head = { query.Head with Ctes = []; From = Option.map bind query.Head.From }
+                    active <- scopes.Pop()
+                    { query with Head = head }
                 let rewritten =
-                    RewriteAstTraversal.mapQueryGraphPostOrderWithQueries
-                        ignore id ignore
-                        (fun query -> { query with Head = { query.Head with Ctes = [] } })
-                        (fun cte -> hoisted.Add cte; cte)
-                        id root
-                { document with
-                    Statement = QueryStatement { rewritten with Head = { rewritten.Head with Ctes = List.ofSeq hoisted } } }
+                    RewriteAstTraversal.mapQueryGraphPostOrderWithQueries ignore id enter leave define bindJoin root
+                if not valid || used.Count <> count then document
+                else
+                    { document with
+                        Statement = QueryStatement { rewritten with Head = { rewritten.Head with Ctes = List.ofSeq hoisted } } }
         | _ -> document
 
     // SQL Server predicates are not scalar bit values. Lower only pure,
