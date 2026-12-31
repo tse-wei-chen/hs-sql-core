@@ -10,6 +10,72 @@ import { compare, fixtureDirections } from './compare.mjs';
 // Changes require review; unknown compositions remain incomplete.
 const contracts = new Map([
     [
+        "expression.interval",
+        {
+            "description": "PostgreSQL local timestamp literals with integer months/years and signed day-time units exactly representable in seconds. Local civil time across DST dates, no zone conversion.",
+            "fixtures": [
+                "candidate-interval-leap-day",
+                "candidate-interval-negative-hour",
+                "candidate-interval-subtract-minute",
+                "candidate-interval-commuted-second",
+                "candidate-interval-zero",
+                "candidate-interval-leap-month-end",
+                "candidate-interval-common-month-end",
+                "candidate-interval-year-clamp",
+                "candidate-interval-month-subtract",
+                "candidate-interval-negative-commuted",
+                "candidate-interval-multi-month",
+                "candidate-interval-year-century",
+                "candidate-interval-spring-gap",
+                "candidate-interval-fall-fold",
+                "candidate-interval-fraction-day",
+                "candidate-interval-fraction-minute",
+                "candidate-interval-fraction-scale"
+            ],
+            "sha256": "498513f36d129b6b57de9289402ace5403a960b162fba86732f66685880ff60c"
+        }
+    ],
+    [
+        "select.apply_join",
+        {
+            "description": "Correlated CROSS and OUTER APPLY including zero, one and many rows, projected aliases and nullable right-side filtering.",
+            "fixtures": [
+                "candidate-apply-cross-correlation",
+                "candidate-apply-outer-correlation",
+                "candidate-apply-outer-filter"
+            ],
+            "sha256": "0482531d39970fb86184c40dcddbe3d9c4eef3ad22763a4e96aaa58026e7be3a"
+        }
+    ],
+    [
+        "select.lateral_derived",
+        {
+            "description": "Correlated CROSS and LEFT LATERAL with absent or TRUE join condition. Right-side filters preserve null extension.",
+            "fixtures": [
+                "candidate-lateral-cross-correlation",
+                "candidate-lateral-outer-correlation",
+                "candidate-lateral-outer-filter"
+            ],
+            "sha256": "e838d0b4f8b8a486b8d3085b4fc7d965b763f3cdfca5ea52948d6d7dfc5f2754"
+        }
+    ],
+    [
+        "temporal.date_only",
+        {
+            "description": "Typed MySQL dates, local whole-second timestamps and NULL, including civil times in DST gaps and folds.",
+            "fixtures": [
+                "candidate-date-only-leap-day",
+                "candidate-date-only-late-clock",
+                "candidate-date-only-early-clock",
+                "candidate-date-only-null",
+                "candidate-date-only-spring",
+                "candidate-date-only-fall",
+                "candidate-date-only-lower"
+            ],
+            "sha256": "69258f423bd6077df100d954ee4e6ad50ad5e5759cd13bcfb9094bac18643f21"
+        }
+    ],
+    [
         "join.full",
         {
             "description": "Numeric equality, duplicate multiplicity and unmatched rows on both sides including NULL keys",
@@ -283,6 +349,45 @@ const contracts = new Map([
 function verifyDomain(capability, id, observation) {
     const {driverTypes, rows} = observation.result;
     const provider = observation.target;
+    if (capability==='select.apply_join' || capability==='select.lateral_derived') {
+        const outer = [[1,null,null],[2,1,10],[3,1,10],[3,2,null],
+                       [4,null,null],[5,4,-5],[6,4,-5],[6,5,0]];
+        const expected = id.endsWith('-filter')
+            ? [1,2,3,4,5,6].map(key=>[key,key===3?2:null,null])
+            : id.includes('-cross-') ? outer.filter(r=>r[1]!==null) : outer;
+        return rows.length===expected.length && rows.every((row,i)=>
+            row.length===3 && row.every(({kind,value},j)=>expected[i][j]===null
+                ? kind==='null' && value===null
+                : kind==='number' && value===String(expected[i][j])));
+    }
+    if (capability==='expression.interval' || capability==='temporal.date_only') {
+        const interval = capability==='expression.interval';
+        const expected = interval ? {
+            'leap-day':'2024-02-29 12:34:56',
+            'negative-hour':'1969-12-31 23:15:00',
+            'subtract-minute':'2024-02-29 23:59:01',
+            'commuted-second':'2024-03-01 00:00:01',
+            'zero':'2024-02-29 00:00:00',
+            'leap-month-end':'2024-02-29 12:34:56',
+            'common-month-end':'2023-02-28 12:34:56',
+            'year-clamp':'2025-02-28 12:34:56',
+            'month-subtract':'2024-02-29 12:34:56',
+            'negative-commuted':'2024-02-29 12:34:56',
+            'multi-month':'2024-03-31 12:34:56',
+            'year-century':'2100-02-28 12:34:56',
+            'spring-gap':'2024-03-10 02:15:00',
+            'fall-fold':'2024-11-03 03:00:00',
+            'fraction-day':'2024-02-29 18:00:00',
+            'fraction-minute':'2024-02-29 23:59:57',
+            'fraction-scale':'2024-03-01 00:00:00'
+        }[id.slice('candidate-interval-'.length)] : {
+            'leap-day':'2024-02-29','late-clock':'2024-02-29','early-clock':'2024-03-01',
+            'spring':'2024-03-10','fall':'2024-11-03','lower':'1753-01-01','null':null
+        }[id.slice('candidate-date-only-'.length)];
+        return expected!==undefined && rows.length===1 && rows[0].length===1
+            && rows[0][0].kind===(expected===null?'null':interval?'timestamp':'date')
+            && rows[0][0].value===expected;
+    }
     if (capability==='expression.boolean_select') {
         const type = driverTypes?.[1];
         const numeric = provider==='MySQL' || provider==='Sqlite';
