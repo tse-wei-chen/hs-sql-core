@@ -101,6 +101,17 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
             Compile("SELECT common_key FROM (SELECT grp AS common_key FROM items) a JOIN (SELECT grp AS common_key FROM items) b USING (common_key)",
                 SqlAgentToolType.MsSqlServer));
     }
+    [Theory]
+    [InlineData("UNBOUNDED PRECEDING AND CURRENT ROW", "MAX(CASE")]
+    [InlineData("1 PRECEDING AND 1 FOLLOWING", "_nth_member")]
+    public void NthValueCarriesHiddenColumns(string bounds, string expected)
+    {
+        var command = Compile($"SELECT id, NTH_VALUE(score,2) OVER (PARTITION BY grp ORDER BY id, score ROWS BETWEEN {bounds}) AS result_value FROM items ORDER BY id",
+            SqlAgentToolType.MsSqlServer);
+        Assert.Contains(expected, command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("NTH_VALUE", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void FullPartitionNthValueLowersToRankAndSingleValueWindow()
     {
@@ -113,7 +124,7 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
 
     [Theory]
     [InlineData("ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING")]
-    [InlineData("ORDER BY id, score ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW")]
+    [InlineData("ORDER BY id ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING")]
     public void UnprovedNthFrameOrTieValueRemainsRejected(string window) =>
         Assert.Throws<SqlCompilationException>(() => Compile(
             $"SELECT id, grp, score, NTH_VALUE(score,2) OVER (PARTITION BY grp {window}) AS result_value FROM items",

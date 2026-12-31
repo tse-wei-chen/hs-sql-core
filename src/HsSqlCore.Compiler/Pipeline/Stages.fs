@@ -1421,9 +1421,8 @@ module internal RewriteStages =
             | _ -> document
         | _ -> document
 
-    // NTH_VALUE over an explicitly complete ROWS partition is a single
-    // selected row, not an aggregate over the first n rows. Number the
-    // ordered partition, then select just the nth value via window MAX.
+    // Number rows once per partition. An unbounded start selects a fixed
+    // ordinal, while a moving start selects relative to the current row.
     // Require that order keys cover the value so tied orderings cannot
     // choose different visible nth values.
     let private lowerNthValueRoot source target (schema: SqlSchemaSnapshot | null) (document: Document) =
@@ -1466,24 +1465,26 @@ module internal RewriteStages =
                                               && not window.OrderBy.IsEmpty && item.Alias.IsSome ->
                         match call.Arguments, window.Frame with
                         | [value; offset], Some frame when frame.Unit = WindowFrameUnit.Rows
-                                                           && frame.Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding,WindowFrameBound.UnboundedFollowing)
+                                                           && (frame.Start = WindowFrameBound.UnboundedPreceding || query.Head.Where.IsNone)
                                                            && frame.Exclusion.IsNone ->
                             match direct value, Expr.unspan offset with
                             | Some valuePart, Literal(ScalarValue.Integer n) when n > 0L && n <= int64 Int32.MaxValue ->
                                 let ordinary = items |> List.filter (fun x -> not (obj.ReferenceEquals(x,item)))
-                                let fields = ordinary |> List.map (fun x -> direct x.Expression)
+                                let hidden = window.PartitionBy @ [value] @ (query.OrderBy |> List.map (fun o -> o.Expression))
+                                let projected = ordinary @ (hidden |> List.map (fun e -> { Expression = e; Alias = None }))
+                                let fields = projected |> List.map (fun x -> direct x.Expression)
                                 let partition = window.PartitionBy |> List.map direct
                                 let ordering = window.OrderBy |> List.map (fun x -> direct x.Expression)
                                 let tail = query.OrderBy |> List.map (fun x -> direct x.Expression)
                                 let same a b = match a,b with Some a,Some b -> name a = name b | _ -> false
                                 let covered parts = parts |> List.forall (fun part -> fields |> List.exists (same part))
-                                if not (fields |> List.forall Option.isSome) || not (covered (partition @ ordering @ tail))
+                                if not (fields |> List.forall Option.isSome) || not (covered (partition @ tail)) || not (ordering |> List.forall Option.isSome)
                                    || not (ordering |> List.exists (same (Some valuePart))) then document
                                 else
                                     let generated value = { Value = value; WasQuoted = false; PreserveSpelling = false; Span = Span.unknown }
                                     let alias = generated "_nth_rows"
                                     let ordinal = generated "_nth_rank"
-                                    let columns = ordinary |> List.mapi (fun i _ -> generated ("_nth_c" + string i))
+                                    let columns = projected |> List.mapi (fun i _ -> generated ("_nth_c" + string i))
                                     let reference part = BoundColumn(Identifier.create [alias;part],LocalRowSource)
                                     let byField field = reference columns.[fields |> List.findIndex (same field)]
                                     let sourceOrder order =
@@ -1493,7 +1494,7 @@ module internal RewriteStages =
                                         else order
                                     let rank = Windowed(FunctionCall(emptyFunction "ROW_NUMBER" []),
                                             { window with Frame = None; OrderBy = window.OrderBy |> List.map sourceOrder })
-                                    let innerItems = List.map2 (fun (i: SelectItem) col -> { i with Alias = Some col }) ordinary columns
+                                    let innerItems = List.map2 (fun (i: SelectItem) col -> { i with Alias = Some col }) projected columns
                                                      @ [{ Expression = rank; Alias = Some ordinal }]
                                     let inner =
                                         { query with Head = { query.Head with ProjectionItems = NonEmpty.ofList "nth rank" innerItems }
@@ -1501,9 +1502,56 @@ module internal RewriteStages =
                                     let pick = SearchedCase(NonEmpty.ofList "nth value"
                                                     [{ Condition = Binary(BinaryOperator.Equal, reference ordinal, Literal(ScalarValue.Integer n))
                                                        Result = byField (Some valuePart) }], Some(Literal ScalarValue.Null))
-                                    let nth = Windowed(FunctionCall(emptyFunction "MAX" [pick]),
-                                                { PartitionBy = partition |> List.map byField; OrderBy = []; Frame = None
+                                    let nth =
+                                        let number n = Literal(ScalarValue.Integer n)
+                                        let finish = defaultArg frame.End WindowFrameBound.CurrentRow
+                                        if frame.Start = WindowFrameBound.UnboundedPreceding then
+                                            let complete = finish = WindowFrameBound.UnboundedFollowing
+                                            let order =
+                                                if complete then []
+                                                else [{ Expression = reference ordinal; Descending = false; NullOrdering = NullOrdering.Default }]
+                                            Windowed(FunctionCall(emptyFunction "MAX" [pick]),
+                                                { PartitionBy = partition |> List.map byField; OrderBy = order
+                                                  Frame = if complete then None else Some frame
                                                   NullTreatment = WindowNullTreatment.DefaultNullTreatment })
+                                        else
+                                            // Compare row-number differences to avoid adding a
+                                            // positive offset to a potentially large row number.
+                                            let memberAlias = generated "_nth_member"
+                                            let local part = BoundColumn(Identifier.create [memberAlias;part],LocalRowSource)
+                                            let current part = BoundColumn(Identifier.create [alias;part],OuterRowSource)
+                                            let column field = columns.[fields |> List.findIndex (same field)]
+                                            let partitionMatch field =
+                                                let l,r = local (column field), current (column field)
+                                                Binary(BinaryOperator.Or,Binary(BinaryOperator.Equal,l,r),
+                                                    Binary(BinaryOperator.And,IsNull(l,false),IsNull(r,false)))
+                                            let distance = Binary(BinaryOperator.Subtract,local ordinal,current ordinal)
+                                            let offset = function
+                                                | WindowFrameBound.Preceding v -> -(int64 (FrameOffset.value v))
+                                                | WindowFrameBound.Following v -> int64 (FrameOffset.value v)
+                                                | WindowFrameBound.CurrentRow -> 0L
+                                                | _ -> invalidOp "Expected finite ROWS boundary."
+                                            let start = offset frame.Start
+                                            let relative = Binary(BinaryOperator.Equal,distance,number (start + n - 1L))
+                                            let selected =
+                                                if start >= 0L then relative
+                                                else
+                                                    // A frame beginning before row 1 is clipped to
+                                                    // row 1, so the requested ordinal becomes n.
+                                                    let clipped = Binary(BinaryOperator.LessThanOrEqual,current ordinal,number (-start))
+                                                    Binary(BinaryOperator.Or,
+                                                        Binary(BinaryOperator.And,clipped,Binary(BinaryOperator.Equal,local ordinal,number n)),
+                                                        Binary(BinaryOperator.And,Unary(UnaryOperator.Not,clipped),relative))
+                                            let within =
+                                                if finish = WindowFrameBound.UnboundedFollowing then selected
+                                                else Binary(BinaryOperator.And,selected,Binary(BinaryOperator.LessThanOrEqual,distance,number (offset finish)))
+                                            let predicate = List.fold (fun acc field -> Binary(BinaryOperator.And,acc,partitionMatch field)) within partition
+                                            let result : SelectItem = { Expression = local (column (Some valuePart)); Alias = None }
+                                            ScalarSubquery { inner with
+                                                                Head = { inner.Head with
+                                                                            From = Some(DerivedTable(inner,memberAlias))
+                                                                            Where = Some predicate
+                                                                            ProjectionItems = NonEmpty.ofList "nth member" [result] } }
                                     let outerItems = items |> List.map (fun x ->
                                         if obj.ReferenceEquals(x,item) then { x with Expression = nth }
                                         else { Expression = byField (direct x.Expression); Alias = x.Alias |> Option.orElseWith (fun () -> direct x.Expression) })
