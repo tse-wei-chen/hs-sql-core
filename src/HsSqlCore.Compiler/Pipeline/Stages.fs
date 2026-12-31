@@ -1636,6 +1636,18 @@ module internal RewriteStages =
                         // DENSE_RANK gives contiguous, non-null group numbers.
                         // A numeric RANGE over those numbers moves in peer groups,
                         // including when the original ordering contains NULLs.
+                        let stableFilter =
+                            // A SQL Server CTE can be evaluated twice. Volatile
+                            // predicates would produce different partitions.
+                            let unsafeNode = function
+                                | Spanned _ | IsNull _ | InList _ | Between _ | Unary(UnaryOperator.Not, _) -> false
+                                | BoundColumn(_,LocalRowSource) as expr -> not (numeric expr)
+                                | Literal(ScalarValue.Integer _) | Literal(ScalarValue.Decimal _) | Literal ScalarValue.Null -> false
+                                | Binary((BinaryOperator.Equal | BinaryOperator.NotEqual | BinaryOperator.GreaterThan
+                                         | BinaryOperator.GreaterThanOrEqual | BinaryOperator.LessThan | BinaryOperator.LessThanOrEqual
+                                         | BinaryOperator.And | BinaryOperator.Or),_,_) -> false
+                                | _ -> true
+                            query.Head.Where |> Option.forall (fun p -> not (RewriteAstTraversal.exists true unsafeNode p))
                         let rankedGroups () =
                             let items = query.Head.Projection
                             let windows = items |> List.choose (fun item ->
@@ -1643,7 +1655,7 @@ module internal RewriteStages =
                                 | Windowed(value,w) -> Some(item,value,w)
                                 | _ -> None)
                             match windows with
-                            | [item,value,w] when peerSource && target <> SqlAgentToolType.MsSqlServer
+                            | [item,value,w] when peerSource && (target <> SqlAgentToolType.MsSqlServer || stableFilter)
                                                   && query.Head.DistinctMode = SelectDistinct.AllRows
                                                   && query.Limit.IsNone && query.Offset.IsNone
                                                   && query.FetchPercent.IsNone && not query.FetchWithTies
@@ -1657,12 +1669,21 @@ module internal RewriteStages =
                                         match Expr.unspan expr with
                                         | BoundColumn(id,LocalRowSource) when numeric expr -> Some(Identifier.parts id |> List.last)
                                         | _ -> None
-                                    let fields = ordinary |> List.map (fun i -> field i.Expression)
+                                    // Carry hidden partition, value and sort columns
+                                    // through the derived table without exporting them.
+                                    let required = w.PartitionBy @ (query.OrderBy |> List.map (fun o -> o.Expression)) @ Option.toList argument
+                                    let carried =
+                                        let seen = HashSet<string>(StringComparer.Ordinal)
+                                        (ordinary @ (required |> List.map (fun e -> { Expression = e; Alias = None })))
+                                        |> List.filter (fun i ->
+                                            match field i.Expression with
+                                            | Some p -> seen.Add(name p)
+                                            | None -> true)
+                                    let fields = carried |> List.map (fun i -> field i.Expression)
                                     let index expr =
                                         match field expr with
                                         | None -> None
                                         | Some part -> fields |> List.tryFindIndex (function Some p -> name p = name part | None -> false)
-                                    let required = w.PartitionBy @ (query.OrderBy |> List.map (fun o -> o.Expression)) @ Option.toList argument
                                     if not (fields |> List.forall Option.isSome)
                                        || not (required |> List.forall (fun e -> (index e).IsSome))
                                        || not (w.OrderBy |> List.forall (fun o -> numeric o.Expression)) then None
@@ -1670,7 +1691,7 @@ module internal RewriteStages =
                                         let generated text = { Value = text; WasQuoted = false; PreserveSpelling = false; Span = Span.unknown }
                                         let alias = generated "peer_rows"
                                         let ordinal = generated "peer_rank"
-                                        let columns = ordinary |> List.mapi (fun i _ -> generated ("peer_c" + string i))
+                                        let columns = carried |> List.mapi (fun i _ -> generated ("peer_c" + string i))
                                         let reference part = BoundColumn(Identifier.create [alias;part],LocalRowSource)
                                         let mapped expr = reference columns.[(index expr).Value]
                                         let rank = Windowed(FunctionCall(emptyFunction "DENSE_RANK" []),
@@ -1682,23 +1703,66 @@ module internal RewriteStages =
                                                 Cast(rank, CastType.forTarget source SqlType.SqlBigInteger "BIGINT")
                                             else rank
                                         let innerItems =
-                                            List.map2 (fun (i: SelectItem) col -> { i with Alias = Some col }) ordinary columns
+                                            List.map2 (fun (i: SelectItem) col -> { i with Alias = Some col }) carried columns
                                             @ [{ Expression = position; Alias = Some ordinal }]
                                         let inner = { query with Head = { query.Head with ProjectionItems = NonEmpty.ofList "peer ranks" innerItems }; OrderBy = [] }
-                                        let fn =
+                                        let aggregateAt remap =
                                             match Expr.unspan value, argument with
-                                            | FunctionCall call, Some arg -> FunctionCall { call with Arguments = [mapped arg] }
+                                            | FunctionCall call, Some arg -> FunctionCall { call with Arguments = [remap arg] }
                                             | _ -> value
-                                        let result = Windowed(fn,
-                                                        { w with PartitionBy = List.map mapped w.PartitionBy
-                                                                 OrderBy = [{ Expression = reference ordinal; Descending = false; NullOrdering = NullOrdering.Default }]
-                                                                 Frame = Some { frame with Unit = WindowFrameUnit.Range } })
+                                        let result, sources, relation =
+                                            if target <> SqlAgentToolType.MsSqlServer then
+                                                let spec =
+                                                    { w with
+                                                        PartitionBy = List.map mapped w.PartitionBy
+                                                        OrderBy = [{ Expression = reference ordinal; Descending = false; NullOrdering = NullOrdering.Default }]
+                                                        Frame = Some { frame with Unit = WindowFrameUnit.Range } }
+                                                Windowed(aggregateAt mapped,spec), [], DerivedTable(inner,alias)
+                                            else
+                                                // SQL Server has no numeric RANGE. Compare rank
+                                                // differences, never rank + offset, to avoid overflow.
+                                                let taken = Identifier.parts tableId |> List.last |> name
+                                                let cteName = generated (if StringComparer.OrdinalIgnoreCase.Equals(taken,"peer_input") then "peer_input2" else "peer_input")
+                                                let cte = { Name = cteName; ColumnAliases = []; Query = inner; RecursiveScope = false; Span = Span.unknown }
+                                                let sourceAs part = CteTable(Identifier.create [cteName],Some part)
+                                                let other = generated "peer_member"
+                                                let local part = BoundColumn(Identifier.create [other;part],LocalRowSource)
+                                                let current part = BoundColumn(Identifier.create [alias;part],OuterRowSource)
+                                                let col expr = columns.[(index expr).Value]
+                                                let samePartition expr =
+                                                    let l,r = local (col expr), current (col expr)
+                                                    Binary(BinaryOperator.Or, Binary(BinaryOperator.Equal,l,r),
+                                                        Binary(BinaryOperator.And,IsNull(l,false),IsNull(r,false)))
+                                                let distance = Binary(BinaryOperator.Subtract,local ordinal,current ordinal)
+                                                let bound op boundary =
+                                                    let limit =
+                                                        match boundary with
+                                                        | WindowFrameBound.CurrentRow -> Some 0L
+                                                        | WindowFrameBound.Preceding n -> Some(-(int64 (FrameOffset.value n)))
+                                                        | WindowFrameBound.Following n -> Some(int64 (FrameOffset.value n))
+                                                        | _ -> None
+                                                    limit |> Option.map (fun n -> Binary(op,distance,Literal(ScalarValue.Integer n)))
+                                                let limits =
+                                                    [ bound BinaryOperator.GreaterThanOrEqual frame.Start
+                                                      bound BinaryOperator.LessThanOrEqual (defaultArg frame.End WindowFrameBound.CurrentRow) ]
+                                                    |> List.choose id
+                                                let filter =
+                                                    (limits @ List.map samePartition w.PartitionBy)
+                                                    |> List.reduce (fun l r -> Binary(BinaryOperator.And,l,r))
+                                                let scalar : SelectItem = { Expression = aggregateAt (col >> local); Alias = None }
+                                                let members =
+                                                    { inner with
+                                                        Head = { inner.Head with
+                                                                    From = Some(sourceAs other)
+                                                                    Where = Some filter
+                                                                    ProjectionItems = NonEmpty.ofList "peer aggregate" [scalar] } }
+                                                ScalarSubquery members, [cte], sourceAs alias
                                         let output = items |> List.map (fun i ->
                                             if obj.ReferenceEquals(i,item) then { i with Expression = result }
                                             else { Expression = mapped i.Expression; Alias = i.Alias |> Option.orElseWith (fun () -> field i.Expression) })
                                         let outer =
                                             { query with
-                                                Head = { query.Head with From = Some(DerivedTable(inner,alias)); Where = None
+                                                Head = { query.Head with From = Some relation; Ctes = sources; Where = None
                                                                          ProjectionItems = NonEmpty.ofList "group window" output }
                                                 OrderBy = query.OrderBy |> List.map (fun o -> { orderFromSource o with Expression = mapped o.Expression }) }
                                         proved.Add w |> ignore

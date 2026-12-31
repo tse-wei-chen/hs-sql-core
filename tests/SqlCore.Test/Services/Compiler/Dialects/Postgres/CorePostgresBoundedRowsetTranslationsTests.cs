@@ -136,7 +136,7 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
     }
 
     [Theory]
-    [InlineData("GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW")]
+    [InlineData("GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW EXCLUDE TIES")]
     [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE CURRENT ROW")]
     [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE TIES")]
     [InlineData("ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE GROUP")]
@@ -144,6 +144,20 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
         Assert.Throws<SqlCompilationException>(() => Compile(
             $"SELECT COUNT(*) OVER (ORDER BY score {frame}) AS result_value FROM items",
             SqlAgentToolType.MsSqlServer));
+
+    [Theory]
+    [InlineData("COUNT(*)", "GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW")]
+    [InlineData("COUNT(score)", "GROUPS BETWEEN 1 FOLLOWING AND 2 FOLLOWING")]
+    [InlineData("MAX(id)", "GROUPS BETWEEN UNBOUNDED PRECEDING AND 1 FOLLOWING")]
+    public void SqlServerCountsPeerGroupsByRankDistance(string aggregate, string frame)
+    {
+        var command = Compile($"SELECT {aggregate} OVER (PARTITION BY score ORDER BY grp {frame}) AS result_value FROM items",
+            SqlAgentToolType.MsSqlServer);
+        Assert.Contains("DENSE_RANK()", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("IS NULL", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("GROUPS BETWEEN", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("RANGE BETWEEN", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
 
     [Fact]
     public void MySqlGroupStartBeforePartitionUsesSignedRank()
