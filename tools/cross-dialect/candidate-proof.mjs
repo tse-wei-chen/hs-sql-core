@@ -10,6 +10,45 @@ import { compare, fixtureDirections } from './compare.mjs';
 // Changes require review; unknown compositions remain incomplete.
 const contracts = new Map([
     [
+        "select.cte_derived",
+        {
+            "description": "Lexically scoped, deterministic nonrecursive CTEs with shadowing, dependent definitions, repeated bindings and scalar correlation in the consumer.",
+            "fixtures": [
+                "candidate-cte-derived-null",
+                "candidate-cte-derived-empty",
+                "candidate-cte-derived-shadow",
+                "candidate-cte-derived-dependent"
+            ],
+            "sha256": "2685613673e379442b7a7f5bb6673c4d916800f387c4cf991fa95d2ea97bcfa4"
+        }
+    ],
+    [
+        "select.cte_definition_local",
+        {
+            "description": "Lexically scoped, deterministic nonrecursive CTEs with shadowing, dependent definitions, repeated bindings and scalar correlation in the consumer.",
+            "fixtures": [
+                "candidate-cte-definition-local-dependent",
+                "candidate-cte-definition-local-null",
+                "candidate-cte-definition-local-shadow",
+                "candidate-cte-definition-local-repeat"
+            ],
+            "sha256": "a94b75ba29fa082ff38eac07139b0a1df1531c033d44a5208f13c771d31e7ae5"
+        }
+    ],
+    [
+        "select.cte_scalar_root",
+        {
+            "description": "Lexically scoped, deterministic nonrecursive CTEs with shadowing, dependent definitions, repeated bindings and scalar correlation in the consumer.",
+            "fixtures": [
+                "candidate-cte-scalar-correlated",
+                "candidate-cte-scalar-empty",
+                "candidate-cte-scalar-shadow",
+                "candidate-cte-scalar-dependent"
+            ],
+            "sha256": "b244dc948bf43aafd05b0a3eb60f46d9fd7eed15c7f59e802d5b1ed1c96707dd"
+        }
+    ],
+    [
         "expression.interval",
         {
             "description": "PostgreSQL local timestamp literals with integer months/years and signed day-time units exactly representable in seconds. Local civil time across DST dates, no zone conversion.",
@@ -349,6 +388,30 @@ const contracts = new Map([
 function verifyDomain(capability, id, observation) {
     const {driverTypes, rows} = observation.result;
     const provider = observation.target;
+    if (['select.cte_derived','select.cte_definition_local','select.cte_scalar_root'].includes(capability)) {
+        // Outer IDs 1..3 and inner IDs 3..6 overlap only on 3. An
+        // accidentally captured relation changes either the keys or score.
+        const base = [[1,10],[2,null],[3,10],[4,-5],[5,0],[6,0]];
+        const expected = {
+            'derived-null':[[2,null]],
+            'derived-empty':[],
+            'derived-shadow':[[3,10]],
+            'derived-dependent':[[2,null],[3,10]],
+            'definition-local-dependent':base.slice(2),
+            'definition-local-null':[[2,null]],
+            'definition-local-shadow':[[3,10]],
+            'definition-local-repeat':[[2,null],[3,10]],
+            'scalar-correlated':base,
+            'scalar-empty':base.map(([key])=>[key,null]),
+            'scalar-shadow':[[1,null],[2,null],[3,10]],
+            'scalar-dependent':base.map(([key])=>[key,key===3?10:null])
+        }[id.slice('candidate-cte-'.length)];
+        return expected!==undefined && observation.result.columns===(id==='candidate-cte-derived-empty'?1:2)
+            && rows.length===expected.length && rows.every((row,i)=>
+                row.length===2 && row.every(({kind,value},j)=>expected[i][j]===null
+                    ? kind==='null' && value===null
+                    : kind==='number' && value===String(expected[i][j])));
+    }
     if (capability==='select.apply_join' || capability==='select.lateral_derived') {
         const outer = [[1,null,null],[2,1,10],[3,1,10],[3,2,null],
                        [4,null,null],[5,4,-5],[6,4,-5],[6,5,0]];
