@@ -1322,7 +1322,11 @@ module internal RewriteStages =
                         let predicate =
                             if ties then
                                 let take = int64 (NonNegativeRowCount.value query.Limit.Value)
-                                let endRank = Binary(BinaryOperator.LessThanOrEqual,reference rankName,number (if take = 0L then 0L else skip + take))
+                                // Oracle applies the rank cutoff even for FETCH 0:
+                                // an offset inside a tied group leaves its remaining rows.
+                                // PostgreSQL returns an empty set for FETCH 0.
+                                let cutoff = if take = 0L && source = SqlAgentToolType.Postgres then 0L else skip + take
+                                let endRank = Binary(BinaryOperator.LessThanOrEqual,reference rankName,number cutoff)
                                 if skip = 0L then endRank
                                 else Binary(BinaryOperator.And,Binary(BinaryOperator.GreaterThan,reference rowName,number skip),endRank)
                             else
