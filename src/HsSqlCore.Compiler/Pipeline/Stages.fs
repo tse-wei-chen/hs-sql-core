@@ -1679,7 +1679,7 @@ module internal RewriteStages =
                                         // cross zero before the frame is clipped to the partition.
                                         let position =
                                             if target = SqlAgentToolType.MySQL then
-                                                Cast(rank, CastType.forTarget target SqlType.SqlBigInteger "SIGNED")
+                                                Cast(rank, CastType.forTarget source SqlType.SqlBigInteger "BIGINT")
                                             else rank
                                         let innerItems =
                                             List.map2 (fun (i: SelectItem) col -> { i with Alias = Some col }) ordinary columns
