@@ -124,6 +124,8 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
     [InlineData("GROUPS BETWEEN CURRENT ROW AND CURRENT ROW", "RANGE")]
     [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW", " - ")]
     [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE NO OTHERS", "ROWS")]
+    [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE TIES", " + ")]
+    [InlineData("RANGE BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE GROUP", " - ")]
     public void ProvenCountPeerFrameLowers(string frame, string targetFragment)
     {
         var command = Compile($"SELECT id, COUNT(*) OVER (ORDER BY score NULLS LAST {frame}) AS result_value FROM items",
@@ -136,7 +138,8 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
     [Theory]
     [InlineData("GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW")]
     [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE CURRENT ROW")]
-    [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE TIES")]
+    [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE TIES")]
+    [InlineData("ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE GROUP")]
     public void UnprovedPeerFrameRemainsRejected(string frame) =>
         Assert.Throws<SqlCompilationException>(() => Compile(
             $"SELECT COUNT(*) OVER (ORDER BY score {frame}) AS result_value FROM items",

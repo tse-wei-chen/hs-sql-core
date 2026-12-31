@@ -1633,6 +1633,72 @@ module internal RewriteStages =
                                 | ("MIN" | "MAX"), [arg] when numeric arg -> Some(false,Some arg)
                                 | _ -> None
                             | _ -> None
+                        // DENSE_RANK gives contiguous, non-null group numbers.
+                        // A numeric RANGE over those numbers moves in peer groups,
+                        // including when the original ordering contains NULLs.
+                        let rankedGroups () =
+                            let items = query.Head.Projection
+                            let windows = items |> List.choose (fun item ->
+                                match Expr.unspan item.Expression with
+                                | Windowed(value,w) -> Some(item,value,w)
+                                | _ -> None)
+                            match windows with
+                            | [item,value,w] when peerSource && target <> SqlAgentToolType.MsSqlServer
+                                                  && query.Head.DistinctMode = SelectDistinct.AllRows
+                                                  && query.Limit.IsNone && query.Offset.IsNone
+                                                  && query.FetchPercent.IsNone && not query.FetchWithTies
+                                                  && w.NullTreatment = WindowNullTreatment.DefaultNullTreatment
+                                                  && not w.OrderBy.IsEmpty && item.Alias.IsSome ->
+                                match w.Frame, supportedAggregate value with
+                                | Some frame, Some(_,argument) when frame.Unit = WindowFrameUnit.Groups
+                                                                       && frame.HasNumericOffset && frame.Exclusion.IsNone ->
+                                    let ordinary = items |> List.filter (fun i -> not (obj.ReferenceEquals(i,item)))
+                                    let field expr =
+                                        match Expr.unspan expr with
+                                        | BoundColumn(id,LocalRowSource) when numeric expr -> Some(Identifier.parts id |> List.last)
+                                        | _ -> None
+                                    let fields = ordinary |> List.map (fun i -> field i.Expression)
+                                    let index expr =
+                                        match field expr with
+                                        | None -> None
+                                        | Some part -> fields |> List.tryFindIndex (function Some p -> name p = name part | None -> false)
+                                    let required = w.PartitionBy @ (query.OrderBy |> List.map (fun o -> o.Expression)) @ Option.toList argument
+                                    if not (fields |> List.forall Option.isSome)
+                                       || not (required |> List.forall (fun e -> (index e).IsSome))
+                                       || not (w.OrderBy |> List.forall (fun o -> numeric o.Expression)) then None
+                                    else
+                                        let generated text = { Value = text; WasQuoted = false; PreserveSpelling = false; Span = Span.unknown }
+                                        let alias = generated "peer_rows"
+                                        let ordinal = generated "peer_rank"
+                                        let columns = ordinary |> List.mapi (fun i _ -> generated ("peer_c" + string i))
+                                        let reference part = BoundColumn(Identifier.create [alias;part],LocalRowSource)
+                                        let mapped expr = reference columns.[(index expr).Value]
+                                        let rank = Windowed(FunctionCall(emptyFunction "DENSE_RANK" []),
+                                                            { w with Frame = None; OrderBy = w.OrderBy |> List.map orderFromSource })
+                                        let innerItems =
+                                            List.map2 (fun (i: SelectItem) col -> { i with Alias = Some col }) ordinary columns
+                                            @ [{ Expression = rank; Alias = Some ordinal }]
+                                        let inner = { query with Head = { query.Head with ProjectionItems = NonEmpty.ofList "peer ranks" innerItems }; OrderBy = [] }
+                                        let fn =
+                                            match Expr.unspan value, argument with
+                                            | FunctionCall call, Some arg -> FunctionCall { call with Arguments = [mapped arg] }
+                                            | _ -> value
+                                        let result = Windowed(fn,
+                                                        { w with PartitionBy = List.map mapped w.PartitionBy
+                                                                 OrderBy = [{ Expression = reference ordinal; Descending = false; NullOrdering = NullOrdering.Default }]
+                                                                 Frame = Some { frame with Unit = WindowFrameUnit.Range } })
+                                        let output = items |> List.map (fun i ->
+                                            if obj.ReferenceEquals(i,item) then { i with Expression = result }
+                                            else { Expression = mapped i.Expression; Alias = i.Alias |> Option.orElseWith (fun () -> field i.Expression) })
+                                        let outer =
+                                            { query with
+                                                Head = { query.Head with From = Some(DerivedTable(inner,alias)); Where = None
+                                                                         ProjectionItems = NonEmpty.ofList "group window" output }
+                                                OrderBy = query.OrderBy |> List.map (fun o -> { orderFromSource o with Expression = mapped o.Expression }) }
+                                        proved.Add w |> ignore
+                                        Some { document with Statement = QueryStatement outer }
+                                | _ -> None
+                            | _ -> None
                         let rewrite (item: SelectItem) =
                             match Expr.unspan item.Expression with
                             | Windowed(value,window) when item.Alias.IsSome
@@ -1662,7 +1728,8 @@ module internal RewriteStages =
                                         if zeroRangeSource && frame.Unit = WindowFrameUnit.Range && frame.HasNumericOffset
                                            && window.OrderBy.Length = 1 && frame.Exclusion.IsNone && aligned then
                                             Some(normalized { frame with Extent = extent })
-                                        elif peerSource && aligned && (frame.Unit = WindowFrameUnit.Groups || frame.Exclusion.IsSome) then
+                                        elif peerSource && aligned && (frame.Unit = WindowFrameUnit.Groups || frame.Exclusion.IsSome)
+                                             && (frame.Unit <> WindowFrameUnit.Rows || whole || first = last || noExclusion) then
                                             let unit = if frame.Unit = WindowFrameUnit.Groups then WindowFrameUnit.Range else frame.Unit
                                             let plain = { frame with Unit = unit; Extent = extent; Exclusion = None }
                                             let total = normalized plain
@@ -1700,7 +1767,7 @@ module internal RewriteStages =
                                 | None -> item
                             | _ -> item
                         let items = query.Head.Projection |> List.map rewrite
-                        if proved.Count = 0 then document
+                        if proved.Count = 0 then rankedGroups () |> Option.defaultValue document
                         else
                             { document with Statement = QueryStatement { query with Head = { query.Head with ProjectionItems = NonEmpty.ofList "peer frame projection" items } } }
                     | None -> document
