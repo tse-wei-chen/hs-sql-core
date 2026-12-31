@@ -64,6 +64,52 @@ function canonical(result, ordered, dateColumns = [], timestampColumns = [], boo
 }
 // Matches actual source-native results with actual target execution results.
 // Neither a parser rejection nor an expected rejection is a semantic pass.
+// Independent reference for the six fixed rows in CrossDialectReplay.
+// Compute peer groups directly, without using a database's rank or frame.
+function checkNumericGroups(obs) {
+    const sql=obs.input;
+    const parsed=/\b(COUNT|MIN|MAX)\((\*|id|score)\) OVER \((?:PARTITION BY (grp|score) )?ORDER BY (.+?) GROUPS BETWEEN (.+?) AND (.+?)\) AS result_value/.exec(sql);
+    assert(parsed,'Unreviewed GROUPS shape: '+obs.id);
+    const [,op,arg,partition,order,start,end]=parsed;
+    const rows=[10,null,10,-5,0,0].map((score,i)=>({score,id:i+1,grp:i<3?1:2}))
+        .filter(r=>!sql.includes('WHERE id > 1') || r.id>1);
+    const keys=order.split(', ').map(key=>{
+        const parts=/^(id|grp|score)(?: (ASC|DESC))?(?: NULLS (FIRST|LAST))?$/.exec(key);
+        assert(parts && (parts[1]!=='score' || parts[3]),'Unreviewed ordering: '+key);
+        return parts;
+    });
+    const compareKeys=(a,b)=>{
+        for(const [,field,direction,nulls] of keys){
+            if(a[field]===b[field]) continue;
+            if(a[field]===null || b[field]===null)
+                return (a[field]===null)===(nulls==='FIRST')?-1:1;
+            return (a[field]-b[field])*(direction==='DESC'?-1:1);
+        }
+        return 0;
+    };
+    const offset=bound=>{
+        if(bound==='CURRENT ROW') return 0;
+        const m=/^(UNBOUNDED|[0-9]+) (PRECEDING|FOLLOWING)$/.exec(bound);
+        assert(m,'Unreviewed boundary: '+bound);
+        return (m[1]==='UNBOUNDED'?Infinity:Number(m[1]))*(m[2]==='PRECEDING'?-1:1);
+    };
+    const expected=rows.map(row=>{
+        const peers=[];
+        for(const item of rows.filter(r=>!partition || r[partition]===row[partition]).sort(compareKeys)){
+            if(!peers.length || compareKeys(peers.at(-1)[0],item)!==0) peers.push([]);
+            peers.at(-1).push(item);
+        }
+        const current=peers.findIndex(group=>group.includes(row));
+        const values=peers.filter((_,i)=>i>=current+offset(start) && i<=current+offset(end))
+            .flat().map(r=>arg==='*'?1:r[arg]).filter(v=>v!==null);
+        const value=op==='COUNT'?values.length:!values.length?null:
+            op==='MIN'?Math.min(...values):Math.max(...values);
+        return [row.id,value].map(n=>n===null?{kind:'null',value:null}:{kind:'number',value:String(n)});
+    });
+    assert.deepEqual(obs.result.rows.map(r=>[r[0],r.at(-1)]),expected,
+        'GROUPS reference mismatch: '+obs.id+' '+obs.source+' -> '+obs.target);
+}
+
 export function compare(cases, observations) {
     assert(cases.length>0 && new Set(cases.map(c=>c.id)).size===cases.length);
     const sorted = new Map();
@@ -91,6 +137,7 @@ export function compare(cases, observations) {
         if (obs.kind==='native') assert(['Executed','NativeError'].includes(obs.outcome));
         else assert(obs.outcome!=='NativeError');
         if (obs.outcome==='Executed') {
+            if(fixture.capability==='window.groups') checkNumericGroups(obs);
             canonical(obs.result,fixture.ordered,fixture.dateColumns,fixture.timestampColumns,fixture.booleanColumns);
             if(obs.kind==='compiled') assert(typeof obs.rendered==='string' && obs.rendered.length>0);
         }
