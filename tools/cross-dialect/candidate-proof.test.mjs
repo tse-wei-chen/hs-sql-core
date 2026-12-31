@@ -115,3 +115,28 @@ test('equal recursive results still require driver types and every step exactly 
     row.native.result.rows[4][0].value='4';
     assert.equal(status(),'IncompleteScope');
 });
+
+test('a shared lexical capture on both sides fails the derived CTE proof',()=>{
+    const expected={
+        'candidate-cte-derived-null':[[2,null]],
+        'candidate-cte-derived-empty':[],
+        'candidate-cte-derived-shadow':[[3,10]],
+        'candidate-cte-derived-dependent':[[2,null],[3,10]]
+    };
+    const results=cases.filter(c=>c.capability==='select.cte_derived').flatMap(f=>
+        f.directions.filter(d=>d.target==='Oracle').map(({source,target})=>{
+            const rows=expected[f.id].map(row=>row.map(v=>v===null
+                ? {kind:'null',value:null} : {kind:'number',value:String(v)}));
+            const common={source,id:f.id,input:f.byProvider[source],version:'test',outcome:'Executed',
+                result:{columns:rows.length?2:1,rows}};
+            return {source,target,id:f.id,capability:f.capability,status:'Equivalent',
+                native:{...common,kind:'native',target:source},
+                compiled:{...structuredClone(common),kind:'compiled',target,rendered:'test'}};
+        }));
+    const status=()=>candidateProof(queue,cases,{results}).records.find(
+        r=>r.id==='select.cte_derived' && r.target==='Oracle').status;
+    assert.equal(status(),'Equivalent');
+    const shadow=results.find(r=>r.id==='candidate-cte-derived-shadow');
+    for(const side of [shadow.native,shadow.compiled]) side.result.rows[0][0].value='1';
+    assert.equal(status(),'IncompleteScope');
+});
