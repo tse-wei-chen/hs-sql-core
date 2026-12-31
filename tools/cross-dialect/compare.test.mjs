@@ -77,3 +77,15 @@ test('whole-second local timestamps are exact, not timezone or precision adjuste
     rows[1].result.rows[0][0].value='1969-12-31 23:15:00.000';
     assert.throws(()=>compare([directed],rows),/Invalid local timestamp/);
 });
+
+test('GROUPS rejects agreement on row counts instead of peer counts',()=>{
+    const source='Postgres',target='MySQL',id='numeric-peer-check';
+    const input='SELECT id, COUNT(*) OVER (PARTITION BY grp ORDER BY score ASC NULLS LAST GROUPS BETWEEN CURRENT ROW AND CURRENT ROW) AS result_value FROM sqlcore_cross_fixture ORDER BY id';
+    const cases=[{id,capability:'window.groups',required:true,ordered:true,byProvider:{[source]:input},directions:[{source,target}]}];
+    const rows=[2,1,2,1,2,2].map((count,i)=>[i+1,count].map(n=>({kind:'number',value:String(n)})));
+    const base={id,source,input,outcome:'Executed',version:'test',result:{columns:2,rows}};
+    const observations=[{...base,target:source,kind:'native'},{...base,target,kind:'compiled',rendered:'test'}];
+    assert.equal(compare(cases,observations).summary.totals.Equivalent,1);
+    rows[0][1].value='1';
+    assert.throws(()=>compare(cases,observations),/GROUPS reference mismatch/);
+});
