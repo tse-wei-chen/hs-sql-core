@@ -228,10 +228,32 @@ module internal RewriteScalarTypeEvidence =
                 when stamp.Year >= 1753 && stamp.Ticks % TimeSpan.TicksPerSecond = 0L ->
                 let matched = System.Text.RegularExpressions.Regex.Match(
                     IntervalLiteral.value raw,
-                    @"^\s*([+-]?[0-9]+)\s+(year|month|day|hour|minute|second)s?\s*$",
+                    @"^\s*([+-]?[0-9]+(?:\.[0-9]{1,6})?)\s+(year|month|day|hour|minute|second)s?\s*$",
                     System.Text.RegularExpressions.RegexOptions.IgnoreCase
                     ||| System.Text.RegularExpressions.RegexOptions.CultureInvariant)
                 if not matched.Success then None
+                elif matched.Groups[1].Value.Contains(".") then
+                    // Retain exact whole seconds only. Fractional calendar units
+                    // require PostgreSQL-specific month decomposition.
+                    let factor =
+                        match matched.Groups[2].Value.ToLowerInvariant() with
+                        | "day" -> 86400M
+                        | "hour" -> 3600M
+                        | "minute" -> 60M
+                        | "second" -> 1M
+                        | _ -> 0M
+                    let styles = Globalization.NumberStyles.AllowDecimalPoint ||| Globalization.NumberStyles.AllowLeadingSign
+                    match Decimal.TryParse(matched.Groups[1].Value, styles, Globalization.CultureInfo.InvariantCulture) with
+                    | true, count when factor > 0M && abs count <= 2147483648M ->
+                        let seconds = count * factor * decimal sign
+                        if seconds <> Decimal.Truncate(seconds)
+                           || seconds < decimal Int32.MinValue || seconds > decimal Int32.MaxValue then None
+                        else
+                            try
+                                if stamp.AddSeconds(float seconds).Year < 1753 then None
+                                else Some(DateAdd(SqlDateMathUnit.Second, Literal(ScalarValue.Integer(int64 seconds)), value))
+                            with :? ArgumentOutOfRangeException -> None
+                    | _ -> None
                 else
                     match Int32.TryParse(matched.Groups[1].Value, Globalization.NumberStyles.AllowLeadingSign, Globalization.CultureInfo.InvariantCulture) with
                     | true, count when matched.Groups[2].Value.Equals("month", StringComparison.OrdinalIgnoreCase)
