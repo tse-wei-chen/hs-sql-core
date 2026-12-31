@@ -698,10 +698,15 @@ module internal RewriteRenderer =
                     let part =
                         ExtractField.value field
                         |> fun value -> value.Trim().ToUpperInvariant()
-                    match SqlDatePartCapabilityRules.TargetValidationError(
-                              part, providerTool ctx.Provider) with
-                    | null -> ()
-                    | message -> raise (SqlCompilationException(message))
+                    let oracleClock =
+                        match ctx.Provider, part, Expr.unspan value with
+                        | Oracle, ("HOUR" | "MINUTE" | "SECOND"), Literal(ScalarValue.LocalDateTime stamp) ->
+                            stamp.Year >= 1753 && stamp.Ticks % TimeSpan.TicksPerSecond = 0L
+                        | _ -> false
+                    if not oracleClock then
+                        match SqlDatePartCapabilityRules.TargetValidationError(part, providerTool ctx.Provider) with
+                        | null -> ()
+                        | message -> raise (SqlCompilationException(message))
                     match ctx.Provider with
                     | SqlServer when part = "ISODOW" ->
                         // Monday anchor and normalized remainder also cover dates before 1900.
@@ -748,6 +753,8 @@ module internal RewriteRenderer =
                         // Preserve Firebird's zero-based indexing and SMALLINT
                         // result when targeting PostgreSQL's one-based DOY.
                         wrap "CAST((EXTRACT(DOY FROM " ") - 1) AS SMALLINT)" value
+                    | Oracle when oracleClock ->
+                        wrap ("EXTRACT(" + part + " FROM CAST(") " AS TIMESTAMP))" value
                     | Oracle when part = "QUARTER" ->
                         wrap "CEIL(EXTRACT(MONTH FROM CAST(" " AS DATE)) / 3)" value
                     | Oracle when part = "ISODOW" ->
@@ -1335,6 +1342,13 @@ module internal RewriteRenderer =
             | Oracle -> "TRUNC(CAST(" + operand + " AS DATE))"
             | SqlServer | PostgreSql | Firebird -> "CAST(" + operand + " AS DATE)"
 
+        | "CORE_DATE_PARSE" when RewriteScalarTypeEvidence.isoParse tool call.Arguments ->
+            let value = renderExpr ctx call.Arguments[0]
+            match ctx.Provider with
+            | SqlServer -> "CONVERT(date, " + value + ", 23)"
+            | SQLite -> "DATE(" + value + ")"
+            | Firebird -> "CAST(CAST(" + value + " AS VARCHAR(10)) AS DATE)"
+            | _ -> fail "Unsupported ISO date parse target."
         | "CORE_DATE_PARSE" ->
             requireCount 2
             match SqlTemporalFormatCapabilityRules.TargetValidationError("CORE_DATE_PARSE", tool) with

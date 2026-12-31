@@ -66,6 +66,25 @@ module internal RewriteScalarTypeEvidence =
 
     /// Narrower than the coarse Temporal family. No string parsing, session
     /// timezone, unknown date range, or sub-second rounding is assumed.
+    let isIsoParseTarget provider =
+        provider = HsSqlCore.Compiler.Enums.SqlAgentToolType.Firebird
+        || provider = HsSqlCore.Compiler.Enums.SqlAgentToolType.MsSqlServer
+        || provider = HsSqlCore.Compiler.Enums.SqlAgentToolType.Sqlite
+
+    // Validate only the lexical domain. Conversion still runs in the target.
+    let exactIsoDate expr =
+        match Expr.unspan expr with
+        | Literal(ScalarValue.Text text) ->
+            match DateOnly.TryParseExact(text, "yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None) with
+            | true, date -> date.Year >= 1753 && date.ToString("yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture) = text
+            | _ -> false
+        | _ -> false
+
+    let isoParse provider args =
+        match args with
+        | [value; Literal(ScalarValue.Text "YYYY-MM-DD")] -> isIsoParseTarget provider && exactIsoDate value
+        | _ -> false
+
     let provesDateOnly (arguments: Expr list) =
         match arguments with
         | [operand] ->

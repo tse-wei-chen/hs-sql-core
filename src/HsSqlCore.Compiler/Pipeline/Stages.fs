@@ -257,6 +257,13 @@ module internal RewriteStages =
                         canonicalCall call opposite (value :: Literal(ScalarValue.Integer(-n)) :: rest)
                     | _ -> FunctionCall call
                 | _ -> FunctionCall call
+            | None when RewriteScalarTypeEvidence.isIsoParseTarget targetTool
+                        && ((sourceTool = SqlAgentToolType.MySQL && sourceName = "STR_TO_DATE")
+                            || ((sourceTool = SqlAgentToolType.Postgres || sourceTool = SqlAgentToolType.Oracle) && sourceName = "TO_DATE"))
+                        && arguments.Length = 2 && not call.IsDistinct && call.AggregateOrderBy.IsEmpty
+                        && call.AggregateSeparator.IsNone && RewriteScalarTypeEvidence.exactIsoDate arguments.Head
+                        && textLiteral "date format" arguments[1] = (if sourceTool = SqlAgentToolType.MySQL then "%Y-%m-%d" else "YYYY-MM-DD") ->
+                canonicalCall call "CORE_DATE_PARSE" [arguments.Head; Literal(ScalarValue.Text "YYYY-MM-DD")]
             | None when InventoryCalls.contains sourceTool sourceName ->
                 if sourceTool <> targetTool then compilationError (sourceName + " is native-only.")
                 if not (InventoryCalls.accepts sourceTool sourceName arguments.Length) then

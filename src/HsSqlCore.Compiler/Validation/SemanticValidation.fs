@@ -230,6 +230,8 @@ module internal SemanticValidation =
                 match SqlWindowCapabilityRules.FunctionValidationError(contract.Name, provider) with
                 | null -> ()
                 | message -> raise (SqlCompilationException(message))
+            | SqlCanonicalTargetCapabilityFamily.TemporalFormat when contract.Name = "CORE_DATE_PARSE"
+                                                                   && RewriteScalarTypeEvidence.isoParse provider call.Arguments -> ()
             | SqlCanonicalTargetCapabilityFamily.TemporalFormat ->
                 match SqlTemporalFormatCapabilityRules.TargetValidationError(contract.Name, provider) with
                 | null -> ()
