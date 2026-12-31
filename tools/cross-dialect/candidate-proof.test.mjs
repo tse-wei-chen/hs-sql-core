@@ -9,8 +9,8 @@ test('all 82 candidates stay in the denominator before execution',()=>{
     assert.equal(report.total,82);
     assert.equal(report.passed,0);
     assert.equal(report.remaining,82);
-    assert.equal(report.records.filter(r=>r.status==='NotRun').length,71);
-    assert.equal(report.records.filter(r=>r.status==='MissingFixture').length,11);
+    assert.equal(report.records.filter(r=>r.status==='NotRun').length,76);
+    assert.equal(report.records.filter(r=>r.status==='MissingFixture').length,6);
     assert.throws(()=>candidateProof(queue.slice(1),cases,{results:[]}),/denominator/);
 });
 test('one successful fixture is not enough if other controls are absent or rejected',()=>{

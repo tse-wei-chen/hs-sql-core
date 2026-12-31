@@ -264,6 +264,14 @@ module internal RewriteStages =
                         && call.AggregateSeparator.IsNone && RewriteScalarTypeEvidence.exactIsoDate arguments.Head
                         && textLiteral "date format" arguments[1] = (if sourceTool = SqlAgentToolType.MySQL then "%Y-%m-%d" else "YYYY-MM-DD") ->
                 canonicalCall call "CORE_DATE_PARSE" [arguments.Head; Literal(ScalarValue.Text "YYYY-MM-DD")]
+            | None when targetTool = SqlAgentToolType.Firebird && arguments.Length = 2
+                        && not call.IsDistinct && call.AggregateOrderBy.IsEmpty && call.AggregateSeparator.IsNone
+                        && ((sourceTool = SqlAgentToolType.MySQL && sourceName = "DATE_FORMAT"
+                             && textLiteral "format" arguments[1] = "%Y-%m-%d")
+                            || ((sourceTool = SqlAgentToolType.Oracle || sourceTool = SqlAgentToolType.Postgres)
+                                && sourceName = "TO_CHAR" && textLiteral "format" arguments[1] = "YYYY-MM-DD"))
+                        && RewriteScalarTypeEvidence.isoFormat targetTool [arguments.Head; Literal(ScalarValue.Text "YYYY-MM-DD")] ->
+                canonicalCall call "CORE_DATE_FORMAT" [arguments.Head; Literal(ScalarValue.Text "YYYY-MM-DD")]
             | None when InventoryCalls.contains sourceTool sourceName ->
                 if sourceTool <> targetTool then compilationError (sourceName + " is native-only.")
                 if not (InventoryCalls.accepts sourceTool sourceName arguments.Length) then
@@ -445,6 +453,8 @@ module internal RewriteStages =
 
                 | SqlSourceFunctionCanonicalizationKind.JsonExtract ->
                     if arguments.Length <> 2 then compilationError "JSON_EXTRACT requires exactly 2 arguments."
+                    if sourceTool <> SqlAgentToolType.Sqlite && (RewriteScalarTypeEvidence.integerJsonPath targetTool arguments).IsSome then
+                        compilationError "JSON result-domain conversion requires a SQLite scalar source."
                     canonicalCall call "CORE_JSON_EXTRACT" arguments
 
                 | SqlSourceFunctionCanonicalizationKind.JsonSet ->

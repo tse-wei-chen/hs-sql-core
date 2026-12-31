@@ -232,10 +232,14 @@ module internal SemanticValidation =
                 | message -> raise (SqlCompilationException(message))
             | SqlCanonicalTargetCapabilityFamily.TemporalFormat when contract.Name = "CORE_DATE_PARSE"
                                                                    && RewriteScalarTypeEvidence.isoParse provider call.Arguments -> ()
+            | SqlCanonicalTargetCapabilityFamily.TemporalFormat when contract.Name = "CORE_DATE_FORMAT"
+                                                                   && RewriteScalarTypeEvidence.isoFormat provider call.Arguments -> ()
             | SqlCanonicalTargetCapabilityFamily.TemporalFormat ->
                 match SqlTemporalFormatCapabilityRules.TargetValidationError(contract.Name, provider) with
                 | null -> ()
                 | message -> raise (SqlCompilationException(message))
+            | SqlCanonicalTargetCapabilityFamily.Json when contract.Name = "CORE_JSON_EXTRACT"
+                                                         && (RewriteScalarTypeEvidence.integerJsonPath provider call.Arguments).IsSome -> ()
             | SqlCanonicalTargetCapabilityFamily.Json ->
                 match SqlJsonCapabilityRules.TargetValidationError(contract.Name, provider) with
                 | null -> validateJsonPath provider contract.Name call.Arguments

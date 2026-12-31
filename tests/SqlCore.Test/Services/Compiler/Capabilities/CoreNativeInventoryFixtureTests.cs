@@ -908,7 +908,22 @@ public sealed class CoreNativeInventoryFixtureTests
         var expression = $"{name}({args})";
         Assert.False(string.IsNullOrWhiteSpace(Compile(expression, provider, provider).Sql));
         foreach (var target in Providers.Where(target => target != provider))
-            Assert.Throws<SqlCompilationException>(() => Compile(expression, provider, target));
+        {
+            if (provider == SqlAgentToolType.MySQL && name == "STR_TO_DATE"
+                && target is SqlAgentToolType.Firebird or SqlAgentToolType.MsSqlServer or SqlAgentToolType.Sqlite)
+            {
+                var sql = Compile(expression, provider, target).Sql;
+                Assert.Contains(target switch
+                {
+                    SqlAgentToolType.Firebird => " AS DATE)",
+                    SqlAgentToolType.MsSqlServer => "CONVERT(date,",
+                    _ => "DATE("
+                }, sql, StringComparison.OrdinalIgnoreCase);
+                Assert.Throws<SqlCompilationException>(() =>
+                    Compile("STR_TO_DATE('15/01/2024', '%d/%m/%Y')", provider, target));
+            }
+            else Assert.Throws<SqlCompilationException>(() => Compile(expression, provider, target));
+        }
     }
 
     [Theory]

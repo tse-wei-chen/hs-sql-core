@@ -85,6 +85,44 @@ module internal RewriteScalarTypeEvidence =
         | [value; Literal(ScalarValue.Text "YYYY-MM-DD")] -> isIsoParseTarget provider && exactIsoDate value
         | _ -> false
 
+    let isoFormat provider args =
+        match args with
+        | [value; Literal(ScalarValue.Text "YYYY-MM-DD")] when provider = HsSqlCore.Compiler.Enums.SqlAgentToolType.Firebird ->
+            match Expr.unspan value with
+            | Literal(ScalarValue.Date d) -> d.Year >= 1753
+            | Literal(ScalarValue.LocalDateTime t) -> t.Year >= 1753 && t.Ticks % TimeSpan.TicksPerSecond = 0L
+            | _ -> false
+        | _ -> false
+
+    // SQLite returns an SQL integer or SQL NULL for this closed JSON
+    // domain. Reject duplicate keys, escaped names and non-integer tokens.
+    // The target evaluates the path itself, including missing positions.
+    let integerJsonPath provider args =
+        let simple pattern text =
+            System.Text.RegularExpressions.Regex.IsMatch((text:string), pattern, System.Text.RegularExpressions.RegexOptions.CultureInvariant)
+        match args |> List.map Expr.unspan with
+        | [Literal(ScalarValue.Text json); Literal(ScalarValue.Text path)]
+            when (provider = HsSqlCore.Compiler.Enums.SqlAgentToolType.Oracle || provider = HsSqlCore.Compiler.Enums.SqlAgentToolType.MsSqlServer)
+                 && json.Length <= 2000 && path.Length <= 64 && not (json.Contains('\\')) ->
+            try
+                use parsed = System.Text.Json.JsonDocument.Parse(json)
+                let root = parsed.RootElement
+                let valid (v: System.Text.Json.JsonElement) =
+                    v.ValueKind = System.Text.Json.JsonValueKind.Null
+                    || (v.ValueKind = System.Text.Json.JsonValueKind.Number && fst (v.TryGetInt32()))
+                let keys = System.Collections.Generic.HashSet<string>(StringComparer.Ordinal)
+                let objectPath = simple @"\A\$\.[A-Za-z][A-Za-z0-9_]*\z" path
+                let arrayPath = simple @"\A\$\.[A-Za-z][A-Za-z0-9_]*\[(0|[1-9][0-9]{0,3})\]\z" path
+                if (objectPath || arrayPath) && root.ValueKind = System.Text.Json.JsonValueKind.Object
+                   && (root.EnumerateObject() |> Seq.forall (fun entry ->
+                        keys.Add(entry.Name) && simple @"\A[A-Za-z][A-Za-z0-9_]*\z" entry.Name
+                        && (if objectPath then valid entry.Value
+                            else entry.Value.ValueKind = System.Text.Json.JsonValueKind.Array
+                                 && (entry.Value.EnumerateArray() |> Seq.forall valid)))) then Some path
+                else None
+            with :? System.Text.Json.JsonException -> None
+        | _ -> None
+
     let provesDateOnly (arguments: Expr list) =
         match arguments with
         | [operand] ->
