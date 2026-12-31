@@ -1716,7 +1716,7 @@ module internal RewriteStages =
                                     when (frame.Unit = WindowFrameUnit.Groups || (frame.Unit = WindowFrameUnit.Range && not frame.HasNumericOffset))
                                          && ((frame.Unit = WindowFrameUnit.Groups && frame.HasNumericOffset)
                                              || (not isCount && frame.Exclusion.IsSome))
-                                         && (isCount || effectiveExclusion frame <> Some WindowFrameExclusion.ExcludeCurrentRow) ->
+                                         && (isCount || effectiveExclusion frame <> Some WindowFrameExclusion.ExcludeCurrentRow || stableFilter) ->
                                     let ordinary = items |> List.filter (fun i -> not (obj.ReferenceEquals(i,item)))
                                     let field expr =
                                         match Expr.unspan expr with
@@ -1755,15 +1755,28 @@ module internal RewriteStages =
                                             if target = SqlAgentToolType.MySQL then
                                                 Cast(rank, CastType.forTarget source SqlType.SqlBigInteger "BIGINT")
                                             else rank
+                                        let exclusion = effectiveExclusion frame
+                                        let omitRow = not isCount && exclusion = Some WindowFrameExclusion.ExcludeCurrentRow
+                                        let rowId = generated "peer_row_number"
+                                        // Keep the group rank independent of the value. For row
+                                        // exclusion, break ties by the aggregate argument so that
+                                        // repeated scans can only swap indistinguishable values.
+                                        let identity : SelectItem list =
+                                            if omitRow then
+                                                let tie = { Expression = argument.Value; Descending = false; NullOrdering = NullOrdering.Default }
+                                                let order = w.OrderBy |> List.map orderFromSource
+                                                let hasValue = order |> List.exists (fun o -> index o.Expression = index argument.Value)
+                                                let spec = { w with Frame = None; OrderBy = if hasValue then order else order @ [tie] }
+                                                [{ Expression = Windowed(FunctionCall(emptyFunction "ROW_NUMBER" []),spec); Alias = Some rowId }]
+                                            else []
                                         let innerItems =
                                             List.map2 (fun (i: SelectItem) col -> { i with Alias = Some col }) carried columns
-                                            @ [{ Expression = position; Alias = Some ordinal }]
+                                            @ [{ Expression = position; Alias = Some ordinal }] @ identity
                                         let inner = { query with Head = { query.Head with ProjectionItems = NonEmpty.ofList "peer ranks" innerItems }; OrderBy = [] }
                                         let aggregateAt remap =
                                             match Expr.unspan value, argument with
                                             | FunctionCall call, Some arg -> FunctionCall { call with Arguments = [remap arg] }
                                             | _ -> value
-                                        let exclusion = effectiveExclusion frame
                                         let omitPeers = not isCount && exclusion.IsSome
                                         let compareOp =
                                             match Expr.unspan value with
@@ -1771,7 +1784,7 @@ module internal RewriteStages =
                                             | _ -> BinaryOperator.GreaterThan
                                         let combine = combineExtrema compareOp
                                         let total, sources, relation =
-                                            if target <> SqlAgentToolType.MsSqlServer then
+                                            if target <> SqlAgentToolType.MsSqlServer && not omitRow then
                                                 let spec =
                                                     { w with
                                                         PartitionBy = List.map mapped w.PartitionBy
@@ -1833,7 +1846,10 @@ module internal RewriteStages =
                                                 let taken = Identifier.parts tableId |> List.last |> name
                                                 let cteName = generated (if StringComparer.OrdinalIgnoreCase.Equals(taken,"peer_input") then "peer_input2" else "peer_input")
                                                 let cte = { Name = cteName; ColumnAliases = []; Query = inner; RecursiveScope = false; Span = Span.unknown }
-                                                let sourceAs part = CteTable(Identifier.create [cteName],Some part)
+                                                let useCte = target = SqlAgentToolType.MsSqlServer
+                                                let sourceAs part =
+                                                    if useCte then CteTable(Identifier.create [cteName],Some part)
+                                                    else DerivedTable(inner,part)
                                                 let other = generated "peer_member"
                                                 let local part = BoundColumn(Identifier.create [other;part],LocalRowSource)
                                                 let current part = BoundColumn(Identifier.create [alias;part],OuterRowSource)
@@ -1856,7 +1872,8 @@ module internal RewriteStages =
                                                       bound BinaryOperator.LessThanOrEqual (defaultArg frame.End WindowFrameBound.CurrentRow) ]
                                                     |> List.choose id
                                                 let restrictions =
-                                                    if omitPeers then Binary(BinaryOperator.NotEqual,local ordinal,current ordinal) :: limits
+                                                    if omitRow then Binary(BinaryOperator.NotEqual,local rowId,current rowId) :: limits
+                                                    elif omitPeers then Binary(BinaryOperator.NotEqual,local ordinal,current ordinal) :: limits
                                                     else limits
                                                 let filter =
                                                     match restrictions @ List.map samePartition w.PartitionBy with
@@ -1869,7 +1886,7 @@ module internal RewriteStages =
                                                                     From = Some(sourceAs other)
                                                                     Where = filter
                                                                     ProjectionItems = NonEmpty.ofList "peer aggregate" [scalar] } }
-                                                ScalarSubquery members, [cte], sourceAs alias
+                                                ScalarSubquery members, (if useCte then [cte] else []), sourceAs alias
                                         let peerCount () =
                                             let partition = reference ordinal :: List.map mapped w.PartitionBy
                                             Windowed(aggregateAt mapped, { w with PartitionBy = partition; OrderBy = []; Frame = None })

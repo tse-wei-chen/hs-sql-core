@@ -180,8 +180,10 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
         var ties = Compile(prefix + "1 PRECEDING AND 1 FOLLOWING EXCLUDE TIES) AS result_value FROM items", target).Sql;
         Assert.Contains("CASE", ties, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("EXCLUDE", ties, StringComparison.OrdinalIgnoreCase);
-        Assert.Throws<SqlCompilationException>(() => Compile(
-            prefix + "1 PRECEDING AND 1 FOLLOWING EXCLUDE CURRENT ROW) AS result_value FROM items", target));
+        var current = Compile(prefix + "1 PRECEDING AND 1 FOLLOWING EXCLUDE CURRENT ROW) AS result_value FROM items", target).Sql;
+        Assert.Contains("ROW_NUMBER()", current, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("DENSE_RANK()", current, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("EXCLUDE", current, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
