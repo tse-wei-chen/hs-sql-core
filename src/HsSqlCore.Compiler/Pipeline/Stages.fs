@@ -1421,6 +1421,19 @@ module internal RewriteStages =
             | _ -> document
         | _ -> document
 
+    let private stableWindowFilter numeric (query: Query) =
+        // A ranked input can be evaluated twice. Volatile
+        // predicates would produce different partitions.
+        let unsafeNode = function
+            | Spanned _ | IsNull _ | InList _ | Between _ | Unary(UnaryOperator.Not, _) -> false
+            | BoundColumn(_,LocalRowSource) as expr -> not (numeric expr)
+            | Literal(ScalarValue.Integer _) | Literal(ScalarValue.Decimal _) | Literal ScalarValue.Null -> false
+            | Binary((BinaryOperator.Equal | BinaryOperator.NotEqual | BinaryOperator.GreaterThan
+                     | BinaryOperator.GreaterThanOrEqual | BinaryOperator.LessThan | BinaryOperator.LessThanOrEqual
+                     | BinaryOperator.And | BinaryOperator.Or),_,_) -> false
+            | _ -> true
+        query.Head.Where |> Option.forall (fun p -> not (RewriteAstTraversal.exists true unsafeNode p))
+
     // Number rows once per partition. An unbounded start selects a fixed
     // ordinal, while a moving start selects relative to the current row.
     // Require that order keys cover the value so tied orderings cannot
@@ -1463,10 +1476,16 @@ module internal RewriteStages =
                     match windows with
                     | [item,call,window] when window.NullTreatment = WindowNullTreatment.DefaultNullTreatment
                                               && not window.OrderBy.IsEmpty && item.Alias.IsSome ->
-                        match call.Arguments, window.Frame with
-                        | [value; offset], Some frame when frame.Unit = WindowFrameUnit.Rows
-                                                           && (frame.Start = WindowFrameBound.UnboundedPreceding || query.Head.Where.IsNone)
-                                                           && frame.Exclusion.IsNone ->
+                        let frame =
+                            defaultArg window.Frame
+                                { Unit = WindowFrameUnit.Range
+                                  Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding,WindowFrameBound.CurrentRow)
+                                  Exclusion = None }
+                        let peers = frame.Unit = WindowFrameUnit.Range && not frame.HasNumericOffset
+                        match call.Arguments with
+                        | [value; offset] when (frame.Unit = WindowFrameUnit.Rows || peers)
+                                               && (frame.Start = WindowFrameBound.UnboundedPreceding || stableWindowFilter (direct >> Option.isSome) query)
+                                               && frame.Exclusion.IsNone ->
                             match direct value, Expr.unspan offset with
                             | Some valuePart, Literal(ScalarValue.Integer n) when n > 0L && n <= int64 Int32.MaxValue ->
                                 let ordinary = items |> List.filter (fun x -> not (obj.ReferenceEquals(x,item)))
@@ -1492,10 +1511,16 @@ module internal RewriteStages =
                                             let nullsFirst = (source = SqlAgentToolType.Oracle || source = SqlAgentToolType.Postgres) = order.Descending
                                             { order with NullOrdering = if nullsFirst then NullOrdering.NullsFirst else NullOrdering.NullsLast }
                                         else order
-                                    let rank = Windowed(FunctionCall(emptyFunction "ROW_NUMBER" []),
-                                            { window with Frame = None; OrderBy = window.OrderBy |> List.map sourceOrder })
+                                    let rankSpec = { window with Frame = None; OrderBy = window.OrderBy |> List.map sourceOrder }
+                                    let rank = Windowed(FunctionCall(emptyFunction "ROW_NUMBER" []),rankSpec)
+                                    // RANK gives the first ordinal of a peer group, including ties.
+                                    let peerStart = generated "_nth_peer"
+                                    let extra : SelectItem list =
+                                        if peers then
+                                            [{ Expression = Windowed(FunctionCall(emptyFunction "RANK" []),rankSpec); Alias = Some peerStart }]
+                                        else []
                                     let innerItems = List.map2 (fun (i: SelectItem) col -> { i with Alias = Some col }) projected columns
-                                                     @ [{ Expression = rank; Alias = Some ordinal }]
+                                                     @ [{ Expression = rank; Alias = Some ordinal }] @ extra
                                     let inner =
                                         { query with Head = { query.Head with ProjectionItems = NonEmpty.ofList "nth rank" innerItems }
                                                      OrderBy = [] }
@@ -1509,7 +1534,7 @@ module internal RewriteStages =
                                             let complete = finish = WindowFrameBound.UnboundedFollowing
                                             let order =
                                                 if complete then []
-                                                else [{ Expression = reference ordinal; Descending = false; NullOrdering = NullOrdering.Default }]
+                                                else [{ Expression = reference (if peers then peerStart else ordinal); Descending = false; NullOrdering = NullOrdering.Default }]
                                             Windowed(FunctionCall(emptyFunction "MAX" [pick]),
                                                 { PartitionBy = partition |> List.map byField; OrderBy = order
                                                   Frame = if complete then None else Some frame
@@ -1525,7 +1550,7 @@ module internal RewriteStages =
                                                 let l,r = local (column field), current (column field)
                                                 Binary(BinaryOperator.Or,Binary(BinaryOperator.Equal,l,r),
                                                     Binary(BinaryOperator.And,IsNull(l,false),IsNull(r,false)))
-                                            let distance = Binary(BinaryOperator.Subtract,local ordinal,current ordinal)
+                                            let distance = Binary(BinaryOperator.Subtract,local ordinal,current (if peers then peerStart else ordinal))
                                             let offset = function
                                                 | WindowFrameBound.Preceding v -> -(int64 (FrameOffset.value v))
                                                 | WindowFrameBound.Following v -> int64 (FrameOffset.value v)
@@ -1544,6 +1569,7 @@ module internal RewriteStages =
                                                         Binary(BinaryOperator.And,Unary(UnaryOperator.Not,clipped),relative))
                                             let within =
                                                 if finish = WindowFrameBound.UnboundedFollowing then selected
+                                                elif peers then Binary(BinaryOperator.And,selected,Binary(BinaryOperator.Equal,local peerStart,current peerStart))
                                                 else Binary(BinaryOperator.And,selected,Binary(BinaryOperator.LessThanOrEqual,distance,number (offset finish)))
                                             let predicate = List.fold (fun acc field -> Binary(BinaryOperator.And,acc,partitionMatch field)) within partition
                                             let result : SelectItem = { Expression = local (column (Some valuePart)); Alias = None }
@@ -1723,18 +1749,7 @@ module internal RewriteStages =
                                 let others = Binary(BinaryOperator.Subtract,total,peerCount ())
                                 Binary(BinaryOperator.Add,others,contribution)
                             | _ -> total
-                        let stableFilter =
-                            // A SQL Server CTE can be evaluated twice. Volatile
-                            // predicates would produce different partitions.
-                            let unsafeNode = function
-                                | Spanned _ | IsNull _ | InList _ | Between _ | Unary(UnaryOperator.Not, _) -> false
-                                | BoundColumn(_,LocalRowSource) as expr -> not (numeric expr)
-                                | Literal(ScalarValue.Integer _) | Literal(ScalarValue.Decimal _) | Literal ScalarValue.Null -> false
-                                | Binary((BinaryOperator.Equal | BinaryOperator.NotEqual | BinaryOperator.GreaterThan
-                                         | BinaryOperator.GreaterThanOrEqual | BinaryOperator.LessThan | BinaryOperator.LessThanOrEqual
-                                         | BinaryOperator.And | BinaryOperator.Or),_,_) -> false
-                                | _ -> true
-                            query.Head.Where |> Option.forall (fun p -> not (RewriteAstTraversal.exists true unsafeNode p))
+                        let stableFilter = stableWindowFilter numeric query
                         // DENSE_RANK gives contiguous, non-null group numbers.
                         // A numeric RANGE over those numbers moves in peer groups,
                         // including when the original ordering contains NULLs.

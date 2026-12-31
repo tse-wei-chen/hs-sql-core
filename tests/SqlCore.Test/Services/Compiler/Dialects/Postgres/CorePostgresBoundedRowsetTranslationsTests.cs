@@ -112,6 +112,18 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
         Assert.DoesNotContain("NTH_VALUE", command.Sql, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" RANGE BETWEEN CURRENT ROW AND CURRENT ROW")]
+    [InlineData(" RANGE BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING")]
+    public void NthValueUsesFirstPeerRank(string frame)
+    {
+        var sql = Compile($"SELECT id, NTH_VALUE(score,2) OVER (PARTITION BY grp ORDER BY score{frame}) AS result_value FROM items",
+            SqlAgentToolType.MsSqlServer).Sql;
+        Assert.Contains("RANK()", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("NTH_VALUE", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void FullPartitionNthValueLowersToRankAndSingleValueWindow()
     {
