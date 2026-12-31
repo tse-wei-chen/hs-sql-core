@@ -1054,12 +1054,15 @@ module internal RewriteSchemaValidation =
 
         document
 
-    let verify dialect target snapshot (bound: BoundSql) =
+    let verifyForTarget dialect target snapshot (bound: BoundSql) =
         let catalog = buildCatalog dialect snapshot
         let allowRecursiveTranslation =
             dialect <> target && (target = SqlAgentToolType.Oracle || target = SqlAgentToolType.MsSqlServer)
         (createValidation allowRecursiveTranslation) catalog (Bound.value bound)
         bound
+
+    let verify dialect snapshot bound =
+        verifyForTarget dialect dialect snapshot bound
 
     let private verifyProjectedNameRows dialect
                                         (physical: (string * string list) list)

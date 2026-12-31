@@ -135,7 +135,8 @@ module internal RewritePipeline =
             let schemaChecked =
                 RewriteResourceBudget.withStage "SchemaBinding" SqlDiagnosticStage.Binding (fun () ->
                     let target = options.Target |> VerifiedTarget.runtime |> TargetRuntime.provider
-                    RewriteSchemaValidation.verify sourceProviderType target snapshot bound)
+                    if sourceProviderType = target then RewriteSchemaValidation.verify sourceProviderType snapshot bound
+                    else RewriteSchemaValidation.verifyForTarget sourceProviderType target snapshot bound)
             RewriteResourceBudget.withStage "SchemaType" SqlDiagnosticStage.SemanticValidation (fun () ->
                 RewriteSchemaTypeValidation.verify sourceProviderType snapshot schemaChecked)
 
