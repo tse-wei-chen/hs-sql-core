@@ -218,24 +218,35 @@ module internal RewriteScalarTypeEvidence =
             | _ -> false
         | _ -> false
 
-    // PostgreSQL interval values cannot escape as generic numbers. Consume
-    // a single signed integral fixed-duration literal only inside arithmetic
-    // on a proven local timestamp. The CLR bound checks do not compute the
-    // result SQL: they only exclude target overflow/rounding; the database
-    // must execute DateAdd with the original operands.
+    // Only a known local timestamp allows a calendar interval to be
+    // expressed as days without assuming a target's month-end policy.
+    // The target still applies the displacement to the original timestamp.
     let tryFixedIntervalArithmetic op left right =
-        let tryOperands value interval sign =
+        let tryOperands value interval (sign: int64) =
             match Expr.unspan value, Expr.unspan interval with
             | Literal(ScalarValue.LocalDateTime stamp), Interval raw
                 when stamp.Year >= 1753 && stamp.Ticks % TimeSpan.TicksPerSecond = 0L ->
                 let matched = System.Text.RegularExpressions.Regex.Match(
                     IntervalLiteral.value raw,
-                    @"^\s*([+-]?[0-9]+)\s+(day|hour|minute|second)s?\s*$",
+                    @"^\s*([+-]?[0-9]+)\s+(year|month|day|hour|minute|second)s?\s*$",
                     System.Text.RegularExpressions.RegexOptions.IgnoreCase
                     ||| System.Text.RegularExpressions.RegexOptions.CultureInvariant)
                 if not matched.Success then None
                 else
                     match Int32.TryParse(matched.Groups[1].Value, Globalization.NumberStyles.AllowLeadingSign, Globalization.CultureInfo.InvariantCulture) with
+                    | true, count when matched.Groups[2].Value.Equals("month", StringComparison.OrdinalIgnoreCase)
+                                       || matched.Groups[2].Value.Equals("year", StringComparison.OrdinalIgnoreCase) ->
+                        let scale = if matched.Groups[2].Value.Equals("year", StringComparison.OrdinalIgnoreCase) then 12L else 1L
+                        let months = int64 count * sign * scale
+                        if months < -120000L || months > 120000L then None
+                        else
+                            try
+                                let finish = stamp.AddMonths(int months)
+                                if finish.Year < 1753 then None
+                                else
+                                    let days = int64 ((finish - stamp).Days)
+                                    Some(DateAdd(SqlDateMathUnit.Day, Literal(ScalarValue.Integer days), value))
+                            with :? ArgumentOutOfRangeException -> None
                     | true, count ->
                         let amount = int64 count * sign
                         let unit, seconds =
