@@ -1778,10 +1778,16 @@ module internal RewriteStages =
                                                         OrderBy = [{ Expression = reference ordinal; Descending = false; NullOrdering = NullOrdering.Default }]
                                                         Frame = Some { frame with Unit = WindowFrameUnit.Range; Exclusion = None } }
                                                 let aggregate = aggregateAt mapped
+                                                // Project each window once before using its value
+                                                // in CASE predicates. The outer query sees columns.
+                                                let sides = ResizeArray<SelectItem>()
                                                 let ranged first last =
                                                     let bounds = WindowFrameExtent.BetweenBounds(first,last)
                                                     let side = { frame with Extent = bounds; Unit = WindowFrameUnit.Range; Exclusion = None }
-                                                    Windowed(aggregate,{ spec with Frame = Some side })
+                                                    let part = generated ("peer_extreme" + string sides.Count)
+                                                    let expr = Windowed(aggregate,{ spec with Frame = Some side })
+                                                    sides.Add({ Expression = expr; Alias = Some part })
+                                                    reference part
                                                 let total =
                                                     if not omitPeers then Windowed(aggregate,spec)
                                                     else
@@ -1809,7 +1815,18 @@ module internal RewriteStages =
                                                             let arg = mapped argument.Value
                                                             let cases : SearchedCaseBranch list = [{ Condition = IsNull(arg,false); Result = arg }]
                                                             SearchedCase(NonEmpty.ofList "empty peer frame" cases, Some(Literal ScalarValue.Null))
-                                                total, [], DerivedTable(inner,alias)
+                                                let rows =
+                                                    if sides.Count = 0 then inner
+                                                    else
+                                                        let passthrough : SelectItem list =
+                                                            columns |> List.map (fun part -> { Expression = reference part; Alias = Some part })
+                                                        let projection = NonEmpty.ofList "window extrema" (passthrough @ List.ofSeq sides)
+                                                        { inner with
+                                                            Head = { inner.Head with
+                                                                        From = Some(DerivedTable(inner,alias))
+                                                                        Where = None
+                                                                        ProjectionItems = projection } }
+                                                total, [], DerivedTable(rows,alias)
                                             else
                                                 // SQL Server has no numeric RANGE. Compare rank
                                                 // differences, never rank + offset, to avoid overflow.
