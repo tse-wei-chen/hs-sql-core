@@ -1675,9 +1675,15 @@ module internal RewriteStages =
                                         let mapped expr = reference columns.[(index expr).Value]
                                         let rank = Windowed(FunctionCall(emptyFunction "DENSE_RANK" []),
                                                             { w with Frame = None; OrderBy = w.OrderBy |> List.map orderFromSource })
+                                        // MySQL returns an unsigned rank. PRECEDING can
+                                        // cross zero before the frame is clipped to the partition.
+                                        let position =
+                                            if target = SqlAgentToolType.MySQL then
+                                                Cast(rank, CastType.forTarget target SqlType.SqlBigInteger "SIGNED")
+                                            else rank
                                         let innerItems =
                                             List.map2 (fun (i: SelectItem) col -> { i with Alias = Some col }) ordinary columns
-                                            @ [{ Expression = rank; Alias = Some ordinal }]
+                                            @ [{ Expression = position; Alias = Some ordinal }]
                                         let inner = { query with Head = { query.Head with ProjectionItems = NonEmpty.ofList "peer ranks" innerItems }; OrderBy = [] }
                                         let fn =
                                             match Expr.unspan value, argument with

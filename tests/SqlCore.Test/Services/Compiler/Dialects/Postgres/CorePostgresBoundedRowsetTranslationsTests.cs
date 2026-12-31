@@ -146,6 +146,17 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
             SqlAgentToolType.MsSqlServer));
 
     [Fact]
+    public void MySqlGroupStartBeforePartitionUsesSignedRank()
+    {
+        var command = Compile("SELECT id, grp, score, MIN(score) OVER (PARTITION BY grp ORDER BY score " +
+            "GROUPS BETWEEN 2 PRECEDING AND 1 PRECEDING) AS result_value FROM items",
+            SqlAgentToolType.MySQL);
+        Assert.Contains("CAST(DENSE_RANK()", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(" AS SIGNED)", command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("RANGE BETWEEN 2 PRECEDING AND 1 PRECEDING", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void FullNumericJoinUsesBagUnionAndNullAntiMatch()
     {
         var command = Compile("SELECT a.id AS left_id, b.id AS right_id FROM items a FULL OUTER JOIN items b ON a.score = b.score",
