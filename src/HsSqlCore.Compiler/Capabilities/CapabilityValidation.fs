@@ -633,10 +633,9 @@ module internal RewriteCapabilityValidation =
         let onSelect (select: Select) =
             if provider = SqlAgentToolType.Oracle then checkVectorProjection select
             if select.Ctes |> List.exists (fun cte -> cte.RecursiveScope) then
-                if not (SqlRecursiveCteCapabilityRules.SupportsWithRecursiveSyntax(provider)) then
-                    raise (SqlCompilationException(
-                        "SQL capability 'select.recursive_cte' is not supported by target provider "
-                        + string provider + "; this provider does not use the modeled WITH RECURSIVE syntax contract."))
+                match SqlRecursiveCteCapabilityRules.TargetValidationError(provider, targetProfile) with
+                | null -> ()
+                | message -> raise (SqlCompilationException(message))
         let onDistinct mode =
             match mode with
             | SelectDistinct.DistinctOn _ ->
