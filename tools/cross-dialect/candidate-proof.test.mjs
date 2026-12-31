@@ -58,3 +58,14 @@ test('executed fixed-interval subset does not promote the unfinished interval co
     assert.equal(row.status,'IncompleteScope');
     assert.equal(candidateProof(queue,cases,{results}).passed,0);
 });
+
+test('new JSON and temporal cases cover the reviewed sources without claiming full scope',()=>{
+    const report=candidateProof(queue,cases,{results:[]});
+    const rows=report.records.filter(r=>['json.extract','json.path.array_index_extract','json.set',
+        'temporal.date_part.clock','temporal.date_format'].includes(r.id));
+    assert.equal(rows.length,10);
+    for(const row of rows){
+        assert.deepEqual(row.missingSources,[]);
+        assert(row.fixtures.some(f=>f.partialCandidateScope));
+    }
+});

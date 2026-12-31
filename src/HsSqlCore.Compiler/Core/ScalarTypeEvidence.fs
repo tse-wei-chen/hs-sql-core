@@ -127,21 +127,25 @@ module internal RewriteScalarTypeEvidence =
            || provider = HsSqlCore.Compiler.Enums.SqlAgentToolType.MsSqlServer then literalIntegerPath args
         else None
 
+    let private lookupIntegerJson (json: string) (path: string) =
+        use parsed = System.Text.Json.JsonDocument.Parse(json)
+        let parts = path.Substring(2).Split([| '[' |])
+        let value =
+            match parsed.RootElement.TryGetProperty(parts[0]) with
+            | false, _ -> None
+            | true, item when parts.Length = 1 -> Some item
+            | true, array ->
+                let index = Int32.Parse(parts[1].TrimEnd([| ']' |]), Globalization.CultureInfo.InvariantCulture)
+                if index < array.GetArrayLength() then Some(array[index]) else None
+        value |> Option.map (fun item -> item.Clone())
+
     // Fold only closed SQLite expressions. Keep dynamic paths and documents
     // on the normal capability validation path.
     let tryFoldJson extract args =
         match args |> List.map Expr.unspan with
         | [Literal(ScalarValue.Text json); Literal(ScalarValue.Text path)]
             when extract && (literalIntegerPath args).IsSome ->
-            use parsed = System.Text.Json.JsonDocument.Parse(json)
-            let parts = path.Substring(2).Split([| '[' |])
-            let value =
-                match parsed.RootElement.TryGetProperty(parts[0]) with
-                | false, _ -> None
-                | true, item when parts.Length = 1 -> Some item
-                | true, array ->
-                    let index = Int32.Parse(parts[1].TrimEnd([| ']' |]), Globalization.CultureInfo.InvariantCulture)
-                    if index < array.GetArrayLength() then Some(array[index]) else None
+            let value = lookupIntegerJson json path
             match value with
             | Some item when item.ValueKind = System.Text.Json.JsonValueKind.Number ->
                 Some(Literal(ScalarValue.Integer(item.GetInt64())))
@@ -161,6 +165,46 @@ module internal RewriteScalarTypeEvidence =
             if not found then fields.Add("\"" + name + "\":" + replacement)
             let result = "{" + String.Join(",", fields) + "}"
             if result.Length <= 2000 then Some(Literal(ScalarValue.Text result)) else None
+        | _ -> None
+
+    // An exact, zone-free literal is independent of session date order.
+    let tryCivilStamp (format: string) (value: string) =
+        let culture = Globalization.CultureInfo.InvariantCulture
+        match DateTime.TryParseExact(value, format, culture, Globalization.DateTimeStyles.None) with
+        | true, stamp when stamp.Year >= 1753 && stamp.ToString(format, culture) = value -> Some stamp
+        | _ -> None
+
+    // JSON-valued MySQL extraction serializes JSON null as the text "null".
+    // PostgreSQL's _text form maps both missing members and JSON null to SQL NULL.
+    let tryJsonText mysql args =
+        match args |> List.map Expr.unspan with
+        | [Literal(ScalarValue.Text json); Literal(ScalarValue.Text path)] when (literalIntegerPath args).IsSome ->
+            let value = lookupIntegerJson json path
+            match value with
+            | Some item when item.ValueKind = System.Text.Json.JsonValueKind.Number ->
+                let text = if mysql then item.GetInt64().ToString(Globalization.CultureInfo.InvariantCulture) else item.GetRawText()
+                Some(Literal(ScalarValue.Text text))
+            | Some _ when mysql -> Some(Literal(ScalarValue.Text "null"))
+            | _ -> Some(Literal ScalarValue.Null)
+        | _ -> None
+
+    // PostgreSQL jsonb and MySQL normalize whitespace. SQL Server preserves
+    // the input layout. A compact singleton avoids key ordering differences.
+    let trySingletonUpdate compact args =
+        match args |> List.map Expr.unspan with
+        | [Literal(ScalarValue.Text json) as doc; Literal(ScalarValue.Text path) as key; Literal(ScalarValue.Integer number)]
+            when not (path.Contains('[')) && (literalIntegerPath [doc; key]).IsSome ->
+            let name = path.Substring(2)
+            let prefix = "{\"" + name + "\":"
+            use parsed = System.Text.Json.JsonDocument.Parse(json)
+            let eligible =
+                match parsed.RootElement.TryGetProperty(name) with
+                | true, item -> json = prefix + item.GetRawText() + "}"
+                | _ -> json = "{}"
+            if eligible then
+                let separator = if compact then "" else " "
+                Some(Literal(ScalarValue.Text(prefix + separator + number.ToString(Globalization.CultureInfo.InvariantCulture) + "}")))
+            else None
         | _ -> None
 
     let provesDateOnly (arguments: Expr list) =

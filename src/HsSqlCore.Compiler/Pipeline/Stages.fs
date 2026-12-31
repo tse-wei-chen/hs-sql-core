@@ -160,6 +160,64 @@ module internal RewriteStages =
             if part = "DECADE" then quotient else Binary(BinaryOperator.Add, quotient, n 1L)
         else Extract(field, operand)
 
+    let private closedScalar source target name (call: FunctionCall) =
+        let text value = Literal(ScalarValue.Text value)
+        let iso value = canonicalCall call "CORE_DATE_FORMAT" [value; text "YYYY-MM-DD"]
+        let jsonTarget = target = SqlAgentToolType.Firebird || target = SqlAgentToolType.Oracle
+        let extraction = jsonTarget || target = SqlAgentToolType.MsSqlServer
+        let jsonText mysql args =
+            match RewriteScalarTypeEvidence.tryJsonText mysql args with
+            | Some (Literal ScalarValue.Null) when target = SqlAgentToolType.Firebird ->
+                Some(Cast(Literal ScalarValue.Null, CastType.forTarget target (SqlType.SqlVariableString(Some 16)) "VARCHAR(16)"))
+            | result -> result
+        if call.IsDistinct || not call.AggregateOrderBy.IsEmpty || call.AggregateSeparator.IsSome then None
+        else
+            match source, name, call.Arguments |> List.map Expr.unspan with
+            | SqlAgentToolType.Sqlite, "STRFTIME", [Literal(ScalarValue.Text format); Literal(ScalarValue.Text value)] ->
+                let pattern = if value.Length = 10 then "yyyy-MM-dd" else "yyyy-MM-dd HH:mm:ss"
+                match RewriteScalarTypeEvidence.tryCivilStamp pattern value with
+                | Some stamp when target = SqlAgentToolType.Firebird && format = "%Y-%m-%d" ->
+                    Some(iso (Literal(ScalarValue.LocalDateTime stamp)))
+                | Some stamp when target = SqlAgentToolType.Oracle ->
+                    let digits = function
+                        | "%H" -> Some "HH"
+                        | "%M" -> Some "mm"
+                        | "%S" -> Some "ss"
+                        | _ -> None
+                    digits format |> Option.map (fun mask -> text (stamp.ToString(mask, Globalization.CultureInfo.InvariantCulture)))
+                | _ -> None
+            | SqlAgentToolType.MsSqlServer, "FORMAT", [Cast(input, kind); Literal(ScalarValue.Text "yyyy-MM-dd"); Literal(ScalarValue.Text "en-US")]
+                when target = SqlAgentToolType.Firebird && RewriteCastTypes.renderTarget target kind = "DATE" ->
+                match Expr.unspan input with
+                | Literal(ScalarValue.Text raw) ->
+                    RewriteScalarTypeEvidence.tryCivilStamp "yyyyMMdd" raw
+                    |> Option.map (fun date -> iso (Literal(ScalarValue.Date(DateOnly.FromDateTime date))))
+                | _ -> None
+            | SqlAgentToolType.MsSqlServer, "DATEPART", [unitExpr; Literal(ScalarValue.Text raw)] when target = SqlAgentToolType.Oracle ->
+                match (keywordValue "DATEPART field" unitExpr).ToUpperInvariant(), RewriteScalarTypeEvidence.tryCivilStamp "yyyy-MM-dd'T'HH:mm:ss" raw with
+                | (("HOUR" | "MINUTE" | "SECOND") as unitName), Some stamp ->
+                    Some(Extract(ExtractField.create unitName, Literal(ScalarValue.LocalDateTime stamp)))
+                | _ -> None
+            | SqlAgentToolType.MySQL, "JSON_EXTRACT", args when extraction ->
+                jsonText true args
+            | SqlAgentToolType.Postgres, "JSON_EXTRACT_PATH_TEXT", [doc; Literal(ScalarValue.Text key)]
+                when extraction && not (key.Contains('[')) ->
+                jsonText false [doc; text ("$." + key)]
+            | SqlAgentToolType.Postgres, "JSON_EXTRACT_PATH_TEXT", [doc; Literal(ScalarValue.Text key); Literal(ScalarValue.Text index)]
+                when extraction && not (key.Contains('[')) ->
+                jsonText false [doc; text ("$." + key + "[" + index + "]")]
+            | SqlAgentToolType.MySQL, "JSON_SET", args when jsonTarget ->
+                RewriteScalarTypeEvidence.trySingletonUpdate false args
+            | SqlAgentToolType.MsSqlServer, "JSON_MODIFY", args when jsonTarget ->
+                RewriteScalarTypeEvidence.trySingletonUpdate true args
+            | SqlAgentToolType.Postgres, "JSONB_SET", [doc; Literal(ScalarValue.Text path); Literal(ScalarValue.Text raw)]
+                when jsonTarget && path.StartsWith("{", StringComparison.Ordinal) && path.EndsWith("}", StringComparison.Ordinal) ->
+                match Int64.TryParse(raw, Globalization.NumberStyles.AllowLeadingSign, Globalization.CultureInfo.InvariantCulture) with
+                | true, n when n.ToString(Globalization.CultureInfo.InvariantCulture) = raw ->
+                    RewriteScalarTypeEvidence.trySingletonUpdate false [doc; text ("$." + path.Substring(1, path.Length - 2)); Literal(ScalarValue.Integer n)]
+                | _ -> None
+            | _ -> None
+
     let rec private normalizeExpr source target expression =
         // Standalone DML expression trees use the existing scalar mapper.
         // Its Query callback delegates to the mixed graph mapper below,
@@ -229,7 +287,14 @@ module internal RewriteStages =
             // compilation remains intact until the typed target capability boundary rejects it.
             FunctionCall call
         else
+            let closed =
+                match sourceName with
+                | "STRFTIME" | "FORMAT" | "DATEPART" | "JSON_EXTRACT" | "JSON_EXTRACT_PATH_TEXT"
+                | "JSON_SET" | "JSON_MODIFY" | "JSONB_SET" when sourceTool <> targetTool ->
+                    closedScalar sourceTool targetTool sourceName call
+                | _ -> None
             match currentKind with
+            | None when closed.IsSome -> closed.Value
             | Some kind ->
                 let canonical =
                     match kind with
@@ -240,19 +305,19 @@ module internal RewriteStages =
                 if not arguments.IsEmpty then
                     compilationError (sourceName + " does not accept arguments.")
                 canonicalCall call canonical []
-            | None when sourceTool = SqlAgentToolType.Postgres
+            | None when (sourceTool = SqlAgentToolType.Postgres || sourceTool = SqlAgentToolType.Sqlite)
                         && (targetTool = SqlAgentToolType.MsSqlServer || targetTool = SqlAgentToolType.MySQL)
                         && (sourceName = "LAG" || sourceName = "LEAD")
                         && (arguments.Length = 2 || arguments.Length = 3)
                         && not call.IsDistinct && call.AggregateOrderBy.IsEmpty
                         && call.AggregateSeparator.IsNone ->
-                // PostgreSQL defines negative navigation offsets as the
+                // PostgreSQL and SQLite evaluate adjacent negative offsets in the
                 // opposite navigation direction. Lower only an exact int4
                 // literal whose absolute value is representable as int4.
                 match arguments with
                 | value :: offset :: rest ->
                     match Expr.unspan offset with
-                    | Literal(ScalarValue.Integer n) when n < 0L && n >= -(int64 Int32.MaxValue) ->
+                    | Literal(ScalarValue.Integer n) when n < 0L && n >= -(int64 Int32.MaxValue) && (sourceTool <> SqlAgentToolType.Sqlite || n = -1L || sourceName = "LEAD") ->
                         let opposite = if sourceName = "LAG" then "LEAD" else "LAG"
                         canonicalCall call opposite (value :: Literal(ScalarValue.Integer(-n)) :: rest)
                     | _ -> FunctionCall call
