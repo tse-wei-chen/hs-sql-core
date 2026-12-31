@@ -164,7 +164,7 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
     [InlineData(SqlAgentToolType.MySQL)]
     [InlineData(SqlAgentToolType.Firebird)]
     [InlineData(SqlAgentToolType.MsSqlServer)]
-    public void GroupExclusionTrimsExtremaAtAnEndpointOnly(SqlAgentToolType target)
+    public void GroupExclusionTrimsEndpointsAndSkipsInteriorPeers(SqlAgentToolType target)
     {
         const string prefix = "SELECT id, MIN(score) OVER (PARTITION BY grp ORDER BY score GROUPS BETWEEN ";
         const string suffix = " EXCLUDE GROUP) AS result_value FROM items";
@@ -173,7 +173,15 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
         Assert.DoesNotContain("EXCLUDE", sql, StringComparison.OrdinalIgnoreCase);
         var trimmed = Compile(prefix + "1 PRECEDING AND CURRENT ROW" + suffix, target).Sql;
         Assert.DoesNotContain("EXCLUDE", trimmed, StringComparison.OrdinalIgnoreCase);
-        Assert.Throws<SqlCompilationException>(() => Compile(prefix + "1 PRECEDING AND 1 FOLLOWING" + suffix, target));
+        var interior = Compile(prefix + "1 PRECEDING AND 1 FOLLOWING" + suffix, target).Sql;
+        Assert.Contains("DENSE_RANK", interior, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("EXCLUDE", interior, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("GROUPS BETWEEN", interior, StringComparison.OrdinalIgnoreCase);
+        var ties = Compile(prefix + "1 PRECEDING AND 1 FOLLOWING EXCLUDE TIES) AS result_value FROM items", target).Sql;
+        Assert.Contains("CASE", ties, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("EXCLUDE", ties, StringComparison.OrdinalIgnoreCase);
+        Assert.Throws<SqlCompilationException>(() => Compile(
+            prefix + "1 PRECEDING AND 1 FOLLOWING EXCLUDE CURRENT ROW) AS result_value FROM items", target));
     }
 
     [Fact]

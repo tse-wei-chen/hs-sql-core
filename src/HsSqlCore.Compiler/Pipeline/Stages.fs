@@ -1690,6 +1690,14 @@ module internal RewriteStages =
                         // DENSE_RANK gives contiguous, non-null group numbers.
                         // A numeric RANGE over those numbers moves in peer groups,
                         // including when the original ordering contains NULLs.
+                        // Unlike scalar LEAST/GREATEST, SQL window extrema ignore
+                        // NULLs. A missing side must not erase the other side.
+                        let combineExtrema op left right =
+                            let cases : SearchedCaseBranch list =
+                                [{ Condition = IsNull(left,false); Result = right }
+                                 { Condition = IsNull(right,false); Result = left }
+                                 { Condition = Binary(op,left,right); Result = left }]
+                            SearchedCase(NonEmpty.ofList "combine window extrema" cases, Some right)
                         let rankedGroups () =
                             let items = query.Head.Projection
                             let windows = items |> List.choose (fun item ->
@@ -1705,8 +1713,10 @@ module internal RewriteStages =
                                                   && not w.OrderBy.IsEmpty && item.Alias.IsSome ->
                                 match Option.map rankedFrame w.Frame, supportedAggregate value with
                                 | Some frame, Some(isCount,argument)
-                                    when frame.Unit = WindowFrameUnit.Groups && frame.HasNumericOffset
-                                         && (isCount || (effectiveExclusion frame).IsNone) ->
+                                    when (frame.Unit = WindowFrameUnit.Groups || (frame.Unit = WindowFrameUnit.Range && not frame.HasNumericOffset))
+                                         && ((frame.Unit = WindowFrameUnit.Groups && frame.HasNumericOffset)
+                                             || (not isCount && frame.Exclusion.IsSome))
+                                         && (isCount || effectiveExclusion frame <> Some WindowFrameExclusion.ExcludeCurrentRow) ->
                                     let ordinary = items |> List.filter (fun i -> not (obj.ReferenceEquals(i,item)))
                                     let field expr =
                                         match Expr.unspan expr with
@@ -1753,6 +1763,13 @@ module internal RewriteStages =
                                             match Expr.unspan value, argument with
                                             | FunctionCall call, Some arg -> FunctionCall { call with Arguments = [remap arg] }
                                             | _ -> value
+                                        let exclusion = effectiveExclusion frame
+                                        let omitPeers = not isCount && exclusion.IsSome
+                                        let compareOp =
+                                            match Expr.unspan value with
+                                            | FunctionCall call when FunctionName.value call.Name = "MIN" -> BinaryOperator.LessThan
+                                            | _ -> BinaryOperator.GreaterThan
+                                        let combine = combineExtrema compareOp
                                         let total, sources, relation =
                                             if target <> SqlAgentToolType.MsSqlServer then
                                                 let spec =
@@ -1760,7 +1777,39 @@ module internal RewriteStages =
                                                         PartitionBy = List.map mapped w.PartitionBy
                                                         OrderBy = [{ Expression = reference ordinal; Descending = false; NullOrdering = NullOrdering.Default }]
                                                         Frame = Some { frame with Unit = WindowFrameUnit.Range; Exclusion = None } }
-                                                Windowed(aggregateAt mapped,spec), [], DerivedTable(inner,alias)
+                                                let aggregate = aggregateAt mapped
+                                                let ranged first last =
+                                                    let bounds = WindowFrameExtent.BetweenBounds(first,last)
+                                                    let side = { frame with Extent = bounds; Unit = WindowFrameUnit.Range; Exclusion = None }
+                                                    Windowed(aggregate,{ spec with Frame = Some side })
+                                                let total =
+                                                    if not omitPeers then Windowed(aggregate,spec)
+                                                    else
+                                                        // Each rank represents one complete peer group.
+                                                        // Split around rank zero relative to the current row.
+                                                        let one = FrameOffset.create 1
+                                                        let left =
+                                                            match frame.Start with
+                                                            | WindowFrameBound.UnboundedPreceding -> Some(ranged frame.Start (WindowFrameBound.Preceding one))
+                                                            | WindowFrameBound.Preceding n when FrameOffset.value n > 0 ->
+                                                                Some(ranged frame.Start (WindowFrameBound.Preceding one))
+                                                            | _ -> None
+                                                        let right =
+                                                            match frame.End with
+                                                            | Some WindowFrameBound.UnboundedFollowing ->
+                                                                Some(ranged (WindowFrameBound.Following one) WindowFrameBound.UnboundedFollowing)
+                                                            | Some(WindowFrameBound.Following n) when FrameOffset.value n > 0 ->
+                                                                Some(ranged (WindowFrameBound.Following one) (WindowFrameBound.Following n))
+                                                            | _ -> None
+                                                        match left,right with
+                                                        | Some a, Some b -> combine a b
+                                                        | Some side, None | None, Some side -> side
+                                                        | None, None ->
+                                                            // Use a typed NULL even on Firebird.
+                                                            let arg = mapped argument.Value
+                                                            let cases : SearchedCaseBranch list = [{ Condition = IsNull(arg,false); Result = arg }]
+                                                            SearchedCase(NonEmpty.ofList "empty peer frame" cases, Some(Literal ScalarValue.Null))
+                                                total, [], DerivedTable(inner,alias)
                                             else
                                                 // SQL Server has no numeric RANGE. Compare rank
                                                 // differences, never rank + offset, to avoid overflow.
@@ -1789,21 +1838,29 @@ module internal RewriteStages =
                                                     [ bound BinaryOperator.GreaterThanOrEqual frame.Start
                                                       bound BinaryOperator.LessThanOrEqual (defaultArg frame.End WindowFrameBound.CurrentRow) ]
                                                     |> List.choose id
+                                                let restrictions =
+                                                    if omitPeers then Binary(BinaryOperator.NotEqual,local ordinal,current ordinal) :: limits
+                                                    else limits
                                                 let filter =
-                                                    (limits @ List.map samePartition w.PartitionBy)
-                                                    |> List.reduce (fun l r -> Binary(BinaryOperator.And,l,r))
+                                                    match restrictions @ List.map samePartition w.PartitionBy with
+                                                    | [] -> None
+                                                    | conditions -> Some(List.reduce (fun l r -> Binary(BinaryOperator.And,l,r)) conditions)
                                                 let scalar : SelectItem = { Expression = aggregateAt (col >> local); Alias = None }
                                                 let members =
                                                     { inner with
                                                         Head = { inner.Head with
                                                                     From = Some(sourceAs other)
-                                                                    Where = Some filter
+                                                                    Where = filter
                                                                     ProjectionItems = NonEmpty.ofList "peer aggregate" [scalar] } }
                                                 ScalarSubquery members, [cte], sourceAs alias
                                         let peerCount () =
                                             let partition = reference ordinal :: List.map mapped w.PartitionBy
                                             Windowed(aggregateAt mapped, { w with PartitionBy = partition; OrderBy = []; Frame = None })
-                                        let result = adjustCount (effectiveExclusion frame) (Option.map mapped argument) total peerCount
+                                        let result =
+                                            if isCount then adjustCount exclusion (Option.map mapped argument) total peerCount
+                                            elif exclusion = Some WindowFrameExclusion.ExcludeTies then
+                                                combine (mapped argument.Value) total
+                                            else total
                                         let output = items |> List.map (fun i ->
                                             if obj.ReferenceEquals(i,item) then { i with Expression = result }
                                             else { Expression = mapped i.Expression; Alias = i.Alias |> Option.orElseWith (fun () -> field i.Expression) })
