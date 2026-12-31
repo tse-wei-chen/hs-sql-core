@@ -160,4 +160,20 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
         Assert.Throws<SqlCompilationException>(() => Compile(
             $"SELECT a.id AS left_id, b.id AS right_id FROM items a FULL OUTER JOIN items b ON {predicate}",
             SqlAgentToolType.MySQL));
+
+    [Theory]
+    [InlineData("0 PRECEDING AND CURRENT ROW")]
+    [InlineData("0 PRECEDING AND 0 FOLLOWING")]
+    public void ZeroRangeOffsetPreservesPeerBoundary(string frame)
+    {
+        var command = Compile($"SELECT id, COUNT(*) OVER (ORDER BY score RANGE BETWEEN {frame}) AS result_value FROM items",
+            SqlAgentToolType.MsSqlServer);
+        Assert.Contains("RANGE BETWEEN CURRENT ROW AND CURRENT ROW", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void NonzeroRangeOffsetRemainsRejected() =>
+        Assert.Throws<SqlCompilationException>(() => Compile(
+            "SELECT COUNT(*) OVER (ORDER BY score RANGE BETWEEN 1 PRECEDING AND CURRENT ROW) AS result_value FROM items",
+            SqlAgentToolType.MsSqlServer));
 }

@@ -1492,11 +1492,13 @@ module internal RewriteStages =
     // Scope this proof to direct numeric partition/order keys in a single
     // schema-attested table, and retain all native source version checks.
     let private lowerPeerFramesRoot source target (schema: SqlSchemaSnapshot | null) (document: Document) =
+        let peerSource = source = SqlAgentToolType.Oracle || source = SqlAgentToolType.Postgres || source = SqlAgentToolType.Sqlite
+        let zeroRangeSource = source <> SqlAgentToolType.MsSqlServer && target = SqlAgentToolType.MsSqlServer
         let proved = HashSet<WindowSpec>(HashIdentity.Reference)
         let lowered =
             match document.Statement, schema with
             | QueryStatement query, proof when
-                (source = SqlAgentToolType.Oracle || source = SqlAgentToolType.Postgres || source = SqlAgentToolType.Sqlite)
+                (peerSource || zeroRangeSource)
                 && (target = SqlAgentToolType.Firebird || target = SqlAgentToolType.MsSqlServer || target = SqlAgentToolType.MySQL)
                 && not (isNull proof) && (nonNull proof).Provider = source
                 && query.Head.Ctes.IsEmpty && query.Head.Joins.IsEmpty && query.SetOperations.IsEmpty
@@ -1505,7 +1507,7 @@ module internal RewriteStages =
                 | Some(NamedTable(tableId,_)) ->
                     let name (part: IdentifierPart) =
                         if part.WasQuoted || part.PreserveSpelling then part.Value
-                        elif source = SqlAgentToolType.Oracle then part.Value.ToUpperInvariant()
+                        elif source = SqlAgentToolType.Oracle || source = SqlAgentToolType.Firebird then part.Value.ToUpperInvariant()
                         elif source = SqlAgentToolType.Postgres then part.Value.ToLowerInvariant()
                         else part.Value
                     let tableName = Identifier.parts tableId |> List.map name |> String.concat "."
@@ -1553,13 +1555,27 @@ module internal RewriteStages =
                                         | _ -> false
                                     let normalized next =
                                         Windowed(value,{ window with Frame = Some next; OrderBy = window.OrderBy |> List.map orderFromSource })
+                                    // A zero numeric RANGE offset is exactly the
+                                    // current peer boundary, including NULL peers.
+                                    let zeroExtent =
+                                        match frame.Extent with
+                                        | WindowFrameExtent.BetweenBounds(WindowFrameBound.Preceding offset,WindowFrameBound.CurrentRow)
+                                            when FrameOffset.value offset = 0 ->
+                                            Some(WindowFrameExtent.BetweenBounds(WindowFrameBound.CurrentRow,WindowFrameBound.CurrentRow))
+                                        | WindowFrameExtent.BetweenBounds(WindowFrameBound.Preceding first,WindowFrameBound.Following last)
+                                            when FrameOffset.value first = 0 && FrameOffset.value last = 0 ->
+                                            Some(WindowFrameExtent.BetweenBounds(WindowFrameBound.CurrentRow,WindowFrameBound.CurrentRow))
+                                        | _ -> None
                                     let replacement =
-                                        if frame.Unit = WindowFrameUnit.Groups && peerAligned && noExclusion then
+                                        if zeroRangeSource && frame.Unit = WindowFrameUnit.Range && frame.HasNumericOffset
+                                           && window.OrderBy.Length = 1 && frame.Exclusion.IsNone && zeroExtent.IsSome then
+                                            Some(normalized { frame with Extent = zeroExtent.Value })
+                                        elif peerSource && frame.Unit = WindowFrameUnit.Groups && peerAligned && noExclusion then
                                             Some(normalized { frame with Unit = WindowFrameUnit.Range; Exclusion = None })
-                                        elif frame.Unit = WindowFrameUnit.Rows && frame.Exclusion = Some WindowFrameExclusion.ExcludeNoOthers
+                                        elif peerSource && frame.Unit = WindowFrameUnit.Rows && frame.Exclusion = Some WindowFrameExclusion.ExcludeNoOthers
                                              && frame.Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding,WindowFrameBound.UnboundedFollowing) then
                                             Some(normalized { frame with Exclusion = None })
-                                        elif frame.Unit = WindowFrameUnit.Rows && frame.Exclusion = Some WindowFrameExclusion.ExcludeCurrentRow
+                                        elif peerSource && frame.Unit = WindowFrameUnit.Rows && frame.Exclusion = Some WindowFrameExclusion.ExcludeCurrentRow
                                              && frame.Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding,WindowFrameBound.UnboundedFollowing) then
                                             Some(Binary(BinaryOperator.Subtract,normalized { frame with Exclusion = None },Literal(ScalarValue.Integer 1L)))
                                         else None
