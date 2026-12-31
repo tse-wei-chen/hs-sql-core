@@ -32,7 +32,7 @@ internal static class CrossDialectReplay
             : directions.Where(d => d.target == target).Select(d => d.source);
     }
     private sealed record Cell(string kind, string? value);
-    private sealed record Result(int columns, List<Cell[]> rows);
+    private sealed record Result(int columns, List<Cell[]> rows, string[]? driverTypes);
     private static readonly string[] Providers = ["Firebird", "MsSqlServer", "MySQL", "Oracle", "Postgres", "Sqlite"];
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
@@ -281,8 +281,14 @@ internal static class CrossDialectReplay
         if (domainColumns.Distinct().Count() != domainColumns.Length ||
             domainColumns.Any(c => c < 0 || c >= reader.FieldCount))
             throw new InvalidDataException("Invalid declared result domain: " + fixture.id);
+        string[]? driverTypes = null;
         while (await reader.ReadAsync())
         {
+            // SQLite exposes expression metadata only after the first read.
+            if (driverTypes is null && fixture.capability is ("expression.boolean_select" or "select.recursive_cte"))
+                driverTypes = Enumerable.Range(0, reader.FieldCount)
+                    .Select(i => reader.GetFieldType(i).FullName ?? throw new InvalidDataException("Missing driver type"))
+                    .ToArray();
             var values = new Cell[reader.FieldCount];
             for (var column=0;column<values.Length;column++)
                 values[column] = reader.IsDBNull(column) ? new("null",null)
@@ -292,7 +298,7 @@ internal static class CrossDialectReplay
                     : Normalize(reader.GetValue(column));
             rows.Add(values);
         }
-        return new(reader.FieldCount,rows);
+        return new(reader.FieldCount,rows,driverTypes);
     }
     // MySQL/SQLite transport comparison truth values as integers. Only
     // explicitly declared Boolean fixture columns may use that encoding;
