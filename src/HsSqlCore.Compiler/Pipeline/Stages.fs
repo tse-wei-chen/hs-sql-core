@@ -459,6 +459,8 @@ module internal RewriteStages =
                        && (targetTool = SqlAgentToolType.Firebird)
                        && not call.IsDistinct && call.AggregateOrderBy.IsEmpty && call.AggregateSeparator.IsNone then
                         match RewriteScalarTypeEvidence.tryFoldJson true arguments with
+                        | Some (Literal ScalarValue.Null) ->
+                            Cast(Literal ScalarValue.Null, CastType.forTarget targetTool SqlType.SqlInteger "INTEGER")
                         | Some folded -> folded
                         | None -> canonicalCall call "CORE_JSON_EXTRACT" arguments
                     else canonicalCall call "CORE_JSON_EXTRACT" arguments

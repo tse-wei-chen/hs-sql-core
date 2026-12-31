@@ -438,10 +438,17 @@ module internal RewriteSchemaValidation =
         and selectColumnsWithJoinOverride catalog inheritedCtes parent (select: Select) firstOverride joinOverride =
             let mutable ctes = inheritedCtes
             for cte in select.Ctes do
-                if cte.RecursiveScope then
-                    reject "SQL_SCHEMA_RECURSIVE_CTE_UNPROVABLE" cte.Span (
-                        "Recursive CTE schema projection is not proven by this strict metadata validator.")
-                let columns = queryColumns catalog ctes None cte.Query
+                // The anchor cannot see itself. Its output establishes the schema
+                // used to validate both arms of the recursive UNION ALL.
+                let columns =
+                    if not cte.RecursiveScope then queryColumns catalog ctes None cte.Query
+                    else
+                        match cte.Query.SetOperations with
+                        | [branch] when branch.Operator = SetOperator.UnionAll && branch.Query.SetOperations.IsEmpty ->
+                            queryColumns catalog ctes None { cte.Query with SetOperations = [] }
+                        | _ ->
+                            reject "SQL_SCHEMA_RECURSIVE_CTE_UNPROVABLE" cte.Span (
+                                "Recursive CTE schema requires one anchor and one UNION ALL member.")
                 let names =
                     match cte.ColumnAliases with
                     | [] -> requireNamedProjection cte.Span columns
@@ -450,6 +457,8 @@ module internal RewriteSchemaValidation =
                     | _ ->
                         reject "SQL_SCHEMA_SHAPE_UNPROVABLE" cte.Span "CTE projection and column-alias widths differ."
                 ctes <- Map.add (keyPart catalog.Dialect cte.Name) names ctes
+                if cte.RecursiveScope then
+                    queryColumns catalog ctes None cte.Query |> ignore
 
             let first =
                 match firstOverride with
