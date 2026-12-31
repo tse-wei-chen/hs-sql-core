@@ -1633,9 +1633,48 @@ module internal RewriteStages =
                                 | ("MIN" | "MAX"), [arg] when numeric arg -> Some(false,Some arg)
                                 | _ -> None
                             | _ -> None
-                        // DENSE_RANK gives contiguous, non-null group numbers.
-                        // A numeric RANGE over those numbers moves in peer groups,
-                        // including when the original ordering contains NULLs.
+                        // GROUPS bounds include every current peer or none.
+                        // An exclusion cannot remove a row outside the frame.
+                        let effectiveExclusion (frame: WindowFrame) =
+                            match frame.Start, defaultArg frame.End WindowFrameBound.CurrentRow with
+                            | WindowFrameBound.Following n, _ when FrameOffset.value n > 0 -> None
+                            | _, WindowFrameBound.Preceding n when FrameOffset.value n > 0 -> None
+                            | _ ->
+                                match frame.Exclusion with
+                                | Some WindowFrameExclusion.ExcludeNoOthers -> None
+                                | other -> other
+                        // When the current peer group is an endpoint, EXCLUDE GROUP
+                        // can move that endpoint by one rank even for MIN and MAX.
+                        let rankedFrame (frame: WindowFrame) =
+                            let one = FrameOffset.create 1
+                            let before = WindowFrameBound.Preceding one
+                            let after = WindowFrameBound.Following one
+                            let trim first last =
+                                { frame with Extent = WindowFrameExtent.BetweenBounds(first,last); Exclusion = None }
+                            match frame.Exclusion, frame.Start, defaultArg frame.End WindowFrameBound.CurrentRow with
+                            | Some WindowFrameExclusion.ExcludeGroup, (WindowFrameBound.Preceding n as first), WindowFrameBound.CurrentRow
+                                when FrameOffset.value n > 0 -> trim first before
+                            | Some WindowFrameExclusion.ExcludeGroup, WindowFrameBound.CurrentRow, (WindowFrameBound.Following n as last)
+                                when FrameOffset.value n > 0 -> trim after last
+                            | _ -> frame
+                        let adjustCount exclusion argument total peerCount =
+                            let one = Literal(ScalarValue.Integer 1L)
+                            let contribution =
+                                match argument with
+                                | None -> one
+                                | Some arg ->
+                                    let cases : SearchedCaseBranch list =
+                                        [{ Condition = IsNull(arg,false); Result = Literal(ScalarValue.Integer 0L) }]
+                                    SearchedCase(NonEmpty.ofList "nullable count" cases, Some one)
+                            match exclusion with
+                            | Some WindowFrameExclusion.ExcludeCurrentRow ->
+                                Binary(BinaryOperator.Subtract,total,contribution)
+                            | Some WindowFrameExclusion.ExcludeGroup ->
+                                Binary(BinaryOperator.Subtract,total,peerCount ())
+                            | Some WindowFrameExclusion.ExcludeTies ->
+                                let others = Binary(BinaryOperator.Subtract,total,peerCount ())
+                                Binary(BinaryOperator.Add,others,contribution)
+                            | _ -> total
                         let stableFilter =
                             // A SQL Server CTE can be evaluated twice. Volatile
                             // predicates would produce different partitions.
@@ -1648,6 +1687,9 @@ module internal RewriteStages =
                                          | BinaryOperator.And | BinaryOperator.Or),_,_) -> false
                                 | _ -> true
                             query.Head.Where |> Option.forall (fun p -> not (RewriteAstTraversal.exists true unsafeNode p))
+                        // DENSE_RANK gives contiguous, non-null group numbers.
+                        // A numeric RANGE over those numbers moves in peer groups,
+                        // including when the original ordering contains NULLs.
                         let rankedGroups () =
                             let items = query.Head.Projection
                             let windows = items |> List.choose (fun item ->
@@ -1661,9 +1703,10 @@ module internal RewriteStages =
                                                   && query.FetchPercent.IsNone && not query.FetchWithTies
                                                   && w.NullTreatment = WindowNullTreatment.DefaultNullTreatment
                                                   && not w.OrderBy.IsEmpty && item.Alias.IsSome ->
-                                match w.Frame, supportedAggregate value with
-                                | Some frame, Some(_,argument) when frame.Unit = WindowFrameUnit.Groups
-                                                                       && frame.HasNumericOffset && frame.Exclusion.IsNone ->
+                                match Option.map rankedFrame w.Frame, supportedAggregate value with
+                                | Some frame, Some(isCount,argument)
+                                    when frame.Unit = WindowFrameUnit.Groups && frame.HasNumericOffset
+                                         && (isCount || (effectiveExclusion frame).IsNone) ->
                                     let ordinary = items |> List.filter (fun i -> not (obj.ReferenceEquals(i,item)))
                                     let field expr =
                                         match Expr.unspan expr with
@@ -1710,13 +1753,13 @@ module internal RewriteStages =
                                             match Expr.unspan value, argument with
                                             | FunctionCall call, Some arg -> FunctionCall { call with Arguments = [remap arg] }
                                             | _ -> value
-                                        let result, sources, relation =
+                                        let total, sources, relation =
                                             if target <> SqlAgentToolType.MsSqlServer then
                                                 let spec =
                                                     { w with
                                                         PartitionBy = List.map mapped w.PartitionBy
                                                         OrderBy = [{ Expression = reference ordinal; Descending = false; NullOrdering = NullOrdering.Default }]
-                                                        Frame = Some { frame with Unit = WindowFrameUnit.Range } }
+                                                        Frame = Some { frame with Unit = WindowFrameUnit.Range; Exclusion = None } }
                                                 Windowed(aggregateAt mapped,spec), [], DerivedTable(inner,alias)
                                             else
                                                 // SQL Server has no numeric RANGE. Compare rank
@@ -1757,6 +1800,10 @@ module internal RewriteStages =
                                                                     Where = Some filter
                                                                     ProjectionItems = NonEmpty.ofList "peer aggregate" [scalar] } }
                                                 ScalarSubquery members, [cte], sourceAs alias
+                                        let peerCount () =
+                                            let partition = reference ordinal :: List.map mapped w.PartitionBy
+                                            Windowed(aggregateAt mapped, { w with PartitionBy = partition; OrderBy = []; Frame = None })
+                                        let result = adjustCount (effectiveExclusion frame) (Option.map mapped argument) total peerCount
                                         let output = items |> List.map (fun i ->
                                             if obj.ReferenceEquals(i,item) then { i with Expression = result }
                                             else { Expression = mapped i.Expression; Alias = i.Alias |> Option.orElseWith (fun () -> field i.Expression) })
@@ -1808,28 +1855,18 @@ module internal RewriteStages =
                                                 match supportedAggregate value with
                                                 | None | Some(false,_) -> None
                                                 | Some(true,argument) ->
-                                                    let one = Literal(ScalarValue.Integer 1L)
-                                                    let contribution =
-                                                        match argument with
-                                                        | None -> one
-                                                        | Some arg ->
-                                                            let cases : SearchedCaseBranch list =
-                                                                [{ Condition = IsNull(arg,false); Result = Literal(ScalarValue.Integer 0L) }]
-                                                            SearchedCase(NonEmpty.ofList "nullable count" cases, Some one)
-                                                    match frame.Exclusion with
-                                                    | Some WindowFrameExclusion.ExcludeCurrentRow ->
-                                                        Some(Binary(BinaryOperator.Subtract,total,contribution))
-                                                    | Some WindowFrameExclusion.ExcludeGroup
-                                                    | Some WindowFrameExclusion.ExcludeTies when whole || unit = WindowFrameUnit.Range ->
-                                                        // A running ROWS frame may contain only part of a peer group.
-                                                        // Subtract a full peer count only for peer-aligned frames.
-                                                        let peers =
-                                                            normalized { plain with Unit = WindowFrameUnit.Range; Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.CurrentRow,WindowFrameBound.CurrentRow) }
-                                                        let others = Binary(BinaryOperator.Subtract,total,peers)
-                                                        if frame.Exclusion = Some WindowFrameExclusion.ExcludeTies then
-                                                            Some(Binary(BinaryOperator.Add,others,contribution))
-                                                        else Some others
-                                                    | _ -> None
+                                                    let peerCount () =
+                                                        normalized { plain with Unit = WindowFrameUnit.Range; Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.CurrentRow,WindowFrameBound.CurrentRow) }
+                                                    // A single-row ROWS frame contains only this row,
+                                                    // even when other rows share its ordering key.
+                                                    let exclusion =
+                                                        if unit = WindowFrameUnit.Rows && not whole then
+                                                            match frame.Exclusion with
+                                                            | Some WindowFrameExclusion.ExcludeGroup -> Some WindowFrameExclusion.ExcludeCurrentRow
+                                                            | Some WindowFrameExclusion.ExcludeTies -> None
+                                                            | other -> other
+                                                        else frame.Exclusion
+                                                    Some(adjustCount exclusion argument total peerCount)
                                         else None
                                     match replacement with
                                     | Some expr -> proved.Add window |> ignore; { item with Expression = expr }

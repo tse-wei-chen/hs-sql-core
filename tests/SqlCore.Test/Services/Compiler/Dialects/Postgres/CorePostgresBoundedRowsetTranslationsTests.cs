@@ -126,6 +126,8 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
     [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE NO OTHERS", "ROWS")]
     [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE TIES", " + ")]
     [InlineData("RANGE BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE GROUP", " - ")]
+    [InlineData("GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW EXCLUDE TIES", " + ")]
+    [InlineData("GROUPS BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE GROUP", "DENSE_RANK")]
     public void ProvenCountPeerFrameLowers(string frame, string targetFragment)
     {
         var command = Compile($"SELECT id, COUNT(*) OVER (ORDER BY score NULLS LAST {frame}) AS result_value FROM items",
@@ -136,7 +138,6 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
     }
 
     [Theory]
-    [InlineData("GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW EXCLUDE TIES")]
     [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE CURRENT ROW")]
     [InlineData("ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE TIES")]
     [InlineData("ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE GROUP")]
@@ -157,6 +158,22 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
         Assert.Contains("IS NULL", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("GROUPS BETWEEN", command.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("RANGE BETWEEN", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.MySQL)]
+    [InlineData(SqlAgentToolType.Firebird)]
+    [InlineData(SqlAgentToolType.MsSqlServer)]
+    public void GroupExclusionTrimsExtremaAtAnEndpointOnly(SqlAgentToolType target)
+    {
+        const string prefix = "SELECT id, MIN(score) OVER (PARTITION BY grp ORDER BY score GROUPS BETWEEN ";
+        const string suffix = " EXCLUDE GROUP) AS result_value FROM items";
+        var sql = Compile(prefix + "2 PRECEDING AND 1 PRECEDING" + suffix, target).Sql;
+        Assert.Contains("DENSE_RANK", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("EXCLUDE", sql, StringComparison.OrdinalIgnoreCase);
+        var trimmed = Compile(prefix + "1 PRECEDING AND CURRENT ROW" + suffix, target).Sql;
+        Assert.DoesNotContain("EXCLUDE", trimmed, StringComparison.OrdinalIgnoreCase);
+        Assert.Throws<SqlCompilationException>(() => Compile(prefix + "1 PRECEDING AND 1 FOLLOWING" + suffix, target));
     }
 
     [Fact]
