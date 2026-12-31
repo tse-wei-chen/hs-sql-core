@@ -307,7 +307,7 @@ module internal RewriteSchemaValidation =
         | ResumeSchemaScalarProjection of IdentifierPart option
         | ResumeSchemaCaseProjection
 
-    let private createValidation () =
+    let private createValidation allowRecursiveTranslation =
         let evaluator = RewriteScopedContinuations.Evaluator<string list>()
         let rec expression catalog ctes scope span expr =
             let pending = ResizeArray<SchemaExprFrame>()
@@ -438,6 +438,9 @@ module internal RewriteSchemaValidation =
         and selectColumnsWithJoinOverride catalog inheritedCtes parent (select: Select) firstOverride joinOverride =
             let mutable ctes = inheritedCtes
             for cte in select.Ctes do
+                if cte.RecursiveScope && not allowRecursiveTranslation then
+                    reject "SQL_SCHEMA_RECURSIVE_CTE_UNPROVABLE" cte.Span (
+                        "Recursive CTE schema projection is not proven by this strict metadata validator.")
                 // The anchor cannot see itself. Its output establishes the schema
                 // used to validate both arms of the recursive UNION ALL.
                 let columns =
@@ -1051,9 +1054,11 @@ module internal RewriteSchemaValidation =
 
         document
 
-    let verify dialect snapshot (bound: BoundSql) =
+    let verify dialect target snapshot (bound: BoundSql) =
         let catalog = buildCatalog dialect snapshot
-        (createValidation ()) catalog (Bound.value bound)
+        let allowRecursiveTranslation =
+            dialect <> target && (target = SqlAgentToolType.Oracle || target = SqlAgentToolType.MsSqlServer)
+        (createValidation allowRecursiveTranslation) catalog (Bound.value bound)
         bound
 
     let private verifyProjectedNameRows dialect
@@ -1068,7 +1073,7 @@ module internal RewriteSchemaValidation =
               Tables = Map.ofList physical
               ReadRelations = Map.ofList readable
               ProvenInsertColumnOrder = true }
-        (createValidation ()) catalog (Bound.value bound)
+        (createValidation false) catalog (Bound.value bound)
         bound
 
     /// Name and Type validation stay independent. The shared projection
