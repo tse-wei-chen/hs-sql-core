@@ -1249,14 +1249,14 @@ module internal RewriteStages =
         match document.Statement, schema with
         | QueryStatement query, proof when source <> target && not (isNull proof)
                                              && (nonNull proof).Provider = source
-                                             && query.Offset.IsNone && query.SetOperations.IsEmpty
+                                             && query.SetOperations.IsEmpty
                                              && query.Head.Ctes.IsEmpty && query.Head.Joins.IsEmpty
                                              && query.Head.GroupBy.IsEmpty && query.Head.Having.IsNone
                                              && query.Head.DistinctMode = SelectDistinct.AllRows
                                              && not query.OrderBy.IsEmpty ->
             let percent = query.FetchPercent |> Option.map NonNegativePercentage.value
             let percentage = source = SqlAgentToolType.Oracle && target <> SqlAgentToolType.Oracle
-                             && not query.FetchWithTies
+                             && query.Offset.IsNone && not query.FetchWithTies
                              && (percent |> Option.exists (fun n -> n = Decimal.Truncate n && n <= 100M))
             let ties = (source = SqlAgentToolType.Oracle || source = SqlAgentToolType.Postgres)
                        && target <> SqlAgentToolType.Oracle && target <> SqlAgentToolType.Postgres
@@ -1281,13 +1281,16 @@ module internal RewriteStages =
                     let fields = items |> List.map (fun item -> direct item.Expression)
                     let orders = query.OrderBy |> List.map (fun order -> direct order.Expression)
                     let same a b = match a,b with Some a,Some b -> name a = name b | _ -> false
+                    let skip = query.Offset |> Option.map (NonNegativeRowCount.value >> int64) |> Option.defaultValue 0L
+                    // An offset can split peers. Only allow indistinguishable projected rows at that boundary.
                     if not (fields |> List.forall Option.isSome) || not (orders |> List.forall Option.isSome)
                        || not (orders |> List.forall (fun o -> fields |> List.exists (same o)))
-                       || (percentage && not (fields |> List.forall (fun f -> orders |> List.exists (same f)))) then document
+                       || ((percentage || skip > 0L) && not (fields |> List.forall (fun f -> orders |> List.exists (same f)))) then document
                     else
                         let generated value = { Value = value; WasQuoted = false; PreserveSpelling = false; Span = Span.unknown }
                         let alias = generated "_fetch_rows"
                         let rankName = generated "_fetch_rank"
+                        let rowName = generated "_fetch_position"
                         let countName = generated "_fetch_total"
                         let columns = items |> List.mapi (fun i _ -> generated ("_fetch_c" + string i))
                         let reference part = BoundColumn(Identifier.create [alias; part], LocalRowSource)
@@ -1305,18 +1308,23 @@ module internal RewriteStages =
                         let innerItems =
                             List.map2 (fun (item: SelectItem) col -> { item with Alias = Some col }) items columns
                             @ [{ Expression = rank; Alias = Some rankName }]
+                            @ (if ties && skip > 0L then [{ Expression = Windowed(FunctionCall(emptyFunction "ROW_NUMBER" []),window sourceOrders); Alias = Some rowName }] else [])
                             @ (if percentage then [{ Expression = count; Alias = Some countName }] else [])
                         let inner =
                             { query with
                                 Head = { query.Head with ProjectionItems = NonEmpty.ofList "fetch rows" innerItems }
-                                OrderBy = []; Limit = None; FetchPercent = None; FetchWithTies = false }
+                                OrderBy = []; Limit = None; Offset = None; FetchPercent = None; FetchWithTies = false }
                         let outerItems = List.map2 (fun (item: SelectItem) col ->
                             { Expression = reference col; Alias = item.Alias |> Option.orElseWith (fun () -> direct item.Expression) }) items columns
                         let outerOrder = List.map2 (fun (order: OrderBy) key ->
                             let index = fields |> List.findIndex (same key)
                             { order with Expression = reference columns.[index] }) sourceOrders orders
                         let predicate =
-                            if ties then Binary(BinaryOperator.LessThanOrEqual, reference rankName, number (int64 (NonNegativeRowCount.value query.Limit.Value)))
+                            if ties then
+                                let take = int64 (NonNegativeRowCount.value query.Limit.Value)
+                                let endRank = Binary(BinaryOperator.LessThanOrEqual,reference rankName,number (if take = 0L then 0L else skip + take))
+                                if skip = 0L then endRank
+                                else Binary(BinaryOperator.And,Binary(BinaryOperator.GreaterThan,reference rowName,number skip),endRank)
                             else
                                 let wide expr = Cast(expr, CastType.forTarget target (SqlType.SqlDecimal(Some 38, Some 0)) "DECIMAL(38,0)")
                                 let left = Binary(BinaryOperator.Multiply, wide (Binary(BinaryOperator.Subtract, reference rankName, number 1L)), number 100L)

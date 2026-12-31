@@ -125,6 +125,17 @@ public sealed class CorePostgresBoundedRowsetTranslationsTests
     }
 
     [Fact]
+    public void OffsetWithTiesSkipsRowsAndKeepsTheLastPeerGroup()
+    {
+        const string tail = " FROM items ORDER BY score DESC NULLS LAST OFFSET 1 ROWS FETCH NEXT 2 ROWS WITH TIES";
+        var sql = Compile("SELECT score" + tail, SqlAgentToolType.MsSqlServer).Sql;
+        Assert.Contains("ROW_NUMBER()", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("RANK()", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("OFFSET", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Throws<SqlCompilationException>(() => Compile("SELECT id, score" + tail, SqlAgentToolType.MsSqlServer));
+    }
+
+    [Fact]
     public void FullPartitionNthValueLowersToRankAndSingleValueWindow()
     {
         var command = Compile("SELECT id, grp, score, NTH_VALUE(score,2) OVER (PARTITION BY grp ORDER BY id, score ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS result_value FROM items ORDER BY id",
