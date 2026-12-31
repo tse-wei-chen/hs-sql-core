@@ -1616,16 +1616,23 @@ module internal RewriteStages =
                                 let nullsFirst = (source = SqlAgentToolType.Postgres || source = SqlAgentToolType.Oracle) = order.Descending
                                 { order with NullOrdering = if nullsFirst then NullOrdering.NullsFirst else NullOrdering.NullsLast }
                             else order
-                        let countStar value =
+                        // COUNT can subtract excluded rows. MIN and MAX can only
+                        // reuse a frame whose membership is unchanged.
+                        let supportedAggregate value =
                             match Expr.unspan value with
-                            | FunctionCall call when FunctionName.value call.Name = "COUNT"
-                                                     && not (FunctionName.requiresNativeIdentifierSemantics call.Name)
-                                                     && not call.IsDistinct && call.AggregateOrderBy.IsEmpty ->
-                                match call.Arguments with
-                                | [arg] -> match Expr.unspan arg with Wildcard None -> true | _ -> false
-                                | [] -> true
-                                | _ -> false
-                            | _ -> false
+                            | FunctionCall call when not (FunctionName.requiresNativeIdentifierSemantics call.Name)
+                                                     && not call.IsDistinct && call.AggregateOrderBy.IsEmpty
+                                                     && call.AggregateSeparator.IsNone ->
+                                match FunctionName.value call.Name, call.Arguments with
+                                | "COUNT", [] -> Some(true,None)
+                                | "COUNT", [arg] when numeric arg -> Some(true,Some arg)
+                                | "COUNT", [arg] ->
+                                    match Expr.unspan arg with
+                                    | Wildcard None -> Some(true,None)
+                                    | _ -> None
+                                | ("MIN" | "MAX"), [arg] when numeric arg -> Some(false,Some arg)
+                                | _ -> None
+                            | _ -> None
                         let rewrite (item: SelectItem) =
                             match Expr.unspan item.Expression with
                             | Windowed(value,window) when item.Alias.IsSome
@@ -1633,43 +1640,59 @@ module internal RewriteStages =
                                                            && not window.OrderBy.IsEmpty
                                                            && (window.PartitionBy |> List.forall numeric)
                                                            && (window.OrderBy |> List.forall (fun o -> numeric o.Expression))
-                                                           && countStar value ->
+                                                           && (supportedAggregate value).IsSome ->
                                 match window.Frame with
                                 | Some frame ->
                                     let noExclusion =
                                         frame.Exclusion.IsNone || frame.Exclusion = Some WindowFrameExclusion.ExcludeNoOthers
-                                    // Restrict to the three unambiguous peer-aligned extents.
-                                    let peerAligned =
-                                        match frame.Extent with
-                                        | WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding, WindowFrameBound.CurrentRow)
-                                        | WindowFrameExtent.BetweenBounds(WindowFrameBound.CurrentRow, WindowFrameBound.CurrentRow)
-                                        | WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding, WindowFrameBound.UnboundedFollowing) -> true
-                                        | _ -> false
                                     let normalized next =
                                         Windowed(value,{ window with Frame = Some next; OrderBy = window.OrderBy |> List.map orderFromSource })
-                                    // A zero numeric RANGE offset is exactly the
-                                    // current peer boundary, including NULL peers.
-                                    let zeroExtent =
-                                        match frame.Extent with
-                                        | WindowFrameExtent.BetweenBounds(WindowFrameBound.Preceding offset,WindowFrameBound.CurrentRow)
-                                            when FrameOffset.value offset = 0 ->
-                                            Some(WindowFrameExtent.BetweenBounds(WindowFrameBound.CurrentRow,WindowFrameBound.CurrentRow))
-                                        | WindowFrameExtent.BetweenBounds(WindowFrameBound.Preceding first,WindowFrameBound.Following last)
-                                            when FrameOffset.value first = 0 && FrameOffset.value last = 0 ->
-                                            Some(WindowFrameExtent.BetweenBounds(WindowFrameBound.CurrentRow,WindowFrameBound.CurrentRow))
-                                        | _ -> None
+                                    let boundary = function
+                                        | WindowFrameBound.Preceding offset | WindowFrameBound.Following offset
+                                            when FrameOffset.value offset = 0 -> WindowFrameBound.CurrentRow
+                                        | bound -> bound
+                                    let first = boundary frame.Start
+                                    let last = boundary (defaultArg frame.End WindowFrameBound.CurrentRow)
+                                    let aligned =
+                                        (first = WindowFrameBound.UnboundedPreceding || first = WindowFrameBound.CurrentRow)
+                                        && (last = WindowFrameBound.UnboundedFollowing || last = WindowFrameBound.CurrentRow)
+                                    let extent = WindowFrameExtent.BetweenBounds(first,last)
+                                    let whole = first = WindowFrameBound.UnboundedPreceding && last = WindowFrameBound.UnboundedFollowing
                                     let replacement =
                                         if zeroRangeSource && frame.Unit = WindowFrameUnit.Range && frame.HasNumericOffset
-                                           && window.OrderBy.Length = 1 && frame.Exclusion.IsNone && zeroExtent.IsSome then
-                                            Some(normalized { frame with Extent = zeroExtent.Value })
-                                        elif peerSource && frame.Unit = WindowFrameUnit.Groups && peerAligned && noExclusion then
-                                            Some(normalized { frame with Unit = WindowFrameUnit.Range; Exclusion = None })
-                                        elif peerSource && frame.Unit = WindowFrameUnit.Rows && frame.Exclusion = Some WindowFrameExclusion.ExcludeNoOthers
-                                             && frame.Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding,WindowFrameBound.UnboundedFollowing) then
-                                            Some(normalized { frame with Exclusion = None })
-                                        elif peerSource && frame.Unit = WindowFrameUnit.Rows && frame.Exclusion = Some WindowFrameExclusion.ExcludeCurrentRow
-                                             && frame.Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.UnboundedPreceding,WindowFrameBound.UnboundedFollowing) then
-                                            Some(Binary(BinaryOperator.Subtract,normalized { frame with Exclusion = None },Literal(ScalarValue.Integer 1L)))
+                                           && window.OrderBy.Length = 1 && frame.Exclusion.IsNone && aligned then
+                                            Some(normalized { frame with Extent = extent })
+                                        elif peerSource && aligned && (frame.Unit = WindowFrameUnit.Groups || frame.Exclusion.IsSome) then
+                                            let unit = if frame.Unit = WindowFrameUnit.Groups then WindowFrameUnit.Range else frame.Unit
+                                            let plain = { frame with Unit = unit; Extent = extent; Exclusion = None }
+                                            let total = normalized plain
+                                            if noExclusion then Some total
+                                            else
+                                                match supportedAggregate value with
+                                                | None | Some(false,_) -> None
+                                                | Some(true,argument) ->
+                                                    let one = Literal(ScalarValue.Integer 1L)
+                                                    let contribution =
+                                                        match argument with
+                                                        | None -> one
+                                                        | Some arg ->
+                                                            let cases : SearchedCaseBranch list =
+                                                                [{ Condition = IsNull(arg,false); Result = Literal(ScalarValue.Integer 0L) }]
+                                                            SearchedCase(NonEmpty.ofList "nullable count" cases, Some one)
+                                                    match frame.Exclusion with
+                                                    | Some WindowFrameExclusion.ExcludeCurrentRow ->
+                                                        Some(Binary(BinaryOperator.Subtract,total,contribution))
+                                                    | Some WindowFrameExclusion.ExcludeGroup
+                                                    | Some WindowFrameExclusion.ExcludeTies when whole || unit = WindowFrameUnit.Range ->
+                                                        // A running ROWS frame may contain only part of a peer group.
+                                                        // Subtract a full peer count only for peer-aligned frames.
+                                                        let peers =
+                                                            normalized { plain with Unit = WindowFrameUnit.Range; Extent = WindowFrameExtent.BetweenBounds(WindowFrameBound.CurrentRow,WindowFrameBound.CurrentRow) }
+                                                        let others = Binary(BinaryOperator.Subtract,total,peers)
+                                                        if frame.Exclusion = Some WindowFrameExclusion.ExcludeTies then
+                                                            Some(Binary(BinaryOperator.Add,others,contribution))
+                                                        else Some others
+                                                    | _ -> None
                                         else None
                                     match replacement with
                                     | Some expr -> proved.Add window |> ignore; { item with Expression = expr }
