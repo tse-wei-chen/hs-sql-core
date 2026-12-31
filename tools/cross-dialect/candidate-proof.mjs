@@ -251,8 +251,58 @@ const contracts = new Map([
             ],
             "sha256": "b507cbae095b94f5d60fe26223a9f980606d569dc395aa2e934166b5f7e332fa"
         }
+    ],
+    [
+        "expression.boolean_select",
+        {
+            "description": "Numeric comparison, equality and IS NULL mapped to SQL Server BIT with checked driver transports and three-valued output",
+            "fixtures": [
+                "candidate-boolean-comparison",
+                "candidate-boolean-equality",
+                "candidate-boolean-is-null"
+            ],
+            "sha256": "d35c85e4e8171da81b91f17fee2c0a4204be39fe32e8a58b0975c8586ee9459a"
+        }
+    ],
+    [
+        "select.recursive_cte",
+        {
+            "description": "Single integer UNION ALL series with unit increment, finite upper bound, and depths 1, 5 and 100; cycles impossible within this shape",
+            "fixtures": [
+                "candidate-series-1",
+                "candidate-series-5",
+                "candidate-series-100"
+            ],
+            "sha256": "f65a85b36bdcae5fd8703f8a4457582ec6b984cf68387c681e14ba9946368772"
+        }
     ]
 ]);
+
+// Independent of cross-provider equality: both sides must expose the
+// expected logical domain and produce the entire known fixture result.
+function verifyDomain(capability, id, observation) {
+    const {driverTypes, rows} = observation.result;
+    const provider = observation.target;
+    if (capability==='expression.boolean_select') {
+        const type = driverTypes?.[1];
+        const numeric = provider==='MySQL' || provider==='Sqlite';
+        if (numeric ? type!=='System.Int64' : type!=='System.Boolean') return false;
+        const expected = id==='candidate-boolean-is-null'
+            ? ['false','true','false','false','false','false']
+            : ['true',null,'true','false','false','false'];
+        return rows.length===expected.length && rows.every(([key,cell],i)=>
+            key.kind==='number' && key.value===String(i+1)
+            && cell.kind===(expected[i]===null?'null':'boolean') && cell.value===expected[i]);
+    }
+    if (capability==='select.recursive_cte') {
+        const n = Number(id.slice('candidate-series-'.length));
+        if (![1,5,100].includes(n) || rows.length!==n || driverTypes?.length!==1
+            || driverTypes[0]!==({MySQL:'System.Int64',Sqlite:'System.Int64',Postgres:'System.Int32',Firebird:'System.Int32',MsSqlServer:'System.Int32',Oracle:'System.Decimal'})[provider]) return false;
+        const values = new Set(rows.map(([v])=>v.kind==='number' ? v.value : null));
+        return Array.from({length:n},(_,index)=>String(index+1)).every(v=>values.has(v));
+    }
+    return true;
+}
 
 function provesComposition(row, cases, observations, digest) {
     const contract = contracts.get(row.id);
@@ -267,6 +317,7 @@ function provesComposition(row, cases, observations, digest) {
             if (!fixture.directions.some(d=>d.source===source && d.target===target)) return false;
             const result = observations.get(JSON.stringify([id,source,target]));
             if (!result?.native?.result || !result.compiled?.result || !result.compiled.rendered?.trim()) return false;
+            if (!verifyDomain(row.id,id,result.native) || !verifyDomain(row.id,id,result.compiled)) return false;
             const single = {...fixture,directions:[{source,target}]};
             const checked = compare([single],[result.native,result.compiled]);
             if (checked.results.length!==1 || checked.results[0].status!=='Equivalent') return false;
