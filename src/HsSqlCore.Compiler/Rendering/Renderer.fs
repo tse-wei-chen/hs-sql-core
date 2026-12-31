@@ -1226,6 +1226,25 @@ module internal RewriteRenderer =
             | _ -> original + "(" + render data + ", " + render path + ")"
         | _ -> original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
 
+    and private renderIsoFormat (ctx: RenderContext) (call: FunctionCall) =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let field name width =
+            let operand = renderExpr ctx call.Arguments[0]
+            "LPAD(CAST(EXTRACT(" + name + " FROM CAST(" + operand + " AS DATE)) AS VARCHAR(4)), " + width + ", '0')"
+        "(" + field "YEAR" "4" + " || '-' || " + field "MONTH" "2" + " || '-' || " + field "DAY" "2" + ")"
+
+    and private renderIntegerJson (ctx: RenderContext) (call: FunctionCall) =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let tool = providerTool ctx.Provider
+        // Oracle requires a literal SQL/JSON path. The proof accepts only
+        // ASCII identifiers and one optional non-negative array index.
+        let path = (RewriteScalarTypeEvidence.integerJsonPath tool call.Arguments).Value
+        let input = renderExpr ctx call.Arguments[0]
+        match ctx.Provider with
+        | Oracle -> "JSON_VALUE(" + input + ", '" + path + "' RETURNING NUMBER ERROR ON ERROR NULL ON EMPTY)"
+        | SqlServer -> "CONVERT(int, JSON_VALUE(" + input + ", '" + path + "'))"
+        | _ -> invalidOp "Unsupported scalar JSON target."
+
     and private renderFunction (ctx: RenderContext) (call: FunctionCall) =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
         let invalidOp message = invalidDocument ctx message
@@ -1316,10 +1335,7 @@ module internal RewriteRenderer =
             renderExpr ctx (Extract(ExtractField.create part, call.Arguments[1]))
 
         | "CORE_DATE_FORMAT" when RewriteScalarTypeEvidence.isoFormat tool call.Arguments ->
-            let field name width =
-                let operand = renderExpr ctx call.Arguments[0]
-                "LPAD(CAST(EXTRACT(" + name + " FROM CAST(" + operand + " AS DATE)) AS VARCHAR(4)), " + width + ", '0')"
-            "(" + field "YEAR" "4" + " || '-' || " + field "MONTH" "2" + " || '-' || " + field "DAY" "2" + ")"
+            renderIsoFormat ctx call
         | "CORE_DATE_FORMAT" ->
             requireCount 2
             match SqlTemporalFormatCapabilityRules.TargetValidationError("CORE_DATE_FORMAT", tool) with
@@ -1397,14 +1413,7 @@ module internal RewriteRenderer =
             | Firebird -> "POSITION(" + needle + ", " + haystack + ")"
 
         | "CORE_JSON_EXTRACT" when (RewriteScalarTypeEvidence.integerJsonPath tool call.Arguments).IsSome ->
-            // Oracle requires a literal SQL/JSON path. The proof accepts only
-            // ASCII identifiers and one optional non-negative array index.
-            let path = (RewriteScalarTypeEvidence.integerJsonPath tool call.Arguments).Value
-            let input = renderExpr ctx call.Arguments[0]
-            match ctx.Provider with
-            | Oracle -> "JSON_VALUE(" + input + ", '" + path + "' RETURNING NUMBER ERROR ON ERROR NULL ON EMPTY)"
-            | SqlServer -> "CONVERT(int, JSON_VALUE(" + input + ", '" + path + "'))"
-            | _ -> fail "Unsupported scalar JSON target."
+            renderIntegerJson ctx call
         | "CORE_JSON_EXTRACT"
         | "CORE_MYSQL_JSON_TEXT"
         | "CORE_JSON_SET" as canonical ->
