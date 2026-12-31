@@ -455,11 +455,23 @@ module internal RewriteStages =
                     if arguments.Length <> 2 then compilationError "JSON_EXTRACT requires exactly 2 arguments."
                     if sourceTool <> SqlAgentToolType.Sqlite && (RewriteScalarTypeEvidence.integerJsonPath targetTool arguments).IsSome then
                         compilationError "JSON result-domain conversion requires a SQLite scalar source."
-                    canonicalCall call "CORE_JSON_EXTRACT" arguments
+                    if sourceTool = SqlAgentToolType.Sqlite
+                       && (targetTool = SqlAgentToolType.Firebird)
+                       && not call.IsDistinct && call.AggregateOrderBy.IsEmpty && call.AggregateSeparator.IsNone then
+                        match RewriteScalarTypeEvidence.tryFoldJson true arguments with
+                        | Some folded -> folded
+                        | None -> canonicalCall call "CORE_JSON_EXTRACT" arguments
+                    else canonicalCall call "CORE_JSON_EXTRACT" arguments
 
                 | SqlSourceFunctionCanonicalizationKind.JsonSet ->
                     if arguments.Length <> 3 then compilationError "JSON_SET requires exactly 3 arguments."
-                    canonicalCall call "CORE_JSON_SET" arguments
+                    if sourceTool = SqlAgentToolType.Sqlite
+                       && (targetTool = SqlAgentToolType.Firebird || targetTool = SqlAgentToolType.Oracle)
+                       && not call.IsDistinct && call.AggregateOrderBy.IsEmpty && call.AggregateSeparator.IsNone then
+                        match RewriteScalarTypeEvidence.tryFoldJson false arguments with
+                        | Some folded -> folded
+                        | None -> canonicalCall call "CORE_JSON_SET" arguments
+                    else canonicalCall call "CORE_JSON_SET" arguments
 
                 | SqlSourceFunctionCanonicalizationKind.RegexMatch ->
                     if arguments.Length <> 2 then
@@ -617,10 +629,10 @@ module internal RewriteStages =
                             FunctionName.create sourceName
                     FunctionCall { call with Name = renderedName; Arguments = arguments }
 
-    and private normalizeCteAliases (cte: Cte) =
+    and private normalizeCteAliases target (cte: Cte) =
         // The Query has already been normalized by the mixed post-order
         // mapper, so aliases are lowered after the CTE body completes.
-        if cte.ColumnAliases.IsEmpty then cte
+        if cte.ColumnAliases.IsEmpty || (cte.RecursiveScope && TargetRuntime.provider target = SqlAgentToolType.Oracle) then cte
         else
             let projection = cte.Query.Head.Projection
             if projection |> List.exists (fun item ->
@@ -734,7 +746,7 @@ module internal RewriteStages =
                     (fun _ -> RewriteStackSafety.compile SqlDiagnosticStage.SemanticValidation)
                     (normalizeScalarNode sourceDialect target)
                     (fun _ -> RewriteStackSafety.compile SqlDiagnosticStage.SemanticValidation)
-                    normalizeCteAliases
+                    (normalizeCteAliases target)
                     (normalizeJoin sourceDialect target)
                     query
 
@@ -743,7 +755,7 @@ module internal RewriteStages =
             (fun _ -> RewriteStackSafety.compile SqlDiagnosticStage.SemanticValidation)
             (normalizeScalarNode sourceDialect target)
             (fun _ -> RewriteStackSafety.compile SqlDiagnosticStage.SemanticValidation)
-            normalizeCteAliases
+            (normalizeCteAliases target)
             (normalizeJoin sourceDialect target)
             source
 

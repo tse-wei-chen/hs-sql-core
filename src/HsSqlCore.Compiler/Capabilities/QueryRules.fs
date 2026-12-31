@@ -174,7 +174,17 @@ module internal SqlRecursiveCteCapabilityRules =
     let TargetValidationError(
         provider: SqlAgentToolType,
         targetProfile: SqlProviderCapabilityProfile | null) : string | null =
-        validationError provider targetProfile "target"
+        match provider with
+        | SqlAgentToolType.Oracle | SqlAgentToolType.MsSqlServer ->
+            let minimum = if provider = SqlAgentToolType.Oracle then Version(11,2) else Version(9,0)
+            match targetProfile with
+            | null -> "select.recursive_cte requires a target version."
+            | profile ->
+                match profile.ServerVersion with
+                | null -> "select.recursive_cte requires a target version."
+                | version when version.CompareTo(minimum) >= 0 -> null
+                | _ -> "select.recursive_cte requires target version " + minimum.ToString() + " or later."
+        | _ -> validationError provider targetProfile "target"
 
 module internal SqlNaturalJoinCapabilityRules =
     let SupportsNative(provider: SqlAgentToolType) =

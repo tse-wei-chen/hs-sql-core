@@ -1588,14 +1588,15 @@ module internal RewriteRenderer =
         if List.isEmpty ctes then doc ctx ""
         else
             let recursiveScope = ctes |> List.exists (fun cte -> cte.RecursiveScope)
-            if recursiveScope then
+            let emitRecursive = recursiveScope && ctx.Provider <> Oracle && ctx.Provider <> SqlServer
+            if emitRecursive then
                 let provider = providerTool ctx.Provider
                 if not (SqlRecursiveCteCapabilityRules.SupportsWithRecursiveSyntax(provider)) then
                     raise (SqlCompilationException(String.Concat(
                         "SQL capability 'select.recursive_cte' is not supported by target provider ",
                         string provider, "; this provider does not use the modeled WITH RECURSIVE syntax contract.")))
             let result = RenderBuffer(ctx, "WITH ")
-            if recursiveScope then result.Append("RECURSIVE ") |> ignore
+            if emitRecursive then result.Append("RECURSIVE ") |> ignore
 
             // CTE output names are part of its schema, not optional cosmetic
             // aliases. Dropping them silently changes column identity for

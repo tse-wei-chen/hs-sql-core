@@ -134,6 +134,16 @@ internal static class CrossDialectReplay
     private static SqlProviderCapabilityProfile? FixtureProfile(string provider, Case fixture)
     {
         var dialect = Enum.Parse<SqlAgentToolType>(provider);
+        if (fixture.capability == "select.recursive_cte")
+            return provider switch
+            {
+                "Firebird" => new(dialect, new Version(4, 0)),
+                "MySQL" => new(dialect, new Version(8, 0, 31)),
+                "Sqlite" => new(dialect, new Version(3, 39)),
+                "Oracle" => new(dialect, new Version(26, 0)),
+                "MsSqlServer" => new(dialect, new Version(9, 0)),
+                _ => null
+            };
         if (fixture.capability is "select.apply_join" or "select.lateral_derived")
             return provider switch
             {

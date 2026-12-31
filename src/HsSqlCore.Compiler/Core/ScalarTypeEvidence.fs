@@ -97,13 +97,12 @@ module internal RewriteScalarTypeEvidence =
     // SQLite returns an SQL integer or SQL NULL for this closed JSON
     // domain. Reject duplicate keys, escaped names and non-integer tokens.
     // The target evaluates the path itself, including missing positions.
-    let integerJsonPath provider args =
+    let private literalIntegerPath args =
         let simple pattern text =
             System.Text.RegularExpressions.Regex.IsMatch((text:string), pattern, System.Text.RegularExpressions.RegexOptions.CultureInvariant)
         match args |> List.map Expr.unspan with
         | [Literal(ScalarValue.Text json); Literal(ScalarValue.Text path)]
-            when (provider = HsSqlCore.Compiler.Enums.SqlAgentToolType.Oracle || provider = HsSqlCore.Compiler.Enums.SqlAgentToolType.MsSqlServer)
-                 && json.Length <= 2000 && path.Length <= 64 && not (json.Contains('\\')) ->
+            when json.Length <= 2000 && path.Length <= 64 && not (json.Contains('\\')) ->
             try
                 use parsed = System.Text.Json.JsonDocument.Parse(json)
                 let root = parsed.RootElement
@@ -121,6 +120,47 @@ module internal RewriteScalarTypeEvidence =
                                  && (entry.Value.EnumerateArray() |> Seq.forall valid)))) then Some path
                 else None
             with :? System.Text.Json.JsonException -> None
+        | _ -> None
+
+    let integerJsonPath provider args =
+        if provider = HsSqlCore.Compiler.Enums.SqlAgentToolType.Oracle
+           || provider = HsSqlCore.Compiler.Enums.SqlAgentToolType.MsSqlServer then literalIntegerPath args
+        else None
+
+    // Fold only closed SQLite expressions. Keep dynamic paths and documents
+    // on the normal capability validation path.
+    let tryFoldJson extract args =
+        match args |> List.map Expr.unspan with
+        | [Literal(ScalarValue.Text json); Literal(ScalarValue.Text path)]
+            when extract && (literalIntegerPath args).IsSome ->
+            use parsed = System.Text.Json.JsonDocument.Parse(json)
+            let parts = path.Substring(2).Split([| '[' |])
+            let value =
+                match parsed.RootElement.TryGetProperty(parts[0]) with
+                | false, _ -> None
+                | true, item when parts.Length = 1 -> Some item
+                | true, array ->
+                    let index = Int32.Parse(parts[1].TrimEnd([| ']' |]), Globalization.CultureInfo.InvariantCulture)
+                    if index < array.GetArrayLength() then Some(array[index]) else None
+            match value with
+            | Some item when item.ValueKind = System.Text.Json.JsonValueKind.Number ->
+                Some(Literal(ScalarValue.Integer(item.GetInt64())))
+            | _ -> Some(Literal ScalarValue.Null)
+        | [Literal(ScalarValue.Text json) as document; Literal(ScalarValue.Text path) as key; Literal(ScalarValue.Integer n)]
+            when not extract && not (path.Contains('[')) && (literalIntegerPath [document; key]).IsSome ->
+            use parsed = System.Text.Json.JsonDocument.Parse(json)
+            let name = path.Substring(2)
+            let replacement = n.ToString(Globalization.CultureInfo.InvariantCulture)
+            let fields = ResizeArray<string>()
+            let mutable found = false
+            for field in parsed.RootElement.EnumerateObject() do
+                let matches = field.Name = name
+                found <- found || matches
+                let raw = if matches then replacement else field.Value.GetRawText()
+                fields.Add("\"" + field.Name + "\":" + raw)
+            if not found then fields.Add("\"" + name + "\":" + replacement)
+            let result = "{" + String.Join(",", fields) + "}"
+            if result.Length <= 2000 then Some(Literal(ScalarValue.Text result)) else None
         | _ -> None
 
     let provesDateOnly (arguments: Expr list) =

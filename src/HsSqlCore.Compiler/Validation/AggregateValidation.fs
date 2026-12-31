@@ -184,6 +184,60 @@ module internal AggregateValidation =
                      + "+; declared version is " + string declared + ".")
             | _ -> None
 
+    // A monotonically increasing integer series terminates within SQL Server's
+    // default 100 iterations and cannot revisit an Oracle cycle key.
+    let private boundedSeries target (select: Select) =
+        let plain (q: Query) =
+            q.OrderBy.IsEmpty && q.Limit.IsNone && q.Offset.IsNone && q.FetchPercent.IsNone
+            && not q.FetchWithTies && q.Head.Ctes.IsEmpty && q.Head.Joins.IsEmpty
+            && q.Head.GroupBy.IsEmpty && q.Head.Having.IsNone && q.Head.DistinctMode = SelectDistinct.AllRows
+        let column name expr =
+            match Expr.unspan expr with
+            | Column id | BoundColumn(id, LocalRowSource) ->
+                match Identifier.parts id with
+                | [part] -> part.Value = name
+                | _ -> false
+            | _ -> false
+        match select.Ctes with
+        | [cte] when (target = SqlAgentToolType.Oracle || target = SqlAgentToolType.MsSqlServer)
+                     && plain cte.Query ->
+            let anchor = cte.Query.Head
+            match cte.Query.SetOperations, anchor.Projection, anchor.From, anchor.Where with
+            | [branch], [seed], fromTable, filter when branch.Operator = SetOperator.UnionAll
+                                               && plain branch.Query && branch.Query.SetOperations.IsEmpty ->
+                let safeAnchor =
+                    match fromTable, filter with
+                    | None, None -> true
+                    | Some(NamedTable(_, _)), Some condition ->
+                        match Expr.unspan condition with
+                        | Binary(BinaryOperator.Equal, key, literal) ->
+                            match Expr.unspan key, Expr.unspan literal with
+                            | BoundColumn(_, LocalRowSource), Literal(ScalarValue.Integer _)
+                            | Column _, Literal(ScalarValue.Integer _) -> true
+                            | _ -> false
+                        | _ -> false
+                    | _ -> false
+                let step = branch.Query.Head
+                let alias =
+                    match cte.ColumnAliases with
+                    | [name] -> Some name
+                    | [] -> seed.Alias
+                    | _ -> None
+                match alias, step.From, step.Projection, step.Where with
+                | Some name, Some(CteTable(table, None)), [item], Some predicate
+                    when safeAnchor && (Identifier.parts table |> List.last).Value = cte.Name.Value ->
+                    match Expr.unspan seed.Expression, Expr.unspan item.Expression, Expr.unspan predicate with
+                    | Literal(ScalarValue.Integer start), Binary(BinaryOperator.Add, value, delta),
+                      Binary(BinaryOperator.LessThan, test, limit) when column name.Value value && column name.Value test ->
+                        match Expr.unspan delta, Expr.unspan limit with
+                        | Literal(ScalarValue.Integer 1L), Literal(ScalarValue.Integer stop) ->
+                            start >= 0L && start <= 2147483547L && stop >= start && stop - start < 100L
+                        | _ -> false
+                    | _ -> false
+                | _ -> false
+            | _ -> false
+        | _ -> false
+
     let private validateAggregateWalk allowRootFetchLowering (provedPeerFrames: HashSet<WindowSpec>) enforceSource source sourceProfile target targetProfile root =
         let pending = ResizeArray<AggregateFrame>()
         let inline push frame = pending.Add frame
@@ -435,7 +489,7 @@ module internal AggregateValidation =
                         match SqlRecursiveCteCapabilityRules.SourceValidationError(source, sourceProfile) with
                         | null -> ()
                         | message -> raise (SqlCompilationException(message))
-                    if source <> target then
+                    if source <> target && not (boundedSeries target select) then
                         raise (SqlCompilationException(
                             "SQL capability 'select.recursive_cte' is currently native-only; cross-provider recursive evaluation semantics are not proven. Source provider "
                             + string source + ", target provider " + string target + "."))
