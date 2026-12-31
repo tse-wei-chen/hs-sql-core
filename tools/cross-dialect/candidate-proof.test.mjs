@@ -92,3 +92,26 @@ test('bounded full join requires the entire reviewed matrix and matching execute
     results[0].compiled.outcome='CompileRejected';
     assert.equal(status(cases,results),'Failed');
 });
+
+test('equal recursive results still require driver types and every step exactly once',()=>{
+    const results=cases.filter(c=>c.capability==='select.recursive_cte').flatMap(f=>
+        f.directions.filter(d=>d.target==='MsSqlServer').map(({source,target})=>{
+            const length=Number(f.id.split('-').at(-1));
+            const rows=Array.from({length},(_,i)=>[{kind:'number',value:String(i+1)}]);
+            const common={source,id:f.id,input:f.byProvider[source],version:'test',outcome:'Executed'};
+            const type=['Sqlite','MySQL'].includes(source)?'System.Int64':'System.Int32';
+            return {source,target,id:f.id,capability:f.capability,status:'Equivalent',
+                native:{...common,kind:'native',target:source,result:{columns:1,rows,driverTypes:[type]}},
+                compiled:{...common,kind:'compiled',target,rendered:'test',result:{columns:1,rows,driverTypes:['System.Int32']}}};
+        }));
+    const status=()=>candidateProof(queue,cases,{results}).records.find(r=>
+        r.id==='select.recursive_cte' && r.target==='MsSqlServer').status;
+    assert.equal(status(),'Equivalent');
+    const row=results.find(r=>r.id==='candidate-series-5');
+    row.compiled.result.driverTypes=['System.String'];
+    assert.equal(status(),'IncompleteScope');
+    row.compiled.result.driverTypes=['System.Int32'];
+    // Both synthetic sides share the same rows. Equality alone would pass.
+    row.native.result.rows[4][0].value='4';
+    assert.equal(status(),'IncompleteScope');
+});
