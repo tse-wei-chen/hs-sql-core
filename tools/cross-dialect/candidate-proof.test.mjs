@@ -69,3 +69,26 @@ test('new JSON and temporal cases cover the reviewed sources without claiming fu
         assert(row.fixtures.some(f=>f.partialCandidateScope));
     }
 });
+
+test('bounded full join requires the entire reviewed matrix and matching executed rows',()=>{
+    const fixtures=cases.filter(c=>c.capability==='join.full');
+    // Synthetic observations exercise proof logic only, never the live report.
+    const results=fixtures.flatMap(f=>f.directions.map(({source,target})=>{
+        const common={source,id:f.id,input:f.byProvider[source],version:'test',outcome:'Executed',
+            result:{columns:1,rows:[[{kind:'number',value:'1'}]]}};
+        return {source,target,id:f.id,capability:f.capability,status:'Equivalent',
+            native:{...common,kind:'native',target:source},
+            compiled:{...structuredClone(common),kind:'compiled',target,rendered:'test'}};
+    }));
+    const status=(inputs,rows)=>candidateProof(queue,inputs,{results:rows}).records.find(r=>r.id==='join.full').status;
+    assert.equal(status(cases,results),'Equivalent');
+    assert.equal(status(cases,results.slice(1)),'NotRun');
+    assert.equal(status(cases.filter(c=>c.id!==fixtures[0].id),results),'IncompleteScope');
+    const changed=structuredClone(cases);
+    changed.find(c=>c.id===fixtures[0].id).partialCandidateScope=false;
+    assert.equal(status(changed,results),'IncompleteScope');
+    results[0].compiled.result.rows[0][0].value='2';
+    assert.equal(status(cases,results),'IncompleteScope');
+    results[0].compiled.outcome='CompileRejected';
+    assert.equal(status(cases,results),'Failed');
+});
