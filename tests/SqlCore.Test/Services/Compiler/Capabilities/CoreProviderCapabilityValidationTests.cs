@@ -133,6 +133,8 @@ public class CoreProviderCapabilityValidationTests
             "TIMESTAMP '2024-01-31 12:34:56' + INTERVAL '1 month'",
             "TIMESTAMP '2024-02-29 12:34:56' - INTERVAL '1 year'",
             "INTERVAL '-1 month' + TIMESTAMP '2024-03-31 12:34:56'",
+            "TIMESTAMP '2024-03-10 01:45:00' + INTERVAL '0.5 hours'",
+            "TIMESTAMP '2024-03-01 00:00:00' - INTERVAL '0.05 minutes'",
             "INTERVAL '2 seconds' + TIMESTAMP '2024-02-29 23:59:59'" })
         {
             var command = Compile($"SELECT {expression} FROM events", SqlAgentToolType.Postgres, target);
@@ -147,6 +149,9 @@ public class CoreProviderCapabilityValidationTests
     [InlineData("TIMESTAMP '2024-02-29 23:59:59.999' + INTERVAL '1 second'")]
     [InlineData("TIMESTAMP WITH TIME ZONE '2024-02-29 23:59:59+00:00' + INTERVAL '1 day'")]
     [InlineData("TIMESTAMP '9999-12-31 23:59:59' + INTERVAL '1 day'")]
+    [InlineData("TIMESTAMP '2024-03-01 00:00:00' + INTERVAL '0.001 minutes'")]
+    [InlineData("TIMESTAMP '2024-01-31 00:00:00' + INTERVAL '1.5 months'")]
+    [InlineData("TIMESTAMP '2024-01-31 00:00:00' + INTERVAL '0.999999 seconds'")]
     [InlineData("INTERVAL '1 second'")]
     public void Compile_PostgresIntervalOutsideFixedLocalContract_RemainsRejected(string expression)
     {
