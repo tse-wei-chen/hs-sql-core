@@ -186,13 +186,9 @@ module internal RewriteStages =
                         | _ -> None
                     digits format |> Option.map (fun mask -> text (stamp.ToString(mask, Globalization.CultureInfo.InvariantCulture)))
                 | _ -> None
-            | SqlAgentToolType.MsSqlServer, "FORMAT", [Cast(input, kind); Literal(ScalarValue.Text "yyyy-MM-dd"); Literal(ScalarValue.Text "en-US")]
-                when target = SqlAgentToolType.Firebird && RewriteCastTypes.renderTarget target kind = "DATE" ->
-                match Expr.unspan input with
-                | Literal(ScalarValue.Text raw) ->
-                    RewriteScalarTypeEvidence.tryCivilStamp "yyyyMMdd" raw
-                    |> Option.map (fun date -> iso (Literal(ScalarValue.Date(DateOnly.FromDateTime date))))
-                | _ -> None
+            | SqlAgentToolType.MsSqlServer, "FORMAT", [Literal(ScalarValue.Date date); Literal(ScalarValue.Text "yyyy-MM-dd"); Literal(ScalarValue.Text "en-US")]
+                when target = SqlAgentToolType.Firebird && date.Year >= 1753 ->
+                Some(iso (Literal(ScalarValue.Date date)))
             | SqlAgentToolType.MsSqlServer, "DATEPART", [unitExpr; Literal(ScalarValue.Text raw)] when target = SqlAgentToolType.Oracle ->
                 match (keywordValue "DATEPART field" unitExpr).ToUpperInvariant(), RewriteScalarTypeEvidence.tryCivilStamp "yyyy-MM-dd'T'HH:mm:ss" raw with
                 | (("HOUR" | "MINUTE" | "SECOND") as unitName), Some stamp ->

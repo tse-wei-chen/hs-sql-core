@@ -922,6 +922,19 @@ public sealed class CoreNativeInventoryFixtureTests
                 Assert.Throws<SqlCompilationException>(() =>
                     Compile("STR_TO_DATE('15/01/2024', '%d/%m/%Y')", provider, target));
             }
+            else if (provider == SqlAgentToolType.Sqlite && name == "STRFTIME" && target == SqlAgentToolType.Firebird)
+            {
+                Assert.Contains("EXTRACT(YEAR", Compile(expression, provider, target).Sql, StringComparison.OrdinalIgnoreCase);
+                Assert.Throws<SqlCompilationException>(() => Compile("STRFTIME('%Y-%m-%d', 'now')", provider, target));
+            }
+            else if (provider == SqlAgentToolType.MsSqlServer && name == "JSON_MODIFY"
+                && target is SqlAgentToolType.Oracle or SqlAgentToolType.Firebird)
+            {
+                var command = Compile(expression, provider, target);
+                Assert.DoesNotContain("JSON_MODIFY", command.Sql, StringComparison.OrdinalIgnoreCase);
+                Assert.Equal(1, command.Parameters.Length);
+                Assert.Throws<SqlCompilationException>(() => Compile("JSON_MODIFY('{}', '$.a[0]', 2)", provider, target));
+            }
             else Assert.Throws<SqlCompilationException>(() => Compile(expression, provider, target));
         }
     }

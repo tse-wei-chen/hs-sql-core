@@ -1293,6 +1293,14 @@ module internal RewriteParser =
         if not (acceptSymbol ')' cursor) then
             if acceptOperator "*" cursor then
                 arguments.Add(Wildcard None)
+            elif cursor.Dialect = SourceDialect.SqlServer
+                 && not (FunctionName.requiresNativeIdentifierSemantics modeledName)
+                 && String.Equals(FunctionName.value modeledName, "DATEPART", StringComparison.OrdinalIgnoreCase)
+                 && (isKeyword "HOUR" cursor.Current || isKeyword "MINUTE" cursor.Current || isKeyword "SECOND" cursor.Current) then
+                // DATEPART units are syntax, not references to schema columns.
+                let field = if isKeyword "HOUR" cursor.Current then "HOUR" elif isKeyword "MINUTE" cursor.Current then "MINUTE" else "SECOND"
+                cursor.Take() |> ignore
+                arguments.Add(Literal(ScalarValue.Text field))
             else
                 arguments.Add(parseExpression cursor)
 
