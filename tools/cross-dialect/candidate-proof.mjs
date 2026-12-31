@@ -3,7 +3,116 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { fixtureDirections } from './compare.mjs';
+import { compare, fixtureDirections } from './compare.mjs';
+
+// A single partial fixture never establishes a contract. Pin the reviewed
+// compositions (including SQL, comparison domains, ordering and directions).
+// Changes require review; unknown compositions remain incomplete.
+const contracts = new Map([
+    [
+        "join.full",
+        {
+            "description": "Numeric equality, duplicate multiplicity and unmatched rows on both sides including NULL keys",
+            "fixtures": [
+                "candidate-full-join-null-duplicate",
+                "candidate-full-join-partition",
+                "candidate-full-join-unmatched"
+            ],
+            "sha256": "0901a48f7e4eff676dd39e979ef802265a8cd8ff602738951dfe0f9692a64018"
+        }
+    ],
+    [
+        "set.except_all",
+        {
+            "description": "Numeric bag subtraction with NULLs, unequal counts, multiple columns, empty and disjoint inputs",
+            "fixtures": [
+                "candidate-except-all-duplicates-null",
+                "candidate-except-all-right-more",
+                "candidate-except-all-identical",
+                "candidate-except-all-disjoint",
+                "candidate-except-all-multi-column",
+                "candidate-except-all-empty-right",
+                "candidate-except-all-empty-left"
+            ],
+            "sha256": "5191c1484ae52f886dade6dfd89629aaafb52a199cac691dbf5292219b956a5e"
+        }
+    ],
+    [
+        "set.intersect_all",
+        {
+            "description": "Numeric bag intersection with NULLs, unequal counts, multiple columns, empty and disjoint inputs",
+            "fixtures": [
+                "candidate-intersect-all-duplicates-null",
+                "candidate-intersect-all-right-more",
+                "candidate-intersect-all-identical",
+                "candidate-intersect-all-disjoint",
+                "candidate-intersect-all-multi-column",
+                "candidate-intersect-all-empty-right",
+                "candidate-intersect-all-empty-left"
+            ],
+            "sha256": "5b4f3951b1b28a01efd7511854f9fcf422291dde40d15895ed03ef1e601e3f71"
+        }
+    ],
+    [
+        "select.distinct_on",
+        {
+            "description": "Ordered numeric partitions with visible id tie-break, composite and nullable keys and explicit/default NULL placement",
+            "fixtures": [
+                "candidate-distinct-on-null-default-desc",
+                "candidate-distinct-on-null-explicit-last",
+                "candidate-distinct-on-nullable-key",
+                "candidate-distinct-on-composite-key",
+                "candidate-distinct-on-empty"
+            ],
+            "sha256": "83c8800cb2a76606c97b1f2706b4b4fd4e9474c5012c65bcc051670e50cd14b3"
+        }
+    ],
+    [
+        "select.fetch_with_ties",
+        {
+            "description": "Numeric ordered peers with offset, empty input, boundary expansion and provider-specific zero fetch",
+            "fixtures": [
+                "candidate-fetch-ties-duplicates",
+                "candidate-fetch-ties-zero",
+                "candidate-fetch-ties-empty",
+                "candidate-fetch-ties-all",
+                "candidate-offset-ties-0",
+                "candidate-offset-ties-1",
+                "candidate-offset-ties-2",
+                "candidate-offset-ties-3",
+                "candidate-offset-ties-4",
+                "candidate-offset-ties-5",
+                "candidate-offset-ties-6",
+                "candidate-offset-zero-2",
+                "candidate-offset-zero-3",
+                "candidate-offset-zero-4",
+                "candidate-offset-zero-6"
+            ],
+            "sha256": "34c64daff251ae8490f87a6376399f5e204871d23dbb212a269ff79dc679a52c"
+        }
+    ]
+]);
+
+function provesComposition(row, cases, observations, digest) {
+    const contract = contracts.get(row.id);
+    if (!contract) return false;
+    const fixtures = cases.filter(c=>c.capability===row.id);
+    if (digest(fixtures)!==contract.sha256) return false;
+    for (const id of contract.fixtures) {
+        const fixture = fixtures.find(f=>f.id===id);
+        if (!fixture) return false;
+        for (const source of row.candidateSources) {
+            const target = row.target;
+            if (!fixture.directions.some(d=>d.source===source && d.target===target)) return false;
+            const result = observations.get(JSON.stringify([id,source,target]));
+            if (!result?.native?.result || !result.compiled?.result || !result.compiled.rendered?.trim()) return false;
+            const single = {...fixture,directions:[{source,target}]};
+            const checked = compare([single],[result.native,result.compiled]);
+            if (checked.results.length!==1 || checked.results[0].status!=='Equivalent') return false;
+        }
+    }
+    return true;
+}
 
 // Use the immutable PR #91 queue, not the changing current matrix: removing
 // a rejection must never shrink the 82-item proof denominator.
@@ -44,8 +153,9 @@ export function candidateProof(queue, cases, report) {
             row.fixtures.some(f=>f.status==='NotRun')?'NotRun':
             row.fixtures.some(f=>f.status!=='Equivalent')?'Failed':
             missingSources.length?'MissingSource':
-            row.fixtures.some(f=>f.partialCandidateScope)?'IncompleteScope':'Equivalent';
-        return {...row,missingSources,status};
+            (contracts.has(row.id) || row.fixtures.some(f=>f.partialCandidateScope))
+                && !provesComposition(row,cases,observations,digest)?'IncompleteScope':'Equivalent';
+        return {...row,missingSources,status,reviewedScope:contracts.get(row.id)?.description};
     });
     const passed=records.filter(r=>r.status==='Equivalent').length;
     return {total:82,passed,remaining:82-passed,records};
