@@ -130,6 +130,9 @@ jobs:
           path: artifacts/cross-dialect/downloaded
       - name: Compare independent native and translated values for all directions
         run: node tools/cross-dialect/compare.mjs
+      - name: Require all 82 reviewed candidate records to have real equivalent execution
+        if: always()
+        run: node tools/cross-dialect/candidate-proof.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

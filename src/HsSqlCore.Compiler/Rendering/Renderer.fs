@@ -698,10 +698,15 @@ module internal RewriteRenderer =
                     let part =
                         ExtractField.value field
                         |> fun value -> value.Trim().ToUpperInvariant()
-                    match SqlDatePartCapabilityRules.TargetValidationError(
-                              part, providerTool ctx.Provider) with
-                    | null -> ()
-                    | message -> raise (SqlCompilationException(message))
+                    let oracleClock =
+                        match ctx.Provider, part, Expr.unspan value with
+                        | Oracle, ("HOUR" | "MINUTE" | "SECOND"), Literal(ScalarValue.LocalDateTime stamp) ->
+                            stamp.Year >= 1753 && stamp.Ticks % TimeSpan.TicksPerSecond = 0L
+                        | _ -> false
+                    if not oracleClock then
+                        match SqlDatePartCapabilityRules.TargetValidationError(part, providerTool ctx.Provider) with
+                        | null -> ()
+                        | message -> raise (SqlCompilationException(message))
                     match ctx.Provider with
                     | SqlServer when part = "ISODOW" ->
                         // Monday anchor and normalized remainder also cover dates before 1900.
@@ -748,6 +753,8 @@ module internal RewriteRenderer =
                         // Preserve Firebird's zero-based indexing and SMALLINT
                         // result when targeting PostgreSQL's one-based DOY.
                         wrap "CAST((EXTRACT(DOY FROM " ") - 1) AS SMALLINT)" value
+                    | Oracle when oracleClock ->
+                        wrap ("EXTRACT(" + part + " FROM CAST(") " AS TIMESTAMP))" value
                     | Oracle when part = "QUARTER" ->
                         wrap "CEIL(EXTRACT(MONTH FROM CAST(" " AS DATE)) / 3)" value
                     | Oracle when part = "ISODOW" ->
@@ -1219,6 +1226,25 @@ module internal RewriteRenderer =
             | _ -> original + "(" + render data + ", " + render path + ")"
         | _ -> original + "(" + joinDocuments ctx ", " (call.Arguments |> List.map render) + ")"
 
+    and private renderIsoFormat (ctx: RenderContext) (call: FunctionCall) =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let field name width =
+            let operand = renderExpr ctx call.Arguments[0]
+            "LPAD(CAST(EXTRACT(" + name + " FROM CAST(" + operand + " AS DATE)) AS VARCHAR(4)), " + width + ", '0')"
+        "(" + field "YEAR" "4" + " || '-' || " + field "MONTH" "2" + " || '-' || " + field "DAY" "2" + ")"
+
+    and private renderIntegerJson (ctx: RenderContext) (call: FunctionCall) =
+        let (+) (left: obj) (right: obj) = addDocument ctx left right
+        let tool = providerTool ctx.Provider
+        // Oracle requires a literal SQL/JSON path. The proof accepts only
+        // ASCII identifiers and one optional non-negative array index.
+        let path = (RewriteScalarTypeEvidence.integerJsonPath tool call.Arguments).Value
+        let input = renderExpr ctx call.Arguments[0]
+        match ctx.Provider with
+        | Oracle -> "JSON_VALUE(" + input + ", '" + path + "' RETURNING NUMBER ERROR ON ERROR NULL ON EMPTY)"
+        | SqlServer -> "CONVERT(int, JSON_VALUE(" + input + ", '" + path + "'))"
+        | _ -> invalidOp "Unsupported scalar JSON target."
+
     and private renderFunction (ctx: RenderContext) (call: FunctionCall) =
         let (+) (left: obj) (right: obj) = addDocument ctx left right
         let invalidOp message = invalidDocument ctx message
@@ -1308,6 +1334,8 @@ module internal RewriteRenderer =
             let part = literalKeyword "date part" call.Arguments[0]
             renderExpr ctx (Extract(ExtractField.create part, call.Arguments[1]))
 
+        | "CORE_DATE_FORMAT" when RewriteScalarTypeEvidence.isoFormat tool call.Arguments ->
+            renderIsoFormat ctx call
         | "CORE_DATE_FORMAT" ->
             requireCount 2
             match SqlTemporalFormatCapabilityRules.TargetValidationError("CORE_DATE_FORMAT", tool) with
@@ -1326,11 +1354,22 @@ module internal RewriteRenderer =
 
         | "CORE_DATE_ONLY" ->
             requireCount 1
-            match SqlDateOnlyCapabilityRules.TargetValidationError(tool) with
+            match SqlDateOnlyCapabilityRules.TargetValidationError(tool, RewriteScalarTypeEvidence.provesDateOnly call.Arguments) with
             | null -> ()
             | message -> fail message
-            "DATE(" + renderExpr ctx call.Arguments[0] + ")"
+            let operand = renderExpr ctx call.Arguments[0]
+            match ctx.Provider with
+            | MySql | SQLite -> "DATE(" + operand + ")"
+            | Oracle -> "TRUNC(CAST(" + operand + " AS DATE))"
+            | SqlServer | PostgreSql | Firebird -> "CAST(" + operand + " AS DATE)"
 
+        | "CORE_DATE_PARSE" when RewriteScalarTypeEvidence.isoParse tool call.Arguments ->
+            let value = renderExpr ctx call.Arguments[0]
+            match ctx.Provider with
+            | SqlServer -> "CONVERT(date, " + value + ", 23)"
+            | SQLite -> "DATE(" + value + ")"
+            | Firebird -> "CAST(CAST(" + value + " AS VARCHAR(10)) AS DATE)"
+            | _ -> fail "Unsupported ISO date parse target."
         | "CORE_DATE_PARSE" ->
             requireCount 2
             match SqlTemporalFormatCapabilityRules.TargetValidationError("CORE_DATE_PARSE", tool) with
@@ -1373,6 +1412,8 @@ module internal RewriteRenderer =
                 "POSITION(" + needle + ", " + haystack + ", " + renderExpr ctx call.Arguments[2] + ")"
             | Firebird -> "POSITION(" + needle + ", " + haystack + ")"
 
+        | "CORE_JSON_EXTRACT" when (RewriteScalarTypeEvidence.integerJsonPath tool call.Arguments).IsSome ->
+            renderIntegerJson ctx call
         | "CORE_JSON_EXTRACT"
         | "CORE_MYSQL_JSON_TEXT"
         | "CORE_JSON_SET" as canonical ->
@@ -1547,14 +1588,15 @@ module internal RewriteRenderer =
         if List.isEmpty ctes then doc ctx ""
         else
             let recursiveScope = ctes |> List.exists (fun cte -> cte.RecursiveScope)
-            if recursiveScope then
+            let emitRecursive = recursiveScope && ctx.Provider <> Oracle && ctx.Provider <> SqlServer
+            if emitRecursive then
                 let provider = providerTool ctx.Provider
                 if not (SqlRecursiveCteCapabilityRules.SupportsWithRecursiveSyntax(provider)) then
                     raise (SqlCompilationException(String.Concat(
                         "SQL capability 'select.recursive_cte' is not supported by target provider ",
                         string provider, "; this provider does not use the modeled WITH RECURSIVE syntax contract.")))
             let result = RenderBuffer(ctx, "WITH ")
-            if recursiveScope then result.Append("RECURSIVE ") |> ignore
+            if emitRecursive then result.Append("RECURSIVE ") |> ignore
 
             // CTE output names are part of its schema, not optional cosmetic
             // aliases. Dropping them silently changes column identity for

@@ -245,7 +245,8 @@ module internal ParserTypedLiterals =
     let applyTypedCast (cursor: Cursor) expression target =
         match Expr.unspan expression, CastType.literalCoercion target with
         | Literal(ScalarValue.Text text), DateLiteralCoercion ->
-            match DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None) with
+            let format = if cursor.Dialect = SourceDialect.SqlServer && text.Length = 8 then "yyyyMMdd" else "yyyy-MM-dd"
+            match DateOnly.TryParseExact(text, format, CultureInfo.InvariantCulture, DateTimeStyles.None) with
             | true, value -> Literal(ScalarValue.Date value)
             | _ -> fail cursor.Current "Invalid DATE literal in CAST"
         | Literal(ScalarValue.Text text), LocalDateTimeLiteralCoercion ->

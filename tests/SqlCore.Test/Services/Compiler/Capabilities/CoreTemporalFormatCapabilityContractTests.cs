@@ -72,13 +72,23 @@ public sealed class CoreTemporalFormatCapabilityContractTests
     }
 
     [Theory]
+    [InlineData(SqlAgentToolType.MsSqlServer, "CONVERT(date,")]
+    [InlineData(SqlAgentToolType.Sqlite, "DATE(")]
+    [InlineData(SqlAgentToolType.Firebird, " AS DATE)")]
+    public void ExactCalendarLiteralUsesNativeDateConversion(SqlAgentToolType target, string fragment)
+    {
+        var command = Compile("SELECT TO_DATE('2026-08-27', 'YYYY-MM-DD')", SqlAgentToolType.Oracle, target);
+        Assert.Contains(fragment, command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
     [InlineData(SqlAgentToolType.MsSqlServer)]
     [InlineData(SqlAgentToolType.Sqlite)]
     public void Compile_FormattedParse_UndeclaredTargets_FailAtCapabilityBoundary(
         SqlAgentToolType targetProvider)
     {
         var error = Assert.Throws<SqlCompilationException>(() => Compile(
-            "SELECT TO_DATE('2026-08-27', 'YYYY-MM-DD')",
+            "SELECT TO_DATE('2026-02-29', 'YYYY-MM-DD')",
             SqlAgentToolType.Oracle,
             targetProvider));
 

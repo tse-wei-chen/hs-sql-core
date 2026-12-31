@@ -607,6 +607,10 @@ module internal RewriteSchemaTypeValidation =
                     let result =
                         match op with
                         | BinaryOperator.Add | BinaryOperator.Subtract
+                            when catalog.Dialect = SqlAgentToolType.Postgres
+                                 && (RewriteScalarTypeEvidence.tryFixedIntervalArithmetic op left right).IsSome ->
+                            Some SqlSchemaValueKind.Temporal
+                        | BinaryOperator.Add | BinaryOperator.Subtract
                         | BinaryOperator.Multiply | BinaryOperator.Divide | BinaryOperator.Modulo ->
                             if knownKindMismatch SqlSchemaValueKind.Numeric leftKind then
                                 requireKindWith currentSpan SqlSchemaValueKind.Numeric leftKind
@@ -892,7 +896,8 @@ module internal RewriteSchemaTypeValidation =
             let mutable ctes = inheritedCtes
             // Sequential visibility follows the already validated CTE lexical scope.
             for cte in query.Head.Ctes do
-                let output = queryTypes catalog ctes None cte.Query
+                let anchor = if cte.RecursiveScope then { cte.Query with SetOperations = [] } else cte.Query
+                let output = queryTypes catalog ctes None anchor
                 let names =
                     if cte.ColumnAliases.IsEmpty then output |> List.map fst
                     else cte.ColumnAliases |> List.map (fun alias -> Some(keyPart catalog.Dialect alias))
@@ -900,6 +905,8 @@ module internal RewriteSchemaTypeValidation =
                     List.zip names (output |> List.map snd)
                     |> List.choose (fun (name, kind) -> name |> Option.map (fun value -> value, kind))
                 ctes <- Map.add (keyPart catalog.Dialect cte.Name) typed ctes
+                if cte.RecursiveScope then
+                    queryTypes catalog ctes None cte.Query |> ignore
 
             let initial =
                 match firstOverride with
@@ -915,11 +922,15 @@ module internal RewriteSchemaTypeValidation =
                     match joinOverride with
                     | Some (targetIndex, resolved) when targetIndex = joinIndex -> resolved
                     | _ ->
+                        let input =
+                            match join with
+                            | ApplyJoin(_, DerivedTable(query, alias)) -> LateralDerivedTable(query, alias)
+                            | _ -> join.Source
                         let sourceParent =
-                            match join.Source with
+                            match input with
                             | LateralDerivedTable _ -> Some scope
                             | _ -> scope.Parent
-                        tableSource catalog ctes sourceParent join.Source
+                        tableSource catalog ctes sourceParent input
                 joinIndex <- joinIndex + 1
                 let left = scope.Unqualified
                 let right = sourceOutput added

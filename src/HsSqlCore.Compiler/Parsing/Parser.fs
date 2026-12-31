@@ -1293,6 +1293,18 @@ module internal RewriteParser =
         if not (acceptSymbol ')' cursor) then
             if acceptOperator "*" cursor then
                 arguments.Add(Wildcard None)
+            elif cursor.Dialect = SourceDialect.SqlServer
+                 && not (FunctionName.requiresNativeIdentifierSemantics modeledName)
+                 && String.Equals(FunctionName.value modeledName, "DATEPART", StringComparison.OrdinalIgnoreCase) then
+                // Unreserved date parts can be lexed as ordinary identifiers.
+                match cursor.Current.Kind with
+                | Identifier(raw, false) | Keyword raw ->
+                    match raw.ToUpperInvariant() with
+                    | ("HOUR" | "MINUTE" | "SECOND") as field ->
+                        cursor.Advance()
+                        arguments.Add(Literal(ScalarValue.Text field))
+                    | _ -> arguments.Add(parseExpression cursor)
+                | _ -> arguments.Add(parseExpression cursor)
             else
                 arguments.Add(parseExpression cursor)
 

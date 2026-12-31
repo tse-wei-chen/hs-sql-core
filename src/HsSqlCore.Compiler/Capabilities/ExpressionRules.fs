@@ -1152,10 +1152,10 @@ module internal SqlDateOnlyCapabilityRules =
         elif argumentCount = 1 then null
         else "MySQL DATE(expr) requires exactly 1 argument in the Core source capability profile."
 
-    let TargetValidationError(provider: SqlAgentToolType) : string | null =
-        if provider = SqlAgentToolType.MySQL then null
+    let TargetValidationError(provider: SqlAgentToolType, provenOperand: bool) : string | null =
+        if provider = SqlAgentToolType.MySQL || provenOperand then null
         else
-            "SQL capability 'temporal.date_only' currently preserves MySQL DATE(expr) semantics only for MySQL targets. Cross-dialect lowering remains fail-closed until Core can prove the operand is a temporal value rather than a provider-specific string coercion."
+            "SQL capability 'temporal.date_only': MySQL DATE(expr) requires a proven temporal value (local whole-second timestamp or date literal, year 1753 or later) or NULL for cross-dialect lowering. Provider-specific string coercion, timezone and precision are not proven."
 
 module internal SqlJsonCapabilityRules =
     let MySqlArrowMinimumVersion = Version(5,7,9)

@@ -1,0 +1,700 @@
+[
+  {
+    "id": "expression.boolean_select",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Firebird",
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "expression.interval",
+    "target": "Firebird",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "expression.interval",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "expression.interval",
+    "target": "MySQL",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "expression.interval",
+    "target": "Oracle",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "expression.interval",
+    "target": "Sqlite",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "function.lag.negative_offset",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Firebird",
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "function.lag.negative_offset",
+    "target": "MySQL",
+    "candidateSources": [
+      "Firebird",
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "function.lead.negative_offset",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Firebird",
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "function.lead.negative_offset",
+    "target": "MySQL",
+    "candidateSources": [
+      "Firebird",
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "function.nth_value",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Firebird",
+      "MySQL",
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "join.full",
+    "target": "MySQL",
+    "candidateSources": [
+      "Firebird",
+      "MsSqlServer",
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "join.natural",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "MySQL",
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "join.using",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Firebird",
+      "MySQL",
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "json.extract",
+    "target": "Firebird",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "json.extract",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "json.extract",
+    "target": "Oracle",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "json.path.array_index_extract",
+    "target": "Firebird",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "json.path.array_index_extract",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "json.path.array_index_extract",
+    "target": "Oracle",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "json.set",
+    "target": "Firebird",
+    "candidateSources": [
+      "MsSqlServer",
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "json.set",
+    "target": "Oracle",
+    "candidateSources": [
+      "MsSqlServer",
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.apply_join",
+    "target": "Firebird",
+    "candidateSources": [
+      "MsSqlServer",
+      "Oracle"
+    ]
+  },
+  {
+    "id": "select.apply_join",
+    "target": "MySQL",
+    "candidateSources": [
+      "MsSqlServer",
+      "Oracle"
+    ]
+  },
+  {
+    "id": "select.apply_join",
+    "target": "Postgres",
+    "candidateSources": [
+      "MsSqlServer",
+      "Oracle"
+    ]
+  },
+  {
+    "id": "select.cte_definition_local",
+    "target": "Firebird",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.cte_definition_local",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.cte_definition_local",
+    "target": "Oracle",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.cte_derived",
+    "target": "Firebird",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.cte_derived",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.cte_derived",
+    "target": "Oracle",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.cte_scalar_root",
+    "target": "Firebird",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.cte_scalar_root",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.cte_scalar_root",
+    "target": "Oracle",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.cte_set_branch",
+    "target": "Firebird",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.cte_set_branch",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.cte_set_branch",
+    "target": "Oracle",
+    "candidateSources": [
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.distinct_on",
+    "target": "Firebird",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "select.distinct_on",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "select.distinct_on",
+    "target": "MySQL",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "select.distinct_on",
+    "target": "Oracle",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "select.distinct_on",
+    "target": "Sqlite",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "select.fetch_percent",
+    "target": "Firebird",
+    "candidateSources": [
+      "Oracle"
+    ]
+  },
+  {
+    "id": "select.fetch_percent",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Oracle"
+    ]
+  },
+  {
+    "id": "select.fetch_percent",
+    "target": "MySQL",
+    "candidateSources": [
+      "Oracle"
+    ]
+  },
+  {
+    "id": "select.fetch_percent",
+    "target": "Postgres",
+    "candidateSources": [
+      "Oracle"
+    ]
+  },
+  {
+    "id": "select.fetch_percent",
+    "target": "Sqlite",
+    "candidateSources": [
+      "Oracle"
+    ]
+  },
+  {
+    "id": "select.fetch_with_ties",
+    "target": "Firebird",
+    "candidateSources": [
+      "Oracle",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "select.fetch_with_ties",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Oracle",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "select.fetch_with_ties",
+    "target": "MySQL",
+    "candidateSources": [
+      "Oracle",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "select.fetch_with_ties",
+    "target": "Sqlite",
+    "candidateSources": [
+      "Oracle",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "select.lateral_derived",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Firebird",
+      "MySQL",
+      "Oracle",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "select.recursive_cte",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Firebird",
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "select.recursive_cte",
+    "target": "Oracle",
+    "candidateSources": [
+      "Firebird",
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "set.except_all",
+    "target": "Firebird",
+    "candidateSources": [
+      "MySQL",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "set.except_all",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "MySQL",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "set.except_all",
+    "target": "Sqlite",
+    "candidateSources": [
+      "MySQL",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "set.intersect_all",
+    "target": "Firebird",
+    "candidateSources": [
+      "MySQL",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "set.intersect_all",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "MySQL",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "set.intersect_all",
+    "target": "Sqlite",
+    "candidateSources": [
+      "MySQL",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "temporal.date_format",
+    "target": "Firebird",
+    "candidateSources": [
+      "MsSqlServer",
+      "MySQL",
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "temporal.date_only",
+    "target": "Firebird",
+    "candidateSources": [
+      "MySQL"
+    ]
+  },
+  {
+    "id": "temporal.date_only",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "MySQL"
+    ]
+  },
+  {
+    "id": "temporal.date_only",
+    "target": "Oracle",
+    "candidateSources": [
+      "MySQL"
+    ]
+  },
+  {
+    "id": "temporal.date_only",
+    "target": "Postgres",
+    "candidateSources": [
+      "MySQL"
+    ]
+  },
+  {
+    "id": "temporal.date_only",
+    "target": "Sqlite",
+    "candidateSources": [
+      "MySQL"
+    ]
+  },
+  {
+    "id": "temporal.date_part.clock",
+    "target": "Oracle",
+    "candidateSources": [
+      "Firebird",
+      "MsSqlServer",
+      "MySQL",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "temporal.date_part.postgres_extended",
+    "target": "Firebird",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "temporal.date_part.postgres_extended",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "temporal.date_part.postgres_extended",
+    "target": "MySQL",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "temporal.date_part.postgres_extended",
+    "target": "Oracle",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "temporal.date_part.postgres_extended",
+    "target": "Sqlite",
+    "candidateSources": [
+      "Postgres"
+    ]
+  },
+  {
+    "id": "temporal.formatted_parse",
+    "target": "Firebird",
+    "candidateSources": [
+      "MySQL",
+      "Oracle",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "temporal.formatted_parse",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "MySQL",
+      "Oracle",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "temporal.formatted_parse",
+    "target": "Sqlite",
+    "candidateSources": [
+      "MySQL",
+      "Oracle",
+      "Postgres"
+    ]
+  },
+  {
+    "id": "window.exclude",
+    "target": "Firebird",
+    "candidateSources": [
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "window.exclude",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "window.exclude",
+    "target": "MySQL",
+    "candidateSources": [
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "window.groups",
+    "target": "Firebird",
+    "candidateSources": [
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "window.groups",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "window.groups",
+    "target": "MySQL",
+    "candidateSources": [
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  },
+  {
+    "id": "window.range_offset",
+    "target": "MsSqlServer",
+    "candidateSources": [
+      "Firebird",
+      "MySQL",
+      "Oracle",
+      "Postgres",
+      "Sqlite"
+    ]
+  }
+]

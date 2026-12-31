@@ -134,7 +134,9 @@ module internal RewritePipeline =
         | Some snapshot ->
             let schemaChecked =
                 RewriteResourceBudget.withStage "SchemaBinding" SqlDiagnosticStage.Binding (fun () ->
-                    RewriteSchemaValidation.verify sourceProviderType snapshot bound)
+                    let target = options.Target |> VerifiedTarget.runtime |> TargetRuntime.provider
+                    if sourceProviderType = target then RewriteSchemaValidation.verify sourceProviderType snapshot bound
+                    else RewriteSchemaValidation.verifyForTarget sourceProviderType target snapshot bound)
             RewriteResourceBudget.withStage "SchemaType" SqlDiagnosticStage.SemanticValidation (fun () ->
                 RewriteSchemaTypeValidation.verify sourceProviderType snapshot schemaChecked)
 
@@ -160,6 +162,7 @@ module internal RewritePipeline =
                 (options.SqliteUpdateFromKeyAssurance |> Option.toObj)
                 (options.SqlServerCteUniqueKeyAssurance |> Option.toObj)
                 (options.SchemaSnapshot |> Option.toObj)
+                (match options.Policy.QueryRows with RewritePolicy.Unlimited -> true | _ -> false)
                 bound)
 
     let private validate options canonical =

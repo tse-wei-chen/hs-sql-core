@@ -307,7 +307,7 @@ module internal RewriteSchemaValidation =
         | ResumeSchemaScalarProjection of IdentifierPart option
         | ResumeSchemaCaseProjection
 
-    let private createValidation () =
+    let private createValidation allowRecursiveTranslation =
         let evaluator = RewriteScopedContinuations.Evaluator<string list>()
         let rec expression catalog ctes scope span expr =
             let pending = ResizeArray<SchemaExprFrame>()
@@ -438,10 +438,20 @@ module internal RewriteSchemaValidation =
         and selectColumnsWithJoinOverride catalog inheritedCtes parent (select: Select) firstOverride joinOverride =
             let mutable ctes = inheritedCtes
             for cte in select.Ctes do
-                if cte.RecursiveScope then
+                if cte.RecursiveScope && not allowRecursiveTranslation then
                     reject "SQL_SCHEMA_RECURSIVE_CTE_UNPROVABLE" cte.Span (
                         "Recursive CTE schema projection is not proven by this strict metadata validator.")
-                let columns = queryColumns catalog ctes None cte.Query
+                // The anchor cannot see itself. Its output establishes the schema
+                // used to validate both arms of the recursive UNION ALL.
+                let columns =
+                    if not cte.RecursiveScope then queryColumns catalog ctes None cte.Query
+                    else
+                        match cte.Query.SetOperations with
+                        | [branch] when branch.Operator = SetOperator.UnionAll && branch.Query.SetOperations.IsEmpty ->
+                            queryColumns catalog ctes None { cte.Query with SetOperations = [] }
+                        | _ ->
+                            reject "SQL_SCHEMA_RECURSIVE_CTE_UNPROVABLE" cte.Span (
+                                "Recursive CTE schema requires one anchor and one UNION ALL member.")
                 let names =
                     match cte.ColumnAliases with
                     | [] -> requireNamedProjection cte.Span columns
@@ -450,6 +460,8 @@ module internal RewriteSchemaValidation =
                     | _ ->
                         reject "SQL_SCHEMA_SHAPE_UNPROVABLE" cte.Span "CTE projection and column-alias widths differ."
                 ctes <- Map.add (keyPart catalog.Dialect cte.Name) names ctes
+                if cte.RecursiveScope then
+                    queryColumns catalog ctes None cte.Query |> ignore
 
             let first =
                 match firstOverride with
@@ -465,11 +477,15 @@ module internal RewriteSchemaValidation =
                     match joinOverride with
                     | Some (targetIndex, resolved) when targetIndex = joinIndex -> resolved
                     | _ ->
+                        let input =
+                            match join with
+                            | ApplyJoin(_, DerivedTable(query, alias)) -> LateralDerivedTable(query, alias)
+                            | _ -> join.Source
                         let sourceParent =
-                            match join.Source with
+                            match input with
                             | LateralDerivedTable _ -> Some current
                             | _ -> current.Parent
-                        source catalog ctes sourceParent join.Source
+                        source catalog ctes sourceParent input
                 joinIndex <- joinIndex + 1
                 let mergeKeys =
                     match join with
@@ -1038,10 +1054,15 @@ module internal RewriteSchemaValidation =
 
         document
 
-    let verify dialect snapshot (bound: BoundSql) =
+    let verifyForTarget dialect target snapshot (bound: BoundSql) =
         let catalog = buildCatalog dialect snapshot
-        (createValidation ()) catalog (Bound.value bound)
+        let allowRecursiveTranslation =
+            dialect <> target && (target = SqlAgentToolType.Oracle || target = SqlAgentToolType.MsSqlServer)
+        (createValidation allowRecursiveTranslation) catalog (Bound.value bound)
         bound
+
+    let verify dialect snapshot bound =
+        verifyForTarget dialect dialect snapshot bound
 
     let private verifyProjectedNameRows dialect
                                         (physical: (string * string list) list)
@@ -1055,7 +1076,7 @@ module internal RewriteSchemaValidation =
               Tables = Map.ofList physical
               ReadRelations = Map.ofList readable
               ProvenInsertColumnOrder = true }
-        (createValidation ()) catalog (Bound.value bound)
+        (createValidation false) catalog (Bound.value bound)
         bound
 
     /// Name and Type validation stay independent. The shared projection

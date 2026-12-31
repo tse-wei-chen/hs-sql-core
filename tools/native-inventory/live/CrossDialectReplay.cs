@@ -21,13 +21,18 @@ using Oracle.ManagedDataAccess.Client;
 internal static class CrossDialectReplay
 {
     private const string Table = "sqlcore_cross_fixture";
+    private sealed record Direction(string source, string target);
     private sealed record Case(string id, string capability, bool ordered, bool required,
-        string sql, Dictionary<string,string>? byProvider = null)
+        string sql, Dictionary<string,string>? byProvider = null, Direction[]? directions = null, int[]? dateColumns = null, int[]? timestampColumns = null, int[]? booleanColumns = null)
     {
         public string Input(string provider) => byProvider?.GetValueOrDefault(provider) ?? sql;
+        public bool HasNative(string provider) => directions == null || directions.Any(d => d.source == provider);
+        public IEnumerable<string> SourcesFor(string target) => directions == null
+            ? Providers.Where(p => p != target)
+            : directions.Where(d => d.target == target).Select(d => d.source);
     }
     private sealed record Cell(string kind, string? value);
-    private sealed record Result(int columns, List<Cell[]> rows);
+    private sealed record Result(int columns, List<Cell[]> rows, string[]? driverTypes);
     private static readonly string[] Providers = ["Firebird", "MsSqlServer", "MySQL", "Oracle", "Postgres", "Sqlite"];
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
@@ -37,6 +42,15 @@ internal static class CrossDialectReplay
         var cases = JsonSerializer.Deserialize<Case[]>(File.ReadAllText("tools/cross-dialect/cases.json"), Json)!;
         if (cases.Length == 0 || cases.Select(c => c.id).Distinct().Count() != cases.Length)
             throw new InvalidDataException("Missing or repeated cross-dialect fixtures.");
+        foreach (var fixture in cases.Where(c => c.directions != null))
+        {
+            var directions = fixture.directions!;
+            if (directions.Length == 0 || directions.Distinct().Count() != directions.Length ||
+                directions.Any(d => !Providers.Contains(d.source) || !Providers.Contains(d.target) ||
+                    d.source == d.target || fixture.byProvider == null ||
+                    !fixture.byProvider.TryGetValue(d.source, out var sql) || string.IsNullOrWhiteSpace(sql)))
+                throw new InvalidDataException("Invalid directed fixture: " + fixture.id);
+        }
         var dialect = Enum.Parse<SqlAgentToolType>(target);
         await using var db = await Connect(target);
         var version = db.ServerVersion;
@@ -45,19 +59,22 @@ internal static class CrossDialectReplay
         var output = new List<object>();
         foreach (var fixture in cases)
         {
-            var input = fixture.Input(target);
-            try
+            if (fixture.HasNative(target))
             {
-                var native = await Read(db, input, null);
-                output.Add(new { kind = "native", source = target, target, version, fixture.id, input,
-                    outcome = "Executed", result = native });
+                var input = fixture.Input(target);
+                try
+                {
+                    var native = await Read(db, input, null, fixture, target);
+                    output.Add(new { kind = "native", source = target, target, version, fixture.id, input,
+                        outcome = "Executed", result = native });
+                }
+                catch (DbException ex)
+                {
+                    output.Add(new { kind = "native", source = target, target, version, fixture.id, input,
+                        outcome = "NativeError", error = ex.Message });
+                }
             }
-            catch (DbException ex)
-            {
-                output.Add(new { kind = "native", source = target, target, version, fixture.id, input,
-                    outcome = "NativeError", error = ex.Message });
-            }
-            foreach (var source in Providers.Where(p => p != target))
+            foreach (var source in fixture.SourcesFor(target))
             {
                 var sql = fixture.Input(source);
                 var sourceDialect = Enum.Parse<SqlAgentToolType>(source);
@@ -75,10 +92,10 @@ internal static class CrossDialectReplay
                             new SqlSchemaColumn(CatalogIdentifier(source, "amount"), SqlSchemaValueKind.Numeric)
                         ])
                     ]);
-                    var document = SqlDocument.ParseQuery(sql, sourceDialect, FilterProfile(source, fixture));
+                    var document = SqlDocument.ParseQuery(sql, sourceDialect, FixtureProfile(source, fixture));
                     compiled = SqlCoreFacade.CompileQuery(document, dialect,
                         new SqlPlanValidationContext("cross-dialect-audit-v1").WithSchemaSnapshot(snapshot),
-                        new SqlExecutionPlanPolicy(0), FilterProfile(target, fixture));
+                        new SqlExecutionPlanPolicy(0), FixtureProfile(target, fixture));
                 }
                 catch (SqlParseException ex)
                 {
@@ -94,7 +111,7 @@ internal static class CrossDialectReplay
                 }
                 try
                 {
-                    var result = await Read(db, compiled.Sql, compiled);
+                    var result = await Read(db, compiled.Sql, compiled, fixture, target);
                     output.Add(new { kind = "compiled", source, target, version, fixture.id, input = sql,
                         rendered = compiled.Sql, outcome = "Executed", result });
                 }
@@ -114,11 +131,48 @@ internal static class CrossDialectReplay
     // These are bounded compiler contracts, not inferred support for all
     // features of a release. A source profile is only credited when its own
     // independently executed shard attests the runtime version and raw SQL.
-    private static SqlProviderCapabilityProfile? FilterProfile(string provider, Case fixture)
+    private static SqlProviderCapabilityProfile? FixtureProfile(string provider, Case fixture)
     {
+        var dialect = Enum.Parse<SqlAgentToolType>(provider);
+        if (fixture.capability == "select.recursive_cte")
+            return provider switch
+            {
+                "Firebird" => new(dialect, new Version(4, 0)),
+                "MySQL" => new(dialect, new Version(8, 0, 31)),
+                "Sqlite" => new(dialect, new Version(3, 39)),
+                "Oracle" => new(dialect, new Version(26, 0)),
+                "MsSqlServer" => new(dialect, new Version(9, 0)),
+                _ => null
+            };
+        if (fixture.capability is "select.apply_join" or "select.lateral_derived")
+            return provider switch
+            {
+                "Firebird" => new(dialect, new Version(4, 0)),
+                "MySQL" => new(dialect, new Version(8, 0, 14)),
+                "Oracle" => new(dialect, new Version(26, 0)),
+                _ => null
+            };
+        if (fixture.capability == "join.full" && provider == "Sqlite")
+            return new(dialect, new Version(3, 39));
+        if (fixture.capability is "window.groups" or "window.exclude")
+            return provider switch
+            {
+                "Oracle" => new(dialect, new Version(26, 0)),
+                "Sqlite" => new(dialect, new Version(3, 30)),
+                _ => null
+            };
+        if (fixture.capability == "select.fetch_percent" && provider == "Firebird")
+            return new(dialect, new Version(4, 0));
+        if (fixture.capability is "set.except_all" or "set.intersect_all" or "select.distinct_on")
+            return provider switch
+            {
+                "Firebird" => new(dialect, new Version(4, 0)),
+                "MySQL" => new(dialect, new Version(8, 0, 31)),
+                "Sqlite" => new(dialect, new Version(3, 30)),
+                _ => null
+            };
         if (fixture.capability is not ("aggregate.filtered_count" or "aggregate.filtered_distinct_count"))
             return null;
-        var dialect = Enum.Parse<SqlAgentToolType>(provider);
         return provider switch
         {
             "Firebird" => new(dialect, new Version(4, 0)),
@@ -133,6 +187,14 @@ internal static class CrossDialectReplay
     private static void RequireProfileRuntime(string provider, string raw)
     {
         // Do not silently apply profiles to a different/older runtime.
+        if (provider == "MySQL")
+        {
+            var mysql = System.Text.RegularExpressions.Regex.Match(raw, @"[0-9]+\.[0-9]+\.[0-9]+");
+            if (!mysql.Success || !Version.TryParse(mysql.Value, out var mysqlVersion) ||
+                mysqlVersion < new Version(8, 0, 31))
+                throw new InvalidDataException($"Runtime MySQL {raw} does not satisfy the LATERAL and Set ALL profiles.");
+            return;
+        }
         var match = System.Text.RegularExpressions.Regex.Match(raw, @"[0-9]+\.[0-9]+");
         if (provider is not ("Firebird" or "Sqlite" or "Oracle")) return;
         if (!match.Success || !Version.TryParse(match.Value, out var version))
@@ -140,11 +202,11 @@ internal static class CrossDialectReplay
         var valid = provider switch
         {
             "Firebird" => version >= new Version(4, 0),
-            "Sqlite" => version >= new Version(3, 30),
+            "Sqlite" => version >= new Version(3, 39),
             "Oracle" => version.Major == 23 && version.Minor >= 26 || version.Major >= 26,
             _ => false
         };
-        if (!valid) throw new InvalidDataException($"Runtime {provider} {raw} does not satisfy the FILTER profile.");
+        if (!valid) throw new InvalidDataException($"Runtime {provider} {raw} does not satisfy the candidate runtime profiles.");
     }
 
     // Snapshot identifiers are exact physical catalog names, not the raw unquoted SQL spelling.
@@ -195,7 +257,7 @@ internal static class CrossDialectReplay
         }
     }
 
-    private static async Task<Result> Read(DbConnection db, string sql, CompiledSqlCommand? compiled)
+    private static async Task<Result> Read(DbConnection db, string sql, CompiledSqlCommand? compiled, Case fixture, string provider)
     {
         await using var command = db.CreateCommand();
         command.CommandText = sql;
@@ -212,15 +274,79 @@ internal static class CrossDialectReplay
         }
         await using var reader = await command.ExecuteReaderAsync();
         var rows = new List<Cell[]>();
+        var dateColumns = fixture.dateColumns ?? [];
+        var timestampColumns = fixture.timestampColumns ?? [];
+        var booleanColumns = fixture.booleanColumns ?? [];
+        var domainColumns = dateColumns.Concat(timestampColumns).Concat(booleanColumns).ToArray();
+        if (domainColumns.Distinct().Count() != domainColumns.Length ||
+            domainColumns.Any(c => c < 0 || c >= reader.FieldCount))
+            throw new InvalidDataException("Invalid declared result domain: " + fixture.id);
+        string[]? driverTypes = null;
         while (await reader.ReadAsync())
         {
+            // SQLite exposes expression metadata only after the first read.
+            if (driverTypes is null && fixture.capability is ("expression.boolean_select" or "select.recursive_cte"))
+                driverTypes = Enumerable.Range(0, reader.FieldCount)
+                    .Select(i => reader.GetFieldType(i).FullName ?? throw new InvalidDataException("Missing driver type"))
+                    .ToArray();
             var values = new Cell[reader.FieldCount];
             for (var column=0;column<values.Length;column++)
-                values[column] = reader.IsDBNull(column) ? new("null",null) : Normalize(reader.GetValue(column));
+                values[column] = reader.IsDBNull(column) ? new("null",null)
+                    : dateColumns.Contains(column) ? NormalizeDate(reader.GetValue(column), provider)
+                    : timestampColumns.Contains(column) ? NormalizeTimestamp(reader.GetValue(column), provider)
+                    : booleanColumns.Contains(column) ? NormalizeBoolean(reader.GetValue(column), provider)
+                    : Normalize(reader.GetValue(column));
             rows.Add(values);
         }
-        return new(reader.FieldCount,rows);
+        return new(reader.FieldCount,rows,driverTypes);
     }
+    // MySQL/SQLite transport comparison truth values as integers. Only
+    // explicitly declared Boolean fixture columns may use that encoding;
+    // strict 0/1, no truthiness or text coercion.
+    private static Cell NormalizeBoolean(object value, string provider)
+    {
+        if (value is bool b) return new("boolean", b ? "true" : "false");
+        if (provider is "MySQL" or "Sqlite")
+        {
+            var cell = Normalize(value);
+            if (cell.kind == "number" && cell.value is "0" or "1")
+                return new("boolean", cell.value == "1" ? "true" : "false");
+        }
+        throw new InvalidDataException("Non-Boolean result from " + provider + ": " + value.GetType().FullName);
+    }
+
+    // DATE is a distinct logical domain. SQLite alone transports dates as
+    // ISO calendar strings; never reinterpret general text or discard a
+    // non-midnight clock value to manufacture semantic equality.
+    private static Cell NormalizeDate(object value, string provider)
+    {
+        var date = value switch
+        {
+            DateOnly d => d,
+            DateTime dt when dt.TimeOfDay == TimeSpan.Zero => DateOnly.FromDateTime(dt),
+            string s when provider == "Sqlite" &&
+                DateOnly.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out var parsed) => parsed,
+            _ => throw new InvalidDataException("Non-date result from " + provider + ": " + value.GetType().FullName)
+        };
+        return new("date", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+    }
+
+    // No fractional truncation or timezone conversion is permitted. The
+    // bounded fixed-interval fixture explicitly expects a local timestamp.
+    private static Cell NormalizeTimestamp(object value, string provider)
+    {
+        const string format = "yyyy-MM-dd HH:mm:ss";
+        var stamp = value switch
+        {
+            DateTime dt when dt.Kind != DateTimeKind.Utc && dt.Ticks % TimeSpan.TicksPerSecond == 0 => dt,
+            string s when provider == "Sqlite" &&
+                DateTime.TryParseExact(s, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) => parsed,
+            _ => throw new InvalidDataException("Non-local whole-second timestamp from " + provider + ": " + value.GetType().FullName)
+        };
+        return new("timestamp", stamp.ToString(format, CultureInfo.InvariantCulture));
+    }
+
     // Preserve NULL, text, boolean, binary and numeric domains. Numeric
     // transport widths/scales differ; the fixture uses exactly representable
     // decimal fractions so no approximate tolerance or text coercion is used.

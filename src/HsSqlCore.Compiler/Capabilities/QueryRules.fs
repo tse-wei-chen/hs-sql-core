@@ -174,7 +174,17 @@ module internal SqlRecursiveCteCapabilityRules =
     let TargetValidationError(
         provider: SqlAgentToolType,
         targetProfile: SqlProviderCapabilityProfile | null) : string | null =
-        validationError provider targetProfile "target"
+        match provider with
+        | SqlAgentToolType.Oracle | SqlAgentToolType.MsSqlServer ->
+            let minimum = if provider = SqlAgentToolType.Oracle then Version(11,2) else Version(9,0)
+            match targetProfile with
+            | null -> "select.recursive_cte requires a target version."
+            | profile ->
+                match profile.ServerVersion with
+                | null -> "select.recursive_cte requires a target version."
+                | version when version.CompareTo(minimum) >= 0 -> null
+                | _ -> "select.recursive_cte requires target version " + minimum.ToString() + " or later."
+        | _ -> validationError provider targetProfile "target"
 
 module internal SqlNaturalJoinCapabilityRules =
     let SupportsNative(provider: SqlAgentToolType) =
@@ -383,6 +393,14 @@ module internal SqlFetchWithTiesCapabilityRules =
 module internal SqlApplyJoinCapabilityRules =
     let OracleMinimumVersion = Version(12,1)
 
+    // Only the already-modeled SQL Server derived SELECT contract is
+    // admitted for APPLY-to-LATERAL. Runtime LATERAL gates still apply.
+    let CanLowerToLateral(source, target) =
+        (source = SqlAgentToolType.MsSqlServer || source = SqlAgentToolType.Oracle)
+        && (target = SqlAgentToolType.Postgres
+            || target = SqlAgentToolType.MySQL
+            || target = SqlAgentToolType.Firebird)
+
     let private validationError provider (profile: SqlProviderCapabilityProfile | null) side : string | null =
         match provider with
         | SqlAgentToolType.MsSqlServer ->
@@ -418,6 +436,11 @@ module internal SqlLateralDerivedTableCapabilityRules =
     let MySqlMinimumVersion = Version(8,0,14)
     let OracleMinimumVersion = Version(12,1)
     let FirebirdMinimumVersion = Version(4,0)
+
+    let CanLowerToApply(source, target) =
+        (source = SqlAgentToolType.Postgres || source = SqlAgentToolType.Firebird
+         || source = SqlAgentToolType.MySQL || source = SqlAgentToolType.Oracle)
+        && target = SqlAgentToolType.MsSqlServer
 
     /// After source/target runtime proof, emission needs only a native
     /// dialect check. Never infer a runtime version from the renderer.

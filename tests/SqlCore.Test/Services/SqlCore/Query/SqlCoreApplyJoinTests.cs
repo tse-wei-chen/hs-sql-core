@@ -113,6 +113,39 @@ public sealed class SqlCoreApplyJoinTests
         Assert.Contains("select.apply_join", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData(SqlAgentToolType.Postgres, "CROSS APPLY", "CROSS JOIN LATERAL")]
+    [InlineData(SqlAgentToolType.Postgres, "OUTER APPLY", "LEFT JOIN LATERAL")]
+    [InlineData(SqlAgentToolType.MySQL, "CROSS APPLY", "CROSS JOIN LATERAL")]
+    [InlineData(SqlAgentToolType.MySQL, "OUTER APPLY", "LEFT JOIN LATERAL")]
+    [InlineData(SqlAgentToolType.Firebird, "CROSS APPLY", "CROSS JOIN LATERAL")]
+    [InlineData(SqlAgentToolType.Firebird, "OUTER APPLY", "LEFT JOIN LATERAL")]
+    public void SqlServerApplyLowersToVersionProvenLateral(SqlAgentToolType target, string apply, string expected)
+    {
+        var profile = target switch
+        {
+            SqlAgentToolType.MySQL => new SqlProviderCapabilityProfile(target, new Version(8, 0, 14)),
+            SqlAgentToolType.Firebird => new SqlProviderCapabilityProfile(target, new Version(4, 0)),
+            _ => null
+        };
+        var parsed = SqlDocument.ParseQuery(Statement(apply), SqlAgentToolType.MsSqlServer);
+        var command = SqlCoreFacade.CompileQuery(parsed, target,
+            new SqlPlanValidationContext("apply-lateral"), new SqlExecutionPlanPolicy(0), profile);
+        Assert.Contains(expected, command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(" APPLY ", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(SqlAgentToolType.MySQL)]
+    [InlineData(SqlAgentToolType.Firebird)]
+    [InlineData(SqlAgentToolType.Sqlite)]
+    public void SqlServerApplyWithoutTargetProofRemainsRejected(SqlAgentToolType target)
+    {
+        var parsed = SqlDocument.ParseQuery(Statement("OUTER APPLY"), SqlAgentToolType.MsSqlServer);
+        Assert.Throws<SqlCompilationException>(() => SqlCoreFacade.CompileQuery(parsed, target,
+            new SqlPlanValidationContext("apply-no-lateral-proof"), new SqlExecutionPlanPolicy(0)));
+    }
+
     [Fact]
     public void ProviderMatrixDistinguishesApplySupport()
     {

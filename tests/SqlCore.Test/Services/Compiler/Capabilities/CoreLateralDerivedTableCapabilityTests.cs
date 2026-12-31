@@ -156,6 +156,27 @@ public sealed class CoreLateralDerivedTableCapabilityTests
         Assert.Contains("MySQL", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData("CROSS JOIN LATERAL", "", "CROSS APPLY")]
+    [InlineData("JOIN LATERAL", " ON TRUE", "CROSS APPLY")]
+    [InlineData("LEFT JOIN LATERAL", " ON TRUE", "OUTER APPLY")]
+    public void PostgresJoinedLateralLowersToSqlServerApply(string join, string on, string expected)
+    {
+        var sql = $"SELECT u.id, q.id FROM users u {join} (SELECT u.id AS id) q{on}";
+        var command = Compile(SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres), SqlAgentToolType.MsSqlServer);
+        Assert.Contains(expected, command.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("LATERAL", command.Sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("SELECT q.id FROM LATERAL (SELECT id FROM users) q")]
+    [InlineData("SELECT u.id, q.id FROM users u LEFT JOIN LATERAL (SELECT u.id AS id) q ON q.id > 1")]
+    public void PostgresUnprovenLateralShapeRemainsRejected(string sql)
+    {
+        var parsed = SqlDocument.ParseQuery(sql, SqlAgentToolType.Postgres);
+        Assert.Throws<SqlCompilationException>(() => Compile(parsed, SqlAgentToolType.MsSqlServer));
+    }
+
     [Fact]
     public void Matrix_LateralDerived_TracksVersionAndProviderProof()
     {

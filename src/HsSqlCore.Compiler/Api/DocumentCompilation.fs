@@ -73,6 +73,7 @@ module internal DocumentCompilation =
                         null
                         null
                         null
+                        false
                         bound)
             let canonicalDocument = Canonical.value canonical
             RewriteResourceBudget.withStage "Inspection" SqlDiagnosticStage.SemanticValidation (fun () ->

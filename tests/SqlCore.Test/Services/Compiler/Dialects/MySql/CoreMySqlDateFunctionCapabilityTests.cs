@@ -30,6 +30,37 @@ public sealed class CoreMySqlDateFunctionCapabilityTests
     }
 
     [Theory]
+    [InlineData(SqlAgentToolType.Firebird, "CAST(")]
+    [InlineData(SqlAgentToolType.MsSqlServer, "CAST(")]
+    [InlineData(SqlAgentToolType.Oracle, "TRUNC(CAST(")]
+    [InlineData(SqlAgentToolType.Postgres, "CAST(")]
+    [InlineData(SqlAgentToolType.Sqlite, "DATE(")]
+    public void Compile_TypedDateOnly_UsesTargetCalendarDate(SqlAgentToolType target, string expected)
+    {
+        foreach (var operand in new[] { "DATE '2024-02-29'", "TIMESTAMP '2024-02-29 23:59:59'", "NULL" })
+        {
+            var command = Compile($"SELECT DATE({operand}) FROM events", SqlAgentToolType.MySQL, target);
+            Assert.Contains(expected, command.Sql, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Theory]
+    [InlineData("'2024-02-29'")]
+    [InlineData("DATE '1600-02-29'")]
+    [InlineData("TIMESTAMP '2024-02-29 23:59:59.999999'")]
+    [InlineData("TIME '23:59:59'")]
+    public void Compile_UnprovenTemporalOperand_RemainsRejected(string operand)
+    {
+        foreach (var target in new[] { SqlAgentToolType.Firebird, SqlAgentToolType.MsSqlServer,
+                     SqlAgentToolType.Oracle, SqlAgentToolType.Postgres, SqlAgentToolType.Sqlite })
+        {
+            var error = Assert.Throws<SqlCompilationException>(() =>
+                Compile($"SELECT DATE({operand}) FROM events", SqlAgentToolType.MySQL, target));
+            Assert.Contains("temporal.date_only", error.Message, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Theory]
     [InlineData("SELECT DATE() FROM events")]
     [InlineData("SELECT DATE(created_at, updated_at) FROM events")]
     public void Compile_MySqlDateFunctionWrongArity_FailsAtSourceCapability(string sql)

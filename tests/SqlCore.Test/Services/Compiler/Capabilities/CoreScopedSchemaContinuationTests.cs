@@ -150,16 +150,24 @@ public sealed class CoreScopedSchemaContinuationTests
             { IsBackground = true };
             worker.Start();
             Assert.True(worker.Join(TimeSpan.FromSeconds(30)), "General compiler worker timed out.");
-            if (shape == "multi-cte" && provider is SqlAgentToolType.Oracle or SqlAgentToolType.Firebird or SqlAgentToolType.MsSqlServer)
-            {
-                var unsupported = Assert.IsType<SqlCompilationException>(failure);
-                Assert.Equal("SQL_TARGET_CAPABILITY_REJECTED", unsupported.Diagnostic?.Code);
-                Assert.Null(command);
-                return;
-            }
             Assert.True(failure is null, failure?.ToString());
             Assert.NotNull(command);
             Assert.NotEmpty(command.Sql);
+            if (shape == "multi-cte" && provider is SqlAgentToolType.Oracle or SqlAgentToolType.Firebird or SqlAgentToolType.MsSqlServer)
+            {
+                // Two definitions per layer, each followed by its unique consumer.
+                var names = command.Sql.ToUpperInvariant().Split("HS_CTE_", StringSplitOptions.None);
+                Assert.Equal(4 * depth + 1, names.Length);
+                for (var index = 1; index <= 2 * depth; index++)
+                {
+                    var definition = index == 1 ? 1 : 2 * index - 2;
+                    var reference = index == 2 * depth ? 4 * depth : 2 * index + 1;
+                    var expected = index.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                        + (provider == SqlAgentToolType.MsSqlServer ? "]" : "\"");
+                    Assert.StartsWith(expected, names[definition], StringComparison.Ordinal);
+                    Assert.StartsWith(expected, names[reference], StringComparison.Ordinal);
+                }
+            }
             foreach (var stage in new[] { "Parsing", "Binding", "SchemaBinding", "SchemaType",
                          "Normalization", "Validation", "Policy", "Rendering" })
                 Assert.Contains(stage, successful);
